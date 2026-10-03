@@ -319,3 +319,21 @@ def test_goalie_slot_validation():
 
 def test_chemistry_rewards_same_club():
     assert chemistry(flat_lineup(70, "H", club="EDMONTON")) > chemistry(flat_lineup(70, "H"))
+
+
+def test_event_feed_score_is_chronological():
+    results = _run_many(
+        400,
+        lambda r: (random_lineup(r), random_lineup(r)),
+        lambda r: (P, P),
+    )
+    for state, segments in results:
+        last = (0, 0)
+        for seg in segments:
+            for e in seg.events:
+                if e.kind == "goal":
+                    assert e.score[0] + e.score[1] == last[0] + last[1] + 1
+                    assert e.score[0] >= last[0] and e.score[1] >= last[1]
+                    last = e.score
+        if state.decided_in != "SO":
+            assert last == (state.home.score, state.away.score)

@@ -74,12 +74,12 @@ def build_dispatcher(
     for observer in (dp.message, dp.callback_query):
         observer.outer_middleware(LoggingMiddleware())
         observer.outer_middleware(user_mw)
-    dp.callback_query.outer_middleware(ThrottleMiddleware())
+    dp.callback_query.outer_middleware(ThrottleMiddleware(settings.callback_throttle_seconds))
 
     dp.include_router(admin.build_router(settings.admin_ids))
-    dp.include_router(common.router)
-    dp.include_router(collection.router)
-    dp.include_router(play.router)
+    dp.include_router(common.router.build())
+    dp.include_router(collection.router.build())
+    dp.include_router(play.router.build())
     dp.include_router(fallback_router())
 
     @dp.errors()

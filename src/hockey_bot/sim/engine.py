@@ -10,6 +10,7 @@ so a match can be replayed from the seed, both lineups and the list of tactics.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import hashlib
 import math
 import random
@@ -369,8 +370,25 @@ def simulate_segment(
     for side in Side:
         team = new_state.team(side)
         team.fatigue = round(team.fatigue * (1 - FATIGUE_RECOVERY), 6)
-    events = tuple(sorted(sim.events, key=lambda e: e.minute))
+    events = _with_running_score(
+        sorted(sim.events, key=lambda e: e.minute), (state.home.score, state.away.score)
+    )
     return SegmentResult(index, home_tactic, away_tactic, events, new_state)
+
+
+def _with_running_score(events: list[SimEvent], start: tuple[int, int]) -> tuple[SimEvent, ...]:
+    """Recompute the score shown with each event in chronological order."""
+    home, away = start
+    out: list[SimEvent] = []
+    for e in events:
+        if e.kind == "goal":
+            home += e.side is Side.HOME
+            away += e.side is Side.AWAY
+            e = dataclasses.replace(e, score=(home, away))
+        elif e.kind == "save":
+            e = dataclasses.replace(e, score=(home, away))
+        out.append(e)
+    return tuple(out)
 
 
 def _finish(state: MatchState, decided_in: str) -> None:

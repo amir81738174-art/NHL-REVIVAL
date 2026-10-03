@@ -55,11 +55,12 @@ def fast_settings(**overrides) -> Settings:
         bot_token="",
         database_url=normalize_database_url(TEST_DB),
         admin_ids=frozenset({999}),
-        segment_seconds=1.2,
-        decision_seconds=0.6,
+        segment_seconds=1.6,
+        decision_seconds=0.9,
         playback_tick_seconds=0.2,
         min_playback_seconds=0.3,
         runner_poll_seconds=0.05,
+        callback_throttle_seconds=0.0,
         matchmaking_timeout_seconds=30,
     )
     values.update(overrides)

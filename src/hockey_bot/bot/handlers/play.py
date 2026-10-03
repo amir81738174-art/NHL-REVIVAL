@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from aiogram import F, Router
+from aiogram import F
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
@@ -12,13 +12,14 @@ from hockey_bot.bot import keyboards
 from hockey_bot.bot.callbacks import ChallengeCb, MenuCb, TacticCb
 from hockey_bot.bot.handlers.common import show
 from hockey_bot.bot.keyboards import TACTIC_CODES
+from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
 from hockey_bot.game import matchmaking
 from hockey_bot.game.errors import AlreadyDone, GameError
 from hockey_bot.game.matches import submit_decision
 from hockey_bot.sim.types import Tactic
 
-router = Router(name="play")
+router = RouteTable("play")
 
 
 def _now() -> datetime:

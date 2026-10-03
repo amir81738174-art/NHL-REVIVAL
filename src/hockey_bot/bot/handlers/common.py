@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from aiogram import F, Router
+from aiogram import F
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
@@ -10,13 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import MenuCb, SideCb
+from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
 from hockey_bot.game import cards, packs, stats, users
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.events import event_view, get_active_event
 from hockey_bot.game.matchmaking import get_challenge
 
-router = Router(name="common")
+router = RouteTable("common")
 
 
 async def show(

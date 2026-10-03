@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from aiogram import F, Router
+from aiogram import F
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy import select
@@ -10,11 +10,12 @@ from sqlalchemy import select
 from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import CardCb, CardsCb, MenuCb, PackCb, PickCb, SlotCb
 from hockey_bot.bot.handlers.common import show
+from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import LineupSlot, User
 from hockey_bot.game import cards, packs
 from hockey_bot.game.errors import GameError
 
-router = Router(name="collection")
+router = RouteTable("collection")
 PER_PAGE = 8
 
 

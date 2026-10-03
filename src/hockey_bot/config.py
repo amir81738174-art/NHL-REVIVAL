@@ -46,6 +46,7 @@ class Settings:
     playback_tick_seconds: float = 5.0
     min_playback_seconds: float = 6.0
     runner_poll_seconds: float = 0.5
+    callback_throttle_seconds: float = 0.4
 
     matchmaking_timeout_seconds: float = 90.0
     challenge_ttl_minutes: int = 30
@@ -79,6 +80,7 @@ def load_settings() -> Settings:
         playback_tick_seconds=_float("MATCH_PLAYBACK_TICK_SECONDS", 5.0),
         min_playback_seconds=_float("MATCH_MIN_PLAYBACK_SECONDS", 6.0),
         runner_poll_seconds=_float("RUNNER_POLL_SECONDS", 0.5),
+        callback_throttle_seconds=_float("CALLBACK_THROTTLE_SECONDS", 0.4),
         matchmaking_timeout_seconds=_float("MATCHMAKING_TIMEOUT_SECONDS", 90.0),
         challenge_ttl_minutes=_int("CHALLENGE_TTL_MINUTES", 30),
         daily_rewarded_matches=_int("DAILY_REWARDED_MATCHES", 30),

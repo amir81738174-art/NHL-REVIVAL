@@ -1,0 +1,225 @@
+"""Full scenario through real aiogram handlers, real PostgreSQL and the real match runner:
+new user -> side -> starter line -> random opponent -> live match -> rewards.
+Also: friend challenge, stale buttons, free pack after 3 matches, admin commands.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import random
+import time
+
+import pytest
+from sqlalchemy import select
+
+from hockey_bot.bot.app import build_dispatcher, create_bot
+from hockey_bot.db.models import Match, MatchDecision, Pack, User
+
+from .conftest import fast_settings
+from .fake_telegram import FakePlayer, FakeSession, FakeTelegram
+
+pytestmark = pytest.mark.db
+
+ADMIN_TG = 999
+
+
+async def make_world(session_factory, **overrides):
+    settings = fast_settings(**overrides)
+    tg = FakeTelegram()
+    bot = create_bot("42:TEST", session=FakeSession(tg))
+    dp, runner, notifier = build_dispatcher(bot, settings, session_factory, "hockey_test_bot")
+    runner.start()
+    return tg, bot, dp, runner, settings
+
+
+async def play_until_finished(
+    tg: FakeTelegram,
+    players: list[FakePlayer],
+    timeout: float,
+    skip_prob: float = 0.0,
+    seed: int = 0,
+) -> dict[int, str]:
+    """Each simulated human presses a random tactic whenever the board offers buttons."""
+    rng = random.Random(seed)
+    pressed: set[tuple[int, str]] = set()
+    started = time.monotonic()
+    while time.monotonic() - started < timeout:
+        finished = {}
+        for p in players:
+            board = tg.board(p.user_id)
+            if board is None:
+                continue
+            if "🏁" in board.text or "⛔" in board.text and "Награды не начисляются" in board.text:
+                finished[p.user_id] = board.text
+                continue
+            data = board.find_button("t:")
+            if data:
+                stage_key = data.rsplit(":", 1)[0]
+                if (p.user_id, stage_key) not in pressed:
+                    pressed.add((p.user_id, stage_key))
+                    if rng.random() >= skip_prob:
+                        code = rng.choice("pbd")
+                        await p.press(board, f"{stage_key}:{code}")
+        if len(finished) == len(players):
+            return finished
+        await asyncio.sleep(0.03)
+    raise AssertionError("match did not finish in time")
+
+
+async def onboard(tg, dp, bot, tg_id: int, name: str, side_button: str) -> FakePlayer:
+    p = FakePlayer(tg, dp, bot, tg_id, name)
+    await p.send("/start")
+    welcome = tg.last(tg_id)
+    assert "Сначала выберите сторону" in welcome.text
+    await p.press_button(side_button, welcome)
+    assert "Стартовое звено" in tg.last(tg_id).text
+    return p
+
+
+async def test_full_scenario_new_user_to_rewards(session_factory):
+    tg, bot, dp, runner, settings = await make_world(session_factory)
+    try:
+        anna = await onboard(tg, dp, bot, 111, "Анна", "🔵")
+        boris = await onboard(tg, dp, bot, 222, "Борис", "🔴")
+
+        # lineup screen and a swap of wings through buttons
+        await anna.send("/lineup")
+        screen = tg.last(111)
+        assert "Ваше звено" in screen.text and "Сила звена" in screen.text
+        await anna.press_button("slot:LW", screen)
+        candidates = tg.last(111)
+        pick = [d for _, d in candidates.buttons() if d.startswith("pick:LW")][-1]
+        answer = await anna.press(candidates, pick)
+        assert answer in ("Состав обновлён ✅", "Эта карточка уже стоит на этой позиции.")
+
+        # matchmaking: Anna waits, Boris joins -> both get a board with tactic buttons
+        await anna.send("/play")
+        assert "Ищем соперника" in tg.last(111).text
+        await boris.send("/play")
+        assert tg.board(111) and tg.board(222)
+        assert tg.board(111).find_button("t:") and tg.board(222).find_button("t:")
+        first_board = tg.board(111)
+        first_stage_button = first_board.find_button("t:")
+
+        t0 = time.monotonic()
+        finals = await play_until_finished(tg, [anna, boris], timeout=60, skip_prob=0.2, seed=3)
+        elapsed = time.monotonic() - t0
+        assert elapsed >= settings.segment_seconds * 3  # segments really take their time
+
+        # stale button from segment 1 is rejected
+        answer = await anna.press(first_board, first_stage_button)
+        assert answer and (
+            "неактуален" in answer or "завершён" in answer or "уже выбрана" in answer
+        )
+
+        async with session_factory() as s:
+            match = (await s.scalars(select(Match))).one()
+            assert match.status == "finished"
+            ua = await s.scalar(select(User).where(User.tg_id == 111))
+            ub = await s.scalar(select(User).where(User.tg_id == 222))
+            assert ua.matches_played == ub.matches_played == 1
+            assert ua.rating != 1000 and ua.rating + ub.rating == 2000
+            decisions = (
+                await s.scalars(select(MatchDecision).where(MatchDecision.match_id == match.id))
+            ).all()
+            assert {d.source for d in decisions} <= {"player", "timeout"}
+        for text in finals.values():
+            assert "Награда:" in text and "🪙" in text
+        # the board was edited in place (one message, many versions)
+        assert len(tg.board(111).history) >= 8
+        assert any("▶️" in version for version in tg.board(111).history)
+
+        # profile, leaderboard, history, event
+        for cmd, marker in [
+            ("/profile", "Рейтинг"),
+            ("/top", "Таблица лидеров"),
+            ("/history", "Последние матчи"),
+            ("/event", "First Line: NHL vs KHL"),
+        ]:
+            await anna.send(cmd)
+            assert marker in tg.last(111).text, cmd
+    finally:
+        await runner.stop()
+
+
+async def test_challenge_free_pack_and_admin(session_factory):
+    tg, bot, dp, runner, settings = await make_world(
+        session_factory, admin_ids=frozenset({ADMIN_TG})
+    )
+    try:
+        anna = await onboard(tg, dp, bot, 311, "Анна", "🔵")
+        boris = await onboard(tg, dp, bot, 322, "Борис", "🔴")
+
+        for i in range(3):
+            await anna.send("/challenge")
+            text = tg.last(311).text
+            assert "Вызов другу" in text
+            token = text.split("start=ch_")[1].split()[0]
+            await boris.send(f"/start ch_{token}")
+            invite = tg.last(322)
+            assert "вызывает вас" in invite.text
+            await boris.press_button("ch:", invite)
+            await play_until_finished(tg, [anna, boris], timeout=60, seed=i)
+            # a used link cannot start a second match
+            await boris.send(f"/start ch_{token}")
+            assert "недействителен" in tg.last(322).text
+
+        final = tg.board(311).text
+        assert "товарищеский" in final
+        async with session_factory() as s:
+            ua = await s.scalar(select(User).where(User.tg_id == 311))
+            packs = (await s.scalars(select(Pack).where(Pack.user_id == ua.id))).all()
+            assert [p.source_key for p in packs] == ["free_pack_first3"]
+            assert ua.rating == 1000  # friendly matches do not change rating
+
+        await anna.send("/packs")
+        screen = tg.last(311)
+        assert "Неоткрытых паков: 1" in screen.text
+        open_data = screen.find_button("pack:open")
+        await anna.press(screen, open_data)
+        assert "Пак открыт" in tg.last(311).text
+        answer = await anna.press(screen, open_data)  # double press on the old button
+        assert answer == "Этот пак уже открыт."
+
+        # admin commands
+        admin = FakePlayer(tg, dp, bot, ADMIN_TG, "Admin")
+        await admin.send("/user 311")
+        assert "#" in tg.last(ADMIN_TG).text and "монеты" in tg.last(ADMIN_TG).text
+        await admin.send("/give_coins 311 500")
+        assert "✅" in tg.last(ADMIN_TG).text
+        await admin.send("/mm_stop")
+        await anna.send("/play")
+        assert "остановлен" in tg.last(311).text
+        await admin.send("/mm_start")
+        await admin.send(f"/replay {1}")
+        assert tg.documents and "совпадает" in tg.documents[-1].caption
+        # non-admin cannot use admin commands
+        await anna.send("/give_coins 311 100000")
+        assert "Не понял команду" in tg.last(311).text
+    finally:
+        await runner.stop()
+
+
+async def test_restart_mid_match_continues(session_factory):
+    """Stop the runner (bot crash) in the middle of a match and start a new one."""
+    tg, bot, dp, runner, settings = await make_world(session_factory)
+    anna = await onboard(tg, dp, bot, 411, "Анна", "🔵")
+    boris = await onboard(tg, dp, bot, 422, "Борис", "🔴")
+    await anna.send("/play")
+    await boris.send("/play")
+    await asyncio.sleep(settings.segment_seconds * 1.5)
+    await runner.stop()  # crash
+    await asyncio.sleep(settings.segment_seconds)
+    tg2, bot2, dp2, runner2, _ = await make_world(session_factory)
+    tg2.messages = tg.messages  # same Telegram chats survive the restart
+    try:
+        players = [
+            FakePlayer(tg2, dp2, bot2, 411, "Анна"),
+            FakePlayer(tg2, dp2, bot2, 422, "Борис"),
+        ]
+        await play_until_finished(tg2, players, timeout=60)
+        async with session_factory() as s:
+            match = (await s.scalars(select(Match))).one()
+            assert match.status == "finished"
+    finally:
+        await runner2.stop()
