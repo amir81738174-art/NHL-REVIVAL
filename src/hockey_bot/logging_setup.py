@@ -46,6 +46,9 @@ def setup_logging(level: str = "INFO") -> None:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(level.upper())
+    for logger in logging.Logger.manager.loggerDict.values():
+        if isinstance(logger, logging.Logger) and logger.name.startswith("hockey_bot"):
+            logger.disabled = False
     # aiogram logs full updates at DEBUG; keep third-party loggers quiet
     for name in ("aiogram.event", "sqlalchemy.engine", "asyncio"):
         logging.getLogger(name).setLevel(logging.WARNING)
