@@ -16,6 +16,7 @@ from hockey_bot.game.catalog_sync import (
     sync_catalog,
 )
 from hockey_bot.logging_setup import setup_logging
+from hockey_bot.tools.predeploy import upgrade_database
 
 log = logging.getLogger("hockey_bot")
 
@@ -27,6 +28,11 @@ async def run() -> None:
         raise SystemExit("BOT_TOKEN is not set")
     if not settings.database_url:
         raise SystemExit("DATABASE_URL is not set")
+
+    # Migrations run on every start as well (idempotent), so the bot never starts on an
+    # empty schema even if the platform skipped the pre-deploy step.
+    await asyncio.to_thread(upgrade_database)
+    setup_logging(settings.log_level)  # alembic's fileConfig replaces logging handlers
 
     engine = create_engine(settings.database_url)
     sf = create_session_factory(engine)

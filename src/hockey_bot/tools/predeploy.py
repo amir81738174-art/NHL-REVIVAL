@@ -13,9 +13,14 @@ from hockey_bot.paths import project_root
 from hockey_bot.tools import sync
 
 
-def main() -> None:
+def upgrade_database() -> None:
+    """Apply Alembic migrations (idempotent). Safe to run on every start."""
     config = Config(str(project_root() / "alembic.ini"))
     command.upgrade(config, "head")
+
+
+def main() -> None:
+    upgrade_database()
     sync.main()
 
 
