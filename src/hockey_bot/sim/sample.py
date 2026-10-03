@@ -9,14 +9,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from hockey_bot.paths import catalog_path
 from hockey_bot.sim.types import SLOTS, STAT_KEYS, Lineup, PlayerCard
-
-DEFAULT_CATALOG = Path(__file__).resolve().parents[3] / "data" / "catalog.json"
 
 
 @lru_cache(maxsize=4)
 def load_catalog(path: str | None = None) -> dict[str, Any]:
-    return json.loads(Path(path or DEFAULT_CATALOG).read_text("utf-8"))
+    return json.loads(Path(path or catalog_path()).read_text("utf-8"))
 
 
 def card_to_player(card: Mapping[str, Any], slot: str, level: int = 0) -> PlayerCard:

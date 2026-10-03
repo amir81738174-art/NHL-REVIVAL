@@ -37,32 +37,39 @@ async def run() -> None:
         await seed_reference_data(session)
 
     bot = create_bot(settings.bot_token)
-    me = await bot.get_me()
-    dp, runner, _ = build_dispatcher(bot, settings, sf, me.username or "")
-    await bot.set_my_commands(COMMANDS)
-    await bot.delete_webhook(drop_pending_updates=False)
+    runner = None
+    try:
+        me = await bot.get_me()
+        dp, runner, _ = build_dispatcher(bot, settings, sf, me.username or "")
+        await bot.set_my_commands(COMMANDS)
+        await bot.delete_webhook(drop_pending_updates=False)
 
-    runner.start()
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        try:
-            loop.add_signal_handler(sig, stop.set)
-        except NotImplementedError:  # Windows
-            pass
+        runner.start()
+        stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            try:
+                loop.add_signal_handler(sig, stop.set)
+            except NotImplementedError:  # Windows
+                pass
 
-    polling = asyncio.create_task(
-        dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types(), handle_signals=False)
-    )
-    log.info("bot started", extra={"count": len(settings.admin_ids)})
-    await asyncio.wait(
-        [polling, asyncio.create_task(stop.wait())], return_when=asyncio.FIRST_COMPLETED
-    )
-    log.info("shutting down")
-    await dp.stop_polling()
-    await runner.stop()
-    await bot.session.close()
-    await engine.dispose()
+        polling = asyncio.create_task(
+            dp.start_polling(
+                bot, allowed_updates=dp.resolve_used_update_types(), handle_signals=False
+            )
+        )
+        log.info("bot started", extra={"count": len(settings.admin_ids)})
+        await asyncio.wait(
+            [polling, asyncio.create_task(stop.wait())], return_when=asyncio.FIRST_COMPLETED
+        )
+        log.info("shutting down")
+        if not polling.done():
+            await dp.stop_polling()
+    finally:
+        if runner is not None:
+            await runner.stop()
+        await bot.session.close()
+        await engine.dispose()
 
 
 def main() -> None:

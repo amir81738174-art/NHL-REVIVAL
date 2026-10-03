@@ -14,13 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from hockey_bot.db.models import AppSetting, CardTemplate, GameEvent, Product
 from hockey_bot.game import economy
 from hockey_bot.game.events import FIRST_LINE_CODE, FIRST_LINE_TITLE
+from hockey_bot.paths import catalog_path
 
-CATALOG_PATH = Path(__file__).resolve().parents[3] / "data" / "catalog.json"
 FIRST_LINE_DAYS = 14
 
 
-def load_catalog_file(path: Path = CATALOG_PATH) -> dict[str, Any]:
-    return json.loads(path.read_text("utf-8"))
+def load_catalog_file(path: Path | None = None) -> dict[str, Any]:
+    return json.loads((path or catalog_path()).read_text("utf-8"))
 
 
 async def sync_catalog(session: AsyncSession, catalog: dict[str, Any]) -> int:

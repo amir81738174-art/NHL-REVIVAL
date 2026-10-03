@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -38,7 +38,10 @@ async def get_or_create_user(
     created_id = await session.scalar(stmt)
     user = await session.scalar(select(User).where(User.tg_id == tg_id))
     assert user is not None
-    if created_id is None:
+    if created_id is None and (
+        user.display_name != name or user.last_seen_at < datetime.now(UTC) - timedelta(minutes=10)
+    ):
+        # write only when something changed, not on every button press
         await session.execute(
             update(User)
             .where(User.id == user.id)
