@@ -1,0 +1,55 @@
+"""Callback data. Every button carries only ids; ownership is re-checked on the server."""
+
+from __future__ import annotations
+
+from aiogram.filters.callback_data import CallbackData
+
+
+class MenuCb(CallbackData, prefix="m"):
+    action: str
+
+
+class SideCb(CallbackData, prefix="side"):
+    side: str
+    token: str = ""
+
+
+class SlotCb(CallbackData, prefix="slot"):
+    slot: str
+    page: int = 0
+
+
+class PickCb(CallbackData, prefix="pick"):
+    slot: str
+    card_id: int
+
+
+class CardsCb(CallbackData, prefix="cards"):
+    page: int = 0
+
+
+class CardCb(CallbackData, prefix="card"):
+    card_id: int
+    action: str  # view | upg | sell | sellok
+    level: int = 0
+
+
+class PackCb(CallbackData, prefix="pack"):
+    action: str  # open | buy
+    pack_id: int = 0
+    key: str = ""
+
+
+class TacticCb(CallbackData, prefix="t"):
+    match_id: int
+    stage: int
+    tactic: str  # p | b | d
+
+
+class ChallengeCb(CallbackData, prefix="ch"):
+    token: str
+
+
+class AdminCb(CallbackData, prefix="adm"):
+    action: str
+    ref: int = 0

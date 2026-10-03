@@ -1,0 +1,101 @@
+"""Assemble the bot: dispatcher, routers, middlewares, runner, error handler."""
+
+from __future__ import annotations
+
+import logging
+
+from aiogram import Bot, Dispatcher, F, Router
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+from aiogram.types import BotCommand, CallbackQuery, ErrorEvent, Message
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from hockey_bot.bot import keyboards
+from hockey_bot.bot.handlers import admin, collection, common, play
+from hockey_bot.bot.middlewares import LoggingMiddleware, ThrottleMiddleware, UserMiddleware
+from hockey_bot.bot.notifier import TelegramNotifier
+from hockey_bot.config import Settings
+from hockey_bot.game.errlog import record_error
+from hockey_bot.game.runner import MatchRunner
+
+log = logging.getLogger(__name__)
+
+COMMANDS = [
+    BotCommand(command="menu", description="Главное меню"),
+    BotCommand(command="play", description="Найти соперника"),
+    BotCommand(command="challenge", description="Вызвать друга"),
+    BotCommand(command="lineup", description="Состав"),
+    BotCommand(command="cards", description="Коллекция"),
+    BotCommand(command="packs", description="Паки"),
+    BotCommand(command="event", description="Событие NHL vs KHL"),
+    BotCommand(command="profile", description="Профиль"),
+    BotCommand(command="top", description="Таблица лидеров"),
+    BotCommand(command="history", description="Последние матчи"),
+    BotCommand(command="help", description="Правила"),
+]
+
+
+def create_bot(token: str, session=None) -> Bot:
+    return Bot(
+        token=token, session=session, default=DefaultBotProperties(parse_mode=ParseMode.HTML)
+    )
+
+
+def fallback_router() -> Router:
+    router = Router(name="fallback")
+
+    @router.callback_query()
+    async def stale_button(query: CallbackQuery) -> None:
+        await query.answer("Кнопка устарела. Откройте /menu", show_alert=False)
+
+    @router.message(F.text)
+    async def unknown(message: Message) -> None:
+        await message.answer("Не понял команду. Откройте меню:", reply_markup=keyboards.main_menu())
+
+    return router
+
+
+def build_dispatcher(
+    bot: Bot,
+    settings: Settings,
+    session_factory: async_sessionmaker[AsyncSession],
+    bot_username: str,
+) -> tuple[Dispatcher, MatchRunner, TelegramNotifier]:
+    notifier = TelegramNotifier(bot, session_factory)
+    runner = MatchRunner(session_factory, settings, notifier)
+    dp = Dispatcher(
+        sf=session_factory,
+        settings=settings,
+        runner=runner,
+        notifier=notifier,
+        bot_username=bot_username,
+    )
+    user_mw = UserMiddleware(session_factory)
+    for observer in (dp.message, dp.callback_query):
+        observer.outer_middleware(LoggingMiddleware())
+        observer.outer_middleware(user_mw)
+    dp.callback_query.outer_middleware(ThrottleMiddleware())
+
+    dp.include_router(admin.build_router(settings.admin_ids))
+    dp.include_router(common.router)
+    dp.include_router(collection.router)
+    dp.include_router(play.router)
+    dp.include_router(fallback_router())
+
+    @dp.errors()
+    async def on_error(event: ErrorEvent) -> bool:
+        log.exception("handler error", exc_info=event.exception)
+        await record_error(session_factory, "handler", event.exception)
+        update = event.update
+        try:
+            if update.callback_query:
+                await update.callback_query.answer(
+                    "Что-то пошло не так. Попробуйте ещё раз.", show_alert=True
+                )
+            elif update.message:
+                await update.message.answer("Что-то пошло не так. Попробуйте ещё раз: /menu")
+        except Exception:
+            pass
+        return True
+
+    return dp, runner, notifier

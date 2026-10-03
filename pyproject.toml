@@ -54,3 +54,5 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["B011"]
+# Long Russian UI strings are easier to edit on one line.
+"src/hockey_bot/bot/*" = ["E501"]

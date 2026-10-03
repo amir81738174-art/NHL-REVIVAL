@@ -1,0 +1,197 @@
+"""Lineup, collection, card upgrades/quick sell and packs."""
+
+from __future__ import annotations
+
+from aiogram import F, Router
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, Message
+from sqlalchemy import select
+
+from hockey_bot.bot import keyboards, texts
+from hockey_bot.bot.callbacks import CardCb, CardsCb, MenuCb, PackCb, PickCb, SlotCb
+from hockey_bot.bot.handlers.common import show
+from hockey_bot.db.models import LineupSlot, User
+from hockey_bot.game import cards, packs
+from hockey_bot.game.errors import GameError
+
+router = Router(name="collection")
+PER_PAGE = 8
+
+
+async def _need_side(target, user: User) -> bool:
+    if user.side is None:
+        if isinstance(target, CallbackQuery):
+            await target.answer("Сначала выберите сторону: /start", show_alert=True)
+        else:
+            await target.answer("Сначала выберите сторону: /start")
+        return True
+    return False
+
+
+async def _lineup_screen(sf, user_id: int) -> tuple[str, object]:
+    async with sf() as session:
+        lineup = await cards.get_lineup(session, user_id)
+    return texts.lineup_text(lineup, cards.lineup_strength(lineup)), keyboards.lineup(lineup)
+
+
+@router.message(Command("lineup"))
+async def cmd_lineup(message: Message, sf, user: User) -> None:
+    if await _need_side(message, user):
+        return
+    text, markup = await _lineup_screen(sf, user.id)
+    await message.answer(text, reply_markup=markup)
+
+
+@router.callback_query(MenuCb.filter(F.action == "lineup"))
+async def on_lineup(query: CallbackQuery, sf, user: User) -> None:
+    if await _need_side(query, user):
+        return
+    await query.answer()
+    text, markup = await _lineup_screen(sf, user.id)
+    await show(query, text, markup)
+
+
+@router.callback_query(SlotCb.filter())
+async def on_slot(query: CallbackQuery, callback_data: SlotCb, sf, user: User) -> None:
+    slot, page = callback_data.slot, max(0, callback_data.page)
+    async with sf() as session:
+        current = (await cards.get_lineup(session, user.id)).get(slot)
+        items, total = await cards.list_cards(
+            session, user.id, page * PER_PAGE, PER_PAGE, for_slot=slot
+        )
+    await query.answer()
+    title = texts.SLOT_NAMES.get(slot, slot)
+    text = f"🔁 <b>{slot} · {title}</b>\nВыберите карточку (подходящие позиции — выше в списке):"
+    await show(
+        query,
+        text,
+        keyboards.slot_candidates(
+            slot, items, page, total, PER_PAGE, current.id if current else None
+        ),
+    )
+
+
+@router.callback_query(PickCb.filter())
+async def on_pick(query: CallbackQuery, callback_data: PickCb, sf, user: User) -> None:
+    try:
+        async with sf() as session, session.begin():
+            await cards.set_slot(session, user.id, callback_data.slot, callback_data.card_id)
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer("Состав обновлён ✅")
+    text, markup = await _lineup_screen(sf, user.id)
+    await show(query, text, markup)
+
+
+async def _cards_screen(sf, user_id: int, page: int):
+    async with sf() as session:
+        items, total = await cards.list_cards(session, user_id, page * PER_PAGE, PER_PAGE)
+    pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
+    text = f"🗂 <b>Коллекция</b> · {total} карточек · стр. {page + 1}/{pages}\nНажмите на карточку, чтобы улучшить или продать."
+    return text, keyboards.cards_page(items, page, total, PER_PAGE)
+
+
+@router.message(Command("cards"))
+async def cmd_cards(message: Message, sf, user: User) -> None:
+    text, markup = await _cards_screen(sf, user.id, 0)
+    await message.answer(text, reply_markup=markup)
+
+
+@router.callback_query(CardsCb.filter())
+async def on_cards(query: CallbackQuery, callback_data: CardsCb, sf, user: User) -> None:
+    await query.answer()
+    text, markup = await _cards_screen(sf, user.id, max(0, callback_data.page))
+    await show(query, text, markup)
+
+
+async def _in_lineup(session, card_id: int) -> bool:
+    return (
+        await session.scalar(select(LineupSlot).where(LineupSlot.user_card_id == card_id))
+        is not None
+    )
+
+
+@router.callback_query(CardCb.filter())
+async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -> None:
+    action = callback_data.action
+    try:
+        if action == "upg":
+            async with sf() as session, session.begin():
+                card = await cards.upgrade_card(
+                    session, user.id, callback_data.card_id, callback_data.level
+                )
+            await query.answer(f"Карточка улучшена до +{card.level} ⬆️")
+        elif action == "sellok":
+            async with sf() as session, session.begin():
+                price = await cards.quick_sell(session, user.id, callback_data.card_id)
+            await query.answer(f"Продано за {price} 🪙")
+            text, markup = await _cards_screen(sf, user.id, 0)
+            await show(query, text, markup)
+            return
+        async with sf() as session:
+            card = await cards.get_card(session, user.id, callback_data.card_id)
+            in_lineup = await _in_lineup(session, card.id)
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    if action == "sell":
+        await query.answer()
+        await show(
+            query,
+            texts.card_details(card, in_lineup) + "\n\nПродать эту карточку?",
+            keyboards.confirm_sell(card),
+        )
+        return
+    if action == "view":
+        await query.answer()
+    await show(query, texts.card_details(card, in_lineup), keyboards.card_actions(card, in_lineup))
+
+
+async def _packs_screen(sf, user_id: int):
+    async with sf() as session:
+        unopened = await packs.list_unopened(session, user_id)
+        user = await session.get(User, user_id)
+    lines = ["🎁 <b>Паки</b>", ""]
+    if unopened:
+        lines.append(f"Неоткрытых паков: <b>{len(unopened)}</b>")
+    else:
+        lines.append("Неоткрытых паков нет.")
+    lines.append(f"Стандартный пак: 3 карточки Default НХЛ/КХЛ. Баланс: {user.coins} 🪙")
+    lines.append("Премиум-паки за Telegram Stars появятся позже.")
+    rows = [(p.id, packs.PACK_NAMES.get(p.pack_type, p.pack_type)) for p in unopened[:5]]
+    return "\n".join(lines), keyboards.packs(rows, can_buy=True)
+
+
+@router.message(Command("packs"))
+async def cmd_packs(message: Message, sf, user: User) -> None:
+    text, markup = await _packs_screen(sf, user.id)
+    await message.answer(text, reply_markup=markup)
+
+
+@router.callback_query(MenuCb.filter(F.action == "packs"))
+async def on_packs(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer()
+    text, markup = await _packs_screen(sf, user.id)
+    await show(query, text, markup)
+
+
+@router.callback_query(PackCb.filter())
+async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -> None:
+    try:
+        if callback_data.action == "buy":
+            async with sf() as session, session.begin():
+                pack_id = await packs.buy_pack_with_coins(session, user.id, callback_data.key)
+            async with sf() as session, session.begin():
+                opened = await packs.open_pack(session, user.id, pack_id)
+        elif callback_data.action == "open":
+            async with sf() as session, session.begin():
+                opened = await packs.open_pack(session, user.id, callback_data.pack_id)
+        else:
+            await query.answer()
+            return
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer("Пак открыт! 🎉")
+    await show(query, texts.pack_opened(opened.cards), keyboards.packs([], can_buy=False))
