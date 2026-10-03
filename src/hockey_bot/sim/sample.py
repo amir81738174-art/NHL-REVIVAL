@@ -49,7 +49,11 @@ def random_lineup(
         cards = [c for c in cards if c["base_ovr"] <= max_ovr]
     players = []
     for slot in SLOTS:
-        pool = [c for c in cards if c["position"] == slot or (slot in ("LD", "RD") and c["position"] == "D")]
+        pool = [
+            c
+            for c in cards
+            if c["position"] == slot or (slot in ("LD", "RD") and c["position"] == "D")
+        ]
         players.append(card_to_player(rng.choice(pool), slot, level))
     return Lineup(tuple(players))
 

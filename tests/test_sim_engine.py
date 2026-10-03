@@ -46,7 +46,9 @@ def test_same_seed_gives_identical_match():
     s1, r1 = replay(123456789, home, away, tactics)
     s2, r2 = replay(123456789, home, away, tactics)
     assert s1.to_dict() == s2.to_dict()
-    assert [e.to_dict() for r in r1 for e in r.events] == [e.to_dict() for r in r2 for e in r.events]
+    assert [e.to_dict() for r in r1 for e in r.events] == [
+        e.to_dict() for r in r2 for e in r.events
+    ]
 
 
 def test_different_seeds_change_outcomes():
@@ -73,8 +75,12 @@ def test_segment_by_segment_equals_full_replay_and_survives_serialization():
             break
         state = MatchState.from_dict(state.to_dict())  # "restart" between segments
         result = simulate_segment(
-            state, Lineup.from_list(home_json), Lineup.from_list(away_json), home_tactic,
-            away_tactic, seed,
+            state,
+            Lineup.from_list(home_json),
+            Lineup.from_list(away_json),
+            home_tactic,
+            away_tactic,
+            seed,
         )
         state = result.state
     assert state.to_dict() == expected.to_dict()
@@ -199,9 +205,7 @@ def test_defense_never_pulls_goalie():
     )
     for _, segments in results:
         for seg in segments:
-            assert not any(
-                e.kind == "goalie_pulled" and e.side is Side.HOME for e in seg.events
-            )
+            assert not any(e.kind == "goalie_pulled" and e.side is Side.HOME for e in seg.events)
 
 
 def test_fatigue_grows_faster_with_pressure_and_hurts():
@@ -289,8 +293,14 @@ def test_out_of_position_line_is_weaker():
     base = flat_lineup(70, "H")
     swapped = Lineup(
         tuple(
-            PlayerCard(p.card_id, p.name, {"LW": "LD", "LD": "LW"}.get(p.slot, p.position),
-                       p.slot, p.ovr, p.stats)
+            PlayerCard(
+                p.card_id,
+                p.name,
+                {"LW": "LD", "LD": "LW"}.get(p.slot, p.position),
+                p.slot,
+                p.ovr,
+                p.stats,
+            )
             for p in base.players
         )
     )

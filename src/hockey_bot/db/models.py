@@ -1,0 +1,380 @@
+"""SQLAlchemy ORM models. Schema changes go through Alembic migrations in /migrations."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {dict[str, Any]: JSONB, list[Any]: JSONB}
+
+
+def _now() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("coins >= 0", name="coins_non_negative"),
+        CheckConstraint("side IN ('NHL', 'KHL')", name="side_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tg_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    side: Mapped[str | None] = mapped_column(String(3))
+    coins: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    rating: Mapped[int] = mapped_column(Integer, default=1000, server_default="1000")
+    matches_played: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    wins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    losses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    ot_losses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    goals_for: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    goals_against: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    active_match_id: Mapped[int | None] = mapped_column(BigInteger)
+    is_banned: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+    last_seen_at: Mapped[datetime] = _now()
+
+
+class CardTemplate(Base):
+    __tablename__ = "card_templates"
+
+    id: Mapped[str] = mapped_column(String(96), primary_key=True)
+    collection: Mapped[str] = mapped_column(String(32), index=True)
+    league: Mapped[str] = mapped_column(String(3))
+    club: Mapped[str] = mapped_column(String(64))
+    club_ru: Mapped[str] = mapped_column(String(64))
+    first_name: Mapped[str] = mapped_column(String(64))
+    last_name: Mapped[str] = mapped_column(String(64))
+    number: Mapped[int | None] = mapped_column(SmallInteger)
+    position: Mapped[str] = mapped_column(String(2))
+    base_ovr: Mapped[int] = mapped_column(SmallInteger)
+    stats: Mapped[dict[str, Any]]
+    has_photo: Mapped[bool] = mapped_column(Boolean, default=True)
+    images: Mapped[dict[str, Any]]
+    in_packs: Mapped[bool] = mapped_column(Boolean, default=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = _now()
+
+
+class UserCard(Base):
+    __tablename__ = "user_cards"
+    __table_args__ = (CheckConstraint("level BETWEEN 0 AND 5", name="level_range"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    template_id: Mapped[str] = mapped_column(ForeignKey("card_templates.id"))
+    level: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    source: Mapped[str] = mapped_column(String(48))
+    created_at: Mapped[datetime] = _now()
+
+
+class LineupSlot(Base):
+    __tablename__ = "lineup_slots"
+    __table_args__ = (CheckConstraint("slot IN ('LW','C','RW','LD','RD','G')", name="slot_valid"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    slot: Mapped[str] = mapped_column(String(2), primary_key=True)
+    user_card_id: Mapped[int] = mapped_column(
+        ForeignKey("user_cards.id", ondelete="CASCADE"), unique=True
+    )
+
+
+class CoinLedger(Base):
+    """Every balance change. `source_key` makes rewards and purchases idempotent."""
+
+    __tablename__ = "coin_ledger"
+    __table_args__ = (UniqueConstraint("user_id", "source_key", name="uq_coin_ledger_source"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    delta: Mapped[int] = mapped_column(Integer)
+    balance_after: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(48))
+    source_key: Mapped[str | None] = mapped_column(String(160))
+    created_at: Mapped[datetime] = _now()
+
+
+class RewardGrant(Base):
+    """Marker that a one-time reward was granted (starter line, free pack, task, match)."""
+
+    __tablename__ = "reward_grants"
+    __table_args__ = (UniqueConstraint("user_id", "source_key", name="uq_reward_grant"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    source_key: Mapped[str] = mapped_column(String(160))
+    payload: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    created_at: Mapped[datetime] = _now()
+
+
+class Pack(Base):
+    __tablename__ = "packs"
+    __table_args__ = (
+        UniqueConstraint("user_id", "source_key", name="uq_pack_source"),
+        CheckConstraint("status IN ('unopened','opened')", name="pack_status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    pack_type: Mapped[str] = mapped_column(String(32))
+    source_key: Mapped[str] = mapped_column(String(160))
+    status: Mapped[str] = mapped_column(String(16), default="unopened")
+    contents: Mapped[list[Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _now()
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MatchmakingEntry(Base):
+    __tablename__ = "mm_queue"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    rating: Mapped[int] = mapped_column(Integer)
+    side: Mapped[str] = mapped_column(String(3))
+    chat_id: Mapped[int] = mapped_column(BigInteger)
+    message_id: Mapped[int | None] = mapped_column(Integer)
+    joined_at: Mapped[datetime] = _now()
+
+
+class Challenge(Base):
+    __tablename__ = "challenges"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    token: Mapped[str] = mapped_column(String(32), unique=True)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(16), default="open")
+    match_id: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = _now()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Match(Base):
+    __tablename__ = "matches"
+    __table_args__ = (
+        CheckConstraint("status IN ('active','finished','cancelled')", name="match_status"),
+        CheckConstraint("phase IN ('decide','playback','done')", name="match_phase"),
+        Index("ix_matches_due", "status", "phase_deadline"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    mode: Mapped[str] = mapped_column(String(16))  # ranked | friendly
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    home_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    away_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    seed: Mapped[int] = mapped_column(BigInteger)
+    engine_version: Mapped[str] = mapped_column(String(16))
+    home_lineup: Mapped[list[Any]] = mapped_column(JSONB)
+    away_lineup: Mapped[list[Any]] = mapped_column(JSONB)
+    state: Mapped[dict[str, Any]]
+    phase: Mapped[str] = mapped_column(String(16))
+    stage: Mapped[int] = mapped_column(Integer, default=0)  # bumps on every phase change
+    segment_index: Mapped[int] = mapped_column(SmallInteger, default=0)
+    phase_deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    slot_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    playback: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    recent_events: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    home_chat_id: Mapped[int] = mapped_column(BigInteger)
+    away_chat_id: Mapped[int] = mapped_column(BigInteger)
+    home_message_id: Mapped[int | None] = mapped_column(Integer)
+    away_message_id: Mapped[int | None] = mapped_column(Integer)
+    home_score: Mapped[int] = mapped_column(SmallInteger, default=0)
+    away_score: Mapped[int] = mapped_column(SmallInteger, default=0)
+    winner_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    decided_in: Mapped[str | None] = mapped_column(String(3))
+    home_rating_delta: Mapped[int] = mapped_column(Integer, default=0)
+    away_rating_delta: Mapped[int] = mapped_column(Integer, default=0)
+    rewards: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = _now()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MatchDecision(Base):
+    __tablename__ = "match_decisions"
+    __table_args__ = (
+        CheckConstraint("side IN ('home','away')", name="decision_side"),
+        CheckConstraint("tactic IN ('pressure','balance','defense')", name="decision_tactic"),
+    )
+
+    match_id: Mapped[int] = mapped_column(
+        ForeignKey("matches.id", ondelete="CASCADE"), primary_key=True
+    )
+    segment_index: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    side: Mapped[str] = mapped_column(String(4), primary_key=True)
+    tactic: Mapped[str] = mapped_column(String(16))
+    source: Mapped[str] = mapped_column(String(16))  # player | timeout
+    created_at: Mapped[datetime] = _now()
+
+
+class MatchSegment(Base):
+    __tablename__ = "match_segments"
+
+    match_id: Mapped[int] = mapped_column(
+        ForeignKey("matches.id", ondelete="CASCADE"), primary_key=True
+    )
+    segment_index: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    home_tactic: Mapped[str] = mapped_column(String(16))
+    away_tactic: Mapped[str] = mapped_column(String(16))
+    events: Mapped[list[Any]] = mapped_column(JSONB)
+    state_after: Mapped[dict[str, Any]]
+    created_at: Mapped[datetime] = _now()
+
+
+class GameEvent(Base):
+    __tablename__ = "game_events"
+
+    code: Mapped[str] = mapped_column(String(48), primary_key=True)
+    title: Mapped[str] = mapped_column(String(120))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class EventPoints(Base):
+    __tablename__ = "event_points"
+    __table_args__ = (
+        UniqueConstraint("event_code", "user_id", "source_key", name="uq_event_points_source"),
+        Index("ix_event_points_side", "event_code", "side"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    event_code: Mapped[str] = mapped_column(ForeignKey("game_events.code"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    side: Mapped[str] = mapped_column(String(3))
+    points: Mapped[int] = mapped_column(Integer)
+    source_key: Mapped[str] = mapped_column(String(160))
+    created_at: Mapped[datetime] = _now()
+
+
+class EventTaskProgress(Base):
+    __tablename__ = "event_task_progress"
+
+    event_code: Mapped[str] = mapped_column(ForeignKey("game_events.code"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    task_code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    progress: Mapped[int] = mapped_column(Integer, default=0)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AppSetting(Base):
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict[str, Any]]
+
+
+class AdminAction(Base):
+    __tablename__ = "admin_actions"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    admin_tg_id: Mapped[int] = mapped_column(BigInteger)
+    action: Mapped[str] = mapped_column(String(48))
+    target_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    payload: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    created_at: Mapped[datetime] = _now()
+
+
+class ErrorLog(Base):
+    __tablename__ = "error_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    where: Mapped[str] = mapped_column(String(64))
+    error_type: Mapped[str] = mapped_column(String(120))
+    message: Mapped[str] = mapped_column(Text)
+    context: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    created_at: Mapped[datetime] = _now()
+
+
+class Broadcast(Base):
+    __tablename__ = "broadcasts"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    admin_tg_id: Mapped[int] = mapped_column(BigInteger)
+    text: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    sent: Mapped[int] = mapped_column(Integer, default=0)
+    failed: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = _now()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --- Prepared for week 2: shop, Telegram Stars, premium, TOTW, Prediction Pass ---------------
+
+
+class Product(Base):
+    __tablename__ = "products"
+
+    code: Mapped[str] = mapped_column(String(48), primary_key=True)
+    title: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(24))  # pack | premium | pass
+    price_coins: Mapped[int | None] = mapped_column(Integer)
+    price_stars: Mapped[int | None] = mapped_column(Integer)
+    payload: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Purchase(Base):
+    __tablename__ = "purchases"
+    __table_args__ = (
+        UniqueConstraint("idempotency_key", name="uq_purchase_idempotency"),
+        UniqueConstraint("provider_charge_id", name="uq_purchase_charge"),
+        CheckConstraint("provider IN ('coins','stars')", name="purchase_provider"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    product_code: Mapped[str] = mapped_column(ForeignKey("products.code"))
+    provider: Mapped[str] = mapped_column(String(16))
+    amount: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))  # pending | paid | refunded | failed
+    idempotency_key: Mapped[str] = mapped_column(String(96))
+    provider_charge_id: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = _now()
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    plan: Mapped[str] = mapped_column(String(32))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    purchase_id: Mapped[int | None] = mapped_column(ForeignKey("purchases.id"))
+
+
+class TotwWeek(Base):
+    __tablename__ = "totw_weeks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    card_ids: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    published: Mapped[bool] = mapped_column(Boolean, default=False)

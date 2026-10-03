@@ -1,0 +1,175 @@
+"""Finishing a match: statistics, rating, coins, event points, tasks and the free pack.
+
+Runs in the same transaction that marks the match finished. Double payouts are prevented by
+(1) the match row lock + status check and (2) unique keys on every ledger/grant/points row.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from hockey_bot.config import Settings
+from hockey_bot.db.models import Match, RewardGrant
+from hockey_bot.game import economy
+from hockey_bot.game.events import add_points, get_active_event, on_match_finished
+from hockey_bot.game.ledger import change_coins, grant_once, lock_user
+from hockey_bot.game.packs import grant_pack
+from hockey_bot.sim.types import MatchState, Side
+
+
+def elo_delta(rating: int, opponent: int, won: bool, k: int = economy.ELO_K) -> int:
+    expected = 1 / (1 + 10 ** ((opponent - rating) / 400))
+    return round(k * ((1.0 if won else 0.0) - expected))
+
+
+def match_coins(won: bool, decided_in: str, goals: int, friendly: bool) -> int:
+    if won:
+        base = economy.COINS_WIN
+    elif decided_in in ("OT", "SO"):
+        base = economy.COINS_OT_LOSS
+    else:
+        base = economy.COINS_LOSS
+    total = base + economy.COINS_PER_GOAL * min(goals, economy.COINS_GOALS_CAP)
+    return int(total * economy.FRIENDLY_MULTIPLIER) if friendly else total
+
+
+def event_match_points(won: bool, decided_in: str) -> int:
+    if won:
+        return economy.EVENT_POINTS_WIN
+    return economy.EVENT_POINTS_OT_LOSS if decided_in in ("OT", "SO") else economy.EVENT_POINTS_LOSS
+
+
+async def _rewardable(
+    session: AsyncSession,
+    match: Match,
+    user_id: int,
+    opponent_id: int,
+    now: datetime,
+    settings: Settings,
+) -> tuple[bool, str | None]:
+    since = now - timedelta(days=1)
+    rewarded_today = await session.scalar(
+        select(func.count())
+        .select_from(RewardGrant)
+        .where(
+            RewardGrant.user_id == user_id,
+            RewardGrant.source_key.like("match:%"),
+            RewardGrant.created_at >= since,
+        )
+    )
+    if (rewarded_today or 0) >= settings.daily_rewarded_matches:
+        return False, "дневной лимит наград за матчи"
+    vs_same = await session.scalar(
+        select(func.count())
+        .select_from(Match)
+        .where(
+            Match.status == "finished",
+            Match.finished_at >= since,
+            Match.id != match.id,
+            or_(
+                (Match.home_user_id == user_id) & (Match.away_user_id == opponent_id),
+                (Match.home_user_id == opponent_id) & (Match.away_user_id == user_id),
+            ),
+        )
+    )
+    if (vs_same or 0) >= settings.same_opponent_daily_rewarded:
+        return False, "лимит наград за матчи с этим соперником сегодня"
+    return True, None
+
+
+async def finalize_match(
+    session: AsyncSession, match: Match, state: MatchState, now: datetime, settings: Settings
+) -> None:
+    if match.status != "active":
+        return
+    assert state.winner is not None
+    match.status = "finished"
+    match.phase = "done"
+    match.finished_at = now
+    match.home_score = state.home.score
+    match.away_score = state.away.score
+    match.decided_in = state.decided_in
+    winner_id = match.home_user_id if state.winner is Side.HOME else match.away_user_id
+    match.winner_user_id = winner_id
+    friendly = match.mode == "friendly"
+    event = await get_active_event(session, now)
+
+    ids = {Side.HOME: match.home_user_id, Side.AWAY: match.away_user_id}
+    users = {
+        side: await lock_user(session, ids[side]) for side in sorted(Side, key=lambda s: ids[s])
+    }
+    ratings_before = {side: users[side].rating for side in Side}
+    summary: dict[str, dict] = {}
+
+    for side in Side:
+        user, opponent = users[side], users[side.other]
+        team, opp_team = state.team(side), state.team(side.other)
+        won = state.winner is side
+        rewardable, limit_reason = await _rewardable(
+            session, match, user.id, opponent.id, now, settings
+        )
+        info: dict = {
+            "won": won,
+            "coins": 0,
+            "rating": 0,
+            "event_points": 0,
+            "tasks": [],
+            "final_card": None,
+            "free_pack": False,
+            "limited": limit_reason,
+        }
+
+        user.matches_played += 1
+        user.goals_for += team.score
+        user.goals_against += opp_team.score
+        if won:
+            user.wins += 1
+        elif state.decided_in in ("OT", "SO"):
+            user.ot_losses += 1
+        else:
+            user.losses += 1
+        user.active_match_id = None
+
+        if not friendly and rewardable:
+            delta = elo_delta(ratings_before[side], ratings_before[side.other], won)
+            user.rating = max(0, user.rating + delta)
+            info["rating"] = delta
+
+        if rewardable and await grant_once(session, user.id, f"match:{match.id}", {"won": won}):
+            coins = match_coins(won, state.decided_in or "REG", team.score, friendly)
+            if await change_coins(session, user.id, coins, "match", f"match:{match.id}:coins"):
+                info["coins"] = coins
+            if event is not None and user.side:
+                points = event_match_points(won, state.decided_in or "REG")
+                if await add_points(
+                    session, event.code, user.id, user.side, points, f"match:{match.id}"
+                ):
+                    info["event_points"] = points
+                update = await on_match_finished(
+                    session,
+                    event,
+                    user.id,
+                    user.side,
+                    won=won,
+                    goals=team.score,
+                    rival_win=won and bool(opponent.side) and opponent.side != user.side,
+                )
+                info["tasks"] = [t.title for t in update.completed]
+                info["final_card"] = update.final_card
+
+        if user.matches_played >= economy.FREE_PACK_AFTER_MATCHES:
+            if await grant_pack(session, user.id, "standard", "free_pack_first3") is not None:
+                info["free_pack"] = True
+        summary[side.value] = info
+
+    match.home_rating_delta = summary["home"]["rating"]
+    match.away_rating_delta = summary["away"]["rating"]
+    match.rewards = summary
+    await session.flush()
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)

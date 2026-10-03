@@ -1,0 +1,90 @@
+"""Environment-based settings. Secrets come only from environment variables."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from os import getenv
+
+
+def _bool(name: str, default: bool = False) -> bool:
+    value = getenv(name)
+    if value is None or value == "":
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _float(name: str, default: float) -> float:
+    value = getenv(name)
+    return float(value) if value not in (None, "") else default
+
+
+def _int(name: str, default: int) -> int:
+    value = getenv(name)
+    return int(value) if value not in (None, "") else default
+
+
+def normalize_database_url(url: str) -> str:
+    """Railway gives postgresql://...; SQLAlchemy async needs postgresql+asyncpg://..."""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+    return url
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    app_env: str = "development"
+    log_level: str = "INFO"
+    bot_token: str = field(default="", repr=False)
+    database_url: str = field(default="", repr=False)
+    admin_ids: frozenset[int] = frozenset()
+
+    # Match timing (seconds). 4 segments x 30 s = about 2 minutes.
+    segment_seconds: float = 30.0
+    decision_seconds: float = 15.0
+    playback_tick_seconds: float = 5.0
+    min_playback_seconds: float = 6.0
+    runner_poll_seconds: float = 0.5
+
+    matchmaking_timeout_seconds: float = 90.0
+    challenge_ttl_minutes: int = 30
+
+    # Anti-abuse for rewards
+    daily_rewarded_matches: int = 30
+    same_opponent_daily_rewarded: int = 3
+
+    # Features prepared for later releases (disabled at launch)
+    feature_stars_payments: bool = False
+    feature_premium: bool = False
+    feature_totw: bool = False
+    feature_prediction_pass: bool = False
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
+
+
+def load_settings() -> Settings:
+    admin_raw = getenv("ADMIN_IDS", "")
+    admin_ids = frozenset(int(x) for x in admin_raw.replace(";", ",").split(",") if x.strip())
+    return Settings(
+        app_env=getenv("APP_ENV", "development"),
+        log_level=getenv("LOG_LEVEL", "INFO"),
+        bot_token=getenv("BOT_TOKEN", ""),
+        database_url=normalize_database_url(getenv("DATABASE_URL", "")),
+        admin_ids=admin_ids,
+        segment_seconds=_float("MATCH_SEGMENT_SECONDS", 30.0),
+        decision_seconds=_float("MATCH_DECISION_SECONDS", 15.0),
+        playback_tick_seconds=_float("MATCH_PLAYBACK_TICK_SECONDS", 5.0),
+        min_playback_seconds=_float("MATCH_MIN_PLAYBACK_SECONDS", 6.0),
+        runner_poll_seconds=_float("RUNNER_POLL_SECONDS", 0.5),
+        matchmaking_timeout_seconds=_float("MATCHMAKING_TIMEOUT_SECONDS", 90.0),
+        challenge_ttl_minutes=_int("CHALLENGE_TTL_MINUTES", 30),
+        daily_rewarded_matches=_int("DAILY_REWARDED_MATCHES", 30),
+        same_opponent_daily_rewarded=_int("SAME_OPPONENT_DAILY_REWARDED", 3),
+        feature_stars_payments=_bool("FEATURE_STARS_PAYMENTS"),
+        feature_premium=_bool("FEATURE_PREMIUM"),
+        feature_totw=_bool("FEATURE_TOTW"),
+        feature_prediction_pass=_bool("FEATURE_PREDICTION_PASS"),
+    )

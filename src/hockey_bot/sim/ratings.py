@@ -27,10 +27,7 @@ def chemistry(lineup: Lineup) -> float:
     """Small bonus for players from the same club and for a single-league line."""
     players = lineup.players
     same_club_pairs = sum(
-        1
-        for i, a in enumerate(players)
-        for b in players[i + 1 :]
-        if a.club and a.club == b.club
+        1 for i, a in enumerate(players) for b in players[i + 1 :] if a.club and a.club == b.club
     )
     bonus = min(0.04, 0.01 * same_club_pairs)
     leagues = {p.league for p in players if p.league}
@@ -69,7 +66,10 @@ def team_ratings(lineup: Lineup) -> TeamRatings:
 
     f_attack = _avg(
         [
-            0.35 * _eff(p, "SHT") + 0.25 * _eff(p, "HND") + 0.25 * _eff(p, "PAS") + 0.15 * _eff(p, "SKT")
+            0.35 * _eff(p, "SHT")
+            + 0.25 * _eff(p, "HND")
+            + 0.25 * _eff(p, "PAS")
+            + 0.15 * _eff(p, "SKT")
             for p in forwards
         ]
     )

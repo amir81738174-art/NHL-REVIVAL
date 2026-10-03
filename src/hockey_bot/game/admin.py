@@ -1,0 +1,136 @@
+"""Admin operations. Every action is written to admin_actions for audit."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from hockey_bot.db.models import AdminAction, CardTemplate, Match, User, UserCard
+from hockey_bot.game.cards import OwnedCard, add_card
+from hockey_bot.game.errors import GameError, NotFound
+from hockey_bot.game.ledger import change_coins, lock_user
+from hockey_bot.game.matches import cancel_match
+from hockey_bot.game.settings_store import set_matchmaking_enabled
+
+
+async def audit(
+    session: AsyncSession,
+    admin_tg_id: int,
+    action: str,
+    target_user_id: int | None,
+    payload: dict[str, Any],
+) -> AdminAction:
+    row = AdminAction(
+        admin_tg_id=admin_tg_id, action=action, target_user_id=target_user_id, payload=payload
+    )
+    session.add(row)
+    await session.flush()
+    return row
+
+
+async def find_user(session: AsyncSession, ref: str) -> User:
+    """`ref` is a Telegram id (digits) or an internal id with '#' (e.g. #15)."""
+    ref = ref.strip()
+    if ref.startswith("#") and ref[1:].isdigit():
+        user = await session.get(User, int(ref[1:]))
+    elif ref.lstrip("-").isdigit():
+        user = await session.scalar(select(User).where(User.tg_id == int(ref)))
+    else:
+        raise GameError("Укажите Telegram ID (число) или #внутренний_id.")
+    if user is None:
+        raise NotFound("Пользователь не найден.")
+    return user
+
+
+async def give_card(
+    session: AsyncSession, admin_tg_id: int, ref: str, template_id: str, level: int = 0
+) -> tuple[User, OwnedCard]:
+    if not 0 <= level <= 5:
+        raise GameError("Уровень должен быть от 0 до 5.")
+    user = await find_user(session, ref)
+    card = await add_card(session, user.id, template_id, source=f"admin:{admin_tg_id}", level=level)
+    await audit(
+        session,
+        admin_tg_id,
+        "give_card",
+        user.id,
+        {"template_id": template_id, "level": level, "card_id": card.id},
+    )
+    return user, card
+
+
+async def give_coins(session: AsyncSession, admin_tg_id: int, ref: str, amount: int) -> User:
+    if amount == 0:
+        raise GameError("Сумма не может быть нулевой.")
+    user = await find_user(session, ref)
+    action = await audit(session, admin_tg_id, "give_coins", user.id, {"amount": amount})
+    await change_coins(session, user.id, amount, "admin", f"admin:{action.id}")
+    return user
+
+
+async def set_balance(session: AsyncSession, admin_tg_id: int, ref: str, balance: int) -> User:
+    if balance < 0:
+        raise GameError("Баланс не может быть отрицательным.")
+    user = await find_user(session, ref)
+    locked = await lock_user(session, user.id)
+    delta = balance - locked.coins
+    action = await audit(
+        session, admin_tg_id, "set_balance", user.id, {"from": locked.coins, "to": balance}
+    )
+    if delta:
+        await change_coins(session, user.id, delta, "admin_set", f"admin:{action.id}")
+    return locked
+
+
+@dataclass(frozen=True, slots=True)
+class UserInfo:
+    user: User
+    cards: int
+
+
+async def user_info(session: AsyncSession, ref: str) -> UserInfo:
+    user = await find_user(session, ref)
+    cards = await session.scalar(
+        select(func.count()).select_from(UserCard).where(UserCard.user_id == user.id)
+    )
+    return UserInfo(user, int(cards or 0))
+
+
+async def toggle_matchmaking(session: AsyncSession, admin_tg_id: int, enabled: bool) -> None:
+    await set_matchmaking_enabled(session, enabled)
+    await audit(session, admin_tg_id, "matchmaking", None, {"enabled": enabled})
+
+
+async def admin_cancel_match(session: AsyncSession, admin_tg_id: int, match_id: int) -> Match:
+    match = await cancel_match(session, match_id, "Матч отменён администратором.")
+    await audit(session, admin_tg_id, "cancel_match", None, {"match_id": match_id})
+    return match
+
+
+async def search_templates(
+    session: AsyncSession, query: str, limit: int = 10
+) -> list[CardTemplate]:
+    q = f"%{query.strip().upper()}%"
+    return list(
+        (
+            await session.scalars(
+                select(CardTemplate)
+                .where((CardTemplate.last_name.ilike(q)) | (CardTemplate.id.ilike(q)))
+                .order_by(CardTemplate.collection, CardTemplate.base_ovr.desc())
+                .limit(limit)
+            )
+        ).all()
+    )
+
+
+async def broadcast_recipients(session: AsyncSession) -> list[int]:
+    return list(
+        (
+            await session.scalars(
+                select(User.tg_id).where(User.is_banned.is_(False)).order_by(User.id)
+            )
+        ).all()
+    )

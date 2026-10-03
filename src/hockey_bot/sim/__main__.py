@@ -47,7 +47,9 @@ def _print_match(seed: int, home: Lineup, away: Lineup, tactics) -> None:
             ss = int((e.minute - mm) * 60)
             extra = f" ({', '.join(e.assists)})" if e.assists else ""
             side = e.side.value if e.side else "-"
-            print(f"  {mm:02d}:{ss:02d} {e.kind:14} {side:5} {e.player or ''}{extra} {e.strength or ''}")
+            print(
+                f"  {mm:02d}:{ss:02d} {e.kind:14} {side:5} {e.player or ''}{extra} {e.strength or ''}"
+            )
     print(
         f"FINAL {state.home.score}:{state.away.score} ({state.decided_in}), "
         f"shots {state.home.shots}:{state.away.shots}"

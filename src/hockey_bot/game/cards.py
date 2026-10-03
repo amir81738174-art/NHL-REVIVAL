@@ -1,0 +1,258 @@
+"""Card collection, lineup management, upgrades and quick sell."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from hockey_bot.db.models import CardTemplate, LineupSlot, UserCard
+from hockey_bot.game import economy
+from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
+from hockey_bot.game.ledger import change_coins, lock_user
+from hockey_bot.sim.ratings import position_fit, team_ratings
+from hockey_bot.sim.types import SLOTS, STAT_KEYS, Lineup, PlayerCard
+
+COLLECTION_NAMES = {
+    "default": "Default",
+    "first_line": "First Line",
+    "totw": "Team of the Week",
+    "prediction_pass": "Prediction Pass",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class OwnedCard:
+    id: int
+    template_id: str
+    level: int
+    collection: str
+    league: str
+    club: str
+    club_ru: str
+    first_name: str
+    last_name: str
+    number: int | None
+    position: str
+    base_ovr: int
+    base_stats: dict[str, int]
+    source: str
+
+    @property
+    def ovr(self) -> int:
+        return min(99, self.base_ovr + self.level)
+
+    @property
+    def stats(self) -> dict[str, int]:
+        return {k: min(99, int(self.base_stats[k]) + self.level) for k in STAT_KEYS}
+
+    @property
+    def name(self) -> str:
+        return f"{self.first_name.title()} {self.last_name.title()}"
+
+    @property
+    def short_name(self) -> str:
+        return self.last_name.title()
+
+    @property
+    def collection_name(self) -> str:
+        return COLLECTION_NAMES.get(self.collection, self.collection)
+
+    def as_player(self, slot: str) -> PlayerCard:
+        return PlayerCard(
+            card_id=str(self.id),
+            name=self.short_name,
+            position=self.position,
+            slot=slot,
+            ovr=self.ovr,
+            stats=self.stats,
+            club=self.club,
+            league=self.league,
+        )
+
+
+def _owned(card: UserCard, tpl: CardTemplate) -> OwnedCard:
+    return OwnedCard(
+        id=card.id,
+        template_id=tpl.id,
+        level=card.level,
+        collection=tpl.collection,
+        league=tpl.league,
+        club=tpl.club,
+        club_ru=tpl.club_ru,
+        first_name=tpl.first_name,
+        last_name=tpl.last_name,
+        number=tpl.number,
+        position=tpl.position,
+        base_ovr=tpl.base_ovr,
+        base_stats=dict(tpl.stats),
+        source=card.source,
+    )
+
+
+def slot_accepts(slot: str, position: str) -> bool:
+    return position_fit(slot, position) > 0
+
+
+async def add_card(
+    session: AsyncSession, user_id: int, template_id: str, source: str, level: int = 0
+) -> OwnedCard:
+    tpl = await session.get(CardTemplate, template_id)
+    if tpl is None:
+        raise NotFound(f"Карточка {template_id} не найдена в каталоге.")
+    card = UserCard(user_id=user_id, template_id=template_id, level=level, source=source)
+    session.add(card)
+    await session.flush()
+    return _owned(card, tpl)
+
+
+async def get_card(session: AsyncSession, user_id: int, card_id: int) -> OwnedCard:
+    row = (
+        await session.execute(
+            select(UserCard, CardTemplate)
+            .join(CardTemplate, CardTemplate.id == UserCard.template_id)
+            .where(UserCard.id == card_id)
+        )
+    ).first()
+    if row is None:
+        raise NotFound("Карточка не найдена.")
+    card, tpl = row
+    if card.user_id != user_id:
+        raise Forbidden("Это не ваша карточка.")
+    return _owned(card, tpl)
+
+
+async def count_cards(session: AsyncSession, user_id: int) -> int:
+    return int(
+        await session.scalar(
+            select(func.count()).select_from(UserCard).where(UserCard.user_id == user_id)
+        )
+        or 0
+    )
+
+
+async def list_cards(
+    session: AsyncSession,
+    user_id: int,
+    offset: int = 0,
+    limit: int = 8,
+    for_slot: str | None = None,
+) -> tuple[list[OwnedCard], int]:
+    query = (
+        select(UserCard, CardTemplate)
+        .join(CardTemplate, CardTemplate.id == UserCard.template_id)
+        .where(UserCard.user_id == user_id)
+    )
+    rows = [(c, t) for c, t in (await session.execute(query)).all()]
+    cards = [_owned(c, t) for c, t in rows]
+    if for_slot is not None:
+        cards = [c for c in cards if slot_accepts(for_slot, c.position)]
+        cards.sort(key=lambda c: (-int(position_fit(for_slot, c.position) * 100), -c.ovr, c.id))
+    else:
+        cards.sort(key=lambda c: (-c.ovr, c.last_name, c.id))
+    return cards[offset : offset + limit], len(cards)
+
+
+async def get_lineup(session: AsyncSession, user_id: int) -> dict[str, OwnedCard]:
+    rows = (
+        await session.execute(
+            select(LineupSlot.slot, UserCard, CardTemplate)
+            .join(UserCard, UserCard.id == LineupSlot.user_card_id)
+            .join(CardTemplate, CardTemplate.id == UserCard.template_id)
+            .where(LineupSlot.user_id == user_id)
+        )
+    ).all()
+    return {slot: _owned(card, tpl) for slot, card, tpl in rows}
+
+
+def to_sim_lineup(lineup: dict[str, OwnedCard]) -> Lineup:
+    missing = [s for s in SLOTS if s not in lineup]
+    if missing:
+        raise GameError("Состав неполный: заполните позиции " + ", ".join(missing) + ".")
+    return Lineup(tuple(lineup[s].as_player(s) for s in SLOTS))
+
+
+async def require_full_lineup(session: AsyncSession, user_id: int) -> Lineup:
+    return to_sim_lineup(await get_lineup(session, user_id))
+
+
+def lineup_strength(lineup: dict[str, OwnedCard]) -> float | None:
+    try:
+        return team_ratings(to_sim_lineup(lineup)).line_strength
+    except GameError:
+        return None
+
+
+async def set_slot(session: AsyncSession, user_id: int, slot: str, card_id: int) -> None:
+    """Put a card into a slot. If the card already plays elsewhere, the two cards swap."""
+    if slot not in SLOTS:
+        raise GameError("Неизвестная позиция.")
+    await lock_user(session, user_id)
+    card = await get_card(session, user_id, card_id)
+    if not slot_accepts(slot, card.position):
+        if slot == "G":
+            raise GameError("На позицию вратаря можно поставить только вратаря.")
+        raise GameError("Вратаря нельзя поставить полевым игроком.")
+    current = {
+        row.slot: row
+        for row in (
+            await session.scalars(select(LineupSlot).where(LineupSlot.user_id == user_id))
+        ).all()
+    }
+    old_slot = next((s for s, row in current.items() if row.user_card_id == card_id), None)
+    if old_slot == slot:
+        raise AlreadyDone("Эта карточка уже стоит на этой позиции.")
+    displaced = current.get(slot)
+    await session.execute(
+        delete(LineupSlot).where(
+            LineupSlot.user_id == user_id, LineupSlot.slot.in_([s for s in (slot, old_slot) if s])
+        )
+    )
+    await session.flush()
+    session.add(LineupSlot(user_id=user_id, slot=slot, user_card_id=card_id))
+    if old_slot and displaced is not None:
+        displaced_card = await get_card(session, user_id, displaced.user_card_id)
+        if slot_accepts(old_slot, displaced_card.position):
+            session.add(
+                LineupSlot(user_id=user_id, slot=old_slot, user_card_id=displaced.user_card_id)
+            )
+        else:
+            raise GameError("Нельзя поменять местами вратаря и полевого игрока.")
+    await session.flush()
+
+
+async def upgrade_card(
+    session: AsyncSession, user_id: int, card_id: int, from_level: int
+) -> OwnedCard:
+    card = await get_card(session, user_id, card_id)
+    if card.level != from_level:
+        raise AlreadyDone("Карточка уже улучшена.")
+    if card.level >= economy.MAX_LEVEL:
+        raise GameError("Карточка уже на максимальном уровне +5.")
+    cost = economy.UPGRADE_COSTS[card.level]
+    applied = await change_coins(
+        session, user_id, -cost, "upgrade", f"upgrade:{card_id}:{card.level + 1}"
+    )
+    if not applied:
+        raise AlreadyDone("Это улучшение уже оплачено.")
+    row = await session.get(UserCard, card_id, with_for_update=True)
+    assert row is not None
+    row.level = card.level + 1
+    await session.flush()
+    return await get_card(session, user_id, card_id)
+
+
+async def quick_sell(session: AsyncSession, user_id: int, card_id: int) -> int:
+    card = await get_card(session, user_id, card_id)
+    if card.collection != "default":
+        raise GameError("Карточки событий нельзя продать.")
+    in_lineup = await session.scalar(select(LineupSlot).where(LineupSlot.user_card_id == card_id))
+    if in_lineup is not None:
+        raise GameError("Сначала уберите карточку из состава.")
+    price = economy.quick_sell_price(card.base_ovr, card.level)
+    applied = await change_coins(session, user_id, price, "quick_sell", f"sell:{card_id}")
+    if not applied:
+        raise AlreadyDone("Карточка уже продана.")
+    await session.execute(delete(UserCard).where(UserCard.id == card_id))
+    return price
