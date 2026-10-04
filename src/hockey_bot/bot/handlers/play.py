@@ -8,7 +8,7 @@ from aiogram import F
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from hockey_bot.bot import keyboards
+from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import ChallengeCb, MenuCb, TacticCb
 from hockey_bot.bot.keyboards import TACTIC_CODES
 from hockey_bot.bot.presentation import show
@@ -88,10 +88,10 @@ async def _challenge(target, sf, settings, user: User, bot_username: str) -> Non
         return
     link = f"https://t.me/{bot_username}?start=ch_{ch.token}"
     text = (
-        "<b>Вызов другу</b>\n\n"
+        texts.icon("challenge", "🤝") + "<b>Вызов другу</b>\n\n"
         f"Отправьте другу ссылку:\n{link}\n\n"
         f"Ссылка действует {settings.challenge_ttl_minutes} минут. Матч начнётся, как только друг "
-        "примет вызов. Товарищеский матч не меняет кубки."
+        "примет вызов. Товарищеский матч не меняет очки карт."
     )
     await _reply(target, text, keyboards.challenge_share(link))
 

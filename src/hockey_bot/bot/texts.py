@@ -31,15 +31,22 @@ def name(user: User | None) -> str:
     return escape(user.display_name if user else "Игрок")
 
 
+def icon(name: str, fallback: str) -> str:
+    """Premium emoji (falls back to a normal one) in front of a screen title."""
+    from hockey_bot.game.realsources import tg_emoji
+
+    return tg_emoji(name, fallback) + " "
+
+
 WELCOME = (
-    "<b>NHL REVIVAL</b>\n\n"
+    icon("play", "🏒") + "<b>NHL REVIVAL</b>\n\n"
     "Соберите звено НХЛ и КХЛ. Играйте против других тренеров и выбирайте тактику по ходу матча. Матч — около 2 минут.\n\n"
     "Сначала выберите сторону: НХЛ или КХЛ. Вы получите 6 карточек и 300 монет. "
     "Выбор определяет вашу команду в событии First Line. Сменить сторону нельзя."
 )
 
 HELP = (
-    "<b>Как играть</b>\n\n"
+    icon("help", "❓") + "<b>Как играть</b>\n\n"
     "• Звено — 6 карточек: LW, C, RW, LD, RD и вратарь.\n"
     "• Матч — 4 отрезка по ~30 секунд (по 15 игровых минут). Перед каждым отрезком вы и "
     "соперник тайно выбираете тактику. Выбор соперника виден только после расчёта.\n"
@@ -50,10 +57,10 @@ HELP = (
     "вратаря. Ничья — овертайм 3 на 3, затем буллиты.\n"
     "• Сила звена зависит от характеристик, позиций, сыгранности (одноклубники) и усталости.\n"
     "• Карточки звена получают опыт в каждом матче. Улучшение требует опыта и монет.\n"
-    "• Кубки: каждая карточка звена набирает свои кубки в рейтинговых матчах (до "
-    f"{economy.TROPHY_MAX}). Чем больше кубков у карточки, тем меньше даёт победа и тем "
-    "больше отнимает поражение. Ваши кубки — сумма кубков всех карточек. После каждого "
-    f"сезона NHL Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % кубков, "
+    "• Очки карт: каждая карточка звена набирает свои очки в рейтинговых матчах (до "
+    f"{economy.TROPHY_MAX}). Чем больше очков у карточки, тем меньше даёт победа и тем "
+    "больше отнимает поражение. Ваши очки — сумма очков всех карточек. После каждого "
+    f"сезона NHL Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % очков, "
     "а вы получаете за них монеты.\n"
     f"• Каждая из первых {economy.TROPHIES_PER_DAY} побед дня приносит трофей: от монет до "
     "редких карточек First Line и Team of the Week.\n"
@@ -62,7 +69,7 @@ HELP = (
     "и открывайте уровни Prediction Pass.\n"
     f"• Первые {economy.DAILY_BONUS_MATCHES} матчей дня дают x2 монет и опыта (сброс в 00:00 МСК).\n\n"
     f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — бесплатный пак.\n"
-    "Матчи с другом по ссылке — товарищеские: кубки не меняются, монет вдвое меньше."
+    "Матчи с другом по ссылке — товарищеские: очки карт не меняются, монет вдвое меньше."
 )
 
 
@@ -89,7 +96,7 @@ def card_details(card: OwnedCard, in_lineup: bool) -> str:
     ]
     win, loss = economy.trophy_band(card.trophies)
     lines.append(
-        f"Кубки: <b>{card.trophies}</b> из {economy.TROPHY_MAX} · победа +{win} · поражение −{loss}"
+        f"Очки карты: <b>{card.trophies}</b> из {economy.TROPHY_MAX} · победа +{win} · поражение −{loss}"
     )
     if card.xp_needed is not None:
         cost = economy.UPGRADE_COSTS[card.level]
@@ -102,7 +109,7 @@ def card_details(card: OwnedCard, in_lineup: bool) -> str:
 
 
 def lineup_text(lineup: dict[str, OwnedCard], strength: float | None) -> str:
-    lines = ["<b>Ваше звено</b>", ""]
+    lines = [icon("lineup", "🧩") + "<b>Ваше звено</b>", ""]
     for slot, title in SLOT_NAMES.items():
         card = lineup.get(slot)
         if card is None:
@@ -124,9 +131,9 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int, cups: int
     side = SIDE_NAMES.get(user.side or "", "не выбрана")
     return "\n".join(
         [
-            f"<b>{name(user)}</b>",
+            icon("profile", "👤") + f"<b>{name(user)}</b>",
             f"Сторона: <b>{side}</b>",
-            f"Кубки: <b>{cups}</b>" + (f" · место #{rank}" if rank else ""),
+            f"Очки карт: <b>{cups}</b>" + (f" · место #{rank}" if rank else ""),
             f"Матчи: {user.matches_played} · В: {user.wins} · ПОТ: {user.ot_losses} · П: {user.losses}",
             f"Шайбы: {user.goals_for} – {user.goals_against}",
             f"Монеты: <b>{user.coins}</b>",
@@ -139,9 +146,9 @@ def leaderboard_text(
     rows: list[tuple[User, int]], me: User, my_rank: int | None, my_cups: int = 0
 ) -> str:
     if not rows:
-        return "<b>Рейтинг</b>\n\nПока никто не сыграл ни одного матча. "
+        return icon("top", "🏆") + "<b>Рейтинг</b>\n\nПока никто не сыграл ни одного матча. "
     medals = {}
-    lines = ["<b>Таблица лидеров</b>", ""]
+    lines = [icon("top", "🏆") + "<b>Таблица лидеров</b>", ""]
     for i, (u, cups) in enumerate(rows, 1):
         side = SIDE_NAMES.get(u.side or "", "")
         you = " ← вы" if u.id == me.id else ""
@@ -149,14 +156,14 @@ def leaderboard_text(
             f"{medals.get(i, f'{i}.')} {name(u)} ({side}) — <b>{cups}</b> · {u.wins} побед{you}"
         )
     if my_rank and my_rank > len(rows):
-        lines += ["", f"Ваше место: #{my_rank} · кубки {my_cups}"]
+        lines += ["", f"Ваше место: #{my_rank} · очки {my_cups}"]
     return "\n".join(lines)
 
 
 def history_text(rows: list[HistoryRow]) -> str:
     if not rows:
-        return "<b>История</b>\n\nМатчей пока нет."
-    lines = ["<b>Последние матчи</b>", ""]
+        return icon("history", "🕘") + "<b>История</b>\n\nМатчей пока нет."
+    lines = [icon("history", "🕘") + "<b>Последние матчи</b>", ""]
     for r in rows:
         if r.status == "cancelled":
             lines.append(f"#{r.match_id} · vs {escape(r.opponent_name)} · отменён")
@@ -180,7 +187,7 @@ def event_text(view: EventView, my_side: str | None, standings: dict | None = No
     days = max(0, left.days)
     hours = max(0, left.seconds // 3600)
     lines = [
-        f"<b>{escape(view.title)}</b>",
+        icon("event", "🚩") + f"<b>{escape(view.title)}</b>",
         f"До конца: {days} д {hours} ч",
         "",
         f"НХЛ <b>{nhl}</b>  {bar(nhl / total, 10)}  <b>{khl}</b> КХЛ ",
@@ -353,16 +360,17 @@ def _final_block(match: Match, me: Side) -> list[str]:
         rewards.append(f"+{info['coins']} монет")
     cups = info.get("trophies")
     if cups:
-        rewards.append(f"кубки {cups['delta']:+d}")
+        rewards.append(f"очки карт {cups['delta']:+d}")
     if info.get("event_points"):
         rewards.append(f"+{info['event_points']} очк. для своей лиги")
     if info.get("xp"):
         rewards.append(f"+{info['xp']} опыта карточкам звена")
     if rewards:
-        lines.append("Награда: " + ", ".join(rewards))
+        lines.append(icon("coin", "🪙") + "Награда: " + ", ".join(rewards))
     if cups and cups.get("cards"):
         lines.append(
-            "Кубки карточек: "
+            icon("trophy", "🏆")
+            + "Очки карт: "
             + " · ".join(f"{escape(n)} {d:+d}" for n, d, _ in cups["cards"])
             + f" · всего {cups['total']}"
         )
@@ -403,7 +411,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
 
 
 def pack_opened(cards: list[OwnedCard], guaranteed_id: int | None = None) -> str:
-    lines = ["<b>Пак открыт</b>", ""]
+    lines = [icon("packs", "📦") + "<b>Пак открыт</b>", ""]
     for card in sorted(cards, key=lambda c: -c.ovr):
         lines.append(card_line(card) + (" · гарантия" if card.id == guaranteed_id else ""))
     lines += ["", "Карточки добавлены в коллекцию."]
@@ -415,7 +423,7 @@ def predict_text(view, rows, page: int, pages: int) -> str:
 
     season_end = (view.season.ends_at + timedelta(hours=3)).strftime("%d.%m")
     lines = [
-        "<b>Прогнозы</b>",
+        icon("predict", "🔮") + "<b>Прогнозы</b>",
         f"Prediction Pass до {season_end} · очки {view.points} · уровень {view.level}/"
         f"{len(view.levels)}",
         f"Верно {view.correct} из {view.settled} · ждут результата: {view.pending}",
@@ -471,17 +479,17 @@ def plus_text(until) -> str:
         if until
         else f"{economy.PLUS_PRICE_RUB} ₽ в месяц · Доступно позже"
     )
-    lines = ["<b>NHL+</b>", status, "", "Что даёт подписка:"]
+    lines = [icon("plus", "🌟") + "<b>NHL+</b>", status, "", "Что даёт подписка:"]
     lines += [f"• {perk}" for perk in PLUS_PERKS]
     return "\n".join(lines)
 
 
 def pass_text(view) -> str:
     if view.season is None:
-        return "<b>NHL Pass</b>\n\nНовый сезон скоро начнётся."
+        return icon("pass", "🎟") + "<b>NHL Pass</b>\n\nНовый сезон скоро начнётся."
     s = view.season
     lines = [
-        f"<b>NHL Pass · Сезон 1 «{escape(s.title)}»</b>",
+        icon("pass", "🎟") + f"<b>NHL Pass · Сезон 1 «{escape(s.title)}»</b>",
         f"До {_date(s.ends_at)} · уровень {view.level}/{economy.PASS_MAX_LEVEL} · "
         f"{view.in_level}/{economy.PASS_LEVEL_XP} опыта",
         (
@@ -523,7 +531,7 @@ def quests_text(view) -> str:
             )
         return out
 
-    lines = ["<b>Квесты</b>", ""]
+    lines = [icon("trophy", "🎯") + "<b>Квесты</b>", ""]
     lines += block("Ежедневные", view.daily, view.daily_ends) + [""]
     lines += block("Недельные", view.weekly, view.weekly_ends)
     if view.mega:
@@ -534,7 +542,7 @@ def quests_text(view) -> str:
 
 def referral_text(view) -> str:
     lines = [
-        "<b>Позови друзей</b>",
+        icon("challenge", "🤝") + "<b>Позови друзей</b>",
         f"Друзей в игре: {view.friends} · ждут {economy.REFERRAL_QUALIFY_MATCHES} матчей: "
         f"{view.pending}",
     ]

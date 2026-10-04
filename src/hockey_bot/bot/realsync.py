@@ -100,7 +100,7 @@ class RealSync:
             await self.notify(
                 user_id,
                 f"{realsources.tg_emoji('trophy', '🏆')} <b>Сезон завершён</b>\n"
-                f"Карточки отдали {share} % кубков — вы получили {coins} монет.",
+                f"Карточки отдали {share} % очков — вы получили {coins} монет.",
             )
         async with self.sf() as session, session.begin():
             from hockey_bot.game import referrals

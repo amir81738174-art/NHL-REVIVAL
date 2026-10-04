@@ -25,7 +25,8 @@ router = RouteTable("common")
 def main_menu_text(user: User, cups: int = 0) -> str:
     side = users.SIDE_NAMES.get(user.side or "", "—")
     return (
-        f"<b>Главное меню</b>\n\n{texts.name(user)} · {side} · кубки {cups} · "
+        texts.icon("play", "🏒")
+        + f"<b>Главное меню</b>\n\n{texts.name(user)} · {side} · очки {cups} · "
         f"{user.coins} монет\n\nВыберите действие:"
     )
 
@@ -145,21 +146,21 @@ async def cmd_give_aho(message: Message, command: CommandObject, sf) -> None:
         f"Готово: {texts.name(target)} получил {texts.card_line(card)} за участие в развитии бота."
     )
     gift = (
-        "<b>Подарок за участие в развитии бота</b>\n\n"
+        texts.icon("cards", "🎁") + "<b>Подарок за участие в развитии бота</b>\n\n"
         f"{texts.card_line(card)}\nКарточка уже в вашей коллекции."
     )
     try:
         from aiogram.types import BufferedInputFile
 
-        from hockey_bot.bot.rendering import caption, render
+        from hockey_bot.bot.rendering import render, rich_caption
 
         image = await render(gift, "card", [card])
         if image:
             await message.bot.send_photo(
                 target.tg_id,
                 BufferedInputFile(image, filename="card.jpg"),
-                caption=caption(gift),
-                parse_mode=None,
+                caption=rich_caption(gift)[0],
+                parse_mode=rich_caption(gift)[1],
             )
         else:
             await message.bot.send_message(target.tg_id, gift)

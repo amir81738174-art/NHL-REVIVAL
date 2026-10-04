@@ -174,14 +174,14 @@ lock, notified by the real-sync loop:
 | 25 | Cap Hit pack + Cap Hit card |
 | 30 | Matthew Maggio · NHL Make · +5 (OVR 83) + NHL+ 30 days + 5000 coins |
 
-## Trophies (Brawl Stars style)
+## Card points «очки карт» (Brawl Stars trophies; code name `trophies`)
 
 Every card of the line earns its own trophies in rewarded ranked matches (friendlies and
 limited matches do not change them). Max 1000 per card. The player's trophies are the sum over
 all cards; the leaderboard, profile and menu show this sum. Elo stays hidden and is only used
 for matchmaking.
 
-| Card trophies | Win | Loss (OT/SO loss = half) |
+| Card points | Win | Loss (OT/SO loss = half) |
 |---|---|---|
 | 0–49 | +10 | 0 |
 | 50–99 | +10 | −1 |

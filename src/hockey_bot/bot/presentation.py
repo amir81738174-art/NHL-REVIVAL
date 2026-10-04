@@ -10,7 +10,7 @@ from collections import OrderedDict
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message
 
-from hockey_bot.bot.rendering import caption, render
+from hockey_bot.bot.rendering import render, rich_caption
 
 log = logging.getLogger(__name__)
 
@@ -55,12 +55,13 @@ async def show(target, text, markup=None, *, visual="screen", cards=None):
         data = await render(text, visual, cards)
         media = BufferedInputFile(data, filename="nhl-revival.jpg") if data else None
     rendered = time.perf_counter()
+    cap, mode = rich_caption(text)
     try:
         if media:
             if edit:
                 try:
                     sent = await message.edit_media(
-                        InputMediaPhoto(media=media, caption=caption(text), parse_mode=None),
+                        InputMediaPhoto(media=media, caption=cap, parse_mode=mode),
                         reply_markup=markup,
                     )
                     _remember(key, sent)
@@ -70,7 +71,7 @@ async def show(target, text, markup=None, *, visual="screen", cards=None):
                         return
             try:
                 sent = await message.answer_photo(
-                    media, caption=caption(text), parse_mode=None, reply_markup=markup
+                    media, caption=cap, parse_mode=mode, reply_markup=markup
                 )
                 _remember(key, sent)
                 return

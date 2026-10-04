@@ -18,7 +18,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards, texts
-from hockey_bot.bot.rendering import caption, render
+from hockey_bot.bot.rendering import render, rich_caption
 from hockey_bot.db.models import Match, User
 from hockey_bot.game.matches import decisions_for, visible_events
 from hockey_bot.sim.types import Side
@@ -84,6 +84,7 @@ class TelegramNotifier:
         chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
         message_id = match.home_message_id if side is Side.HOME else match.away_message_id
         data = await render(text, "match")
+        cap, mode = rich_caption(text)
         upload = BufferedInputFile(data, filename="match.jpg") if data else None
         try:
             if message_id is not None:
@@ -93,9 +94,7 @@ class TelegramNotifier:
                             lambda: self.bot.edit_message_media(
                                 chat_id=chat_id,
                                 message_id=message_id,
-                                media=InputMediaPhoto(
-                                    media=upload, caption=caption(text), parse_mode=None
-                                ),
+                                media=InputMediaPhoto(media=upload, caption=cap, parse_mode=mode),
                                 reply_markup=markup,
                             )
                         )
@@ -105,8 +104,8 @@ class TelegramNotifier:
                                 lambda: self.bot.edit_message_caption(
                                     chat_id=chat_id,
                                     message_id=message_id,
-                                    caption=caption(text),
-                                    parse_mode=None,
+                                    caption=cap,
+                                    parse_mode=mode,
                                     reply_markup=markup,
                                 )
                             )
@@ -133,8 +132,8 @@ class TelegramNotifier:
                         lambda: self.bot.send_photo(
                             chat_id,
                             upload,
-                            caption=caption(text),
-                            parse_mode=None,
+                            caption=cap,
+                            parse_mode=mode,
                             reply_markup=markup,
                         )
                     )

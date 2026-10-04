@@ -97,7 +97,10 @@ async def _cards_screen(sf, user_id: int, page: int):
     async with sf() as session:
         items, total = await cards.list_cards(session, user_id, page * PER_PAGE, PER_PAGE)
     pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
-    text = f"<b>Коллекция</b> · {total} карточек · стр. {page + 1}/{pages}\nВыберите карточку."
+    text = (
+        texts.icon("cards", "🃏")
+        + f"<b>Коллекция</b> · {total} карточек · стр. {page + 1}/{pages}\nВыберите карточку."
+    )
     return text, keyboards.cards_page(items, page, total, PER_PAGE), items
 
 
@@ -181,7 +184,7 @@ async def _packs_screen(sf, user_id: int):
     async with sf() as session:
         unopened = await packs.list_unopened(session, user_id)
         user = await session.get(User, user_id)
-    lines = ["<b>Паки</b>", ""]
+    lines = [texts.icon("packs", "📦") + "<b>Паки</b>", ""]
     if unopened:
         lines.append(f"Неоткрытых паков: <b>{len(unopened)}</b>")
     else:

@@ -156,7 +156,7 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
 
         # profile, leaderboard, history, event
         for cmd, marker in [
-            ("/profile", "Кубки"),
+            ("/profile", "Очки карт"),
             ("/top", "Таблица лидеров"),
             ("/history", "Последние матчи"),
             ("/event", "First Line: NHL vs KHL"),
