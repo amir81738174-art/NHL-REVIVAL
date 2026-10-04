@@ -14,7 +14,7 @@ from hockey_bot.bot.callbacks import CardCb, CardsCb, MenuCb, PackCb, PickCb, Sl
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import LineupSlot, User
-from hockey_bot.game import cards, economy, packs, quests
+from hockey_bot.game import cards, economy, packs, quests, trades
 from hockey_bot.game.errors import GameError
 
 router = RouteTable("collection")
@@ -145,6 +145,10 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
         async with sf() as session:
             card = await cards.get_card(session, user.id, callback_data.card_id)
             in_lineup = await _in_lineup(session, card.id)
+            owner = await session.get(User, user.id)
+        reason = trades.lock_reason(card, (owner or user).matches_played)
+        trade_note = reason or ("уберите из состава" if in_lineup else "доступен")
+        can_trade = reason is None and not in_lineup
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
@@ -173,8 +177,8 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
         await query.answer()
     await show(
         query,
-        texts.card_details(card, in_lineup),
-        keyboards.card_actions(card, in_lineup),
+        texts.card_details(card, in_lineup, trade_note),
+        keyboards.card_actions(card, in_lineup, can_trade),
         visual="card",
         cards=[card],
     )

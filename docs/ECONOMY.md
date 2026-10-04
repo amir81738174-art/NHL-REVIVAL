@@ -199,3 +199,12 @@ A card settles where win × winrate = loss × (1 − winrate): ~550 at 50 %, ~70
 ~850 at 70 %; 1000 needs 77 %+. After every NHL Pass season each card loses 20 % of its
 trophies, paid 1 coin per trophy (a line of six 500-trophy cards → 600 coins), once per
 player and season (reward_grants `trophy_reset:<season>`).
+
+## Card trades
+
+One for one, by link: the owner taps «Обменять» on a card and sends the link, the friend picks
+one of his cards, the owner accepts or declines (offer lives 24 h). A card is tradable once its
+owner has played 30 matches since getting it (`user_cards.acquired_matches`); the new owner
+waits 30 matches again. Not tradable: cards in the line and NHL Make (referral and contributor
+rewards). At most 3 trades a day per player. Level and XP move with the card, card points
+reset to 0. All checks are repeated under row locks at the swap.

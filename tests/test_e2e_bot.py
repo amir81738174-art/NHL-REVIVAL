@@ -255,3 +255,48 @@ async def test_restart_mid_match_continues(session_factory):
             assert match.status == "finished"
     finally:
         await runner2.stop()
+
+
+async def test_trade_through_bot(session_factory):
+    from sqlalchemy import update
+
+    from hockey_bot.bot.callbacks import CardCb
+    from hockey_bot.db.models import CardTemplate, UserCard
+    from hockey_bot.game import cards
+
+    tg, bot, dp, runner, settings = await make_world(session_factory)
+    try:
+        anna = await onboard(tg, dp, bot, 611, "Анна", "Играть за НХЛ")
+        boris = await onboard(tg, dp, bot, 622, "Борис", "Играть за КХЛ")
+        async with session_factory() as s, s.begin():
+            tpl = await s.scalar(
+                select(CardTemplate.id).where(CardTemplate.collection == "default").limit(1)
+            )
+            ids = {}
+            for tg_id in (611, 622):
+                uid = await s.scalar(select(User.id).where(User.tg_id == tg_id))
+                ids[tg_id] = (await cards.add_card(s, uid, tpl, source="test")).id
+                await s.execute(update(User).where(User.id == uid).values(matches_played=30))
+        await anna.send("/cards")
+        await anna.press(tg.last(611), CardCb(card_id=ids[611], action="view").pack())
+        assert "Обмен: доступен" in tg.last(611).text
+        await anna.press_button("tr:offer")
+        token = tg.last(611).text.split("start=tr_")[1].split()[0]
+        await boris.send(f"/start tr_{token}")
+        assert "предлагает" in tg.last(622).text
+        await boris.press_button("tr:pick")
+        assert "Предложение обмена" in tg.last(611).text
+        await anna.press_button("tr:yes")
+        assert "Обмен состоялся" in tg.last(622).text
+        async with session_factory() as s:
+            assert (await s.get(UserCard, ids[611])).user_id != (
+                await s.get(UserCard, ids[622])
+            ).user_id
+            owner = await s.scalar(
+                select(User.tg_id)
+                .join(UserCard, UserCard.user_id == User.id)
+                .where(UserCard.id == ids[611])
+            )
+            assert owner == 622
+    finally:
+        await runner.stop()

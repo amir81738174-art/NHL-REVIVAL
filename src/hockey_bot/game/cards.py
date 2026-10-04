@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import CardTemplate, LineupSlot, UserCard
+from hockey_bot.db.models import CardTemplate, LineupSlot, User, UserCard
 from hockey_bot.game import economy
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
 from hockey_bot.game.ledger import change_coins, lock_user
@@ -43,6 +43,7 @@ class OwnedCard:
     source: str
     xp: int = 0
     trophies: int = 0
+    acquired_matches: int = 0
 
     @property
     def ovr(self) -> int:
@@ -102,6 +103,7 @@ def _owned(card: UserCard, tpl: CardTemplate) -> OwnedCard:
         source=card.source,
         xp=card.xp or 0,
         trophies=card.trophies or 0,
+        acquired_matches=card.acquired_matches or 0,
     )
 
 
@@ -115,7 +117,14 @@ async def add_card(
     tpl = await session.get(CardTemplate, template_id)
     if tpl is None:
         raise NotFound(f"Карточка {template_id} не найдена в каталоге.")
-    card = UserCard(user_id=user_id, template_id=template_id, level=level, source=source)
+    played = await session.scalar(select(User.matches_played).where(User.id == user_id))
+    card = UserCard(
+        user_id=user_id,
+        template_id=template_id,
+        level=level,
+        source=source,
+        acquired_matches=int(played or 0),
+    )
     session.add(card)
     await session.flush()
     return _owned(card, tpl)

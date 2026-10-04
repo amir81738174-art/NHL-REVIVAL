@@ -98,6 +98,8 @@ class UserCard(Base):
     level: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     trophies: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    # owner's matches_played when the card arrived: a card is tradable 30 matches later
+    acquired_matches: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     source: Mapped[str] = mapped_column(String(48))
     created_at: Mapped[datetime] = _now()
 
@@ -171,6 +173,32 @@ class MatchmakingEntry(Base):
     chat_id: Mapped[int] = mapped_column(BigInteger)
     message_id: Mapped[int | None] = mapped_column(Integer)
     joined_at: Mapped[datetime] = _now()
+
+
+class Trade(Base):
+    """One-for-one card trade: offer by link -> the friend proposes a card -> owner decides."""
+
+    __tablename__ = "trades"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('open','proposed','done','declined','cancelled')", name="trade_status"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    token: Mapped[str] = mapped_column(String(32), unique=True)
+    from_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    from_card_id: Mapped[int] = mapped_column(
+        ForeignKey("user_cards.id", ondelete="CASCADE"), index=True
+    )
+    to_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    to_card_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_cards.id", ondelete="CASCADE"), index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), default="open")
+    created_at: Mapped[datetime] = _now()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Challenge(Base):

@@ -62,6 +62,8 @@ HELP = (
     "больше отнимает поражение. Ваши очки — сумма очков всех карточек. После каждого "
     f"сезона NHL Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % очков, "
     "а вы получаете за них монеты.\n"
+    f"• Обмен карточками один на один: карточку можно обменять через "
+    f"{economy.TRADE_MIN_MATCHES} матчей после получения (кнопка «Обменять» в карточке).\n"
     f"• Каждая из первых {economy.TROPHIES_PER_DAY} побед дня приносит трофей: от монет до "
     "редких карточек First Line и Team of the Week.\n"
     "• Team of the Week: лучшие игроки недели по победам получают карточку TOTW.\n"
@@ -86,7 +88,7 @@ def card_line(card: OwnedCard) -> str:
     )
 
 
-def card_details(card: OwnedCard, in_lineup: bool) -> str:
+def card_details(card: OwnedCard, in_lineup: bool, trade_note: str | None = None) -> str:
     stats = " · ".join(f"{STAT_SHORT[k]} {v}" for k, v in card.stats.items())
     lines = [
         f"🃏 <b>{escape(card.name)}</b>",
@@ -103,6 +105,8 @@ def card_details(card: OwnedCard, in_lineup: bool) -> str:
         lines.append(
             f"Опыт: {card.xp} из {card.xp_needed} до +{card.level + 1} · улучшение {cost} монет"
         )
+    if trade_note:
+        lines.append(f"Обмен: {trade_note}")
     if in_lineup:
         lines.append("В составе")
     return "\n".join(lines)

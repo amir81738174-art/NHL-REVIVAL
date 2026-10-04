@@ -20,6 +20,7 @@ from hockey_bot.bot.callbacks import (
     SideCb,
     SlotCb,
     TacticCb,
+    TradeCb,
 )
 from hockey_bot.game import economy
 from hockey_bot.game.cards import OwnedCard
@@ -236,8 +237,10 @@ def cards_page(
     return kb.as_markup()
 
 
-def card_actions(card: OwnedCard, in_lineup: bool) -> InlineKeyboardMarkup:
+def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
+    if can_trade:
+        kb.row(_btn("Обменять", TradeCb(action="offer", card_id=card.id), "cards", "primary"))
     if card.level < economy.MAX_LEVEL:
         cost = economy.UPGRADE_COSTS[card.level]
         need = economy.UPGRADE_XP[card.level]
@@ -318,6 +321,41 @@ def friends(link: str) -> InlineKeyboardMarkup:
         inline_keyboard=[
             [InlineKeyboardButton(text="Отправить приглашение", url=share)],
             [_btn("Меню", MenuCb(action="main"))],
+        ]
+    )
+
+
+def trade_offer(link: str, trade_id: int) -> InlineKeyboardMarkup:
+    share = "https://t.me/share/url?url=" + quote(link) + "&text=" + quote("Махнёмся карточками?")
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Отправить предложение", url=share)],
+            [_btn("Отменить обмен", TradeCb(action="cancel", trade_id=trade_id), style="danger")],
+            [_btn("К коллекции", CardsCb(page=0))],
+        ]
+    )
+
+
+def trade_pick(trade_id: int, cards: list) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    for card in cards[:10]:
+        kb.row(
+            _btn(
+                f"{card.short_name} · {card.position} · OVR {card.ovr}",
+                TradeCb(action="pick", trade_id=trade_id, card_id=card.id),
+            )
+        )
+    kb.row(_btn("Меню", MenuCb(action="main")))
+    return kb.as_markup()
+
+
+def trade_decide(trade_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn("Принять", TradeCb(action="yes", trade_id=trade_id), style="success"),
+                _btn("Отказаться", TradeCb(action="no", trade_id=trade_id), style="danger"),
+            ]
         ]
     )
 

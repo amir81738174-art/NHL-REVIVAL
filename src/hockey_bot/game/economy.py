@@ -178,6 +178,14 @@ def trophy_delta(trophies: int, won: bool, overtime: bool = False) -> int:
     return -min(lost, trophies)
 
 
+# --- Card trades (one for one, by link) -------------------------------------------------------
+# A card can be traded after its owner has played TRADE_MIN_MATCHES matches since getting it;
+# the new owner waits again. Card points reset to 0 on a trade, level and XP stay.
+TRADE_MIN_MATCHES = 30
+TRADES_PER_DAY = 3
+TRADE_OFFER_HOURS = 24
+TRADE_LOCKED_COLLECTIONS = ("nhl_make",)  # personal rewards: referral pass, contributors
+
 # --- Referral pass: rewards for friends who joined by your link and played ------------------
 # A friend counts after REFERRAL_QUALIFY_MATCHES rewarded ranked matches (friendlies do not
 # count, so alt accounts playing each other are not enough); the friend then gets a pack too.

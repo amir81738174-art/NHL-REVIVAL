@@ -28,6 +28,12 @@ class CardsCb(CallbackData, prefix="cards"):
     page: int = 0
 
 
+class TradeCb(CallbackData, prefix="tr"):
+    action: str  # offer | pick | yes | no | cancel
+    trade_id: int = 0
+    card_id: int = 0
+
+
 class CardCb(CallbackData, prefix="card"):
     card_id: int
     action: str  # view | upg | sell | sellok

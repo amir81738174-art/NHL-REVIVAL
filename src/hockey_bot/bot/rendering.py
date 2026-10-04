@@ -1135,6 +1135,8 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
     first = lines[0] if lines else "Коллекция"
     if kind == "pack":
         title, subtitle = "Пак открыт", f"{len(cards)} карточки в коллекции"
+    elif kind == "trade":
+        title, subtitle = "Обмен", "Один на один"
     elif kind == "collection":
         title = "Коллекция"
         subtitle = (
@@ -1142,9 +1144,9 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
         )
     else:
         title, subtitle = first, "Выбор игрока"
-    columns = 1 if len(cards) == 1 else 3
+    columns = min(3, len(cards))
     gap = 24
-    tile_w = 520 if columns == 1 else (WIDTH - 2 * 60 - 2 * gap) // 3
+    tile_w = 520 if columns == 1 else (WIDTH - 2 * 60 - (columns - 1) * gap) // columns
     tile_h = round(tile_w * 1.4)
     rows = (len(cards) + columns - 1) // columns
     probe = Image.new("RGB", (WIDTH, 10))

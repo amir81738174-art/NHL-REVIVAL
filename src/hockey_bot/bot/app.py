@@ -11,7 +11,7 @@ from aiogram.types import BotCommand, CallbackQuery, ErrorEvent, Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards
-from hockey_bot.bot.handlers import admin, collection, common, play, predict, shop
+from hockey_bot.bot.handlers import admin, collection, common, play, predict, shop, trades
 from hockey_bot.bot.middlewares import LoggingMiddleware, ThrottleMiddleware, UserMiddleware
 from hockey_bot.bot.notifier import TelegramNotifier
 from hockey_bot.config import Settings
@@ -86,6 +86,7 @@ def build_dispatcher(
     dp.include_router(play.router.build())
     dp.include_router(predict.router.build())
     dp.include_router(shop.router.build())
+    dp.include_router(trades.router.build())
     dp.include_router(fallback_router())
 
     @dp.errors()
