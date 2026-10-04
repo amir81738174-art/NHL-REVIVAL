@@ -64,11 +64,6 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
             ):
                 inviter = await session.get(User, inviter_id)
                 invited_by = inviter.display_name if inviter else None
-    if payload.startswith("tr_") and user.side is not None:
-        from hockey_bot.bot.handlers.trades import offer_prompt
-
-        await offer_prompt(message, sf, user, payload[3:])
-        return
     if user.side is None:
         welcome = texts.WELCOME
         if invited_by:

@@ -62,8 +62,9 @@ HELP = (
     "больше отнимает поражение. Ваши очки — сумма очков всех карточек. После каждого "
     f"сезона NHL Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % очков, "
     "а вы получаете за них монеты.\n"
-    f"• Обмен карточками один на один: карточку можно обменять через "
-    f"{economy.TRADE_MIN_MATCHES} матчей после получения (кнопка «Обменять» в карточке).\n"
+    f"• Обмен: «Обменять» в карточке, затем Telegram ID игрока (он есть в профиле). До "
+    f"{economy.TRADE_MAX_CARDS} карточек с каждой стороны; карточку можно отдать через "
+    f"{economy.TRADE_MIN_MATCHES} матчей после получения.\n"
     f"• Каждая из первых {economy.TROPHIES_PER_DAY} побед дня приносит трофей: от монет до "
     "редких карточек First Line и Team of the Week.\n"
     "• Team of the Week: лучшие игроки недели по победам получают карточку TOTW.\n"
@@ -137,6 +138,7 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int, cups: int
         [
             icon("profile", "👤") + f"<b>{name(user)}</b>",
             f"Сторона: <b>{side}</b>",
+            f"Telegram ID: <code>{user.tg_id}</code>",
             f"Очки карт: <b>{cups}</b>" + (f" · место #{rank}" if rank else ""),
             f"Матчи: {user.matches_played} · В: {user.wins} · ПОТ: {user.ot_losses} · П: {user.losses}",
             f"Шайбы: {user.goals_for} – {user.goals_against}",

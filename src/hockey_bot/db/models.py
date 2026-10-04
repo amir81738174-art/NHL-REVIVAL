@@ -176,7 +176,7 @@ class MatchmakingEntry(Base):
 
 
 class Trade(Base):
-    """One-for-one card trade: offer by link -> the friend proposes a card -> owner decides."""
+    """Card trade: offer by link -> the friend proposes his cards -> owner decides."""
 
     __tablename__ = "trades"
     __table_args__ = (
@@ -188,17 +188,25 @@ class Trade(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     token: Mapped[str] = mapped_column(String(32), unique=True)
     from_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    from_card_id: Mapped[int] = mapped_column(
-        ForeignKey("user_cards.id", ondelete="CASCADE"), index=True
-    )
     to_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    to_card_id: Mapped[int | None] = mapped_column(
-        ForeignKey("user_cards.id", ondelete="CASCADE"), index=True
-    )
     status: Mapped[str] = mapped_column(String(16), default="open")
     created_at: Mapped[datetime] = _now()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TradeItem(Base):
+    """A card on one side of a trade (user_id = whose side)."""
+
+    __tablename__ = "trade_items"
+    __table_args__ = (UniqueConstraint("trade_id", "card_id", name="uq_trade_item"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    trade_id: Mapped[int] = mapped_column(ForeignKey("trades.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    card_id: Mapped[int] = mapped_column(
+        ForeignKey("user_cards.id", ondelete="CASCADE"), index=True
+    )
 
 
 class Challenge(Base):

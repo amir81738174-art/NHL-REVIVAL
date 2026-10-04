@@ -325,26 +325,36 @@ def friends(link: str) -> InlineKeyboardMarkup:
     )
 
 
-def trade_offer(link: str, trade_id: int) -> InlineKeyboardMarkup:
-    share = "https://t.me/share/url?url=" + quote(link) + "&text=" + quote("Махнёмся карточками?")
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="Отправить предложение", url=share)],
-            [_btn("Отменить обмен", TradeCb(action="cancel", trade_id=trade_id), style="danger")],
-            [_btn("К коллекции", CardsCb(page=0))],
-        ]
-    )
-
-
-def trade_pick(trade_id: int, cards: list) -> InlineKeyboardMarkup:
-    kb = InlineKeyboardBuilder()
-    for card in cards[:10]:
+def _trade_toggles(kb, action: str, trade_id: int, cards: list, chosen: set[int]) -> None:
+    ordered = sorted(cards, key=lambda c: (c.id not in chosen, -c.ovr, c.id))
+    for card in ordered[:10]:
+        mark = "✓ " if card.id in chosen else "+ "
         kb.row(
             _btn(
-                f"{card.short_name} · {card.position} · OVR {card.ovr}",
-                TradeCb(action="pick", trade_id=trade_id, card_id=card.id),
+                f"{mark}{card.short_name} · {card.position} · OVR {card.ovr}",
+                TradeCb(action=action, trade_id=trade_id, card_id=card.id),
             )
         )
+
+
+def trade_offer(trade_id: int, cards: list, chosen: set[int]) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    _trade_toggles(kb, "give", trade_id, cards, chosen)
+    kb.row(_btn("Отменить обмен", TradeCb(action="cancel", trade_id=trade_id), style="danger"))
+    return kb.as_markup()
+
+
+def trade_pick(trade_id: int, cards: list, chosen: set[int]) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    if chosen:
+        kb.row(
+            _btn(
+                f"Предложить обмен ({len(chosen)})",
+                TradeCb(action="send", trade_id=trade_id),
+                style="success",
+            )
+        )
+    _trade_toggles(kb, "take", trade_id, cards, chosen)
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 

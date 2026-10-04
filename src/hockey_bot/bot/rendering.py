@@ -1136,7 +1136,7 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
     if kind == "pack":
         title, subtitle = "Пак открыт", f"{len(cards)} карточки в коллекции"
     elif kind == "trade":
-        title, subtitle = "Обмен", "Один на один"
+        title, subtitle = "Обмен", "Карточки"
     elif kind == "collection":
         title = "Коллекция"
         subtitle = (

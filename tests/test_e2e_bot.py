@@ -281,13 +281,17 @@ async def test_trade_through_bot(session_factory):
         await anna.press(tg.last(611), CardCb(card_id=ids[611], action="view").pack())
         assert "Обмен: доступен" in tg.last(611).text
         await anna.press_button("tr:offer")
-        token = tg.last(611).text.split("start=tr_")[1].split()[0]
-        await boris.send(f"/start tr_{token}")
-        assert "предлагает" in tg.last(622).text
-        await boris.press_button("tr:pick")
+        assert "Telegram ID" in tg.last(611).text
+        await anna.send("622")
+        offer = tg.last(622)
+        assert offer.photo and "Вам предлагают обмен" in offer.text
+        await boris.press_button("tr:take", offer)
+        await boris.press_button("tr:send")
         assert "Предложение обмена" in tg.last(611).text
         await anna.press_button("tr:yes")
         assert "Обмен состоялся" in tg.last(622).text
+        await anna.send("/profile")
+        assert "Telegram ID: 611" in tg.last(611).text
         async with session_factory() as s:
             assert (await s.get(UserCard, ids[611])).user_id != (
                 await s.get(UserCard, ids[622])

@@ -202,9 +202,11 @@ player and season (reward_grants `trophy_reset:<season>`).
 
 ## Card trades
 
-One for one, by link: the owner taps «Обменять» on a card and sends the link, the friend picks
-one of his cards, the owner accepts or declines (offer lives 24 h). A card is tradable once its
-owner has played 30 matches since getting it (`user_cards.acquired_matches`); the new owner
-waits 30 matches again. Not tradable: cards in the line and NHL Make (referral and contributor
-rewards). At most 3 trades a day per player. Level and XP move with the card, card points
-reset to 0. All checks are repeated under row locks at the swap.
+Several cards for several (up to 5 per side, e.g. five mid cards for one top card), addressed
+by Telegram ID (shown in the profile): the owner taps «Обменять» on a card, ticks more cards if
+needed and sends the partner's Telegram ID (a bare number or /trade <id>). The partner gets the
+offer, ticks his cards and proposes; the owner accepts or declines (offer lives 24 h). A card is
+tradable once its owner has played 30 matches since getting it (`user_cards.acquired_matches`);
+the new owner waits 30 matches again. Not tradable: cards in the line and NHL Make (referral and
+contributor rewards). No daily limit. Level and XP move with the card, card points reset to 0.
+All checks are repeated under row locks at the swap.
