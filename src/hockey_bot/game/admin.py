@@ -151,7 +151,7 @@ async def broadcast_recipients(session: AsyncSession) -> list[int]:
 async def give_plus(
     session: AsyncSession, admin_tg_id: int, ref: str, days: int, now
 ) -> tuple[User, object]:
-    """Test grant of NHL+ while payments are not connected."""
+    """Test grant of FACEOFF+ while payments are not connected."""
     from hockey_bot.game import plus
 
     if not 1 <= days <= 365:

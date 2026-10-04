@@ -25,7 +25,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-SET_TITLE = "NHL REVIVAL · клубы"
+SET_TITLE = "FACEOFF · клубы"
 
 
 def get(url: str) -> bytes:

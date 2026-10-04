@@ -53,8 +53,8 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Прогнозы", MenuCb(action="predict"), "predict"),
         ],
         [
-            _btn("NHL Pass", MenuCb(action="pass"), "pass"),
-            _btn("NHL+", MenuCb(action="plus"), "plus", "primary"),
+            _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),
+            _btn("FACEOFF+", MenuCb(action="plus"), "plus", "primary"),
         ],
         [
             _btn("Квесты", MenuCb(action="quests"), "trophy"),
@@ -122,7 +122,9 @@ def nhl_pass(is_plus: bool) -> InlineKeyboardMarkup:
     rows = (
         []
         if is_plus
-        else [[_btn("NHL Pass+ с подпиской NHL+", ShopCb(action="plus"), "plus", "primary")]]
+        else [
+            [_btn("FACEOFF Pass+ с подпиской FACEOFF+", ShopCb(action="plus"), "plus", "primary")]
+        ]
     )
     rows.append([_btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -141,7 +143,7 @@ def nhl_plus(active: bool) -> InlineKeyboardMarkup:
                 )
             ]
         )
-    rows.append([_btn("NHL Pass", ShopCb(action="pass")), _btn("Меню", MenuCb(action="main"))])
+    rows.append([_btn("FACEOFF Pass", ShopCb(action="pass")), _btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -324,7 +326,7 @@ def friends(link: str) -> InlineKeyboardMarkup:
         "https://t.me/share/url?url="
         + quote(link)
         + "&text="
-        + quote("Залетай в NHL REVIVAL — хоккейные карточки и матчи против тренеров!")
+        + quote("Залетай в FACEOFF — хоккейные карточки и матчи против тренеров!")
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[

@@ -1,5 +1,5 @@
-"""NHL+ subscription. Payments are not connected yet: the shop shows «Доступно позже»,
-admins can grant NHL+ for tests (/give_plus). Perks are read through `is_plus`.
+"""FACEOFF+ subscription. Payments are not connected yet: the shop shows «Доступно позже»,
+admins can grant FACEOFF+ for tests (/give_plus). Perks are read through `is_plus`.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ async def is_plus(session: AsyncSession, user_id: int, now: datetime) -> bool:
 async def grant(
     session: AsyncSession, user: User, days: int, now: datetime, source_key: str
 ) -> datetime:
-    """Start or extend NHL+; monthly coins once per period; Pass+ rewards catch up."""
+    """Start or extend FACEOFF+; monthly coins once per period; Pass+ rewards catch up."""
     current = await active_until(session, user.id, now)
     start = current or now
     sub = Subscription(

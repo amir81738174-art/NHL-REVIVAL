@@ -1,4 +1,4 @@
-"""Generate the NHL REVIVAL logo set (needs fonttools, cairosvg).
+"""Generate the FACEOFF logo set (needs fonttools, cairosvg).
 
 python scripts/make_brand.py brand src/hockey_bot/bot/assets/Termina-Black.otf
 """
@@ -90,7 +90,7 @@ for theme, bg, fg in (("dark", DARK, LIGHT), ("light", LIGHT, DARK)):
         MARK_W,
     )
 
-# 2. Horizontal lockup: mark + NHL REVIVAL.
+# 2. Horizontal lockup: mark + FACEOFF.
 for theme, bg, fg in (("dark", DARK, LIGHT), ("light", LIGHT, DARK)):
     s = 0.42
     mw, mh = MARK_W * s, MARK_H * s
@@ -98,10 +98,10 @@ for theme, bg, fg in (("dark", DARK, LIGHT), ("light", LIGHT, DARK)):
     cap = 92
     h = int(mh + 2 * pad)
     tx = pad + mw + 64
-    probe, tw = text_path("NHL REVIVAL", tx, 0, cap, fg)
+    probe, tw = text_path("FACEOFF", tx, 0, cap, fg)
     w = int(tx + tw + pad)
     body = (
-        mark(pad + mw / 2, h / 2, s, fg) + text_path("NHL REVIVAL", tx, h / 2 + cap / 2, cap, fg)[0]
+        mark(pad + mw / 2, h / 2, s, fg) + text_path("FACEOFF", tx, h / 2 + cap / 2, cap, fg)[0]
     )
     save(f"logo_horizontal_{theme}", svg(w, h, body, bg), w * 2)
 
@@ -111,7 +111,7 @@ for theme, bg, fg in (("dark", DARK, LIGHT), ("light", LIGHT, DARK)):
     s = 0.56
     body = mark(W / 2, 500, s, fg)
     cap = 66
-    _, tw = text_path("NHL REVIVAL", 0, 0, cap, fg)
-    body += text_path("NHL REVIVAL", (W - tw) / 2, 500 + MARK_H * s / 2 + 96 + cap, cap, fg)[0]
+    _, tw = text_path("FACEOFF", 0, 0, cap, fg)
+    body += text_path("FACEOFF", (W - tw) / 2, 500 + MARK_H * s / 2 + 96 + cap, cap, fg)[0]
     save(f"logo_stacked_{theme}", svg(W, H, body, bg), W)
 print(sorted(p.name for p in OUT.iterdir()))

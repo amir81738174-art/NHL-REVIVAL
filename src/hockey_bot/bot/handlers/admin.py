@@ -42,7 +42,7 @@ ADMIN_HELP = (
     "/replay &lt;id&gt; — воспроизвести матч по seed и выгрузить JSON\n"
     "/broadcast &lt;текст&gt; — рассылка (с подтверждением)\n"
     "/errors — последние ошибки\n"
-    "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать NHL+ для теста\n"
+    "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать FACEOFF+ для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;cap_hit|standard|single&gt; — выдать пак для теста\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
     "/real_result &lt;id&gt; &lt;хозяева&gt; &lt;гости&gt; — вписать итоговый счёт (с ОТ/буллитами)"
@@ -125,7 +125,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
                 user, until = await admin.give_plus(
                     s, message.from_user.id, parts[0], int(parts[1]), datetime.now(UTC)
                 )
-            return f"NHL+ игроку #{user.id} до {until:%d.%m.%Y %H:%M} UTC"
+            return f"FACEOFF+ игроку #{user.id} до {until:%d.%m.%Y %H:%M} UTC"
 
         await run(message, do)
 

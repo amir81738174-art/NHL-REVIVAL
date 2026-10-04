@@ -4,8 +4,8 @@ collections.firstice = {name:'First Ice',fileTag:'FirstIce',label:'FIRST ICE',is
   eyebrow:'FIRST ICE · SEASON 01',surfaceA:'#ffffff',surfaceB:'#ffffff',ink:'#0b0b0c',muted:'#2b2b33',
   band:'#0b0b0c',plate:'rgba(255,255,255,0.72)',stats:'#0b0b0c',statInk:'#ffffff',dark:false,
   accentA:'#ff3d7f',accentB:'#3d8bff'};
-collections.nhlmake = {name:'NHL Make',fileTag:'NHLMake',label:'NHL MAKE',issue:'MADE BY FUCKPHYSICS',
-  eyebrow:'NHL MAKE · MADE BY FUCKPHYSICS',surfaceA:'#fbfaf5',surfaceB:'#f1efe6',ink:'#111114',muted:'#4a4a55',
+collections.nhlmake = {name:'FACEOFF Make',fileTag:'FaceoffMake',label:'FACEOFF MAKE',issue:'MADE BY FUCKPHYSICS',
+  eyebrow:'FACEOFF MAKE · MADE BY FUCKPHYSICS',surfaceA:'#fbfaf5',surfaceB:'#f1efe6',ink:'#111114',muted:'#4a4a55',
   band:'#111114',plate:'rgba(255,255,255,0.85)',stats:'#fbfaf5',statInk:'#111114',dark:false,
   accentA:'#ff2d87',accentB:'#20c4ff'};
 collections.caphit = {name:'Cap Hit',fileTag:'CapHit',label:'CAP HIT',issue:'TOP SALARY',

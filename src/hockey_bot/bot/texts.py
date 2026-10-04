@@ -39,7 +39,7 @@ def icon(name: str, fallback: str) -> str:
 
 
 WELCOME = (
-    icon("play", "🏒") + "<b>NHL REVIVAL</b>\n\n"
+    icon("play", "🏒") + "<b>FACEOFF</b>\n\n"
     "Соберите звено НХЛ и КХЛ. Играйте против других тренеров и выбирайте тактику по ходу матча. Матч — около 2 минут.\n\n"
     "Сначала выберите сторону: НХЛ или КХЛ. Вы получите 6 карточек и 300 монет. "
     "Выбор определяет вашу команду в событии First Line. Сменить сторону нельзя."
@@ -60,7 +60,7 @@ HELP = (
     "• Очки карт: каждая карточка звена набирает свои очки в рейтинговых матчах (до "
     f"{economy.TROPHY_MAX}). Чем больше очков у карточки, тем меньше даёт победа и тем "
     "больше отнимает поражение. Ваши очки — сумма очков всех карточек. После каждого "
-    f"сезона NHL Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % очков, "
+    f"сезона FACEOFF Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % очков, "
     "а вы получаете за них монеты.\n"
     "• Обмены (вкладка «Обмены»): пригласите игрока по Telegram ID, после принятия вы оба "
     "добавляете карточки, обсуждаете в чате и подтверждаете; можно несколько за одну. "
@@ -398,7 +398,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
         )
     pass_info = info.get("pass") or {}
     if pass_info.get("xp"):
-        lines.append(f"NHL Pass: +{pass_info['xp']} опыта")
+        lines.append(f"FACEOFF Pass: +{pass_info['xp']} опыта")
     for text in [
         *pass_info.get("rewards", []),
         *info.get("quests", []),
@@ -465,11 +465,11 @@ PLUS_PERKS = (
     f"{economy.PLUS_TROPHIES_PER_DAY} трофеев дня вместо {economy.TROPHIES_PER_DAY}, "
     "редкие выпадают в 1,5 раза чаще",
     "−15% на карточки и паки",
-    "NHL Pass+: второй трек и 3 карты «Первый лёд»",
-    "+20% опыта NHL Pass",
+    "FACEOFF Pass+: второй трек и 3 карты «Первый лёд»",
+    "+20% опыта FACEOFF Pass",
     "Страховка прогноза: первая ошибка дня без штрафа",
     "4 ежедневных квеста вместо 3",
-    "Значок NHL+ в профиле",
+    "Значок FACEOFF+ в профиле",
 )
 
 
@@ -485,26 +485,26 @@ def plus_text(until) -> str:
         if until
         else f"{economy.PLUS_PRICE_RUB} ₽ в месяц · Доступно позже"
     )
-    lines = [icon("plus", "🌟") + "<b>NHL+</b>", status, "", "Что даёт подписка:"]
+    lines = [icon("plus", "🌟") + "<b>FACEOFF+</b>", status, "", "Что даёт подписка:"]
     lines += [f"• {perk}" for perk in PLUS_PERKS]
     return "\n".join(lines)
 
 
 def pass_text(view) -> str:
     if view.season is None:
-        return icon("pass", "🎟") + "<b>NHL Pass</b>\n\nНовый сезон скоро начнётся."
+        return icon("pass", "🎟") + "<b>FACEOFF Pass</b>\n\nНовый сезон скоро начнётся."
     s = view.season
     lines = [
-        icon("pass", "🎟") + f"<b>NHL Pass · Сезон 1 «{escape(s.title)}»</b>",
+        icon("pass", "🎟") + f"<b>FACEOFF Pass · Сезон 1 «{escape(s.title)}»</b>",
         f"До {_date(s.ends_at)} · уровень {view.level}/{economy.PASS_MAX_LEVEL} · "
         f"{view.in_level}/{economy.PASS_LEVEL_XP} опыта",
         (
-            f"NHL Pass+ активен до {_date(view.plus_until)}"
+            f"FACEOFF Pass+ активен до {_date(view.plus_until)}"
             if view.is_plus
-            else "NHL Pass+ открывается с подпиской NHL+"
+            else "FACEOFF Pass+ открывается с подпиской FACEOFF+"
         ),
         "",
-        "Следующие уровни · бесплатно | NHL Pass+:",
+        "Следующие уровни · бесплатно | FACEOFF Pass+:",
     ]
     for level, free, plus in view.upcoming:
         lines.append(f"{level} · {free} | {plus}")
@@ -513,7 +513,7 @@ def pass_text(view) -> str:
         f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
         f"трофей +{economy.PASS_XP_TROPHY}, верный прогноз +{economy.PASS_XP_PREDICTION}.",
         "Сезонные карты «Первый лёд»: 1 на бесплатном треке (уровень 30), "
-        "3 на NHL Pass+ (уровни 10, 20, 30).",
+        "3 на FACEOFF Pass+ (уровни 10, 20, 30).",
     ]
     return "\n".join(lines)
 
@@ -542,7 +542,10 @@ def quests_text(view) -> str:
     lines += block("Недельные", view.weekly, view.weekly_ends)
     if view.mega:
         lines += [""] + block("Мега-квесты сезона", view.mega, None)
-    lines += ["", "Квесты дают опыт NHL Pass и монеты. С NHL+ — 4 ежедневных квеста вместо 3."]
+    lines += [
+        "",
+        "Квесты дают опыт FACEOFF Pass и монеты. С FACEOFF+ — 4 ежедневных квеста вместо 3.",
+    ]
     return "\n".join(lines)
 
 
@@ -557,7 +560,7 @@ def referral_text(view) -> str:
     final = economy.REFERRAL_LEVELS[-1][0]
     lines += [
         "",
-        f"За {final} друзей — Мэтью Маджио +5 (OVR 83) <b>и NHL+ на 30 дней</b>, "
+        f"За {final} друзей — Мэтью Маджио +5 (OVR 83) <b>и FACEOFF+ на 30 дней</b>, "
         "за 10 — Гэвин Маккенна +2.",
     ]
     lines += [

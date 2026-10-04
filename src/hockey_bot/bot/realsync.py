@@ -92,9 +92,9 @@ class RealSync:
                 continue
             await self.notify(
                 user_id,
-                f"{realsources.tg_emoji('play', '🏒')} <b>NHL REVIVAL стартовал!</b>\n\n"
+                f"{realsources.tg_emoji('play', '🏒')} <b>FACEOFF стартовал!</b>\n\n"
                 "Выберите сторону, получите стартовое звено и сыграйте первый матч: /start\n"
-                "Ивент NHL vs KHL, NHL Pass «Первый лёд» и прогнозы уже идут.",
+                "Ивент NHL vs KHL, FACEOFF Pass «Первый лёд» и прогнозы уже идут.",
             )
             sent += 1
             await asyncio.sleep(0.05)  # stay far below Telegram's broadcast limits

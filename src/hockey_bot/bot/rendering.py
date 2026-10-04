@@ -136,7 +136,7 @@ def hairline(draw, y, x0=PAD, x1=WIDTH - PAD):
     draw.line((x0, y, x1, y), fill=LINE, width=2)
 
 
-def header(image, title, subtitle="NHL REVIVAL", size=60) -> int:
+def header(image, title, subtitle="FACEOFF", size=60) -> int:
     """Eyebrow + title; returns the y where content may start."""
     draw = ImageDraw.Draw(image)
     eyebrow(draw, (PAD, 64), subtitle)
@@ -177,9 +177,9 @@ def _find(lines: list[str], pattern: str) -> re.Match | None:
 # --- generic ----------------------------------------------------------------------------------
 
 
-def render_list(text: str, subtitle: str = "NHL REVIVAL") -> bytes:
+def render_list(text: str, subtitle: str = "FACEOFF") -> bytes:
     lines = _lines(text)
-    title = lines[0] if lines and lines[0] else "NHL REVIVAL"
+    title = lines[0] if lines and lines[0] else "FACEOFF"
     rows: list[tuple[str, list[str]]] = []
     for line in lines[1:]:
         if not line:
@@ -230,7 +230,7 @@ def render_menu(text: str) -> bytes:
     coins = re.search(r"\d+", parts[-1]).group()
     image, draw = canvas(720)
     faceoff(draw, WIDTH - 90, 150, 230)
-    eyebrow(draw, (PAD, 64), "NHL REVIVAL")
+    eyebrow(draw, (PAD, 64), "FACEOFF")
     rows = wrap(name, 68, WIDTH - 2 * PAD - 120, weight="bold")[:2]
     for i, row in enumerate(rows):
         label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
@@ -250,7 +250,7 @@ def render_launch(text: str) -> bytes:
     left = _find(lines, r"^До старта: (\d+) ч (\d+) мин")
     image, draw = canvas(900)
     faceoff(draw, WIDTH - 90, 150, 230)
-    eyebrow(draw, (PAD, 64), "NHL REVIVAL")
+    eyebrow(draw, (PAD, 64), "FACEOFF")
     label(draw, (PAD, 112), "Скоро старт", 68, weight="bold")
     label(draw, (PAD, 200), "5 октября · 00:00 МСК", 32, SECONDARY)
     hairline(draw, 300)
@@ -268,7 +268,7 @@ def render_launch(text: str) -> bytes:
 def render_welcome(text: str) -> bytes:
     image, draw = canvas(820)
     faceoff(draw, WIDTH - 90, 150, 230)
-    eyebrow(draw, (PAD, 64), "NHL REVIVAL")
+    eyebrow(draw, (PAD, 64), "FACEOFF")
     for i, row in enumerate(("Соберите звено.", "Играйте за 2 минуты.")):
         label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
     label(draw, (PAD, 290), "6 карточек и 300 монет на старт", 30, SECONDARY)
@@ -316,8 +316,8 @@ def render_profile(text: str) -> bytes:
     owned = _find(lines, r"^Карточки: (\d+) · Неоткрытые паки: (\d+)")
     image, draw = canvas(1000)
     faceoff(draw, WIDTH - 90, 150, 230)
-    member = any(line.startswith("NHL+: активна") for line in lines)
-    eyebrow(draw, (PAD, 64), f"Профиль · {side}" + (" · NHL+" if member else ""))
+    member = any(line.startswith("FACEOFF+: активна") for line in lines)
+    eyebrow(draw, (PAD, 64), f"Профиль · {side}" + (" · FACEOFF+" if member else ""))
     rows = wrap(name, 68, WIDTH - 2 * PAD - 120, weight="bold")[:2]
     for i, row in enumerate(rows):
         label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
@@ -677,7 +677,7 @@ def render_quests(text: str) -> bytes:
         return render_list(text)
     height = 200 + sum(80 + len(rows) * 108 for _, _, rows in sections) + 40
     image, draw = canvas(height)
-    y = header(image, "Квесты", "Опыт NHL Pass и монеты")
+    y = header(image, "Квесты", "Опыт FACEOFF Pass и монеты")
     for name, timer, rows in sections:
         eyebrow(draw, (PAD, y + 20), name)
         if timer:
@@ -725,12 +725,12 @@ def render_pass(text: str) -> bytes:
     head = _find(lines, r"«(.+)»")
     info = _find(lines, r"^До (\d\d\.\d\d) · уровень (\d+)/(\d+) · (\d+)/(\d+) опыта")
     if head is None or info is None:
-        return render_list(text, "NHL Pass")
-    member = any(line.startswith("NHL Pass+ активен") for line in lines)
+        return render_list(text, "FACEOFF Pass")
+    member = any(line.startswith("FACEOFF Pass+ активен") for line in lines)
     rows = [m.groups() for m in (re.match(r"^(\d+) · (.+) \| (.+)$", line) for line in lines) if m]
     end, level, top, have, need = info.groups()
     image, draw = canvas(1080)
-    eyebrow(draw, (PAD, 64), f"NHL Pass · Сезон 1 · до {end}")
+    eyebrow(draw, (PAD, 64), f"FACEOFF Pass · Сезон 1 · до {end}")
     label(draw, (PAD, 104), head.group(1), 60, weight="bold")
     number(draw, (PAD, 200), level, 120)
     label(
@@ -750,7 +750,7 @@ def render_pass(text: str) -> bytes:
     y = 420
     col2 = WIDTH // 2 + 20
     eyebrow(draw, (PAD + 90, y), "Бесплатно")
-    eyebrow(draw, (col2, y), "NHL Pass+")
+    eyebrow(draw, (col2, y), "FACEOFF Pass+")
     if not member:
         _lock(draw, col2 + 150, y - 6)
     y += 44
@@ -764,7 +764,7 @@ def render_pass(text: str) -> bytes:
     label(
         draw,
         (PAD, y + 40),
-        "Карты «Первый лёд»: 1 бесплатно · 3 в NHL Pass+",
+        "Карты «Первый лёд»: 1 бесплатно · 3 в FACEOFF Pass+",
         28,
         SECONDARY,
     )
@@ -779,7 +779,7 @@ def render_plus(text: str) -> bytes:
     image, draw = canvas(260 + len(perks) * 64 + 220)
     faceoff(draw, WIDTH - 90, 150, 230)
     eyebrow(draw, (PAD, 64), "Подписка")
-    number(draw, (PAD, 104), "NHL+", 110)
+    number(draw, (PAD, 104), "FACEOFF+", 110)
     sub = (
         f"активна до {active.group(1)}"
         if active
@@ -1126,8 +1126,8 @@ def _render_referral(text: str, cards: list) -> bytes:
             weight="bold",
             anchor="ma",
         )
-        if i == 1:  # the final level also gives a month of NHL+
-            pill = "+ NHL+ на 30 дней"
+        if i == 1:  # the final level also gives a month of FACEOFF+
+            pill = "+ FACEOFF+ на 30 дней"
             w = font(28, weight="bold").getlength(pill) + 48
             cx, py = x + tile_w // 2, 410 + tile_h + 72
             draw.rounded_rectangle((cx - w / 2, py, cx + w / 2, py + 52), 26, fill=INK)

@@ -1,4 +1,4 @@
-"""NHL Pass: a 30-level reward track per season; NHL Pass+ is the second track of NHL+.
+"""FACEOFF Pass: a 30-level reward track per season; FACEOFF Pass+ is the second track of FACEOFF+.
 
 Pass XP comes from matches, wins, daily trophies and correct predictions. Levels are claimed
 automatically and idempotently (one reward grant per season, track and level).
@@ -52,7 +52,7 @@ async def get_xp(session: AsyncSession, user_id: int, season: PassSeason) -> int
 async def add_xp(
     session: AsyncSession, user: User, amount: int, now: datetime, is_plus: bool | None = None
 ) -> tuple[int, list[str]]:
-    """Add pass XP (x1.2 for NHL+) and claim new levels. Returns (xp added, reward texts)."""
+    """Add pass XP (x1.2 for FACEOFF+) and claim new levels. Returns (xp added, reward texts)."""
     season = season_at(now)
     if season is None or amount <= 0:
         return 0, []
@@ -110,7 +110,7 @@ async def claim(
             kind, value = economy.pass_reward(track, lvl)
             text = await _give(session, user, kind, value, key, season)
             if text:
-                label = "NHL Pass+" if track == "plus" else "NHL Pass"
+                label = "FACEOFF Pass+" if track == "plus" else "FACEOFF Pass"
                 texts.append(f"{label} · уровень {lvl}: {text}")
     return texts
 

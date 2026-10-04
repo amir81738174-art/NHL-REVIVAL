@@ -202,7 +202,7 @@ async def _profile_text(sf, user: User) -> str:
         cups = await trophies.total(session, user.id)
     text = texts.profile_text(fresh, rank, n_cards, n_packs, cups)
     if until:
-        text += f"\nNHL+: активна до {texts._date(until)}"
+        text += f"\nFACEOFF+: активна до {texts._date(until)}"
     return text
 
 

@@ -1,4 +1,4 @@
-"""NHL Pass tracks and NHL+ perks."""
+"""FACEOFF Pass tracks and FACEOFF+ perks."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ async def test_free_track_then_plus_catches_up(session_factory):
         user = await s.get(User, uid)
         added, texts = await nhlpass.add_xp(s, user, economy.PASS_LEVEL_XP * 10, IN_SEASON)
         assert added == economy.PASS_LEVEL_XP * 10
-        assert len(texts) == 10 and all(t.startswith("NHL Pass ·") for t in texts)
+        assert len(texts) == 10 and all(t.startswith("FACEOFF Pass ·") for t in texts)
         again = await nhlpass.claim(s, user, IN_SEASON)
         assert again == []  # idempotent
         until = await plus.grant(s, user, 30, IN_SEASON, "test:plus")

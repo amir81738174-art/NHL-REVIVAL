@@ -84,7 +84,7 @@ TOTW_MIN_WINS = 10
 PREDICTION_CORRECT = 2
 PREDICTION_WRONG = -3
 PREDICTION_WINDOW_HOURS = 36
-# A Prediction Pass season lasts two NHL Pass seasons (56 days). (code, start, end) in UTC.
+# A Prediction Pass season lasts two FACEOFF Pass seasons (56 days). (code, start, end) in UTC.
 PREDICTION_SEASONS: tuple[tuple[str, str, str], ...] = (
     ("pp1", "2026-10-03T21:00:00+00:00", "2026-11-28T21:00:00+00:00"),
 )
@@ -105,7 +105,7 @@ PASS_LEVELS: tuple[tuple[int, str, object], ...] = (  # a Prediction Pass card e
 )
 
 
-# --- NHL Pass (free track) and NHL Pass+ (track of NHL+ members) ------------------------------
+# --- FACEOFF Pass (free track) and FACEOFF Pass+ (track of FACEOFF+ members) ---
 # (code, title, start, end) in UTC. Season 1 «Первый лёд»: 05.10 00:00 MSK - 02.11 00:00 MSK.
 NHL_PASS_SEASONS: tuple[tuple[str, str, str, str], ...] = (
     ("s1", "Первый лёд", "2026-10-04T21:00:00+00:00", "2026-11-01T21:00:00+00:00"),
@@ -136,7 +136,7 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
     return "coins", 250
 
 
-# --- NHL+ subscription (like GTA+): every part of the game a little better -----------------
+# --- FACEOFF+ subscription (like GTA+): every part of the game a little better -----------------
 PLUS_PRICE_RUB = 1000
 
 # Public launch: before it everyone except admins sees a countdown (5 October 00:00 MSK).
@@ -159,7 +159,7 @@ TROPHY_BANDS: tuple[tuple[int, int, int], ...] = (
     (800, 4, 9),
     (900, 3, 10),
 )
-# After every NHL Pass season each card loses 20 % of its trophies, paid out as coins.
+# After every FACEOFF Pass season each card loses 20 % of its trophies, paid out as coins.
 TROPHY_RESET_SHARE = 0.2
 TROPHY_RESET_COINS_PER_TROPHY = 1
 
@@ -217,7 +217,7 @@ REFERRAL_LEVELS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
     (30, (("template", (MAGGIO, 5)), ("plus", 30), ("coins", 5000))),
 )
 
-# Paid Cap Hit pack: goes on sale in the middle of NHL Pass season 1 and stays until its end.
+# Paid Cap Hit pack: goes on sale in the middle of FACEOFF Pass season 1 and stays until its end.
 # 5 cards: the first is always Cap Hit, each of the other 4 rolls (collection, weight) below,
 # so more than one Cap Hit card is possible. Payments are not connected yet («Доступно позже»).
 CAP_HIT_PACK_PRICE_RUB = 250
@@ -283,7 +283,8 @@ WEEKLY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
 )
 # Metrics bound to one player (a card template the user owns).
 PLAYER_QUEST_METRICS = ("play_with", "wins_with", "goals_by")
-# Mega quests: the whole NHL Pass season. (code, title, metric, target, pass XP, reward kind, value)
+# Mega quests: the whole FACEOFF Pass season.
+# (code, title, metric, target, pass XP, reward kind, value)
 MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
     ("m_wins", "Одержи {n} побед за сезон", "wins", 150, 2000, "card", "totw"),
     (
@@ -299,4 +300,4 @@ MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
 )
 DAILY_QUEST_COUNT = 3
 WEEKLY_QUEST_COUNT = 5
-PLUS_DAILY_QUEST_COUNT = 4  # NHL+: one more daily quest
+PLUS_DAILY_QUEST_COUNT = 4  # FACEOFF+: one more daily quest

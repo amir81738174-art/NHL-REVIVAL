@@ -23,7 +23,7 @@ COLLECTION_TITLES = {
     "totw": "Team of the Week",
     "prediction_pass": "Prediction Pass",
     "first_ice": "Первый лёд",
-    "nhl_make": "NHL Make",
+    "nhl_make": "FACEOFF Make",
     "cap_hit": "Cap Hit",
 }
 
@@ -80,7 +80,7 @@ async def grant(
         from hockey_bot.game import plus
 
         until = await plus.grant(session, user, int(value), datetime.now(UTC), source_key)
-        return Loot("plus", f"NHL+ на {value} дней (до {until + timedelta(hours=3):%d.%m})")
+        return Loot("plus", f"FACEOFF+ на {value} дней (до {until + timedelta(hours=3):%d.%m})")
     raise ValueError(f"unknown reward kind {kind}")
 
 

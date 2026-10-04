@@ -67,7 +67,7 @@ class Season:
 
 
 async def current_season(session: AsyncSession, now: datetime) -> Season:
-    """A Prediction Pass season lasts two NHL Pass seasons (economy.PREDICTION_SEASONS);
+    """A Prediction Pass season lasts two FACEOFF Pass seasons (economy.PREDICTION_SEASONS);
     after the listed ones, 56-day seasons continue automatically."""
     for code, start, end in economy.PREDICTION_SEASONS:
         s, e = datetime.fromisoformat(start), datetime.fromisoformat(end)
@@ -278,7 +278,7 @@ async def settle(
 
 
 async def _shield(session: AsyncSession, user_id: int, now: datetime) -> bool:
-    """NHL+: the first wrong pick of a (Moscow) day costs no points."""
+    """FACEOFF+: the first wrong pick of a (Moscow) day costs no points."""
     if not await plus.is_plus(session, user_id, now):
         return False
     day = (now + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)).date().isoformat()

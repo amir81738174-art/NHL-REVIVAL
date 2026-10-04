@@ -115,7 +115,7 @@ def launch_text(launch_at, now, link: str | None) -> str:
     from hockey_bot.bot import texts
 
     lines = [
-        texts.icon("play", "🏒") + "<b>NHL REVIVAL — скоро старт</b>",
+        texts.icon("play", "🏒") + "<b>FACEOFF — скоро старт</b>",
         "",
         f"До старта: <b>{launch_left(launch_at, now)}</b>",
         "Старт: 5 октября в 00:00 по Москве.",
@@ -127,7 +127,7 @@ def launch_text(launch_at, now, link: str | None) -> str:
         lines += [
             "",
             "Позовите друзей уже сейчас — за друзей, которые сыграют 5 матчей, будут "
-            f"награды вплоть до Мэтью Маджио и NHL+:\n{link}",
+            f"награды вплоть до Мэтью Маджио и FACEOFF+:\n{link}",
         ]
     return "\n".join(lines)
 

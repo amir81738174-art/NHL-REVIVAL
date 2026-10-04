@@ -17,7 +17,7 @@ GlobalFonts.registerFromPath(path.join(studio, 'assets/Termina-Black.otf'), 'Ter
 GlobalFonts.registerFromPath(path.join(root, 'src/hockey_bot/bot/assets/InterDisplay-Bold.ttf'), 'Arial');
 
 const source = fs.readFileSync(path.join(studio, 'app.js'), 'utf8');
-// NHL Make cards credit their creator (catalog field "maker"); the studio badge says
+// FACEOFF Make cards credit their creator (catalog field "maker"); the studio badge says
 // «CREATED BY PLAYER», so the text is swapped for a context variable set per card.
 const renderer = source
   .slice(0, source.indexOf('\nfunction render(){'))
@@ -54,7 +54,7 @@ function findPhoto(key) {
     });
     const maker = JSON.stringify(card.maker || 'CREATED BY PLAYER');
     vm.runInContext(
-      `MAKER=${maker};collections.nhlmake.issue=MAKER;collections.nhlmake.eyebrow='NHL MAKE · '+MAKER;`,
+      `MAKER=${maker};collections.nhlmake.issue=MAKER;collections.nhlmake.eyebrow='FACEOFF MAKE · '+MAKER;`,
       ctx,
     );
     for (let level = 0; level <= 5; level++) {

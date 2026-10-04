@@ -231,7 +231,7 @@ def main() -> None:
         {
             "user_id": owner,
             "name": name,
-            "title": "NHL REVIVAL · интерфейс",
+            "title": "FACEOFF · интерфейс",
             "sticker_type": "custom_emoji",
             "needs_repainting": "true",
             "stickers": json.dumps(stickers),

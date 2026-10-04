@@ -1,6 +1,6 @@
 """Card trophies like Brawl Stars: each card of the line earns its own trophies.
 
-The player's total is the sum over all cards. After every NHL Pass season each card loses
+The player's total is the sum over all cards. After every FACEOFF Pass season each card loses
 TROPHY_RESET_SHARE of its trophies and the player gets coins for them.
 """
 

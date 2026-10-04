@@ -64,12 +64,12 @@ def describe(kind: str, value: object) -> str:
     if kind == "card":
         return f"Карточка {COLLECTION_TITLES.get(str(value), str(value))}"
     if kind == "plus":
-        return f"NHL+ на {value} дней"
+        return f"FACEOFF+ на {value} дней"
     if kind == "template":
         template_id, level = value
         names = {economy.MCKENNA: "Гэвин Маккенна", economy.MAGGIO: "Мэтью Маджио"}
         name = names.get(template_id, template_id.rsplit("_", 1)[-1].title())
-        return f"{name} · NHL Make · +{level}"
+        return f"{name} · FACEOFF Make · +{level}"
     return str(value)
 
 

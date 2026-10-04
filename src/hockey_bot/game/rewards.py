@@ -88,7 +88,8 @@ async def daily_trophy(
     rng: random.Random | None = None,
     is_plus: bool = False,
 ) -> dict | None:
-    """A trophy for each of the first TROPHIES_PER_DAY rewarded wins of the day (8 with NHL+)."""
+    """A trophy for each of the first TROPHIES_PER_DAY rewarded wins of the day (8 with FACEOFF+).
+    """
     start = day_start(now)
     wins = await wins_since(session, user.id, start)
     limit = economy.PLUS_TROPHIES_PER_DAY if is_plus else economy.TROPHIES_PER_DAY
