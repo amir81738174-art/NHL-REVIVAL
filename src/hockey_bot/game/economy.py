@@ -83,13 +83,24 @@ TOTW_MIN_WINS = 10
 PREDICTION_CORRECT = 2
 PREDICTION_WRONG = -3
 PREDICTION_WINDOW_HOURS = 36
+# A Prediction Pass season lasts two NHL Pass seasons (56 days). (code, start, end) in UTC.
+PREDICTION_SEASONS: tuple[tuple[str, str, str], ...] = (
+    ("pp1", "2026-10-03T21:00:00+00:00", "2026-11-28T21:00:00+00:00"),
+)
+PREDICTION_SEASON_DAYS = 56
 # (points needed, reward kind, value). Reached levels are kept even if points drop later.
+# ~11 real games a day: at 65 % accuracy a player who predicts most games gets ~150 points.
 PASS_LEVELS: tuple[tuple[int, str, object], ...] = (
-    (10, "coins", 200),
-    (20, "pack", "single"),
-    (30, "coins", 300),
-    (40, "pack", "standard"),
-    (50, "card", "prediction_pass"),
+    (20, "coins", 200),
+    (40, "pack", "single"),
+    (60, "coins", 300),
+    (80, "pack", "standard"),
+    (100, "coins", 400),
+    (120, "pack", "single"),
+    (140, "coins", 500),
+    (160, "pack", "standard"),
+    (180, "pack", "standard"),
+    (200, "card", "prediction_pass"),
 )
 
 

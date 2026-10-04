@@ -67,13 +67,18 @@ are right noticeably more often than 60 % of the time (the rule is not stated in
 
 | Level | Points | Reward |
 |---|---|---|
-| 1 | 10 | 200 coins |
-| 2 | 20 | one card |
-| 3 | 30 | 300 coins |
-| 4 | 40 | 3-card pack |
-| 5 | 50 | Prediction Pass card |
+| 1 | 20 | 200 coins |
+| 2 | 40 | one card |
+| 3 | 60 | 300 coins |
+| 4 | 80 | 3-card pack |
+| 5 | 100 | 400 coins |
+| 6 | 120 | one card |
+| 7 | 140 | 500 coins |
+| 8 | 160 | 3-card pack |
+| 9 | 180 | 3-card pack |
+| 10 | 200 | Prediction Pass card |
 
-A season follows the launch event (14 days); reached levels are kept even if points drop.
+A Prediction Pass season lasts two NHL Pass seasons (56 days: 04.10–29.11 for season pp1, then automatic 56-day seasons); reached levels are kept even if points drop.
 Results arrive every 10 minutes; an admin can fix a result with /real_open and /real_result.
 
 ## How a season goes (simulation, 1.5 hours a day)

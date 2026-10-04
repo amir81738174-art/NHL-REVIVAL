@@ -90,15 +90,15 @@ async def test_predictions_score_asymmetric_and_pass_levels(session_factory):
     async with sf() as s, s.begin():  # settled once only
         assert await predictions.settle(s, later) == {}
         view = await predictions.pass_view(s, uid, later)
-    assert view.points == 6 and view.level == 0 and view.next_points == 10
-    # two more correct games -> 10 points -> level 1 (coins)
-    more = [game(f"m{i}", later + timedelta(hours=1)) for i in range(2)]
+    assert view.points == 6 and view.level == 0 and view.next_points == 20
+    # seven more correct games -> 20 points -> level 1 (coins)
+    more = [game(f"m{i}", later + timedelta(hours=1)) for i in range(7)]
     async with sf() as s, s.begin():
         await predictions.upsert_games(s, more, later)
         for m, _ in await predictions.upcoming(s, uid, later):
             await predictions.set_pick(s, uid, m.id, "away", later)
         done = [
-            game(f"m{i}", later + timedelta(hours=1), "finished", 1, 2, "away") for i in range(2)
+            game(f"m{i}", later + timedelta(hours=1), "finished", 1, 2, "away") for i in range(7)
         ]
         await predictions.upsert_games(s, done, later + timedelta(hours=5))
         res = await predictions.settle(s, later + timedelta(hours=5))

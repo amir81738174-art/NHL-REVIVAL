@@ -9,16 +9,15 @@ from __future__ import annotations
 import random
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import GameEvent, Prediction, RealMatch, User
+from hockey_bot.db.models import Prediction, RealMatch, User
 from hockey_bot.game import economy, loot, nhlpass, plus
 from hockey_bot.game.errors import GameError, NotFound
-from hockey_bot.game.events import FIRST_LINE_CODE
 from hockey_bot.game.ledger import grant_once
 from hockey_bot.game.realsources import RealGame
 
@@ -68,14 +67,18 @@ class Season:
 
 
 async def current_season(session: AsyncSession, now: datetime) -> Season:
-    """The pass season follows the launch event; without it, a rolling 14-day window."""
-    event = await session.get(GameEvent, FIRST_LINE_CODE)
-    if event is not None and event.starts_at <= now < event.ends_at:
-        return Season(event.code, event.starts_at, event.ends_at)
-    start = datetime(2026, 1, 1, tzinfo=UTC)
-    index = int((now - start) / timedelta(days=14))
-    begin = start + timedelta(days=14 * index)
-    return Season(f"pp{index}", begin, begin + timedelta(days=14))
+    """A Prediction Pass season lasts two NHL Pass seasons (economy.PREDICTION_SEASONS);
+    after the listed ones, 56-day seasons continue automatically."""
+    for code, start, end in economy.PREDICTION_SEASONS:
+        s, e = datetime.fromisoformat(start), datetime.fromisoformat(end)
+        if s <= now < e:
+            return Season(code, s, e)
+    code, _, last_end = economy.PREDICTION_SEASONS[-1]
+    base = datetime.fromisoformat(last_end)
+    length = timedelta(days=economy.PREDICTION_SEASON_DAYS)
+    index = max(0, int((now - base) / length))
+    begin = base + length * index
+    return Season(f"pp{len(economy.PREDICTION_SEASONS) + index + 1}", begin, begin + length)
 
 
 @dataclass(slots=True)
