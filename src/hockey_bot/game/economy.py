@@ -73,6 +73,7 @@ TROPHY_TABLE: tuple[tuple[str, str, int, str, object], ...] = (
     ("epic", "Эпический", 90, "pack", "standard"),
     ("mythic", "Мифический", 25, "card", "first_line"),
     ("legendary", "Легендарный", 5, "card", "totw"),
+    ("cap_hit", "Золотой контракт", 3, "card", "cap_hit"),
 )
 
 # Team of the Week: the top players by ranked wins of the past week (Mon 00:00 MSK) get a card.
@@ -210,6 +211,15 @@ MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
         "standard",
     ),
     ("m_goals", "Забей {n} голов за сезон", "goals", 400, 1500, "card", "first_line"),
+    (
+        "m_friendly",
+        "Выиграй {n} товарищеских матчей за сезон",
+        "friendly_wins",
+        15,
+        1500,
+        "card",
+        "nhl_make",
+    ),
 )
 DAILY_QUEST_COUNT = 3
 WEEKLY_QUEST_COUNT = 5

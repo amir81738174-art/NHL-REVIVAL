@@ -22,10 +22,12 @@ COLLECTION_TITLES = {
     "totw": "Team of the Week",
     "prediction_pass": "Prediction Pass",
     "first_ice": "Первый лёд",
+    "nhl_make": "NHL Make",
+    "cap_hit": "Cap Hit",
 }
 
 
-_RARE = ("epic", "mythic", "legendary")
+_RARE = ("epic", "mythic", "legendary", "cap_hit")
 
 
 @dataclass(frozen=True, slots=True)

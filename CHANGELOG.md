@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Collections NHL Make (McKenna, Maggio, OVR 78; mega quest «15 friendly wins») and Cap Hit (14 top-paid NHL/KHL players, OVR 74–79, falling-money card; trophy «Золотой контракт» 0.3 %).
 
 - NHL Pass (free) and NHL Pass+ tracks, season 1 «Первый лёд» with 12 exclusive OVR 76 cards (migration 0004); NHL+ subscription perks implemented, purchase shows «Доступно позже» (1000 ₽); admin /give_plus. Catalog is upserted on every start.
 

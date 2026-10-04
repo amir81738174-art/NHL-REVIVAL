@@ -48,6 +48,7 @@ Each of the first 6 rewarded wins of the day (reset 00:00 Moscow) opens a trophy
 | Эпический | 9 % | 3-card pack |
 | Мифический | 2.5 % | First Line card of the player's league |
 | Легендарный | 0.5 % | Team of the Week card |
+| Золотой контракт | 0.3 % | Cap Hit card |
 
 ## How every collection is obtained
 
@@ -56,6 +57,8 @@ Each of the first 6 rewarded wins of the day (reset 00:00 Moscow) opens a trophy
 | Default (324) | starter line, packs, single cards, trophies, Prediction Pass levels |
 | First Line (12, OVR 72) | all 4 tasks of the launch event; mythic trophy |
 | Team of the Week (12, OVR 75–77) | top 3 players by ranked wins of the week (min 10 wins), awarded on Monday 00:00 MSK; legendary trophy |
+| NHL Make (2, OVR 78) | mega quest: 15 friendly wins in an NHL Pass season |
+| Cap Hit (14, OVR 74–79) | «Золотой контракт» trophy (0.3 %, ×NHL+ boost) |
 | Prediction Pass (6, OVR 76–79) | level 5 (50 points) of the Prediction Pass season |
 
 ## Prediction Pass
@@ -137,8 +140,8 @@ suffers.
 ## Quests (like Brawl Stars)
 
 Daily: 3 random quests (4 with NHL+), reset 00:00 MSK. Weekly: 5 random quests, reset Monday
-00:00 MSK. Mega quests: 3 per NHL Pass season (150 wins → TOTW card, 60 correct predictions →
-pack, 400 goals → First Line card). Quests pay NHL Pass XP and a few coins; the pass level now
+00:00 MSK. Mega quests: 4 per NHL Pass season (150 wins → TOTW card, 60 correct predictions →
+pack, 400 goals → First Line card, 15 friendly wins → NHL Make card). Quests pay NHL Pass XP and a few coins; the pass level now
 needs 1400 XP so the 30 levels still take the whole season at 1.5 hours a day. The line target
 stays at ~day 13–14 (quest coins ≈ +240 a day).
 

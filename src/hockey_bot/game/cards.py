@@ -20,6 +20,8 @@ COLLECTION_NAMES = {
     "totw": "Team of the Week",
     "prediction_pass": "Prediction Pass",
     "first_ice": "Первый лёд",
+    "nhl_make": "NHL Make",
+    "cap_hit": "Cap Hit",
 }
 
 
