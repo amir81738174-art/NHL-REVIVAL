@@ -23,6 +23,12 @@ SHAPE = {
     "RD": (0, -2, 1, -1, 4, 2),
     "G": (0, 0, 0, 0, 0, 0),
 }
+# NHL Make cards credit the fan who made them.
+MAKERS = {
+    "MCKENNA": "MADE BY FUCKPHYSICS",
+    "MAGGIO": "MADE BY FUCKPHYSICS",
+    "AHO": "MADE BY TOLCHI37",
+}
 # collection, league, club, club_ru, first, last, number, position, ovr, photo key
 PLAYERS = [
     (
@@ -48,6 +54,18 @@ PLAYERS = [
         "RW",
         78,
         "MAGGIO",
+    ),
+    (
+        "nhl_make",
+        "NHL",
+        "CAROLINA",
+        "Каролина Харрикейнз",
+        "SEBASTIAN",
+        "AHO",
+        20,
+        "C",
+        75,
+        "AHO",
     ),
     (
         "cap_hit",
@@ -187,6 +205,7 @@ def main() -> None:
                 "has_photo": photo is not None,
                 "photo_key": photo,
                 "accent": "#0b0b0c",
+                **({"maker": MAKERS[last]} if last in MAKERS else {}),
                 "images": {"archive": "season_cards", "files": []},
             }
         )

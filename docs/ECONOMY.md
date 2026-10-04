@@ -57,7 +57,7 @@ Each of the first 6 rewarded wins of the day (reset 00:00 Moscow) opens a trophy
 | Default (324) | starter line, packs, single cards, trophies, Prediction Pass levels |
 | First Line (12, OVR 72) | all 4 tasks of the launch event; mythic trophy |
 | Team of the Week (12, OVR 75–77) | top 3 players by ranked wins of the week (min 10 wins), awarded on Monday 00:00 MSK; legendary trophy |
-| NHL Make (2, OVR 78) | referral pass only: McKenna (+2) for 10 friends, Maggio (+5) for 30 |
+| NHL Make (3) | referral pass: McKenna (OVR 78, +2) for 10 friends, Maggio (OVR 78, +5) for 30; Sebastian Aho (OVR 75, «MADE BY TOLCHI37») only from Telegram user 8621326081 via /give_aho <tg id>, level 0, once per player, «за участие в развитии бота» |
 | Cap Hit (14, OVR 74–79) | «Золотой контракт» trophy (0.3 %, ×NHL+ boost); paid Cap Hit pack 250 ₽ (19.10–02.11 MSK): 5 cards, the first is always Cap Hit, each other card 10 % Cap Hit / 25 % TOTW / 65 % default; payments not connected yet («Доступно позже»), admin /give_pack for tests |
 | Prediction Pass (6, OVR 76–79) | level 5 (50 points) of the Prediction Pass season |
 

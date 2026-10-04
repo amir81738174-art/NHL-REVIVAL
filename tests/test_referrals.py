@@ -97,3 +97,25 @@ async def test_qualification_and_levels_paid_once(session_factory):
     assert mine and any("Маккенна" in x for x in mine[0])
     async with sf() as s, s.begin():
         assert not [n for n in await referrals.pending_notifications(s) if n[0] == inviter]
+
+
+async def test_contributor_card_only_from_giver(session_factory):
+    from hockey_bot.game import contrib
+    from hockey_bot.game.errors import AlreadyDone, Forbidden, NotFound
+
+    sf = session_factory
+    target = await player(sf, 9301)
+    giver = next(iter(economy.CONTRIBUTOR_CARD_GIVERS))
+    async with sf() as s, s.begin():
+        with pytest.raises(Forbidden):
+            await contrib.give(s, 9301, "9301")
+    async with sf() as s, s.begin():
+        with pytest.raises(NotFound):
+            await contrib.give(s, giver, "123")
+    async with sf() as s, s.begin():
+        user, card = await contrib.give(s, giver, "9301")
+    assert user.id == target and card.template_id == economy.AHO
+    assert card.level == 0 and card.ovr == 75
+    async with sf() as s, s.begin():
+        with pytest.raises(AlreadyDone):
+            await contrib.give(s, giver, "9301")

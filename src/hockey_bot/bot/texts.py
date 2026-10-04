@@ -522,6 +522,12 @@ def referral_text(view) -> str:
     ]
     if view.next_need is not None:
         lines.append(f"До следующей награды: {view.next_need - view.friends}")
+    final = economy.REFERRAL_LEVELS[-1][0]
+    lines += [
+        "",
+        f"За {final} друзей — Мэтью Маджио +5 (OVR 83) <b>и NHL+ на 30 дней</b>, "
+        "за 10 — Гэвин Маккенна +2.",
+    ]
     lines += [
         "",
         "Друг засчитывается, когда сыграет "

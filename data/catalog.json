@@ -12031,6 +12031,7 @@
    "has_photo": true,
    "photo_key": "MCKENNA",
    "accent": "#0b0b0c",
+   "maker": "MADE BY FUCKPHYSICS",
    "images": {
     "archive": "season_cards",
     "files": []
@@ -12058,6 +12059,35 @@
    "has_photo": true,
    "photo_key": "MAGGIO",
    "accent": "#0b0b0c",
+   "maker": "MADE BY FUCKPHYSICS",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "nhl_make:NHL_CAROLINA_20_AHO",
+   "collection": "nhl_make",
+   "league": "NHL",
+   "club": "CAROLINA",
+   "club_ru": "Каролина Харрикейнз",
+   "first_name": "SEBASTIAN",
+   "last_name": "AHO",
+   "number": 20,
+   "position": "C",
+   "base_ovr": 75,
+   "stats": {
+    "SKT": 76,
+    "SHT": 76,
+    "PAS": 78,
+    "HND": 77,
+    "DEF": 72,
+    "PHY": 73
+   },
+   "has_photo": true,
+   "photo_key": "AHO",
+   "accent": "#0b0b0c",
+   "maker": "MADE BY TOLCHI37",
    "images": {
     "archive": "season_cards",
     "files": []

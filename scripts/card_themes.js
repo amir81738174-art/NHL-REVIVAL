@@ -53,7 +53,7 @@ collections.caphit = {name:'Cap Hit',fileTag:'CapHit',label:'CAP HIT',issue:'TOP
       c.beginPath();c.moveTo(760,612);c.lineTo(780,600);c.lineTo(790,624);c.stroke();
       // stamp
       c.translate(700,980);c.rotate(-0.12);c.strokeStyle='#ff2d87';c.lineWidth=5;
-      c.strokeRect(-190,-38,380,76);drawText(c,'MADE BY FUCKPHYSICS',0,12,24,'#ff2d87',350,'Termina','center');
+      c.strokeRect(-190,-38,380,76);drawText(c,MAKER,0,12,24,'#ff2d87',350,'Termina','center');
       c.restore();return;
     }
     if(state.collection==='caphit'){

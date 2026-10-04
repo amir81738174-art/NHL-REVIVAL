@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import time
+from collections import OrderedDict
 
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message
@@ -12,35 +15,67 @@ from hockey_bot.bot.rendering import caption, render
 log = logging.getLogger(__name__)
 
 
+_FILE_IDS: OrderedDict[str, str] = OrderedDict()
+_FILE_IDS_MAX = 4000
+
+
+def screen_key(text: str, visual: str, cards) -> str:
+    """Same caption + screen + cards -> same picture, so Telegram's file_id can be reused."""
+    parts = [visual, text]
+    for item in cards or ():
+        card = item[1] if isinstance(item, tuple) else item
+        slot = item[0] if isinstance(item, tuple) else ""
+        fields = (getattr(card, f, "-") for f in ("template_id", "level", "xp"))
+        parts.append(slot + ":" + ":".join(map(str, fields)))
+    return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
+
+
+def _remember(key: str | None, sent) -> None:
+    photo = getattr(sent, "photo", None)
+    if key and photo:
+        _FILE_IDS[key] = photo[-1].file_id
+        _FILE_IDS.move_to_end(key)
+        while len(_FILE_IDS) > _FILE_IDS_MAX:
+            _FILE_IDS.popitem(last=False)
+
+
 async def show(target, text, markup=None, *, visual="screen", cards=None):
     message = target.message if isinstance(target, CallbackQuery) else target
     if not isinstance(message, Message):
         return
+    started = time.perf_counter()
     edit = isinstance(target, CallbackQuery)
     # Historical match boards stay intact, including boards sent before this update.
     previous = message.text or message.caption or ""
     if previous.startswith(("Матч #", "🏒 Матч #")):
         edit = False
-    data = await render(text, visual, cards) if visual else None
-    upload = BufferedInputFile(data, filename="nhl-revival.jpg") if data else None
+    key = screen_key(text, visual, cards) if visual else None
+    media = _FILE_IDS.get(key) if key else None
+    if media is None and visual:
+        data = await render(text, visual, cards)
+        media = BufferedInputFile(data, filename="nhl-revival.jpg") if data else None
+    rendered = time.perf_counter()
     try:
-        if upload:
+        if media:
             if edit:
                 try:
-                    await message.edit_media(
-                        InputMediaPhoto(media=upload, caption=caption(text), parse_mode=None),
+                    sent = await message.edit_media(
+                        InputMediaPhoto(media=media, caption=caption(text), parse_mode=None),
                         reply_markup=markup,
                     )
+                    _remember(key, sent)
                     return
                 except TelegramBadRequest as exc:
                     if "not modified" in str(exc):
                         return
             try:
-                await message.answer_photo(
-                    upload, caption=caption(text), parse_mode=None, reply_markup=markup
+                sent = await message.answer_photo(
+                    media, caption=caption(text), parse_mode=None, reply_markup=markup
                 )
+                _remember(key, sent)
                 return
             except TelegramBadRequest:
+                _FILE_IDS.pop(key or "", None)
                 log.warning("photo rejected; using text screen")
         if edit:
             try:
@@ -61,7 +96,16 @@ async def show(target, text, markup=None, *, visual="screen", cards=None):
             except TelegramBadRequest:
                 pass  # an old/removed message does not prevent navigation
     finally:
-        # No image cache or disk files. Explicitly release even on errors/cancellation.
-        if upload:
-            upload.data = b""
-        data = None
+        # Only Telegram file ids are cached (strings); image bytes are released right away.
+        if isinstance(media, BufferedInputFile):
+            media.data = b""
+        done = time.perf_counter()
+        log.info(
+            "screen shown",
+            extra={
+                "screen": visual,
+                "cached": isinstance(media, str),
+                "render_ms": round((rendered - started) * 1000),
+                "send_ms": round((done - rendered) * 1000),
+            },
+        )

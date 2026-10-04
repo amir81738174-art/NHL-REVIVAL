@@ -147,6 +147,10 @@ REFERRAL_FRIEND_REWARD: tuple[str, object] = ("pack", "standard")
 REFERRAL_JOIN_WINDOW_HOURS = 24  # only a fresh account can be attached to an inviter
 MCKENNA = "nhl_make:NHL_TORONTO_92_MCKENNA"
 MAGGIO = "nhl_make:NHL_NY_ISLANDERS_71_MAGGIO"
+AHO = "nhl_make:NHL_CAROLINA_20_AHO"
+# Cards for helping develop the bot: Telegram id of the giver -> the card he hands out
+# (level 0, once per recipient). Nobody else can obtain these cards.
+CONTRIBUTOR_CARD_GIVERS: dict[int, str] = {8621326081: AHO}
 # (friends, rewards). kinds: coins, pack, card (collection), template ((id, level)), plus (days)
 REFERRAL_LEVELS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
     (1, (("coins", 500),)),

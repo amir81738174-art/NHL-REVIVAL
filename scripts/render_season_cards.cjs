@@ -17,14 +17,14 @@ GlobalFonts.registerFromPath(path.join(studio, 'assets/Termina-Black.otf'), 'Ter
 GlobalFonts.registerFromPath(path.join(root, 'src/hockey_bot/bot/assets/InterDisplay-Bold.ttf'), 'Arial');
 
 const source = fs.readFileSync(path.join(studio, 'app.js'), 'utf8');
-// NHL Make cards credit their creator; the studio badge says «CREATED BY PLAYER».
-const MAKER = process.env.NHL_MAKE_BY || 'MADE BY FUCKPHYSICS';
+// NHL Make cards credit their creator (catalog field "maker"); the studio badge says
+// «CREATED BY PLAYER», so the text is swapped for a context variable set per card.
 const renderer = source
   .slice(0, source.indexOf('\nfunction render(){'))
   .replace("roundRect(ctx,-160,-39,320,78,12,'#f3efff');drawText(ctx,'CREATED BY PLAYER',0,12,23,'#2b185c',280,",
-    `roundRect(ctx,-200,-39,400,78,12,'#f3efff');drawText(ctx,${JSON.stringify(MAKER)},0,12,23,'#2b185c',360,`);
+    `roundRect(ctx,-200,-39,400,78,12,'#f3efff');drawText(ctx,MAKER,0,12,23,'#2b185c',360,`);
 const ctx = vm.createContext({console});
-vm.runInContext(renderer + '\nthis.state=state;', ctx);
+vm.runInContext('var MAKER = "CREATED BY PLAYER";\n' + renderer + '\nthis.state=state;', ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'card_themes.js'), 'utf8'), ctx);
 
 function findPhoto(key) {
@@ -52,6 +52,11 @@ function findPhoto(key) {
       zoom: 100, offsetX: 0, offsetY: 0, level: 0, photo: photo ? await loadImage(photo) : null,
       statCodes: codes,
     });
+    const maker = JSON.stringify(card.maker || 'CREATED BY PLAYER');
+    vm.runInContext(
+      `MAKER=${maker};collections.nhlmake.issue=MAKER;collections.nhlmake.eyebrow='NHL MAKE · '+MAKER;`,
+      ctx,
+    );
     for (let level = 0; level <= 5; level++) {
       const canvas = createCanvas(900, 1260);
       ctx.drawCard(canvas, level);

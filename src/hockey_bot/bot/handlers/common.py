@@ -14,7 +14,7 @@ from hockey_bot.bot.callbacks import MenuCb, SideCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
-from hockey_bot.game import cards, packs, plus, referrals, stats, users
+from hockey_bot.game import cards, contrib, packs, plus, referrals, stats, users
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
@@ -122,6 +122,44 @@ async def _friends(sf, user: User, bot_username: str):
         view = await referrals.view(session, fresh or user, bot_username)
         heroes = await referrals.hero_cards(session)
     return texts.referral_text(view), keyboards.friends(view.link), heroes
+
+
+@router.message(Command("give_aho"))
+async def cmd_give_aho(message: Message, command: CommandObject, sf) -> None:
+    """Only the contributor-card giver: /give_aho <telegram id>."""
+    giver = message.from_user.id if message.from_user else 0
+    if contrib.card_of(giver) is None:
+        return
+    try:
+        async with sf() as session, session.begin():
+            target, card = await contrib.give(session, giver, command.args or "")
+    except GameError as exc:
+        await message.answer(exc.message)
+        return
+    await message.answer(
+        f"Готово: {texts.name(target)} получил {texts.card_line(card)} за участие в развитии бота."
+    )
+    gift = (
+        "<b>Подарок за участие в развитии бота</b>\n\n"
+        f"{texts.card_line(card)}\nКарточка уже в вашей коллекции."
+    )
+    try:
+        from aiogram.types import BufferedInputFile
+
+        from hockey_bot.bot.rendering import caption, render
+
+        image = await render(gift, "card", [card])
+        if image:
+            await message.bot.send_photo(
+                target.tg_id,
+                BufferedInputFile(image, filename="card.jpg"),
+                caption=caption(gift),
+                parse_mode=None,
+            )
+        else:
+            await message.bot.send_message(target.tg_id, gift)
+    except Exception:
+        await message.answer("Карточка выдана, но уведомить игрока не получилось.")
 
 
 @router.message(Command("friends"))

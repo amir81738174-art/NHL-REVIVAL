@@ -67,7 +67,7 @@ def caption(text: str) -> str:
     return head + "\n…\n" + tail
 
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=256)
 def font(size: int, bold: bool = False, weight: str | None = None):
     return ImageFont.truetype(str(FONTS / FACES[weight or ("bold" if bold else "regular")]), size)
 
@@ -146,7 +146,9 @@ def canvas(height: int) -> tuple[Image.Image, ImageDraw.ImageDraw]:
 def encode(image: Image.Image) -> bytes:
     try:
         with BytesIO() as stream:
-            image.save(stream, format="JPEG", quality=92, optimize=True, subsampling=0)
+            # 4:2:0 and no optimize pass: ~35 % smaller uploads, 3x faster encode; the
+            # monochrome UI has no chroma detail to lose.
+            image.save(stream, format="JPEG", quality=86, subsampling=2)
             return stream.getvalue()
     finally:
         image.close()
@@ -1063,7 +1065,7 @@ def _render_referral(text: str, cards: list) -> bytes:
     have = int(friends.group(1)) if friends else 0
     rows = [m.groups() for m in (re.match(r"^([✓·]) (\d+) — (.+)$", ln) for ln in lines) if m]
     top = max((int(n) for _, n, _ in rows), default=30)
-    image, draw = canvas(1400)
+    image, draw = canvas(1470)
     eyebrow(draw, (PAD, 64), "Реферальный пасс")
     label(draw, (PAD, 104), "Позови друзей", 60, weight="bold")
     number(draw, (PAD, 200), str(have), 120)
@@ -1096,7 +1098,13 @@ def _render_referral(text: str, cards: list) -> bytes:
             weight="bold",
             anchor="ma",
         )
-    y = 410 + tile_h + 90
+        if i == 1:  # the final level also gives a month of NHL+
+            pill = "+ NHL+ на 30 дней"
+            w = font(28, weight="bold").getlength(pill) + 48
+            cx, py = x + tile_w // 2, 410 + tile_h + 72
+            draw.rounded_rectangle((cx - w / 2, py, cx + w / 2, py + 52), 26, fill=INK)
+            label(draw, (cx, py + 26), pill, 28, BG, weight="bold", anchor="mm")
+    y = 410 + tile_h + 160
     upcoming = [r for r in rows if r[0] == "·"][:3] or rows[-3:]
     for _mark, need, title in upcoming:
         hairline(draw, y)
