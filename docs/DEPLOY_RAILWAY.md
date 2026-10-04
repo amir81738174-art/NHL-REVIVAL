@@ -94,3 +94,19 @@ git push -u origin main
 | `TelegramConflictError` | этот же токен запущен где-то ещё (локально или второй репликой) |
 | бот молчит | проверьте логи деплоя и `/errors` в боте |
 | матч завис | `/cancel_match <id>` (id в `/history` или `/user`) |
+
+## Uploads with rendered card assets
+
+The current service uses CLI uploads. `data/render_cards/` is deliberately Git-ignored.
+A plain `railway up` from the checkout will omit these assets. Prepare a clean release:
+
+```powershell
+python scripts/prepare_render_assets.py <directory-with-the-three-original-card-archives>
+python scripts/stage_deploy.py <new-release-directory>
+railway up <new-release-directory> --path-as-root --project 741df132-1007-47c4-9fe4-646c4e896628 --service bot --environment production --detach
+```
+
+The staging script copies an explicit allowlist and verifies all 2124 card images.
+It excludes `.env`, Git metadata, caches, tests and original archives. Save the previous
+successful deployment ID before uploading. Inspect deployment status and startup logs;
+if startup fails, redeploy that previous successful deployment from Railway.

@@ -59,7 +59,7 @@ class ThrottleMiddleware(BaseMiddleware):
             now = time.monotonic()
             last = self._last.get(event.from_user.id, 0.0)
             if now - last < self.interval:
-                await event.answer("Не так быстро 🙂")
+                await event.answer("Подождите секунду.")
                 return None
             self._last[event.from_user.id] = now
             if len(self._last) > 50_000:

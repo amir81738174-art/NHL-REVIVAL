@@ -34,3 +34,6 @@ logs/
 *.sqlite3
 *.db
 *.zip
+
+# Prepared card thumbnails: shipped with Railway upload, not Git
+data/render_cards/

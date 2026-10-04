@@ -13,10 +13,12 @@ from aiogram.exceptions import (
     TelegramForbiddenError,
     TelegramRetryAfter,
 )
+from aiogram.types import BufferedInputFile, InputMediaPhoto
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards, texts
+from hockey_bot.bot.rendering import caption, render
 from hockey_bot.db.models import Match, User
 from hockey_bot.game.matches import decisions_for, visible_events
 from hockey_bot.sim.types import Side
@@ -36,7 +38,7 @@ class TelegramNotifier:
     async def queue_timeout(self, chat_id: int) -> None:
         await self._safe_send(
             chat_id,
-            "😕 Соперник не найден. Попробуйте ещё раз или вызовите друга по ссылке.",
+            "Соперник не найден. Попробуйте ещё раз или вызовите друга по ссылке.",
             keyboards.after_match(),
         )
 
@@ -81,27 +83,77 @@ class TelegramNotifier:
     async def _render(self, match: Match, side: Side, text: str, markup) -> None:
         chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
         message_id = match.home_message_id if side is Side.HOME else match.away_message_id
-        if message_id is not None:
-            try:
-                await self._call(
-                    lambda: self.bot.edit_message_text(
-                        text=text, chat_id=chat_id, message_id=message_id, reply_markup=markup
-                    )
-                )
-                return
-            except TelegramBadRequest as exc:
-                if "not modified" in str(exc):
+        data = await render(text, "match")
+        upload = BufferedInputFile(data, filename="match.jpg") if data else None
+        try:
+            if message_id is not None:
+                try:
+                    if upload:
+                        await self._call(
+                            lambda: self.bot.edit_message_media(
+                                chat_id=chat_id,
+                                message_id=message_id,
+                                media=InputMediaPhoto(
+                                    media=upload, caption=caption(text), parse_mode=None
+                                ),
+                                reply_markup=markup,
+                            )
+                        )
+                    else:
+                        try:
+                            await self._call(
+                                lambda: self.bot.edit_message_caption(
+                                    chat_id=chat_id,
+                                    message_id=message_id,
+                                    caption=caption(text),
+                                    parse_mode=None,
+                                    reply_markup=markup,
+                                )
+                            )
+                        except TelegramBadRequest:
+                            await self._call(
+                                lambda: self.bot.edit_message_text(
+                                    text=text,
+                                    chat_id=chat_id,
+                                    message_id=message_id,
+                                    reply_markup=markup,
+                                )
+                            )
                     return
-                log.warning("edit failed, sending new board", extra={"match_id": match.id})
-            except TelegramForbiddenError:
-                return
-        sent = await self._safe_send(chat_id, text, markup)
-        if sent is not None:
-            column = "home_message_id" if side is Side.HOME else "away_message_id"
-            async with self.session_factory() as session, session.begin():
-                await session.execute(
-                    update(Match).where(Match.id == match.id).values({column: sent.message_id})
-                )
+                except TelegramBadRequest as exc:
+                    if "not modified" in str(exc):
+                        return
+                    log.warning("edit failed, sending new board", extra={"match_id": match.id})
+                except TelegramForbiddenError:
+                    return
+            sent = None
+            if upload:
+                try:
+                    sent = await self._call(
+                        lambda: self.bot.send_photo(
+                            chat_id,
+                            upload,
+                            caption=caption(text),
+                            parse_mode=None,
+                            reply_markup=markup,
+                        )
+                    )
+                except TelegramBadRequest:
+                    log.warning("board photo rejected; using text")
+                except TelegramForbiddenError:
+                    return
+            if sent is None:
+                sent = await self._safe_send(chat_id, text, markup)
+            if sent is not None:
+                column = "home_message_id" if side is Side.HOME else "away_message_id"
+                async with self.session_factory() as session, session.begin():
+                    await session.execute(
+                        update(Match).where(Match.id == match.id).values({column: sent.message_id})
+                    )
+        finally:
+            if upload:
+                upload.data = b""
+            data = None
 
     async def _safe_send(self, chat_id: int, text: str, markup):
         try:
@@ -120,5 +172,5 @@ class TelegramNotifier:
         try:
             return await factory()
         except TelegramRetryAfter as exc:
-            await asyncio.sleep(min(exc.retry_after, 10))
+            await asyncio.sleep(exc.retry_after)
             return await factory()

@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import CardCb, CardsCb, MenuCb, PackCb, PickCb, SlotCb
-from hockey_bot.bot.handlers.common import show
+from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import LineupSlot, User
 from hockey_bot.game import cards, packs
@@ -29,18 +29,22 @@ async def _need_side(target, user: User) -> bool:
     return False
 
 
-async def _lineup_screen(sf, user_id: int) -> tuple[str, object]:
+async def _lineup_screen(sf, user_id: int):
     async with sf() as session:
         lineup = await cards.get_lineup(session, user_id)
-    return texts.lineup_text(lineup, cards.lineup_strength(lineup)), keyboards.lineup(lineup)
+    return (
+        texts.lineup_text(lineup, cards.lineup_strength(lineup)),
+        keyboards.lineup(lineup),
+        [(slot, lineup.get(slot)) for slot in texts.SLOT_NAMES],
+    )
 
 
 @router.message(Command("lineup"))
 async def cmd_lineup(message: Message, sf, user: User) -> None:
     if await _need_side(message, user):
         return
-    text, markup = await _lineup_screen(sf, user.id)
-    await message.answer(text, reply_markup=markup)
+    text, markup, lineup = await _lineup_screen(sf, user.id)
+    await show(message, text, markup, visual="lineup", cards=lineup)
 
 
 @router.callback_query(MenuCb.filter(F.action == "lineup"))
@@ -48,8 +52,8 @@ async def on_lineup(query: CallbackQuery, sf, user: User) -> None:
     if await _need_side(query, user):
         return
     await query.answer()
-    text, markup = await _lineup_screen(sf, user.id)
-    await show(query, text, markup)
+    text, markup, lineup = await _lineup_screen(sf, user.id)
+    await show(query, text, markup, visual="lineup", cards=lineup)
 
 
 @router.callback_query(SlotCb.filter())
@@ -62,7 +66,7 @@ async def on_slot(query: CallbackQuery, callback_data: SlotCb, sf, user: User) -
         )
     await query.answer()
     title = texts.SLOT_NAMES.get(slot, slot)
-    text = f"🔁 <b>{slot} · {title}</b>\nВыберите карточку (подходящие позиции — выше в списке):"
+    text = f"<b>{slot} · {title}</b>\nВыберите игрока. Подходящие позиции — в начале списка."
     await show(
         query,
         text,
@@ -80,16 +84,16 @@ async def on_pick(query: CallbackQuery, callback_data: PickCb, sf, user: User) -
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Состав обновлён ✅")
-    text, markup = await _lineup_screen(sf, user.id)
-    await show(query, text, markup)
+    await query.answer("Состав обновлён")
+    text, markup, lineup = await _lineup_screen(sf, user.id)
+    await show(query, text, markup, visual="lineup", cards=lineup)
 
 
 async def _cards_screen(sf, user_id: int, page: int):
     async with sf() as session:
         items, total = await cards.list_cards(session, user_id, page * PER_PAGE, PER_PAGE)
     pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
-    text = f"🗂 <b>Коллекция</b> · {total} карточек · стр. {page + 1}/{pages}\nНажмите на карточку, чтобы улучшить или продать."
+    text = f"<b>Коллекция</b> · {total} карточек · стр. {page + 1}/{pages}\nВыберите карточку."
     return text, keyboards.cards_page(items, page, total, PER_PAGE)
 
 
@@ -122,11 +126,11 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
                 card = await cards.upgrade_card(
                     session, user.id, callback_data.card_id, callback_data.level
                 )
-            await query.answer(f"Карточка улучшена до +{card.level} ⬆️")
+            await query.answer(f"Карточка улучшена до +{card.level}")
         elif action == "sellok":
             async with sf() as session, session.begin():
                 price = await cards.quick_sell(session, user.id, callback_data.card_id)
-            await query.answer(f"Продано за {price} 🪙")
+            await query.answer(f"Продано за {price} монет")
             text, markup = await _cards_screen(sf, user.id, 0)
             await show(query, text, markup)
             return
@@ -142,24 +146,31 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
             query,
             texts.card_details(card, in_lineup) + "\n\nПродать эту карточку?",
             keyboards.confirm_sell(card),
+            visual="card",
+            cards=[card],
         )
         return
     if action == "view":
         await query.answer()
-    await show(query, texts.card_details(card, in_lineup), keyboards.card_actions(card, in_lineup))
+    await show(
+        query,
+        texts.card_details(card, in_lineup),
+        keyboards.card_actions(card, in_lineup),
+        visual="card",
+        cards=[card],
+    )
 
 
 async def _packs_screen(sf, user_id: int):
     async with sf() as session:
         unopened = await packs.list_unopened(session, user_id)
         user = await session.get(User, user_id)
-    lines = ["🎁 <b>Паки</b>", ""]
+    lines = ["<b>Паки</b>", ""]
     if unopened:
         lines.append(f"Неоткрытых паков: <b>{len(unopened)}</b>")
     else:
         lines.append("Неоткрытых паков нет.")
-    lines.append(f"Стандартный пак: 3 карточки Default НХЛ/КХЛ. Баланс: {user.coins} 🪙")
-    lines.append("Премиум-паки за Telegram Stars появятся позже.")
+    lines.append(f"Стандартный пак: 3 карточки Default НХЛ/КХЛ. Баланс: {user.coins} монет")
     rows = [(p.id, packs.PACK_NAMES.get(p.pack_type, p.pack_type)) for p in unopened[:5]]
     return "\n".join(lines), keyboards.packs(rows, can_buy=True)
 
@@ -194,5 +205,11 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Пак открыт! 🎉")
-    await show(query, texts.pack_opened(opened.cards), keyboards.packs([], can_buy=False))
+    await query.answer("Пак открыт")
+    await show(
+        query,
+        texts.pack_opened(opened.cards),
+        keyboards.packs([], can_buy=False),
+        visual="pack",
+        cards=sorted(opened.cards, key=lambda c: -c.ovr),
+    )

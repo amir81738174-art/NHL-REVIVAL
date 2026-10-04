@@ -10,8 +10,8 @@ from aiogram.types import CallbackQuery, Message
 
 from hockey_bot.bot import keyboards
 from hockey_bot.bot.callbacks import ChallengeCb, MenuCb, TacticCb
-from hockey_bot.bot.handlers.common import show
 from hockey_bot.bot.keyboards import TACTIC_CODES
+from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
 from hockey_bot.game import matchmaking
@@ -34,18 +34,18 @@ async def _start_search(target, sf, settings, runner, notifier, user: User, chat
         await _reply(target, exc.message, keyboards.searching())
         return
     except GameError as exc:
-        await _reply(target, "⚠️ " + exc.message, keyboards.back_to_menu())
+        await _reply(target, exc.message, keyboards.back_to_menu())
         return
     if result.match is not None:
         if isinstance(target, CallbackQuery):
-            await target.answer("Соперник найден!")
+            await target.answer("Соперник найден")
         await notifier.match_started(result.match.id)
         runner.wake()
         return
     seconds = int(settings.matchmaking_timeout_seconds)
     await _reply(
         target,
-        f"🔎 Ищем соперника… (до {seconds} с)\nКак только он найдётся, здесь появится табло матча.",
+        f"Ищем соперника… (до {seconds} с)\nКак только он найдётся, здесь появится табло матча.",
         keyboards.searching(),
     )
 
@@ -84,11 +84,11 @@ async def _challenge(target, sf, settings, user: User, bot_username: str) -> Non
                 session, user.id, settings.challenge_ttl_minutes, _now()
             )
     except GameError as exc:
-        await _reply(target, "⚠️ " + exc.message, keyboards.back_to_menu())
+        await _reply(target, exc.message, keyboards.back_to_menu())
         return
     link = f"https://t.me/{bot_username}?start=ch_{ch.token}"
     text = (
-        "🤝 <b>Вызов другу</b>\n\n"
+        "<b>Вызов другу</b>\n\n"
         f"Отправьте другу ссылку:\n{link}\n\n"
         f"Ссылка действует {settings.challenge_ttl_minutes} минут. Матч начнётся, как только друг "
         "примет вызов. Товарищеский матч не меняет рейтинг."
@@ -118,7 +118,7 @@ async def on_accept(
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Вызов принят!")
+    await query.answer("Вызов принят")
     await notifier.match_started(match.id)
     runner.wake()
 
@@ -144,7 +144,7 @@ async def on_tactic(
     except GameError as exc:
         await query.answer(exc.message)
         return
-    await query.answer("Тактика принята ✅ Соперник её не видит.")
+    await query.answer("Тактика принята Соперник её не видит.")
     if outcome.both_ready:
         runner.wake()  # resolve right away
     else:

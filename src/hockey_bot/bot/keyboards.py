@@ -23,7 +23,7 @@ from hockey_bot.game import economy
 from hockey_bot.game.cards import OwnedCard
 from hockey_bot.sim.types import SLOTS
 
-TACTIC_LABELS = {"pressure": "🔥 Давление", "balance": "⚖️ Баланс", "defense": "🛡 Оборона"}
+TACTIC_LABELS = {"pressure": "Давление", "balance": "Баланс", "defense": "Оборона"}
 TACTIC_CODES = {"p": "pressure", "b": "balance", "d": "defense"}
 
 
@@ -34,27 +34,27 @@ def _btn(text: str, cb) -> InlineKeyboardButton:
 def main_menu() -> InlineKeyboardMarkup:
     rows = [
         [
-            _btn("🏒 Найти соперника", MenuCb(action="play")),
-            _btn("🤝 Вызвать друга", MenuCb(action="challenge")),
+            _btn("Найти соперника", MenuCb(action="play")),
+            _btn("Вызвать друга", MenuCb(action="challenge")),
         ],
-        [_btn("📋 Состав", MenuCb(action="lineup")), _btn("🗂 Коллекция", CardsCb(page=0))],
-        [_btn("🎁 Паки", MenuCb(action="packs")), _btn("⚡ NHL vs KHL", MenuCb(action="event"))],
-        [_btn("👤 Профиль", MenuCb(action="profile")), _btn("🏆 Рейтинг", MenuCb(action="top"))],
-        [_btn("🕘 История", MenuCb(action="history")), _btn("❓ Правила", MenuCb(action="help"))],
+        [_btn("Состав", MenuCb(action="lineup")), _btn("Коллекция", CardsCb(page=0))],
+        [_btn("Паки", MenuCb(action="packs")), _btn("NHL vs KHL", MenuCb(action="event"))],
+        [_btn("Профиль", MenuCb(action="profile")), _btn("Рейтинг", MenuCb(action="top"))],
+        [_btn("История", MenuCb(action="history")), _btn("Правила", MenuCb(action="help"))],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def back_to_menu() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[[_btn("◀️ Меню", MenuCb(action="main"))]])
+    return InlineKeyboardMarkup(inline_keyboard=[[_btn("Меню", MenuCb(action="main"))]])
 
 
 def choose_side(token: str = "") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                _btn("🔵 Играть за НХЛ", SideCb(side="NHL", token=token)),
-                _btn("🔴 Играть за КХЛ", SideCb(side="KHL", token=token)),
+                _btn("Играть за НХЛ", SideCb(side="NHL", token=token)),
+                _btn("Играть за КХЛ", SideCb(side="KHL", token=token)),
             ]
         ]
     )
@@ -62,14 +62,14 @@ def choose_side(token: str = "") -> InlineKeyboardMarkup:
 
 def searching() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        inline_keyboard=[[_btn("✖️ Отменить поиск", MenuCb(action="cancel_queue"))]]
+        inline_keyboard=[[_btn("Отменить поиск", MenuCb(action="cancel_queue"))]]
     )
 
 
 def after_match() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [_btn("🏒 Ещё матч", MenuCb(action="play")), _btn("◀️ Меню", MenuCb(action="main"))]
+            [_btn("Ещё матч", MenuCb(action="play")), _btn("Меню", MenuCb(action="main"))]
         ]
     )
 
@@ -90,8 +90,8 @@ def lineup(lineup_cards: dict[str, OwnedCard]) -> InlineKeyboardMarkup:
     for slot in SLOTS:
         card = lineup_cards.get(slot)
         label = f"{slot}: {card.short_name} {card.ovr}" if card else f"{slot}: — пусто —"
-        kb.row(_btn(f"🔁 {label}", SlotCb(slot=slot, page=0)))
-    kb.row(_btn("◀️ Меню", MenuCb(action="main")))
+        kb.row(_btn(f"{label}", SlotCb(slot=slot, page=0)))
+    kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
 
@@ -100,7 +100,7 @@ def slot_candidates(
 ) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     for card in cards:
-        mark = "✅ " if card.id == current_id else ""
+        mark = "В составе · " if card.id == current_id else ""
         kb.row(
             _btn(
                 f"{mark}{card.short_name} · {card.position} · {card.ovr} · {card.collection_name}",
@@ -109,12 +109,12 @@ def slot_candidates(
         )
     nav = []
     if page > 0:
-        nav.append(_btn("◀️", SlotCb(slot=slot, page=page - 1)))
+        nav.append(_btn("Назад", SlotCb(slot=slot, page=page - 1)))
     if (page + 1) * per_page < total:
-        nav.append(_btn("▶️", SlotCb(slot=slot, page=page + 1)))
+        nav.append(_btn("Далее", SlotCb(slot=slot, page=page + 1)))
     if nav:
         kb.row(*nav)
-    kb.row(_btn("◀️ К составу", MenuCb(action="lineup")))
+    kb.row(_btn("К составу", MenuCb(action="lineup")))
     return kb.as_markup()
 
 
@@ -131,12 +131,12 @@ def cards_page(
         )
     nav = []
     if page > 0:
-        nav.append(_btn("◀️", CardsCb(page=page - 1)))
+        nav.append(_btn("Назад", CardsCb(page=page - 1)))
     if (page + 1) * per_page < total:
-        nav.append(_btn("▶️", CardsCb(page=page + 1)))
+        nav.append(_btn("Далее", CardsCb(page=page + 1)))
     if nav:
         kb.row(*nav)
-    kb.row(_btn("◀️ Меню", MenuCb(action="main")))
+    kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
 
@@ -146,14 +146,14 @@ def card_actions(card: OwnedCard, in_lineup: bool) -> InlineKeyboardMarkup:
         cost = economy.UPGRADE_COSTS[card.level]
         kb.row(
             _btn(
-                f"⬆️ Улучшить до +{card.level + 1} за {cost} 🪙",
+                f"Улучшить до +{card.level + 1} за {cost} монет",
                 CardCb(card_id=card.id, action="upg", level=card.level),
             )
         )
     if card.collection == "default" and not in_lineup:
         price = economy.quick_sell_price(card.base_ovr, card.level)
-        kb.row(_btn(f"💰 Продать за {price} 🪙", CardCb(card_id=card.id, action="sell")))
-    kb.row(_btn("◀️ К коллекции", CardsCb(page=0)), _btn("📋 Состав", MenuCb(action="lineup")))
+        kb.row(_btn(f"Продать за {price} монет", CardCb(card_id=card.id, action="sell")))
+    kb.row(_btn("К коллекции", CardsCb(page=0)), _btn("Состав", MenuCb(action="lineup")))
     return kb.as_markup()
 
 
@@ -161,8 +161,8 @@ def confirm_sell(card: OwnedCard) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                _btn("✅ Да, продать", CardCb(card_id=card.id, action="sellok")),
-                _btn("✖️ Нет", CardCb(card_id=card.id, action="view")),
+                _btn("Да, продать", CardCb(card_id=card.id, action="sellok")),
+                _btn("Нет", CardCb(card_id=card.id, action="view")),
             ]
         ]
     )
@@ -171,16 +171,16 @@ def confirm_sell(card: OwnedCard) -> InlineKeyboardMarkup:
 def packs(unopened: list[tuple[int, str]], can_buy: bool) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     for pack_id, title in unopened:
-        kb.row(_btn(f"📦 Открыть: {title}", PackCb(action="open", pack_id=pack_id)))
+        kb.row(_btn(f"Открыть: {title}", PackCb(action="open", pack_id=pack_id)))
     if can_buy:
         key = secrets.token_hex(6)  # one-time key: a double press never charges twice
         kb.row(
             _btn(
-                f"🛒 Купить стандартный пак — {economy.STANDARD_PACK_PRICE} 🪙",
+                f"Купить стандартный пак — {economy.STANDARD_PACK_PRICE} монет",
                 PackCb(action="buy", key=key),
             )
         )
-    kb.row(_btn("◀️ Меню", MenuCb(action="main")))
+    kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
 
@@ -193,8 +193,8 @@ def challenge_share(link: str) -> InlineKeyboardMarkup:
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="📨 Отправить другу", url=share)],
-            [_btn("◀️ Меню", MenuCb(action="main"))],
+            [InlineKeyboardButton(text="Отправить другу", url=share)],
+            [_btn("Меню", MenuCb(action="main"))],
         ]
     )
 
@@ -202,7 +202,7 @@ def challenge_share(link: str) -> InlineKeyboardMarkup:
 def accept_challenge(token: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [_btn("✅ Принять вызов", ChallengeCb(token=token))],
-            [_btn("◀️ Меню", MenuCb(action="main"))],
+            [_btn("Принять вызов", ChallengeCb(token=token))],
+            [_btn("Меню", MenuCb(action="main"))],
         ]
     )

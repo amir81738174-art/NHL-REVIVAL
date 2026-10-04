@@ -18,10 +18,15 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
 from aiogram.methods import (
     AnswerCallbackQuery,
+    DeleteMessage,
+    EditMessageCaption,
+    EditMessageMedia,
+    EditMessageReplyMarkup,
     EditMessageText,
     GetMe,
     SendDocument,
     SendMessage,
+    SendPhoto,
     TelegramMethod,
 )
 from aiogram.types import Chat, InlineKeyboardMarkup, Message, Update, User
@@ -41,6 +46,8 @@ class StoredMessage:
     text: str
     markup: InlineKeyboardMarkup | None
     history: list[str] = field(default_factory=list)  # all versions (sent + edits)
+
+    photo: bool = False
 
     def buttons(self) -> list[tuple[str, str]]:
         if not self.markup:
@@ -96,6 +103,27 @@ class FakeTelegram:
             stored.history.append(stored.text)
             self.messages[(method.chat_id, mid)] = stored
             return self._message(stored)
+        if isinstance(method, SendPhoto):
+            mid = next(self._ids)
+            stored = StoredMessage(
+                method.chat_id, mid, plain(method.caption), method.reply_markup, photo=True
+            )
+            stored.history.append(stored.text)
+            self.messages[(method.chat_id, mid)] = stored
+            return self._message(stored)
+        if isinstance(method, (EditMessageMedia, EditMessageCaption, EditMessageReplyMarkup)):
+            stored = self.messages[(method.chat_id, method.message_id)]
+            if isinstance(method, EditMessageMedia):
+                stored.text = plain(method.media.caption)
+                stored.photo = True
+            elif isinstance(method, EditMessageCaption):
+                stored.text = plain(method.caption)
+            stored.markup = method.reply_markup
+            stored.history.append(stored.text)
+            return self._message(stored)
+        if isinstance(method, DeleteMessage):
+            self.messages.pop((method.chat_id, method.message_id), None)
+            return True
         if isinstance(method, SendDocument):
             self.documents.append(method)
             mid = next(self._ids)
@@ -120,7 +148,18 @@ class FakeTelegram:
             date=datetime.now(UTC),
             chat=Chat(id=stored.chat_id, type="private"),
             from_user=BOT_USER,
-            text=stored.text,
+            text=None if stored.photo else stored.text,
+            caption=stored.text if stored.photo else None,
+            photo=[
+                {
+                    "file_id": "fake-photo",
+                    "file_unique_id": "fake-photo",
+                    "width": 900,
+                    "height": 1200,
+                }
+            ]
+            if stored.photo
+            else None,
             reply_markup=stored.markup,
         )
 
@@ -132,7 +171,7 @@ class FakeTelegram:
         return self.chat(chat_id)[-1]
 
     def board(self, chat_id: int) -> StoredMessage | None:
-        boards = [m for m in self.chat(chat_id) if m.text.startswith("🏒 Матч #")]
+        boards = [m for m in self.chat(chat_id) if m.text.startswith("Матч #")]
         return boards[-1] if boards else None
 
 
@@ -179,7 +218,18 @@ class FakePlayer:
                     "date": int(datetime.now(UTC).timestamp()),
                     "chat": {"id": message.chat_id, "type": "private"},
                     "from": BOT_USER.model_dump(),
-                    "text": message.text,
+                    "text": None if message.photo else message.text,
+                    "caption": message.text if message.photo else None,
+                    "photo": [
+                        {
+                            "file_id": "fake-photo",
+                            "file_unique_id": "fake-photo",
+                            "width": 900,
+                            "height": 1200,
+                        }
+                    ]
+                    if message.photo
+                    else None,
                     "reply_markup": message.markup.model_dump() if message.markup else None,
                 },
             },

@@ -4,6 +4,12 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Dynamic lineup, card, pack-opening, profile, event, leaderboard, history and match images.
+- Compact assets reuse existing NHL/KHL cards at the owned upgrade level; missing files use a placeholder.
+- Renders live in memory only, are released after upload (also on failure), and fall back to text.
+- Short Russian messages and plain keyboard labels; historical match boards remain intact.
+
+
 ## 0.1.0 — 2026-10-04 (MVP)
 
 ### Added

@@ -42,7 +42,7 @@ async def main() -> None:
     p2 = FakePlayer(tg, dp, bot, base + 2, "Тест-КХЛ")
 
     print(f"segments: {settings.segment_seconds}s, decision window: {settings.decision_seconds}s")
-    for player, side in ((p1, "🔵"), (p2, "🔴")):
+    for player, side in ((p1, "Играть за НХЛ"), (p2, "Играть за КХЛ")):
         await player.send("/start")
         await player.press_button(side)
         print(f"[{player.first_name}] {tg.last(player.user_id).text.splitlines()[0]}")

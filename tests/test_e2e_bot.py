@@ -49,7 +49,11 @@ async def play_until_finished(
             board = tg.board(p.user_id)
             if board is None:
                 continue
-            if "🏁" in board.text or "⛔" in board.text and "Награды не начисляются" in board.text:
+            if (
+                "Победа" in board.text
+                or "Поражение" in board.text
+                or "Награды не начисляются" in board.text
+            ):
                 finished[p.user_id] = board.text
                 continue
             data = board.find_button("t:")
@@ -79,8 +83,8 @@ async def onboard(tg, dp, bot, tg_id: int, name: str, side_button: str) -> FakeP
 async def test_full_scenario_new_user_to_rewards(session_factory):
     tg, bot, dp, runner, settings = await make_world(session_factory)
     try:
-        anna = await onboard(tg, dp, bot, 111, "Анна", "🔵")
-        boris = await onboard(tg, dp, bot, 222, "Борис", "🔴")
+        anna = await onboard(tg, dp, bot, 111, "Анна", "Играть за НХЛ")
+        boris = await onboard(tg, dp, bot, 222, "Борис", "Играть за КХЛ")
 
         # lineup screen and a swap of wings through buttons
         await anna.send("/lineup")
@@ -90,7 +94,7 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
         candidates = tg.last(111)
         pick = [d for _, d in candidates.buttons() if d.startswith("pick:LW")][-1]
         answer = await anna.press(candidates, pick)
-        assert answer in ("Состав обновлён ✅", "Эта карточка уже стоит на этой позиции.")
+        assert answer in ("Состав обновлён", "Эта карточка уже стоит на этой позиции.")
 
         # matchmaking: Anna waits, Boris joins -> both get a board with tactic buttons
         await anna.send("/play")
@@ -124,10 +128,10 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
             ).all()
             assert {d.source for d in decisions} <= {"player", "timeout"}
         for text in finals.values():
-            assert "Награда:" in text and "🪙" in text
+            assert "Награда:" in text and "монет" in text
         # the board was edited in place (one message, many versions)
         assert len(tg.board(111).history) >= 8
-        assert any("▶️" in version for version in tg.board(111).history)
+        assert any("Тактики:" in version for version in tg.board(111).history)
 
         # profile, leaderboard, history, event
         for cmd, marker in [
@@ -147,8 +151,8 @@ async def test_challenge_free_pack_and_admin(session_factory):
         session_factory, admin_ids=frozenset({ADMIN_TG})
     )
     try:
-        anna = await onboard(tg, dp, bot, 311, "Анна", "🔵")
-        boris = await onboard(tg, dp, bot, 322, "Борис", "🔴")
+        anna = await onboard(tg, dp, bot, 311, "Анна", "Играть за НХЛ")
+        boris = await onboard(tg, dp, bot, 322, "Борис", "Играть за КХЛ")
 
         for i in range(3):
             await anna.send("/challenge")
@@ -186,7 +190,7 @@ async def test_challenge_free_pack_and_admin(session_factory):
         await admin.send("/user 311")
         assert "#" in tg.last(ADMIN_TG).text and "монеты" in tg.last(ADMIN_TG).text
         await admin.send("/give_coins 311 500")
-        assert "✅" in tg.last(ADMIN_TG).text
+        assert "Баланс игрока #" in tg.last(ADMIN_TG).text
         await admin.send("/mm_stop")
         await anna.send("/play")
         assert "остановлен" in tg.last(311).text
@@ -203,8 +207,8 @@ async def test_challenge_free_pack_and_admin(session_factory):
 async def test_restart_mid_match_continues(session_factory):
     """Stop the runner (bot crash) in the middle of a match and start a new one."""
     tg, bot, dp, runner, settings = await make_world(session_factory)
-    anna = await onboard(tg, dp, bot, 411, "Анна", "🔵")
-    boris = await onboard(tg, dp, bot, 422, "Борис", "🔴")
+    anna = await onboard(tg, dp, bot, 411, "Анна", "Играть за НХЛ")
+    boris = await onboard(tg, dp, bot, 422, "Борис", "Играть за КХЛ")
     await anna.send("/play")
     await boris.send("/play")
     await asyncio.sleep(settings.segment_seconds * 1.5)

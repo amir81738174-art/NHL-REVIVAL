@@ -24,7 +24,7 @@ MVP, not deployed yet. Works and is covered by tests:
   broadcast, replay a match from its seed, error journal
 - restart recovery (all timers in PostgreSQL), double-press protection, idempotent rewards
 
-Not included on purpose: Mini App, images/renders, payments (tables and flags are prepared).
+Not included on purpose: Mini App, payments (tables and flags are prepared).
 
 ## Requirements
 
@@ -98,6 +98,6 @@ Railway, one worker service + PostgreSQL. Step by step: [docs/DEPLOY_RAILWAY.md]
 
 - Single bot process is assumed for the in-memory anti-spam throttle (the match logic itself
   is safe for several processes thanks to row locks).
-- Card images are not sent yet (archives are too large for Git; renders are a separate task).
+- Card images require prepared local assets; see docs/ARCHITECTURE.md.
 - Event dates are set on first deploy (14 days); change them in the `game_events` table.
 - Ratings in the card data are demo values from the source spreadsheet.

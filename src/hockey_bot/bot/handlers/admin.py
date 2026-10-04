@@ -31,7 +31,7 @@ from hockey_bot.sim.types import Lineup, Tactic
 log = logging.getLogger(__name__)
 
 ADMIN_HELP = (
-    "🛠 <b>Админ-команды</b>\n"
+    "<b>Админ-команды</b>\n"
     "/user &lt;tg_id|#id&gt; — карточка игрока\n"
     "/find_card &lt;фамилия&gt; — найти id карточки\n"
     "/give_card &lt;tg_id|#id&gt; &lt;card_id&gt; [уровень 0–5]\n"
@@ -60,9 +60,9 @@ def build_router(admin_ids: frozenset[int]) -> Router:
         try:
             text = await coro_factory()
         except GameError as exc:
-            text = "⚠️ " + exc.message
+            text = exc.message
         except ValueError:
-            text = "⚠️ Неверный формат числа."
+            text = "Неверный формат числа."
         await message.answer(text)
 
     @router.message(Command("admin"))
@@ -77,7 +77,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
                 info = await admin.user_info(s, ref)
             u = info.user
             return (
-                f"👤 #{u.id} · tg {u.tg_id} · {escape(u.display_name)}\n"
+                f"#{u.id} · tg {u.tg_id} · {escape(u.display_name)}\n"
                 f"Сторона: {u.side} · рейтинг {u.rating} · монеты {u.coins}\n"
                 f"Матчи {u.matches_played} (В {u.wins} / ПОТ {u.ot_losses} / П {u.losses})\n"
                 f"Карточки: {info.cards} · активный матч: {u.active_match_id or '—'}\n"
@@ -109,7 +109,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
                 user, card = await admin.give_card(
                     s, message.from_user.id, parts[0], parts[1], level
                 )
-            return f"✅ Выдано игроку #{user.id}: {escape(card.name)} ({card.collection_name}, OVR {card.ovr})"
+            return f"Выдано игроку #{user.id}: {escape(card.name)} ({card.collection_name}, OVR {card.ovr})"
 
         await run(message, do)
 
@@ -119,7 +119,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             parts = args(command, 2)
             async with sf() as s, s.begin():
                 user = await admin.give_coins(s, message.from_user.id, parts[0], int(parts[1]))
-            return f"✅ Баланс игрока #{user.id}: {user.coins} 🪙"
+            return f"Баланс игрока #{user.id}: {user.coins} монет"
 
         await run(message, do)
 
@@ -129,7 +129,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             parts = args(command, 2)
             async with sf() as s, s.begin():
                 user = await admin.set_balance(s, message.from_user.id, parts[0], int(parts[1]))
-            return f"✅ Баланс игрока #{user.id} установлен: {user.coins} 🪙"
+            return f"Баланс игрока #{user.id} установлен: {user.coins} монет"
 
         await run(message, do)
 
@@ -139,8 +139,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
         async with sf() as s, s.begin():
             await admin.toggle_matchmaking(s, message.from_user.id, enabled)
         await message.answer(
-            "✅ Подбор матчей "
-            + ("запущен." if enabled else "остановлен. Идущие матчи доигрываются.")
+            "Подбор матчей " + ("запущен." if enabled else "остановлен. Идущие матчи доигрываются.")
         )
 
     @router.message(Command("cancel_match"))
@@ -150,7 +149,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             async with sf() as s, s.begin():
                 await admin.admin_cancel_match(s, message.from_user.id, match_id)
             await notifier.match_updated(match_id)
-            return f"✅ Матч #{match_id} отменён, игроки освобождены."
+            return f"Матч #{match_id} отменён, игроки освобождены."
 
         await run(message, do)
 
@@ -175,7 +174,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             [(Tactic(h), Tactic(a)) for h, a in data["tactics"]],
         )
         got = [state.home.score, state.away.score]
-        verdict = "✅ совпадает" if data["final_score"] in (None, got) else "❌ НЕ совпадает"
+        verdict = "совпадает" if data["final_score"] in (None, got) else "НЕ совпадает"
         await message.answer_document(
             BufferedInputFile(
                 json.dumps(data, ensure_ascii=False, indent=1).encode(), f"match_{match_id}.json"
@@ -192,7 +191,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
         async with sf() as s:
             rows = (await s.scalars(select(ErrorLog).order_by(ErrorLog.id.desc()).limit(5))).all()
         if not rows:
-            await message.answer("Ошибок нет 🎉")
+            await message.answer("Ошибок нет.")
             return
         await message.answer(
             "\n\n".join(
@@ -220,16 +219,16 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             inline_keyboard=[
                 [
                     InlineKeyboardButton(
-                        text=f"✅ Отправить ({recipients})",
+                        text=f"Отправить ({recipients})",
                         callback_data=AdminCb(action="bc_go", ref=bid).pack(),
                     ),
                     InlineKeyboardButton(
-                        text="✖️ Отмена", callback_data=AdminCb(action="bc_no", ref=bid).pack()
+                        text="Отмена", callback_data=AdminCb(action="bc_no", ref=bid).pack()
                     ),
                 ]
             ]
         )
-        await message.answer(f"📣 Предпросмотр рассылки #{bid}:\n\n{text}", reply_markup=kb)
+        await message.answer(f"Предпросмотр рассылки #{bid}:\n\n{text}", reply_markup=kb)
 
     @router.callback_query(AdminCb.filter(F.action.in_({"bc_go", "bc_no"})))
     async def on_broadcast(query: CallbackQuery, callback_data: AdminCb, sf, bot: Bot) -> None:
@@ -277,5 +276,5 @@ async def _send_broadcast(bot: Bot, sf, broadcast_id: int, text: str, admin_chat
         row = await s.get(Broadcast, broadcast_id)
         row.status, row.sent, row.failed, row.finished_at = "done", sent, failed, datetime.now(UTC)
     await bot.send_message(
-        admin_chat, f"📣 Рассылка #{broadcast_id} завершена: доставлено {sent}, ошибок {failed}."
+        admin_chat, f"Рассылка #{broadcast_id} завершена: доставлено {sent}, ошибок {failed}."
     )

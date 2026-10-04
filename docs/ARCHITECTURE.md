@@ -3,7 +3,7 @@
 ## Purpose
 
 Text Telegram bot for collecting real NHL/KHL hockey cards and playing ~2-minute PvP matches
-with hidden tactic choices. Out of scope for the MVP: Mini App, rendered images, payments.
+with hidden tactic choices. Out of scope for the MVP: Mini App and payments.
 
 ## Components and call direction
 
@@ -107,3 +107,26 @@ Backups: Railway PostgreSQL backups (enable in the Railway dashboard).
   but a broadcast during peak load can hit global limits (broadcast sends ~20 msg/s).
 - Event points rely on users' honesty in friendly matches (caps reduce abuse).
 - Balance constants are tuned on synthetic and catalog lineups; real player behaviour may differ.
+
+## Telegram presentation
+
+`bot/rendering.py` uses Pillow to render current service results. `bot/presentation.py`
+handles photo/text navigation, captions and native inline keyboards. The notifier edits
+one live photo board per participant, using only the already revealed match text.
+Two worker threads at most render concurrently; the event loop keeps handling decisions.
+Images are JPEG bytes in memory, never temporary disk files or a persistent render cache.
+Upload buffers are cleared in `finally`, including rejected/cancelled sends. Saved card
+thumbnails and fonts are permanent source assets, not temporary renders.
+
+`scripts/prepare_render_assets.py <session-assets-directory>` reads the catalog's archive
+references and produces `data/render_cards/` (ignored by Git, included in Docker uploads).
+All six levels are copied from existing exports, resized proportionally; missing assets
+use a minimal name/OVR placeholder. No schema, simulation or economy changes.
+Pillow is the only new runtime dependency. DejaVu Sans is bundled for Cyrillic on Linux.
+
+Telegram photo captions are capped at 1024 UTF-16 units. Normal screens preserve their
+full plain text; oversized captions retain the title and latest decisions/rewards. Full
+screen text is still drawn in the image. Images cannot follow device Dynamic Type.
+Photo-to-text navigation removes the obsolete photo after sending the new screen;
+final match boards are deliberately preserved. Telegram-hosted sent images are not
+deleted by server-buffer cleanup. Existing text boards are upgraded by editMessageMedia.

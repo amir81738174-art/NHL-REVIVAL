@@ -15,7 +15,7 @@ from hockey_bot.sim.engine import REGULATION_SEGMENTS, SEGMENT_MINUTES
 from hockey_bot.sim.ratings import team_ratings
 from hockey_bot.sim.types import Lineup, MatchState, Side, SimEvent
 
-TACTIC_NAMES = {"pressure": "🔥 Давление", "balance": "⚖️ Баланс", "defense": "🛡 Оборона"}
+TACTIC_NAMES = {"pressure": "Давление", "balance": "Баланс", "defense": "Оборона"}
 SLOT_NAMES = {
     "LW": "Левый нап.",
     "C": "Центр",
@@ -32,26 +32,25 @@ def name(user: User | None) -> str:
 
 
 WELCOME = (
-    "🏒 <b>Хоккейный менеджер: НХЛ против КХЛ</b>\n\n"
-    "Собирайте звено из реальных хоккеистов, выбирайте тактику по ходу матча "
-    "и обыгрывайте живых соперников. Матч длится около 2 минут.\n\n"
-    "Сначала выберите сторону. От неё зависит ваше стартовое звено и команда "
-    "в событии <b>First Line: NHL vs KHL</b>. Сменить сторону потом нельзя."
+    "<b>NHL REVIVAL</b>\n\n"
+    "Соберите звено НХЛ и КХЛ. Играйте против других тренеров и выбирайте тактику по ходу матча. Матч — около 2 минут.\n\n"
+    "Сначала выберите сторону: НХЛ или КХЛ. Вы получите 6 карточек и 300 монет. "
+    "Выбор определяет вашу команду в событии First Line. Сменить сторону нельзя."
 )
 
 HELP = (
-    "❓ <b>Как играть</b>\n\n"
+    "<b>Как играть</b>\n\n"
     "• Звено — 6 карточек: LW, C, RW, LD, RD и вратарь.\n"
     "• Матч — 4 отрезка по ~30 секунд (по 15 игровых минут). Перед каждым отрезком вы и "
     "соперник тайно выбираете тактику. Выбор соперника виден только после расчёта.\n"
-    "• 🔥 Давление бьёт ⚖️ Баланс, ⚖️ Баланс бьёт 🛡 Оборону, 🛡 Оборона ловит "
-    "🔥 Давление на контратаках. Давление сильнее утомляет звено.\n"
+    "• Давление бьёт Баланс, Баланс бьёт Оборону, Оборона ловит "
+    "Давление на контратаках. Давление сильнее утомляет звено.\n"
     "• Не успели выбрать — останется прошлая тактика (в первом отрезке — Баланс).\n"
     "• Удаления дают большинство. Проигрывая в концовке, команда без Обороны снимает "
     "вратаря. Ничья — овертайм 3 на 3, затем буллиты.\n"
     "• Сила звена зависит от характеристик, позиций, сыгранности (одноклубники) и усталости.\n\n"
-    f"🎁 За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — бесплатный пак.\n"
-    "🤝 Матчи с другом по ссылке — товарищеские: рейтинг не меняется, монет вдвое меньше."
+    f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — бесплатный пак.\n"
+    "Матчи с другом по ссылке — товарищеские: рейтинг не меняется, монет вдвое меньше."
 )
 
 
@@ -77,12 +76,12 @@ def card_details(card: OwnedCard, in_lineup: bool) -> str:
         stats,
     ]
     if in_lineup:
-        lines.append("✅ В составе")
+        lines.append("В составе")
     return "\n".join(lines)
 
 
 def lineup_text(lineup: dict[str, OwnedCard], strength: float | None) -> str:
-    lines = ["📋 <b>Ваше звено</b>", ""]
+    lines = ["<b>Ваше звено</b>", ""]
     for slot, title in SLOT_NAMES.items():
         card = lineup.get(slot)
         if card is None:
@@ -91,11 +90,11 @@ def lineup_text(lineup: dict[str, OwnedCard], strength: float | None) -> str:
         warn = (
             ""
             if card.position in (slot, "D" if slot in ("LD", "RD") else "")
-            else " ⚠️ не своя позиция"
+            else " не своя позиция"
         )
         lines.append(f"{slot} · {card_line(card)}{warn}")
     lines.append("")
-    lines.append(f"💪 Сила звена: <b>{strength}</b>" if strength else "⚠️ Состав неполный.")
+    lines.append(f"Сила звена: <b>{strength}</b>" if strength else "Состав неполный.")
     lines.append("Нажмите на позицию, чтобы заменить игрока.")
     return "\n".join(lines)
 
@@ -104,12 +103,12 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int) -> str:
     side = SIDE_NAMES.get(user.side or "", "не выбрана")
     return "\n".join(
         [
-            f"👤 <b>{name(user)}</b>",
+            f"<b>{name(user)}</b>",
             f"Сторона: <b>{side}</b>",
             f"Рейтинг: <b>{user.rating}</b>" + (f" · место #{rank}" if rank else ""),
             f"Матчи: {user.matches_played} · В: {user.wins} · ПОТ: {user.ot_losses} · П: {user.losses}",
             f"Шайбы: {user.goals_for} – {user.goals_against}",
-            f"Монеты: <b>{user.coins}</b> 🪙",
+            f"Монеты: <b>{user.coins}</b>",
             f"Карточки: {cards} · Неоткрытые паки: {packs}",
         ]
     )
@@ -117,9 +116,9 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int) -> str:
 
 def leaderboard_text(rows: list[User], me: User, my_rank: int | None) -> str:
     if not rows:
-        return "🏆 <b>Рейтинг</b>\n\nПока никто не сыграл ни одного матча. Будьте первым!"
-    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
-    lines = ["🏆 <b>Таблица лидеров</b>", ""]
+        return "<b>Рейтинг</b>\n\nПока никто не сыграл ни одного матча. "
+    medals = {}
+    lines = ["<b>Таблица лидеров</b>", ""]
     for i, u in enumerate(rows, 1):
         side = SIDE_NAMES.get(u.side or "", "")
         you = " ← вы" if u.id == me.id else ""
@@ -133,13 +132,13 @@ def leaderboard_text(rows: list[User], me: User, my_rank: int | None) -> str:
 
 def history_text(rows: list[HistoryRow]) -> str:
     if not rows:
-        return "🕘 <b>История</b>\n\nМатчей пока нет."
-    lines = ["🕘 <b>Последние матчи</b>", ""]
+        return "<b>История</b>\n\nМатчей пока нет."
+    lines = ["<b>Последние матчи</b>", ""]
     for r in rows:
         if r.status == "cancelled":
-            lines.append(f"#{r.match_id} · vs {escape(r.opponent_name)} · ⛔ отменён")
+            lines.append(f"#{r.match_id} · vs {escape(r.opponent_name)} · отменён")
             continue
-        res = "✅ Победа" if r.won else "❌ Поражение"
+        res = "Победа" if r.won else "Поражение"
         extra = {"OT": " ОТ", "SO": " Б"}.get(r.decided_in or "", "")
         mode = " · товарищ." if r.mode == "friendly" else f" · {r.rating_delta:+d}"
         lines.append(
@@ -155,22 +154,22 @@ def event_text(view: EventView, my_side: str | None) -> str:
     days = max(0, left.days)
     hours = max(0, left.seconds // 3600)
     lines = [
-        f"⚡ <b>{escape(view.title)}</b>",
+        f"<b>{escape(view.title)}</b>",
         f"До конца: {days} д {hours} ч",
         "",
-        f"🔵 НХЛ <b>{nhl}</b>  {bar(nhl / total, 10)}  <b>{khl}</b> КХЛ 🔴",
+        f"НХЛ <b>{nhl}</b>  {bar(nhl / total, 10)}  <b>{khl}</b> КХЛ ",
         f"Ваш вклад ({SIDE_NAMES.get(my_side or '', '—')}): <b>{view.my_points}</b> очк.",
         "",
         "<b>Личные задания</b>",
     ]
     for t in view.tasks:
-        mark = "✅" if t.done else "▫️"
+        mark = "Выполнено ·" if t.done else "—"
         lines.append(
-            f"{mark} {t.task.title} — {t.progress}/{t.task.target} · +{t.task.coins} 🪙, +{t.task.points} очк."
+            f"{mark} {t.task.title} — {t.progress}/{t.task.target} · +{t.task.coins} монет, +{t.task.points} очк."
         )
     lines += [
         "",
-        f"🏅 Все задания — {FINAL_REWARD_TEXT}." + (" Получено!" if view.final_granted else ""),
+        f"Все задания — {FINAL_REWARD_TEXT}." + (" Получено!" if view.final_granted else ""),
     ]
     lines.append("Очки сторон: победа 10, поражение в ОТ/Б 5, поражение 3.")
     return "\n".join(lines)
@@ -199,18 +198,19 @@ def event_line(e: SimEvent, me: Side, names: dict[Side, str]) -> str:
             "3x3": " в овертайме",
             "6x5": " 6 на 5",
         }.get(e.strength or "", "")
-        icon = "🚨" if e.side is me else "🥅"
         score = f" — {e.score[0]}:{e.score[1]}" if e.score else ""
-        return f"{_clock(e.minute)} {icon} Гол{tag}! {who}{assists} ({team}){score}"
+        return f"{_clock(e.minute)} Гол{tag}. {who}{assists} ({team}){score}"
     if e.kind == "penalty":
-        return f"{_clock(e.minute)} ⛔ Удаление: {who} ({team}), 2 мин"
+        return f"{_clock(e.minute)} Удаление: {who} ({team}), 2 мин"
     if e.kind == "goalie_pulled":
-        return f"{_clock(e.minute)} 🥅 {names[e.side] if e.side else ''}: вратарь заменён шестым полевым"
+        return (
+            f"{_clock(e.minute)} {names[e.side] if e.side else ''}: вратарь заменён шестым полевым"
+        )
     if e.kind == "save":
-        return f"{_clock(e.minute)} 🧤 Сейв! {who} ({team})"
+        return f"{_clock(e.minute)} Сейв. {who} ({team})"
     if e.kind in ("shootout_goal", "shootout_miss"):
-        res = "забил ✅" if e.kind == "shootout_goal" else "не забил ❌"
-        return f"🎯 Буллит: {who} ({team}) {res}"
+        res = "забил" if e.kind == "shootout_goal" else "не забил"
+        return f"Буллит: {who} ({team}) {res}"
     return ""
 
 
@@ -262,7 +262,7 @@ def match_board(
     }
 
     lines = [
-        f"🏒 <b>Матч #{match.id}</b> · {mode}",
+        f"<b>Матч #{match.id}</b> · {mode}",
         f"<b>{names[my]}</b> ({sides[my]})  <b>{score[my]} : {score[opp]}</b>  {names[opp]} ({sides[opp]})",
         f"Броски: {my_shots} – {opp_shots} · Большинство: {my_team.pp_goals}/{my_team.pp_opportunities}"
         f" – {opp_team.pp_goals}/{opp_team.pp_opportunities}",
@@ -271,26 +271,26 @@ def match_board(
     ]
     visible = [line for line in (event_line(e, me, names) for e in events) if line]
     if visible:
-        lines += ["", "📋 <b>События</b>"] + visible[-7:]
+        lines += ["", "<b>События</b>"] + visible[-3:]
 
     lines.append("")
     if match.status == "cancelled":
-        lines.append(f"⛔ {escape(match.cancel_reason or 'Матч отменён.')} Награды не начисляются.")
+        lines.append(f"{escape(match.cancel_reason or 'Матч отменён.')} Награды не начисляются.")
     elif match.status == "finished":
         lines += _final_block(match, me)
     elif match.phase == "decide":
         left = max(0, int((match.phase_deadline - now).total_seconds() + 0.5))
-        lines.append(f"⏱ <b>{_segment_title(match.segment_index)}</b>")
+        lines.append(f"<b>{_segment_title(match.segment_index)}</b>")
         lines.append(f"Выберите тактику (осталось ~{left} с).")
-        mine = TACTIC_NAMES[my_decision] + " ✅" if my_decision else "ещё не выбрана"
-        theirs = "готов ✅" if opponent_ready else "думает…"
+        mine = TACTIC_NAMES[my_decision] if my_decision else "ещё не выбрана"
+        theirs = "готов" if opponent_ready else "выбирает"
         lines.append(f"Ваш выбор: {mine} · Соперник: {theirs}")
     elif match.phase == "playback":
         pb = match.playback
         t_my = TACTIC_NAMES[pb["tactics"][my.value]]
         t_opp = TACTIC_NAMES[pb["tactics"][opp.value]]
         auto = " (авто)" if pb["sources"].get(my.value) == "timeout" else ""
-        lines.append(f"▶️ <b>{_segment_title(pb['segment_index'])}</b>")
+        lines.append(f"<b>{_segment_title(pb['segment_index'])}</b>")
         lines.append(f"Тактики: вы {t_my}{auto} — соперник {t_opp}")
     return "\n".join(lines)
 
@@ -299,10 +299,10 @@ def _final_block(match: Match, me: Side) -> list[str]:
     info = (match.rewards or {}).get(me.value, {})
     won = info.get("won", False)
     how = {"OT": " в овертайме", "SO": " по буллитам"}.get(match.decided_in or "", "")
-    lines = [("🏁 <b>Победа" if won else "🏁 <b>Поражение") + how + "!</b>"]
+    lines = [("<b>Победа" if won else "<b>Поражение") + how + ".</b>"]
     rewards = []
     if info.get("coins"):
-        rewards.append(f"+{info['coins']} 🪙")
+        rewards.append(f"+{info['coins']} монет")
     if info.get("rating"):
         rewards.append(f"рейтинг {info['rating']:+d}")
     if info.get("event_points"):
@@ -310,20 +310,19 @@ def _final_block(match: Match, me: Side) -> list[str]:
     if rewards:
         lines.append("Награда: " + ", ".join(rewards))
     for task in info.get("tasks", []):
-        lines.append(f"✅ Задание выполнено: {escape(task)}")
+        lines.append(f"Задание выполнено: {escape(task)}")
     if info.get("final_card"):
-        lines.append(f"🏅 Все задания события! Новая карта: {escape(info['final_card'])}")
+        lines.append(f"Награда за все задания: {escape(info['final_card'])}")
     if info.get("free_pack"):
-        lines.append("🎁 Вам начислен бесплатный стандартный пак! Откройте его в разделе «Паки».")
+        lines.append("Получен стандартный пак. Открыть: «Паки».")
     if info.get("limited"):
-        lines.append(f"ℹ️ Без наград: {escape(info['limited'])}.")
+        lines.append(f"Без наград: {escape(info['limited'])}.")
     return lines
 
 
 def pack_opened(cards: list[OwnedCard]) -> str:
-    lines = ["🎁 <b>Пак открыт!</b>", ""]
+    lines = ["<b>Пак открыт</b>", ""]
     for card in sorted(cards, key=lambda c: -c.ovr):
-        star = "⭐ " if card.ovr >= 72 else ""
-        lines.append(f"{star}{card_line(card)}")
-    lines += ["", "Карточки уже в коллекции. Поставьте лучших в состав!"]
+        lines.append(card_line(card))
+    lines += ["", "Карточки добавлены в коллекцию."]
     return "\n".join(lines)
