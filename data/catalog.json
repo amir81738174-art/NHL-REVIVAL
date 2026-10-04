@@ -11696,6 +11696,318 @@
      "FirstLine/NHL/SAN_JOSE/CELEBRINI_MACKLIN/CELEBRINI_FirstLine_L5_OVR77.png"
     ]
    }
+  },
+  {
+   "id": "first_ice:NHL_WINNIPEG_81_CONNOR",
+   "collection": "first_ice",
+   "league": "NHL",
+   "club": "WINNIPEG",
+   "club_ru": "Виннипег Джетс",
+   "first_name": "KYLE",
+   "last_name": "CONNOR",
+   "number": 81,
+   "position": "LW",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 78,
+    "SHT": 79,
+    "PAS": 75,
+    "HND": 77,
+    "DEF": 75,
+    "PHY": 75
+   },
+   "has_photo": true,
+   "accent": "#041E42",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:NHL_EDMONTON_97_MCDAVID",
+   "collection": "first_ice",
+   "league": "NHL",
+   "club": "EDMONTON",
+   "club_ru": "Эдмонтон Ойлерз",
+   "first_name": "CONNOR",
+   "last_name": "MCDAVID",
+   "number": 97,
+   "position": "C",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 79,
+    "SHT": 79,
+    "PAS": 77,
+    "HND": 81,
+    "DEF": 73,
+    "PHY": 71
+   },
+   "has_photo": true,
+   "accent": "#FF4C00",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:NHL_TAMPA_BAY_86_KUCHEROV",
+   "collection": "first_ice",
+   "league": "NHL",
+   "club": "TAMPA BAY",
+   "club_ru": "Тампа-Бэй Лайтнинг",
+   "first_name": "NIKITA",
+   "last_name": "KUCHEROV",
+   "number": 86,
+   "position": "RW",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 79,
+    "SHT": 77,
+    "PAS": 78,
+    "HND": 75,
+    "DEF": 72,
+    "PHY": 75
+   },
+   "has_photo": true,
+   "accent": "#002868",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:NHL_MINNESOTA_43_HUGHES",
+   "collection": "first_ice",
+   "league": "NHL",
+   "club": "MINNESOTA",
+   "club_ru": "Миннесота Уайлд",
+   "first_name": "QUINN",
+   "last_name": "HUGHES",
+   "number": 43,
+   "position": "LD",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 73,
+    "SHT": 71,
+    "PAS": 79,
+    "HND": 74,
+    "DEF": 79,
+    "PHY": 77
+   },
+   "has_photo": true,
+   "accent": "#154734",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:NHL_COLORADO_8_MAKAR",
+   "collection": "first_ice",
+   "league": "NHL",
+   "club": "COLORADO",
+   "club_ru": "Колорадо Эвеланш",
+   "first_name": "CALE",
+   "last_name": "MAKAR",
+   "number": 8,
+   "position": "RD",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 73,
+    "SHT": 77,
+    "PAS": 80,
+    "HND": 73,
+    "DEF": 82,
+    "PHY": 82
+   },
+   "has_photo": true,
+   "accent": "#6F263D",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:NHL_NY_RANGERS_31_SHESTERKIN",
+   "collection": "first_ice",
+   "league": "NHL",
+   "club": "NY RANGERS",
+   "club_ru": "Нью-Йорк Рейнджерс",
+   "first_name": "IGOR",
+   "last_name": "SHESTERKIN",
+   "number": 31,
+   "position": "G",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 72,
+    "SHT": 63,
+    "PAS": 73,
+    "HND": 67,
+    "DEF": 86,
+    "PHY": 76
+   },
+   "has_photo": true,
+   "accent": "#0038A8",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:KHL_SKA_87_GOLDOBIN",
+   "collection": "first_ice",
+   "league": "KHL",
+   "club": "SKA",
+   "club_ru": "СКА",
+   "first_name": "NIKOLAI",
+   "last_name": "GOLDOBIN",
+   "number": 87,
+   "position": "LW",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 79,
+    "SHT": 81,
+    "PAS": 76,
+    "HND": 79,
+    "DEF": 73,
+    "PHY": 77
+   },
+   "has_photo": true,
+   "accent": "#D4213D",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:KHL_AVANGARD_22_POTURALSKI",
+   "collection": "first_ice",
+   "league": "KHL",
+   "club": "AVANGARD",
+   "club_ru": "Авангард",
+   "first_name": "ANDREW",
+   "last_name": "POTURALSKI",
+   "number": 22,
+   "position": "C",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 74,
+    "SHT": 76,
+    "PAS": 81,
+    "HND": 76,
+    "DEF": 74,
+    "PHY": 75
+   },
+   "has_photo": true,
+   "accent": "#C8102E",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:KHL_SALAVAT_YULAEV_56_REMPAL",
+   "collection": "first_ice",
+   "league": "KHL",
+   "club": "SALAVAT YULAEV",
+   "club_ru": "Салават Юлаев",
+   "first_name": "SHELDON",
+   "last_name": "REMPAL",
+   "number": 56,
+   "position": "RW",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 82,
+    "SHT": 81,
+    "PAS": 77,
+    "HND": 80,
+    "DEF": 72,
+    "PHY": 76
+   },
+   "has_photo": true,
+   "accent": "#00843D",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:KHL_METALLURG_9_OREKHOV",
+   "collection": "first_ice",
+   "league": "KHL",
+   "club": "METALLURG",
+   "club_ru": "Металлург Мг",
+   "first_name": "VALERY",
+   "last_name": "OREKHOV",
+   "number": 9,
+   "position": "LD",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 76,
+    "SHT": 75,
+    "PAS": 76,
+    "HND": 74,
+    "DEF": 80,
+    "PHY": 78
+   },
+   "has_photo": true,
+   "accent": "#E35205",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:KHL_LOKOMOTIV_87_RAFIKOV",
+   "collection": "first_ice",
+   "league": "KHL",
+   "club": "LOKOMOTIV",
+   "club_ru": "Локомотив",
+   "first_name": "RUSHAN",
+   "last_name": "RAFIKOV",
+   "number": 87,
+   "position": "RD",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 74,
+    "SHT": 74,
+    "PAS": 77,
+    "HND": 71,
+    "DEF": 80,
+    "PHY": 82
+   },
+   "has_photo": true,
+   "accent": "#C8102E",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "first_ice:KHL_SPARTAK_28_FEDOTOV",
+   "collection": "first_ice",
+   "league": "KHL",
+   "club": "SPARTAK",
+   "club_ru": "Спартак",
+   "first_name": "IVAN",
+   "last_name": "FEDOTOV",
+   "number": 28,
+   "position": "G",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 74,
+    "SHT": 62,
+    "PAS": 73,
+    "HND": 70,
+    "DEF": 87,
+    "PHY": 76
+   },
+   "has_photo": true,
+   "accent": "#C8102E",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
   }
  ]
 }

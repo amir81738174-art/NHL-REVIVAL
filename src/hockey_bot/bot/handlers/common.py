@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from aiogram import F
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import CallbackQuery, Message
@@ -12,7 +14,7 @@ from hockey_bot.bot.callbacks import MenuCb, SideCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
-from hockey_bot.game import cards, packs, stats, users
+from hockey_bot.game import cards, packs, plus, stats, users
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.events import event_view, get_active_event
 from hockey_bot.game.matchmaking import get_challenge
@@ -118,7 +120,11 @@ async def _profile_text(sf, user: User) -> str:
         rank = await stats.rank_of(session, fresh)
         n_cards = await cards.count_cards(session, user.id)
         n_packs = len(await packs.list_unopened(session, user.id))
-    return texts.profile_text(fresh, rank, n_cards, n_packs)
+        until = await plus.active_until(session, user.id, datetime.now(UTC))
+    text = texts.profile_text(fresh, rank, n_cards, n_packs)
+    if until:
+        text += f"\nNHL+: активна до {texts._date(until)}"
+    return text
 
 
 @router.message(Command("profile"))

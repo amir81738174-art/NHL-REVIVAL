@@ -21,7 +21,11 @@ COLLECTION_TITLES = {
     "first_line": "First Line",
     "totw": "Team of the Week",
     "prediction_pass": "Prediction Pass",
+    "first_ice": "Первый лёд",
 }
+
+
+_RARE = ("epic", "mythic", "legendary")
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,11 +71,16 @@ async def grant(
     raise ValueError(f"unknown reward kind {kind}")
 
 
-def roll_trophy(rng: random.Random) -> tuple[str, str, str, object]:
-    roll = rng.random() * sum(row[2] for row in economy.TROPHY_TABLE)
-    for code, title, weight, kind, value in economy.TROPHY_TABLE:
-        if roll < weight:
+def roll_trophy(rng: random.Random, is_plus: bool = False) -> tuple[str, str, str, object]:
+    def weight(row) -> float:
+        boost = economy.PLUS_RARE_TROPHY_MULTIPLIER if is_plus and row[0] in _RARE else 1
+        return row[2] * boost
+
+    roll = rng.random() * sum(weight(row) for row in economy.TROPHY_TABLE)
+    for row in economy.TROPHY_TABLE:
+        code, title, _, kind, value = row
+        if roll < weight(row):
             return code, title, kind, value
-        roll -= weight
+        roll -= weight(row)
     code, title, _, kind, value = economy.TROPHY_TABLE[0]
     return code, title, kind, value

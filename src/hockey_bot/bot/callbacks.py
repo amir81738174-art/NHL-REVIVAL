@@ -61,3 +61,7 @@ class PredCb(CallbackData, prefix="pr"):
     match_id: int = 0
     pick: str = ""
     page: int = 0
+
+
+class ShopCb(CallbackData, prefix="sh"):
+    action: str  # pass | plus | plus_buy

@@ -134,3 +134,17 @@ async def broadcast_recipients(session: AsyncSession) -> list[int]:
             )
         ).all()
     )
+
+
+async def give_plus(
+    session: AsyncSession, admin_tg_id: int, ref: str, days: int, now
+) -> tuple[User, object]:
+    """Test grant of NHL+ while payments are not connected."""
+    from hockey_bot.game import plus
+
+    if not 1 <= days <= 365:
+        raise GameError("Срок от 1 до 365 дней.")
+    user = await find_user(session, ref)
+    action = await audit(session, admin_tg_id, "give_plus", user.id, {"days": days})
+    until = await plus.grant(session, user, days, now, f"admin:{action.id}")
+    return user, until

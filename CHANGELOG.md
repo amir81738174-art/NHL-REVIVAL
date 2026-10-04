@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- NHL Pass (free) and NHL Pass+ tracks, season 1 «Первый лёд» with 12 exclusive OVR 76 cards (migration 0004); NHL+ subscription perks implemented, purchase shows «Доступно позже» (1000 ₽); admin /give_plus. Catalog is upserted on every start.
+
 - Prediction Pass (free): real NHL/KHL games synced every 10 minutes (NHL API, Flashscore for KHL), club logos as custom emoji on buttons (set nhlrevival_clubs_by_nhlplay_bot), +2/-3 scoring, 5 pass levels, admin /real_open and /real_result. Migration 0003.
 - Daily trophies for the first 6 wins of the day with rarities up to First Line and Team of the Week cards.
 - Team of the Week: weekly top 3 by ranked wins receive a TOTW card. Every collection can now be earned in game (docs/ECONOMY.md).

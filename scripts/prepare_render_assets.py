@@ -28,6 +28,8 @@ def main():
         for card in catalog["cards"]:
             info = card["images"]
             archive = info["archive"]
+            if archive == "season_cards":  # rendered by scripts/build_season_cards.py
+                continue
             if archive not in archives:
                 archives[archive] = stack.enter_context(ZipFile(args.archives / archive))
             for level, filename in enumerate(info["files"]):

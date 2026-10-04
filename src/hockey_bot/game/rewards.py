@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.config import Settings
 from hockey_bot.db.models import Match, RewardGrant, User, UserCard
-from hockey_bot.game import economy, loot
+from hockey_bot.game import economy, loot, nhlpass, plus
 from hockey_bot.game.events import add_points, get_active_event, on_match_finished
 from hockey_bot.game.ledger import change_coins, grant_once, lock_user
 from hockey_bot.game.packs import grant_pack
@@ -77,23 +77,28 @@ async def wins_since(session: AsyncSession, user_id: int, since: datetime) -> in
 
 
 async def daily_trophy(
-    session: AsyncSession, user: User, now: datetime, rng: random.Random | None = None
+    session: AsyncSession,
+    user: User,
+    now: datetime,
+    rng: random.Random | None = None,
+    is_plus: bool = False,
 ) -> dict | None:
-    """A trophy for each of the first TROPHIES_PER_DAY rewarded wins of the day."""
+    """A trophy for each of the first TROPHIES_PER_DAY rewarded wins of the day (8 with NHL+)."""
     start = day_start(now)
     wins = await wins_since(session, user.id, start)
-    if not 0 < wins <= economy.TROPHIES_PER_DAY:
+    limit = economy.PLUS_TROPHIES_PER_DAY if is_plus else economy.TROPHIES_PER_DAY
+    if not 0 < wins <= limit:
         return None
     day = (start + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)).date().isoformat()
     key = f"trophy:{day}:{wins}"
     rng = rng or random.SystemRandom()
-    code, title, kind, value = loot.roll_trophy(rng)
+    code, title, kind, value = loot.roll_trophy(rng, is_plus)
     if not await grant_once(session, user.id, key, {"rarity": code}):
         return None
     reward = await loot.grant(session, user, kind, value, key, rng)
     if reward is None:
         return None
-    return {"rarity": code, "title": title, "text": reward.text, "number": wins}
+    return {"rarity": code, "title": title, "text": reward.text, "number": wins, "of": limit}
 
 
 def match_xp(won: bool, bonus: bool) -> int:
@@ -199,17 +204,27 @@ async def finalize_match(
             info["rating"] = delta
 
         played_today = await rewarded_since(session, user.id, day_start(now)) if rewardable else 0
-        if rewardable and await grant_once(session, user.id, f"match:{match.id}", {"won": won}):
-            bonus = played_today < economy.DAILY_BONUS_MATCHES
-            info["bonus_left"] = max(0, economy.DAILY_BONUS_MATCHES - played_today - 1)
+        member = await plus.is_plus(session, user.id, now)
+        granted = rewardable and await grant_once(
+            session, user.id, f"match:{match.id}", {"won": won}
+        )
+        if granted:
+            bonus_matches = (
+                economy.PLUS_DAILY_BONUS_MATCHES if member else economy.DAILY_BONUS_MATCHES
+            )
+            bonus = played_today < bonus_matches
+            info["bonus_left"] = max(0, bonus_matches - played_today - 1)
             coins = match_coins(won, state.decided_in or "REG", team.score, friendly)
             if bonus:
                 coins *= economy.DAILY_BONUS_MULTIPLIER
+            coins = plus.coins(coins, member)
             lineup = match.home_lineup if side is Side.HOME else match.away_lineup
             card_ids = [
                 int(p["card_id"]) for p in lineup or [] if str(p.get("card_id", "")).isdigit()
             ]
             xp = match_xp(won, bonus)
+            if member:
+                xp = round(xp * economy.PLUS_CARD_XP_MULTIPLIER)
             if card_ids:
                 await session.execute(
                     sql_update(UserCard)
@@ -240,8 +255,14 @@ async def finalize_match(
         if user.matches_played >= economy.FREE_PACK_AFTER_MATCHES:
             if await grant_pack(session, user.id, "standard", "free_pack_first3") is not None:
                 info["free_pack"] = True
-        if rewardable and won:
-            info["trophy"] = await daily_trophy(session, user, now)
+        if granted and won:
+            info["trophy"] = await daily_trophy(session, user, now, is_plus=member)
+        if granted:
+            pass_xp = economy.PASS_XP_MATCH + (economy.PASS_XP_WIN if won else 0)
+            if info.get("trophy"):
+                pass_xp += economy.PASS_XP_TROPHY
+            added, texts = await nhlpass.add_xp(session, user, pass_xp, now, member)
+            info["pass"] = {"xp": added, "rewards": texts}
         summary[side.value] = info
 
     match.home_rating_delta = summary["home"]["rating"]

@@ -286,7 +286,8 @@ def render_profile(text: str) -> bytes:
     owned = _find(lines, r"^Карточки: (\d+) · Неоткрытые паки: (\d+)")
     image, draw = canvas(1000)
     faceoff(draw, WIDTH - 90, 150, 230)
-    eyebrow(draw, (PAD, 64), f"Профиль · {side}")
+    member = any(line.startswith("NHL+: активна") for line in lines)
+    eyebrow(draw, (PAD, 64), f"Профиль · {side}" + (" · NHL+" if member else ""))
     rows = wrap(name, 68, WIDTH - 2 * PAD - 120, weight="bold")[:2]
     for i, row in enumerate(rows):
         label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
@@ -627,6 +628,101 @@ def render_predict(text: str) -> bytes:
     return encode(image)
 
 
+def _lock(draw, x, y, color=SECONDARY):
+    draw.rounded_rectangle((x, y + 10, x + 22, y + 28), 4, fill=color)
+    draw.arc((x + 3, y, x + 19, y + 18), 180, 360, fill=color, width=3)
+
+
+def render_pass(text: str) -> bytes:
+    lines = _lines(text)
+    head = _find(lines, r"«(.+)»")
+    info = _find(lines, r"^До (\d\d\.\d\d) · уровень (\d+)/(\d+) · (\d+)/(\d+) опыта")
+    if head is None or info is None:
+        return render_list(text, "NHL Pass")
+    member = any(line.startswith("NHL Pass+ активен") for line in lines)
+    rows = [m.groups() for m in (re.match(r"^(\d+) · (.+) \| (.+)$", line) for line in lines) if m]
+    end, level, top, have, need = info.groups()
+    image, draw = canvas(1080)
+    eyebrow(draw, (PAD, 64), f"NHL Pass · Сезон 1 · до {end}")
+    label(draw, (PAD, 104), head.group(1), 60, weight="bold")
+    number(draw, (PAD, 200), level, 120)
+    label(
+        draw,
+        (PAD + font(120, weight="num").getlength(level) + 20, 290),
+        f"/ {top}",
+        34,
+        SECONDARY,
+    )
+    label(draw, (WIDTH - PAD, 290), f"{have} / {need} опыта", 28, SECONDARY, anchor="ra")
+    bar_y = 350
+    draw.rounded_rectangle((PAD, bar_y, WIDTH - PAD, bar_y + 10), 5, fill=LINE)
+    share = int(have) / max(1, int(need))
+    draw.rounded_rectangle(
+        (PAD, bar_y, PAD + max(10, (WIDTH - 2 * PAD) * share), bar_y + 10), 5, fill=INK
+    )
+    y = 420
+    col2 = WIDTH // 2 + 20
+    eyebrow(draw, (PAD + 90, y), "Бесплатно")
+    eyebrow(draw, (col2, y), "NHL Pass+")
+    if not member:
+        _lock(draw, col2 + 150, y - 6)
+    y += 44
+    for lvl, free, plus in rows[:5]:
+        hairline(draw, y)
+        number(draw, (PAD, y + 50), lvl, 34, SECONDARY, "lm")
+        label(draw, (PAD + 90, y + 50), free, 28, anchor="lm")
+        label(draw, (col2, y + 50), plus, 28, INK if member else SECONDARY, anchor="lm")
+        y += 100
+    hairline(draw, y)
+    label(
+        draw,
+        (PAD, y + 40),
+        "Карты «Первый лёд»: 1 бесплатно · 3 в NHL Pass+",
+        28,
+        SECONDARY,
+    )
+    return encode(image)
+
+
+def render_plus(text: str) -> bytes:
+    lines = _lines(text)
+    active = _find(lines, r"^Активна до (\d\d\.\d\d)")
+    price = _find(lines, r"^(\d+) ₽ в месяц")
+    perks = [line[2:] for line in lines if line.startswith("• ")]
+    image, draw = canvas(260 + len(perks) * 64 + 220)
+    faceoff(draw, WIDTH - 90, 150, 230)
+    eyebrow(draw, (PAD, 64), "Подписка")
+    number(draw, (PAD, 104), "NHL+", 110)
+    sub = (
+        f"активна до {active.group(1)}"
+        if active
+        else f"{price.group(1)} ₽ в месяц"
+        if price
+        else ""
+    )
+    label(draw, (PAD, 236), sub, 32, SECONDARY)
+    y = 310
+    for perk in perks:
+        draw.line(
+            (PAD, y + 22, PAD + 9, y + 31, PAD + 26, y + 12), fill=INK, width=4, joint="curve"
+        )
+        label(draw, (PAD + 52, y + 22), wrap(perk, 28, WIDTH - 2 * PAD - 52)[0], 28, anchor="lm")
+        y += 64
+    if not active:
+        y += 30
+        draw.rounded_rectangle((PAD, y, WIDTH - PAD, y + 76), 38, outline=STRONG_LINE, width=2)
+        label(
+            draw,
+            (WIDTH // 2, y + 38),
+            "Доступно позже",
+            30,
+            SECONDARY,
+            weight="semibold",
+            anchor="mm",
+        )
+    return encode(image)
+
+
 # --- match ------------------------------------------------------------------------------------
 
 
@@ -766,7 +862,10 @@ def render_match(text: str) -> bytes:
 
 
 def card_tile(card, width: int, height: int) -> Image.Image:
-    path = project_root() / "data" / "render_cards" / asset_name(card.template_id, card.level)
+    name = asset_name(card.template_id, card.level)
+    path = project_root() / "data" / "render_cards" / name
+    if not path.is_file():  # season collections ship their images in the repository
+        path = project_root() / "data" / "season_cards" / name
     try:
         with Image.open(path) as source:
             return ImageOps.pad(source.convert("RGB"), (width, height), color=BG)
@@ -941,6 +1040,8 @@ SCREENS = {
     "help": render_help,
     "packs": render_packs,
     "predict": render_predict,
+    "pass": render_pass,
+    "plus": render_plus,
 }
 
 

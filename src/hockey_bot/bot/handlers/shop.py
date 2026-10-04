@@ -1,0 +1,63 @@
+"""NHL Pass and the NHL+ subscription (payments are not connected yet)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from aiogram import F
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, Message
+
+from hockey_bot.bot import keyboards, texts
+from hockey_bot.bot.callbacks import MenuCb, ShopCb
+from hockey_bot.bot.presentation import show
+from hockey_bot.bot.routes import RouteTable
+from hockey_bot.db.models import User
+from hockey_bot.game import nhlpass, plus
+
+router = RouteTable("shop")
+
+
+async def _pass(sf, user: User):
+    async with sf() as session:
+        view = await nhlpass.view(session, user.id, datetime.now(UTC))
+    return texts.pass_text(view), keyboards.nhl_pass(view.is_plus)
+
+
+async def _plus(sf, user: User):
+    async with sf() as session:
+        until = await plus.active_until(session, user.id, datetime.now(UTC))
+    return texts.plus_text(until), keyboards.nhl_plus(until is not None)
+
+
+@router.message(Command("pass"))
+async def cmd_pass(message: Message, sf, user: User) -> None:
+    text, markup = await _pass(sf, user)
+    await show(message, text, markup, visual="pass")
+
+
+@router.message(Command("plus"))
+async def cmd_plus(message: Message, sf, user: User) -> None:
+    text, markup = await _plus(sf, user)
+    await show(message, text, markup, visual="plus")
+
+
+@router.callback_query(MenuCb.filter(F.action == "pass"))
+@router.callback_query(ShopCb.filter(F.action == "pass"))
+async def on_pass(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer()
+    text, markup = await _pass(sf, user)
+    await show(query, text, markup, visual="pass")
+
+
+@router.callback_query(MenuCb.filter(F.action == "plus"))
+@router.callback_query(ShopCb.filter(F.action == "plus"))
+async def on_plus(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer()
+    text, markup = await _plus(sf, user)
+    await show(query, text, markup, visual="plus")
+
+
+@router.callback_query(ShopCb.filter(F.action == "plus_buy"))
+async def on_plus_buy(query: CallbackQuery) -> None:
+    await query.answer("Подписка NHL+ будет доступна позже.", show_alert=True)

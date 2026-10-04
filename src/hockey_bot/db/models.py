@@ -422,3 +422,14 @@ class Prediction(Base):
     pick: Mapped[str] = mapped_column(String(4))
     points: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = _now()
+
+
+class PassProgress(Base):
+    __tablename__ = "pass_progress"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    season: Mapped[str] = mapped_column(String(16), primary_key=True)
+    xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_at: Mapped[datetime] = _now()

@@ -149,6 +149,11 @@ async def buy_pack_with_coins(
     product = await session.get(Product, code) if code else None
     if product is None or not product.enabled or product.price_coins is None:
         raise GameError("Магазин паков сейчас недоступен.")
+    from hockey_bot.game import plus
+
+    amount = plus.price(
+        product.price_coins, await plus.is_plus(session, user_id, datetime.now(UTC))
+    )
     key = f"coins:{user_id}:{idempotency_key}"
     stmt = (
         insert(Purchase)
@@ -156,7 +161,7 @@ async def buy_pack_with_coins(
             user_id=user_id,
             product_code=product.code,
             provider="coins",
-            amount=product.price_coins,
+            amount=amount,
             status="pending",
             idempotency_key=key,
         )
@@ -166,9 +171,7 @@ async def buy_pack_with_coins(
     purchase_id = await session.scalar(stmt)
     if purchase_id is None:
         raise AlreadyDone("Покупка уже обработана.")
-    await change_coins(
-        session, user_id, -product.price_coins, "purchase", f"purchase:{purchase_id}"
-    )
+    await change_coins(session, user_id, -amount, "purchase", f"purchase:{purchase_id}")
     pack_id = await grant_pack(session, user_id, pack_type, f"purchase:{purchase_id}")
     purchase = await session.get(Purchase, purchase_id)
     assert purchase is not None and pack_id is not None

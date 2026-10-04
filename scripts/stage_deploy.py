@@ -16,13 +16,18 @@ def main():
     root = project_root()
     cards = json.loads((root / "data/catalog.json").read_text(encoding="utf-8"))["cards"]
     expected = [asset_name(card["id"], level) for card in cards for level in range(6)]
-    missing = [name for name in expected if not (root / "data/render_cards" / name).is_file()]
+    missing = [
+        name
+        for name in expected
+        if not (root / "data/render_cards" / name).is_file()
+        and not (root / "data/season_cards" / name).is_file()
+    ]
     if missing:
         raise SystemExit(f"Missing {len(missing)} card assets. Run prepare_render_assets.py first.")
     args.destination.mkdir(parents=True, exist_ok=False)
     for name in ["pyproject.toml", "README.md", "Dockerfile", "railway.json", "alembic.ini"]:
         shutil.copyfile(root / name, args.destination / name)
-    for name in ["src/hockey_bot", "migrations", "data/render_cards"]:
+    for name in ["src/hockey_bot", "migrations", "data/render_cards", "data/season_cards"]:
         shutil.copytree(
             root / name,
             args.destination / name,

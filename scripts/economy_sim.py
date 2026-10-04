@@ -46,6 +46,7 @@ class Player:
             ]
             self.line[slot] = [rng.choice(pool)["base_ovr"], 0, 0]  # base, level, xp
         self.coins, self.opened, self.purchases = E.STARTING_COINS, 0, []
+        self.pass_xp = 0
 
     def pick(self) -> dict:
         self.opened += 1
@@ -165,9 +166,24 @@ def run(cards: list[dict], per_day: int, seed: int, max_days: int = 40) -> tuple
             if n == 6:  # event tasks + First Line card (OVR 72)
                 p.coins += 500
                 p.offer({"position": rng.choice(["C", "D", "LW", "RW"]), "base_ovr": 72})
+            pass_xp = E.PASS_XP_MATCH + (E.PASS_XP_WIN if won else 0)
             if won and wins_today < E.TROPHIES_PER_DAY:
                 wins_today += 1
                 trophy(p, rng)
+                pass_xp += E.PASS_XP_TROPHY
+            level_before = min(E.PASS_MAX_LEVEL, p.pass_xp // E.PASS_LEVEL_XP)
+            p.pass_xp += pass_xp
+            for lvl in range(
+                level_before + 1, min(E.PASS_MAX_LEVEL, p.pass_xp // E.PASS_LEVEL_XP) + 1
+            ):
+                kind, value = E.pass_reward("free", lvl)  # NHL Pass free track
+                if kind == "coins":
+                    p.coins += value
+                elif kind == "pack":
+                    for _ in range(E.PACK_SIZES[value]):
+                        p.offer(p.pick())
+                else:
+                    p.offer({"position": rng.choice(SLOTS[:5] + ("G",)), "base_ovr": 76})
             p.spend(n)
             if p.done():
                 gaps = [b - a for a, b in zip(p.purchases, p.purchases[1:], strict=False)]

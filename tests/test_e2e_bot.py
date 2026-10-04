@@ -115,6 +115,11 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
         await anna.send("/play")
         assert "Ищем соперника" in tg.last(111).text
         await boris.send("/play")
+        # simultaneous joins are paired by the runner sweep a moment later
+        for _ in range(100):
+            if tg.board(111) and tg.board(222):
+                break
+            await asyncio.sleep(0.05)
         assert tg.board(111) and tg.board(222)
         assert tg.board(111).photo and tg.board(222).photo
         assert tg.board(111).find_button("t:") and tg.board(222).find_button("t:")
@@ -166,7 +171,9 @@ async def test_challenge_free_pack_and_admin(session_factory, monkeypatch):
     from hockey_bot.game import loot
 
     # daily trophies are random; keep packs deterministic in this scenario
-    monkeypatch.setattr(loot, "roll_trophy", lambda rng: ("rare", "Редкий", "coins", (60, 100)))
+    monkeypatch.setattr(
+        loot, "roll_trophy", lambda rng, plus=False: ("rare", "Редкий", "coins", (60, 100))
+    )
     tg, bot, dp, runner, settings = await make_world(
         session_factory, admin_ids=frozenset({ADMIN_TG})
     )

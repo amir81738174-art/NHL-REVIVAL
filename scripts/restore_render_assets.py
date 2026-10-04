@@ -21,6 +21,8 @@ def main():
     if digest != manifest["sha256"]:
         raise SystemExit("Card archive checksum mismatch")
     cards = json.loads((root / "data/catalog.json").read_text(encoding="utf-8"))["cards"]
+    # Season collections keep their images in the repository (data/season_cards).
+    cards = [c for c in cards if c.get("images", {}).get("archive") != "season_cards"]
     expected = {asset_name(card["id"], level) for card in cards for level in range(6)}
     destination = root / "data/render_cards"
     with ZipFile(args.archive) as archive:

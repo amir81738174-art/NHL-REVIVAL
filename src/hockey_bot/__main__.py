@@ -38,9 +38,10 @@ async def run() -> None:
     engine = create_engine(settings.database_url)
     sf = create_session_factory(engine)
     async with sf() as session, session.begin():
-        if await catalog_size(session) == 0:
-            log.info("card catalog is empty, loading data/catalog.json")
-            await sync_catalog(session, load_catalog_file())
+        # Upsert on every start: new season collections arrive with a deploy.
+        before = await catalog_size(session)
+        count = await sync_catalog(session, load_catalog_file())
+        log.info("card catalog synced", extra={"count": count, "before": before})
         await seed_reference_data(session)
 
     bot = create_bot(settings.bot_token)

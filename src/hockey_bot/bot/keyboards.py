@@ -16,6 +16,7 @@ from hockey_bot.bot.callbacks import (
     PackCb,
     PickCb,
     PredCb,
+    ShopCb,
     SideCb,
     SlotCb,
     TacticCb,
@@ -40,6 +41,7 @@ def main_menu() -> InlineKeyboardMarkup:
         ],
         [_btn("Состав", MenuCb(action="lineup")), _btn("Коллекция", CardsCb(page=0))],
         [_btn("Паки", MenuCb(action="packs")), _btn("Прогнозы", MenuCb(action="predict"))],
+        [_btn("NHL Pass", MenuCb(action="pass")), _btn("NHL+", MenuCb(action="plus"))],
         [_btn("NHL vs KHL", MenuCb(action="event"))],
         [_btn("Профиль", MenuCb(action="profile")), _btn("Рейтинг", MenuCb(action="top"))],
         [_btn("История", MenuCb(action="history")), _btn("Правила", MenuCb(action="help"))],
@@ -81,6 +83,27 @@ def predictions(rows, page: int, pages: int) -> InlineKeyboardMarkup:
         kb.row(*nav)
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
+
+
+def nhl_pass(is_plus: bool) -> InlineKeyboardMarkup:
+    rows = [] if is_plus else [[_btn("NHL Pass+ с подпиской NHL+", ShopCb(action="plus"))]]
+    rows.append([_btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def nhl_plus(active: bool) -> InlineKeyboardMarkup:
+    rows = []
+    if not active:
+        rows.append(
+            [
+                _btn(
+                    f"Оформить за {economy.PLUS_PRICE_RUB} ₽ — доступно позже",
+                    ShopCb(action="plus_buy"),
+                )
+            ]
+        )
+    rows.append([_btn("NHL Pass", ShopCb(action="pass")), _btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def back_to_menu() -> InlineKeyboardMarkup:

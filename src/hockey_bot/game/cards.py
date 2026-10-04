@@ -19,6 +19,7 @@ COLLECTION_NAMES = {
     "first_line": "First Line",
     "totw": "Team of the Week",
     "prediction_pass": "Prediction Pass",
+    "first_ice": "Первый лёд",
 }
 
 

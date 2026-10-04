@@ -335,9 +335,15 @@ def _final_block(match: Match, me: Side) -> list[str]:
     trophy = info.get("trophy")
     if trophy:
         lines.append(
-            f"Трофей дня {trophy['number']}/{economy.TROPHIES_PER_DAY} · <b>{trophy['title']}</b>: "
+            f"Трофей дня {trophy['number']}/{trophy.get('of', economy.TROPHIES_PER_DAY)} · "
+            f"<b>{trophy['title']}</b>: "
             f"{escape(trophy['text'])}"
         )
+    pass_info = info.get("pass") or {}
+    if pass_info.get("xp"):
+        lines.append(f"NHL Pass: +{pass_info['xp']} опыта")
+    for text in pass_info.get("rewards", []):
+        lines.append(escape(text))
     if info.get("final_card"):
         lines.append(f"Награда за все задания: {escape(info['final_card'])}")
     if info.get("free_pack"):
@@ -384,4 +390,65 @@ def predict_text(view, rows, page: int, pages: int) -> str:
         )
     if pages > 1:
         lines.append(f"Стр. {page + 1}/{pages}")
+    return "\n".join(lines)
+
+
+PLUS_PERKS = (
+    f"{economy.PLUS_MONTHLY_COINS} монет каждый месяц",
+    "+25% монет за матчи",
+    "+25% опыта карточкам",
+    f"Бонус x2 на {economy.PLUS_DAILY_BONUS_MATCHES} матчей в день вместо "
+    f"{economy.DAILY_BONUS_MATCHES}",
+    f"{economy.PLUS_TROPHIES_PER_DAY} трофеев дня вместо {economy.TROPHIES_PER_DAY}, "
+    "редкие выпадают в 1,5 раза чаще",
+    "−15% на карточки и паки",
+    "NHL Pass+: второй трек и 3 карты «Первый лёд»",
+    "+20% опыта NHL Pass",
+    "Страховка прогноза: первая ошибка дня без штрафа",
+    "Значок NHL+ в профиле",
+)
+
+
+def _date(value) -> str:
+    from datetime import timedelta
+
+    return (value + timedelta(hours=3)).strftime("%d.%m")
+
+
+def plus_text(until) -> str:
+    status = (
+        f"Активна до {_date(until)}"
+        if until
+        else f"{economy.PLUS_PRICE_RUB} ₽ в месяц · Доступно позже"
+    )
+    lines = ["<b>NHL+</b>", status, "", "Что даёт подписка:"]
+    lines += [f"• {perk}" for perk in PLUS_PERKS]
+    return "\n".join(lines)
+
+
+def pass_text(view) -> str:
+    if view.season is None:
+        return "<b>NHL Pass</b>\n\nНовый сезон скоро начнётся."
+    s = view.season
+    lines = [
+        f"<b>NHL Pass · Сезон 1 «{escape(s.title)}»</b>",
+        f"До {_date(s.ends_at)} · уровень {view.level}/{economy.PASS_MAX_LEVEL} · "
+        f"{view.in_level}/{economy.PASS_LEVEL_XP} опыта",
+        (
+            f"NHL Pass+ активен до {_date(view.plus_until)}"
+            if view.is_plus
+            else "NHL Pass+ открывается с подпиской NHL+"
+        ),
+        "",
+        "Следующие уровни · бесплатно | NHL Pass+:",
+    ]
+    for level, free, plus in view.upcoming:
+        lines.append(f"{level} · {free} | {plus}")
+    lines += [
+        "",
+        f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
+        f"трофей +{economy.PASS_XP_TROPHY}, верный прогноз +{economy.PASS_XP_PREDICTION}.",
+        "Сезонные карты «Первый лёд»: 1 на бесплатном треке (уровень 30), "
+        "3 на NHL Pass+ (уровни 10, 20, 30).",
+    ]
     return "\n".join(lines)

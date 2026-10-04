@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import GameEvent, Prediction, RealMatch, User
-from hockey_bot.game import economy, loot
+from hockey_bot.game import economy, loot, nhlpass, plus
 from hockey_bot.game.errors import GameError, NotFound
 from hockey_bot.game.events import FIRST_LINE_CODE
 from hockey_bot.game.ledger import grant_once
@@ -239,6 +239,8 @@ async def settle(
         for p in preds:
             ok = p.pick == match.winner
             p.points = economy.PREDICTION_CORRECT if ok else economy.PREDICTION_WRONG
+            if not ok and await _shield(session, p.user_id, now):
+                p.points = 0
             s = result[p.user_id]
             s.correct += ok
             s.wrong += not ok
@@ -247,7 +249,21 @@ async def settle(
     await session.flush()
     for user_id, summary in result.items():
         summary.rewards = await claim_levels(session, user_id, now, rng)
+        user = await session.get(User, user_id)
+        if user is not None and summary.correct:
+            _, texts = await nhlpass.add_xp(
+                session, user, summary.correct * economy.PASS_XP_PREDICTION, now
+            )
+            summary.rewards += texts
     return dict(result)
+
+
+async def _shield(session: AsyncSession, user_id: int, now: datetime) -> bool:
+    """NHL+: the first wrong pick of a (Moscow) day costs no points."""
+    if not await plus.is_plus(session, user_id, now):
+        return False
+    day = (now + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)).date().isoformat()
+    return await grant_once(session, user_id, f"shield:{day}", {})
 
 
 async def claim_levels(

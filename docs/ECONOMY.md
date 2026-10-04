@@ -102,3 +102,29 @@ A purchase happens about every 10–12 matches (~30 minutes of play).
 - Existing players keep their coins and cards; card XP starts at 0 for everyone. A full reset of
   the closed test is a separate decision of the owner.
 - Anti-abuse remains: rewards against the same opponent are limited to 3 matches a day.
+
+## NHL Pass and NHL Pass+
+
+Season 1 «Первый лёд»: 05.10–02.11 (28 days), 30 levels of 600 pass XP. Pass XP: match +10,
+win +10, daily trophy +15, correct prediction +5 (NHL+ x1.2). A player at 1.5 hours a day earns
+~580 pass XP a day, so the free track ends close to the end of the season.
+
+| Track | Rewards |
+|---|---|
+| NHL Pass (free) | 80 coins per level, a card every 5 levels, «Первый лёд» card at level 30 |
+| NHL Pass+ (NHL+) | 150 coins / +60 XP to the line, a 3-card pack every 5 levels, «Первый лёд» cards at levels 10, 20, 30 |
+
+«Первый лёд» (collection `first_ice`): 12 players, the best default card per slot in each league,
+all at OVR 76; black-and-white photo on frosted ice. Tracks differ in the number of season cards,
+not in their power. Built by `scripts/build_season_cards.py` (images in data/season_cards).
+
+## NHL+ subscription (1000 ₽ a month, payments not connected: «Доступно позже»)
+
+2500 coins a month, +25 % match coins, +25 % card XP, x2 bonus for 20 matches instead of 15,
+8 trophies a day instead of 6 with rare ones 1.5x more often, -15 % in the shop, NHL Pass+,
++20 % pass XP, one free wrong prediction a day, NHL+ badge in the profile.
+Admins grant it for tests with /give_plus.
+
+Simulation: with NHL+ the line target arrives about 4 days earlier (1.5 h a day: day ~9 instead
+of ~13; 1 h a day: day ~11.6). This is a strong time saver; soften the multipliers if PvP balance
+suffers.
