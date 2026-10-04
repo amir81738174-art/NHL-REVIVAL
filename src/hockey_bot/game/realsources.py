@@ -142,6 +142,23 @@ def _emoji_map() -> dict[str, str]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def _ui_map() -> dict[str, str]:
+    path = project_root() / "data/ui_emoji.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def ui_emoji_id(name: str) -> str | None:
+    """Interface icon (set created by scripts/build_ui_emoji.py, recoloured by Telegram)."""
+    return _ui_map().get(name)
+
+
+def tg_emoji(name: str, fallback: str) -> str:
+    """HTML for a custom emoji in a text message; plain fallback when the set is missing."""
+    emoji_id = ui_emoji_id(name)
+    return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>' if emoji_id else fallback
+
+
 def club_emoji_id(league: str, code: str) -> str | None:
     """Custom emoji id of a club logo (set created by scripts/build_club_emoji.py)."""
     return _emoji_map().get(f"{league}:{code}")

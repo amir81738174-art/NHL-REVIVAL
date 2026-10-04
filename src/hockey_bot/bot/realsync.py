@@ -79,7 +79,7 @@ class RealSync:
             log.info("real games synced", extra={"count": len(games)})
             for user_id, s in settled.items():
                 text = (
-                    f"<b>Прогнозы рассчитаны</b>\nВерно: {s.correct} · мимо: {s.wrong} · "
+                    f"{realsources.tg_emoji('predict', '✅')} <b>Прогнозы рассчитаны</b>\nВерно: {s.correct} · мимо: {s.wrong} · "
                     f"очки {s.points:+d}"
                 )
                 if s.rewards:
@@ -91,7 +91,7 @@ class RealSync:
             for user_id, place, card in awarded:
                 await self.notify(
                     user_id,
-                    f"<b>Team of the Week</b>\n{place}-е место по победам за неделю.\n"
+                    f"{realsources.tg_emoji('top', '🏆')} <b>Team of the Week</b>\n{place}-е место по победам за неделю.\n"
                     f"Новая карточка: {card}",
                 )
 

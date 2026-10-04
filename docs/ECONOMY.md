@@ -112,7 +112,7 @@ win +10, daily trophy +15, correct prediction +5 (NHL+ x1.2). A player at 1.5 ho
 | Track | Rewards |
 |---|---|
 | NHL Pass (free) | 80 coins per level, a card every 5 levels, «Первый лёд» card at level 30 |
-| NHL Pass+ (NHL+) | 150 coins / +60 XP to the line, a 3-card pack every 5 levels, «Первый лёд» cards at levels 10, 20, 30 |
+| NHL Pass+ (NHL+) | 250 coins / +100 XP to the line, a 3-card pack every 5 levels, «Первый лёд» cards at levels 10, 20, 30 |
 
 «Первый лёд» (collection `first_ice`): 12 players, the best default card per slot in each league,
 all at OVR 76; black-and-white photo on frosted ice. Tracks differ in the number of season cards,

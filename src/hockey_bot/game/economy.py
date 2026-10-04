@@ -120,8 +120,8 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
     if level % 5 == 0:
         return "pack", "standard"
     if level % 2 == 0:
-        return "lineup_xp", 60
-    return "coins", 150
+        return "lineup_xp", 100
+    return "coins", 250
 
 
 # --- NHL+ subscription (like GTA+): every part of the game a little better -----------------

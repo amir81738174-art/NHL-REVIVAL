@@ -29,24 +29,49 @@ TACTIC_LABELS = {"pressure": "Давление", "balance": "Баланс", "def
 TACTIC_CODES = {"p": "pressure", "b": "balance", "d": "defense"}
 
 
-def _btn(text: str, cb) -> InlineKeyboardButton:
-    return InlineKeyboardButton(text=text, callback_data=cb.pack())
+def _btn(text: str, cb, icon: str | None = None, style: str | None = None):
+    """Inline button; `icon` is a key of data/ui_emoji.json, `style` primary|success|danger."""
+    return InlineKeyboardButton(
+        text=text, callback_data=cb.pack(), icon_custom_emoji_id=ui_emoji(icon), style=style
+    )
 
 
 def main_menu() -> InlineKeyboardMarkup:
+    # Colour only where it guides: the main action (green) and the subscription (blue).
     rows = [
         [
-            _btn("Найти соперника", MenuCb(action="play")),
-            _btn("Вызвать друга", MenuCb(action="challenge")),
+            _btn("Найти соперника", MenuCb(action="play"), "play", "success"),
+            _btn("Вызвать друга", MenuCb(action="challenge"), "challenge"),
         ],
-        [_btn("Состав", MenuCb(action="lineup")), _btn("Коллекция", CardsCb(page=0))],
-        [_btn("Паки", MenuCb(action="packs")), _btn("Прогнозы", MenuCb(action="predict"))],
-        [_btn("NHL Pass", MenuCb(action="pass")), _btn("NHL+", MenuCb(action="plus"))],
-        [_btn("NHL vs KHL", MenuCb(action="event"))],
-        [_btn("Профиль", MenuCb(action="profile")), _btn("Рейтинг", MenuCb(action="top"))],
-        [_btn("История", MenuCb(action="history")), _btn("Правила", MenuCb(action="help"))],
+        [
+            _btn("Состав", MenuCb(action="lineup"), "lineup"),
+            _btn("Коллекция", CardsCb(page=0), "cards"),
+        ],
+        [
+            _btn("Паки", MenuCb(action="packs"), "packs"),
+            _btn("Прогнозы", MenuCb(action="predict"), "predict"),
+        ],
+        [
+            _btn("NHL Pass", MenuCb(action="pass"), "pass"),
+            _btn("NHL+", MenuCb(action="plus"), "plus", "primary"),
+        ],
+        [_btn("NHL vs KHL", MenuCb(action="event"), "event")],
+        [
+            _btn("Профиль", MenuCb(action="profile"), "profile"),
+            _btn("Рейтинг", MenuCb(action="top"), "top"),
+        ],
+        [
+            _btn("История", MenuCb(action="history"), "history"),
+            _btn("Правила", MenuCb(action="help"), "help"),
+        ],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def ui_emoji(name: str | None) -> str | None:
+    from hockey_bot.game.realsources import ui_emoji_id
+
+    return ui_emoji_id(name) if name else None
 
 
 def club_emoji(league: str, code: str) -> str | None:
@@ -86,7 +111,11 @@ def predictions(rows, page: int, pages: int) -> InlineKeyboardMarkup:
 
 
 def nhl_pass(is_plus: bool) -> InlineKeyboardMarkup:
-    rows = [] if is_plus else [[_btn("NHL Pass+ с подпиской NHL+", ShopCb(action="plus"))]]
+    rows = (
+        []
+        if is_plus
+        else [[_btn("NHL Pass+ с подпиской NHL+", ShopCb(action="plus"), "plus", "primary")]]
+    )
     rows.append([_btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -99,6 +128,8 @@ def nhl_plus(active: bool) -> InlineKeyboardMarkup:
                 _btn(
                     f"Оформить за {economy.PLUS_PRICE_RUB} ₽ — доступно позже",
                     ShopCb(action="plus_buy"),
+                    "plus",
+                    "primary",
                 )
             ]
         )
@@ -238,7 +269,9 @@ def confirm_sell(card: OwnedCard) -> InlineKeyboardMarkup:
 def packs(unopened: list[tuple[int, str]], can_buy: bool) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     for pack_id, title in unopened:
-        kb.row(_btn(f"Открыть: {title}", PackCb(action="open", pack_id=pack_id)))
+        kb.row(
+            _btn(f"Открыть: {title}", PackCb(action="open", pack_id=pack_id), "packs", "primary")
+        )
     if can_buy:
         # one-time keys: a double press never charges twice
         kb.row(
@@ -275,7 +308,7 @@ def challenge_share(link: str) -> InlineKeyboardMarkup:
 def accept_challenge(token: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [_btn("Принять вызов", ChallengeCb(token=token))],
+            [_btn("Принять вызов", ChallengeCb(token=token), "challenge", "success")],
             [_btn("Меню", MenuCb(action="main"))],
         ]
     )
