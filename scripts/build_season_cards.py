@@ -1,6 +1,8 @@
 """Build the exclusive season collection «Первый лёд» (NHL Pass season 1).
 
-    python scripts/build_season_cards.py
+    python scripts/build_season_cards.py                  # templates + quick Pillow renders
+    node scripts/render_season_cards.cjs <studio> <photos...> <png dir>   # Card Studio look
+    python scripts/build_season_cards.py --from-png <png dir>             # use those renders
 
 Picks the best default card per slot in each league (12 players), adds OVR 76 templates to
 data/catalog.json (collection `first_ice`) and renders 6 level images per card into
@@ -13,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
@@ -136,7 +139,26 @@ def render(card: dict, level: int, photo: Image.Image, seed: int) -> Image.Image
     return img
 
 
+def import_png(folder: Path) -> None:
+    """Convert Card Studio renders (scripts/render_season_cards.cjs) into bot assets."""
+    count = 0
+    for png in sorted(folder.glob("*__L*.png")):
+        template, level = png.stem.rsplit("__L", 1)
+        template_id = template.replace("__", ":", 1)
+        with Image.open(png) as source:
+            card = Image.new("RGB", source.size, (11, 11, 12))
+            card.paste(source, mask=source.convert("RGBA").getchannel("A"))
+            card.thumbnail((W, H), Image.LANCZOS)
+            card.save(OUT / asset_name(template_id, int(level)), "JPEG", quality=90, optimize=True)
+        count += 1
+    print(f"{count} season card images imported")
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--from-png":
+        OUT.mkdir(parents=True, exist_ok=True)
+        import_png(Path(sys.argv[2]))
+        return
     catalog_path = ROOT / "data/catalog.json"
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     cards = [c for c in catalog["cards"] if c["collection"] != COLLECTION]
