@@ -12,7 +12,7 @@ from hockey_bot.bot.rendering import caption, render
 log = logging.getLogger(__name__)
 
 
-async def show(target, text, markup=None, *, visual=None, cards=None):
+async def show(target, text, markup=None, *, visual="screen", cards=None):
     message = target.message if isinstance(target, CallbackQuery) else target
     if not isinstance(message, Message):
         return

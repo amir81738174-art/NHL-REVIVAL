@@ -74,9 +74,14 @@ async def onboard(tg, dp, bot, tg_id: int, name: str, side_button: str) -> FakeP
     p = FakePlayer(tg, dp, bot, tg_id, name)
     await p.send("/start")
     welcome = tg.last(tg_id)
+    assert welcome.photo
     assert "Сначала выберите сторону" in welcome.text
     await p.press_button(side_button, welcome)
     assert "Стартовое звено" in tg.last(tg_id).text
+    assert tg.last(tg_id).photo
+    for command in ("/menu", "/cards", "/packs", "/profile", "/top", "/history", "/event", "/help"):
+        await p.send(command)
+        assert tg.last(tg_id).photo, command
     return p
 
 
@@ -101,6 +106,7 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
         assert "Ищем соперника" in tg.last(111).text
         await boris.send("/play")
         assert tg.board(111) and tg.board(222)
+        assert tg.board(111).photo and tg.board(222).photo
         assert tg.board(111).find_button("t:") and tg.board(222).find_button("t:")
         first_board = tg.board(111)
         first_stage_button = first_board.find_button("t:")
@@ -157,6 +163,7 @@ async def test_challenge_free_pack_and_admin(session_factory):
         for i in range(3):
             await anna.send("/challenge")
             text = tg.last(311).text
+            assert tg.last(311).photo
             assert "Вызов другу" in text
             token = text.split("start=ch_")[1].split()[0]
             await boris.send(f"/start ch_{token}")

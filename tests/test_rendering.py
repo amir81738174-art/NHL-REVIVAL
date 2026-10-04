@@ -140,10 +140,10 @@ async def test_photo_to_text_and_preserved_match_board(monkeypatch):
         return True
 
     monkeypatch.setattr(bot.session, "make_request", request)
-    await presentation.show(target(bot, photo=True), "Меню")
+    await presentation.show(target(bot, photo=True), "Меню", visual=None)
     assert methods == ["editMessageReplyMarkup", "sendMessage", "deleteMessage"]
     methods.clear()
-    await presentation.show(target(bot, photo=True, text="Матч #12"), "Меню")
+    await presentation.show(target(bot, photo=True, text="Матч #12"), "Меню", visual=None)
     assert methods == ["sendMessage"]
     await bot.session.close()
 
@@ -218,3 +218,13 @@ def test_match_render_uses_large_score_and_adapts_names():
     long = rendering.render_summary("Матч #1\n" + "Оченьдлинноеимя" * 5 + "  2 : 1  Борис", "match")
     with Image.open(BytesIO(short)) as a, Image.open(BytesIO(long)) as b:
         assert b.height > a.height
+
+
+@pytest.mark.parametrize("count", [0, 1, 6])
+def test_collection_render_page_sizes(count):
+    data = rendering.render_cards(
+        "Коллекция · 123 карточки · стр. 20/21", [card() for _ in range(count)], "collection"
+    )
+    with Image.open(BytesIO(data)) as image:
+        assert image.width == 900
+        assert 320 <= image.height < 2000

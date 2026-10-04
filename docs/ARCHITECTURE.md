@@ -136,3 +136,7 @@ deleted by server-buffer cleanup. Existing text boards are upgraded by editMessa
 `ALLOWED_TG_IDS` limits private-message and callback access before loading/creating users.
 Admins do not bypass the list. An empty explicit value denies everyone; deleting the
 variable reopens access. Invalid values fail startup. No user rows are banned or deleted.
+
+Collection commands, pagination and post-sale returns all pass the current six-card page to the renderer. Player replacement candidates, welcome, starter lineup, main menu and pack inventory also render through the shared presentation layer.
+
+Shared `show()` now renders by default so new game screens cannot silently remain text-only. Explicit `visual=None` is reserved for intentional text-only messages; render failures still retain the text fallback. Rules, matchmaking and challenge screens use this path too.

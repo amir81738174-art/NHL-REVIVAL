@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Fix missing renders on collection pages, player selection, start/menu and pack inventory; collection shows six card images per page.
+
 - Optional closed-test allowlist checked before user creation for all commands and callbacks.
 
 - Dynamic lineup, card, pack-opening, profile, event, leaderboard, history and match images.

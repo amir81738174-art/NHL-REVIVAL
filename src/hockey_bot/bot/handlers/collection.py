@@ -16,7 +16,7 @@ from hockey_bot.game import cards, packs
 from hockey_bot.game.errors import GameError
 
 router = RouteTable("collection")
-PER_PAGE = 8
+PER_PAGE = 6
 
 
 async def _need_side(target, user: User) -> bool:
@@ -73,6 +73,8 @@ async def on_slot(query: CallbackQuery, callback_data: SlotCb, sf, user: User) -
         keyboards.slot_candidates(
             slot, items, page, total, PER_PAGE, current.id if current else None
         ),
+        visual="candidates",
+        cards=items,
     )
 
 
@@ -94,20 +96,20 @@ async def _cards_screen(sf, user_id: int, page: int):
         items, total = await cards.list_cards(session, user_id, page * PER_PAGE, PER_PAGE)
     pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
     text = f"<b>Коллекция</b> · {total} карточек · стр. {page + 1}/{pages}\nВыберите карточку."
-    return text, keyboards.cards_page(items, page, total, PER_PAGE)
+    return text, keyboards.cards_page(items, page, total, PER_PAGE), items
 
 
 @router.message(Command("cards"))
 async def cmd_cards(message: Message, sf, user: User) -> None:
-    text, markup = await _cards_screen(sf, user.id, 0)
-    await message.answer(text, reply_markup=markup)
+    text, markup, items = await _cards_screen(sf, user.id, 0)
+    await show(message, text, markup, visual="collection", cards=items)
 
 
 @router.callback_query(CardsCb.filter())
 async def on_cards(query: CallbackQuery, callback_data: CardsCb, sf, user: User) -> None:
     await query.answer()
-    text, markup = await _cards_screen(sf, user.id, max(0, callback_data.page))
-    await show(query, text, markup)
+    text, markup, items = await _cards_screen(sf, user.id, max(0, callback_data.page))
+    await show(query, text, markup, visual="collection", cards=items)
 
 
 async def _in_lineup(session, card_id: int) -> bool:
@@ -131,8 +133,8 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
             async with sf() as session, session.begin():
                 price = await cards.quick_sell(session, user.id, callback_data.card_id)
             await query.answer(f"Продано за {price} монет")
-            text, markup = await _cards_screen(sf, user.id, 0)
-            await show(query, text, markup)
+            text, markup, items = await _cards_screen(sf, user.id, 0)
+            await show(query, text, markup, visual="collection", cards=items)
             return
         async with sf() as session:
             card = await cards.get_card(session, user.id, callback_data.card_id)
@@ -178,14 +180,14 @@ async def _packs_screen(sf, user_id: int):
 @router.message(Command("packs"))
 async def cmd_packs(message: Message, sf, user: User) -> None:
     text, markup = await _packs_screen(sf, user.id)
-    await message.answer(text, reply_markup=markup)
+    await show(message, text, markup, visual="packs")
 
 
 @router.callback_query(MenuCb.filter(F.action == "packs"))
 async def on_packs(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
     text, markup = await _packs_screen(sf, user.id)
-    await show(query, text, markup)
+    await show(query, text, markup, visual="packs")
 
 
 @router.callback_query(PackCb.filter())

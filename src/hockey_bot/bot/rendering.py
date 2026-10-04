@@ -212,17 +212,22 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
         )
         label(draw, (40, 1420), strength, 28, bold=True)
         return encode(image)
-    columns = 1 if len(cards) == 1 else min(3, max(1, len(cards)))
+    if not cards:
+        return render_summary(text + "\nКарточек пока нет.")
+    columns = 1 if len(cards) == 1 else min(3, len(cards))
     tile_w = (WIDTH - 80 - (columns - 1) * 20) // columns
     tile_w = min(tile_w, 520)
     tile_h = round(tile_w * 1.4)
     rows = (len(cards) + columns - 1) // columns
-    title = "Карточка" if len(cards) == 1 else "Пак открыт"
-    image = Image.new("RGB", (WIDTH, 160 + max(1, rows) * (tile_h + 24)), BG)
+    title = {"card": "Карточка", "pack": "Пак открыт"}.get(
+        kind, (plain(text).splitlines() or ["Коллекция"])[0]
+    )
+    top = 105 + len(wrap(title, 42, WIDTH - 80, True)) * 52
+    image = Image.new("RGB", (WIDTH, top + rows * (tile_h + 24)), BG)
     header(image, title)
     for i, card in enumerate(cards):
         x = (WIDTH - tile_w) // 2 if columns == 1 else 40 + (i % columns) * (tile_w + 20)
-        y = 145 + (i // columns) * (tile_h + 24)
+        y = top + (i // columns) * (tile_h + 24)
         with card_tile(card, tile_w, tile_h) as tile:
             image.paste(tile, (x, y))
     return encode(image)

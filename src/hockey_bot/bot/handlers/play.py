@@ -55,7 +55,7 @@ async def _reply(target, text: str, markup) -> None:
         await target.answer()
         await show(target, text, markup)
     else:
-        await target.answer(text, reply_markup=markup)
+        await show(target, text, markup)
 
 
 @router.message(Command("play"))

@@ -39,9 +39,11 @@ async def challenge_prompt(
             "Этот вызов уже недействителен.", reply_markup=keyboards.back_to_menu()
         )
         return
-    await message.answer(
+    await show(
+        message,
         f"<b>{texts.name(creator)}</b> вызывает вас на товарищеский матч.",
-        reply_markup=keyboards.accept_challenge(token),
+        keyboards.accept_challenge(token),
+        visual="challenge",
     )
 
 
@@ -50,12 +52,12 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
     payload = (command.args or "").strip()
     token = payload[3:] if payload.startswith("ch_") else ""
     if user.side is None:
-        await message.answer(texts.WELCOME, reply_markup=keyboards.choose_side(token))
+        await show(message, texts.WELCOME, keyboards.choose_side(token), visual="welcome")
         return
     if token:
         await challenge_prompt(message, sf, token)
         return
-    await message.answer(main_menu_text(user), reply_markup=keyboards.main_menu())
+    await show(message, main_menu_text(user), keyboards.main_menu(), visual="menu")
 
 
 @router.callback_query(SideCb.filter())
@@ -73,14 +75,22 @@ async def on_side(query: CallbackQuery, callback_data: SideCb, user: User, sf) -
         + "\n".join(f"• {line}" for line in result.card_names)
         + f"\n\n+{result.coins} монет на старт. Откройте «Состав», чтобы выбрать игроков."
     )
-    await show(query, text, keyboards.main_menu())
+    async with sf() as session:
+        lineup = await cards.get_lineup(session, user.id)
+    await show(
+        query,
+        text,
+        keyboards.main_menu(),
+        visual="lineup",
+        cards=[(slot, lineup.get(slot)) for slot in texts.SLOT_NAMES],
+    )
     if callback_data.token and isinstance(query.message, Message):
         await challenge_prompt(query.message, sf, callback_data.token)
 
 
 @router.message(Command("menu"))
 async def cmd_menu(message: Message, user: User) -> None:
-    await message.answer(main_menu_text(user), reply_markup=keyboards.main_menu())
+    await show(message, main_menu_text(user), keyboards.main_menu(), visual="menu")
 
 
 @router.callback_query(MenuCb.filter(F.action == "main"))
@@ -88,12 +98,12 @@ async def on_menu(query: CallbackQuery, sf, user: User) -> None:
     async with sf() as session:
         fresh = await session.get(User, user.id)
     await query.answer()
-    await show(query, main_menu_text(fresh or user), keyboards.main_menu())
+    await show(query, main_menu_text(fresh or user), keyboards.main_menu(), visual="menu")
 
 
 @router.message(Command("help"))
 async def cmd_help(message: Message) -> None:
-    await message.answer(texts.HELP, reply_markup=keyboards.back_to_menu())
+    await show(message, texts.HELP, keyboards.back_to_menu(), visual="help")
 
 
 @router.callback_query(MenuCb.filter(F.action == "help"))
