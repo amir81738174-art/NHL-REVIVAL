@@ -106,6 +106,42 @@ async def daily_trophy(
     return {"rarity": code, "title": title, "text": reward.text, "number": wins, "of": limit}
 
 
+async def _player_metrics(
+    session: AsyncSession, match: Match, side: Side, lineup: list, won: bool, card_ids: list[int]
+) -> dict[str, int]:
+    """Per-player quest progress: played/won with a card, goals scored by a card."""
+    if not card_ids:
+        return {}
+    templates = dict(
+        (
+            await session.execute(
+                select(UserCard.id, UserCard.template_id).where(UserCard.id.in_(card_ids))
+            )
+        ).all()
+    )
+    by_name = {}
+    metrics: dict[str, int] = {}
+    for p in lineup:
+        tid = templates.get(int(p["card_id"])) if str(p.get("card_id", "")).isdigit() else None
+        if tid is None:
+            continue
+        by_name[p.get("name")] = tid
+        metrics[f"play_with:{tid}"] = 1
+        metrics[f"wins_with:{tid}"] = int(won)
+    from hockey_bot.game.matches import load_segments  # local import: avoids a cycle
+
+    for segment in await load_segments(session, match.id):
+        for e in segment.events or []:
+            if (
+                e.get("kind") == "goal"
+                and e.get("side") == side.value
+                and e.get("player") in by_name
+            ):
+                key = f"goals_by:{by_name[e['player']]}"
+                metrics[key] = metrics.get(key, 0) + 1
+    return metrics
+
+
 def match_xp(won: bool, bonus: bool) -> int:
     xp = economy.XP_PER_MATCH + (economy.XP_PER_WIN if won else 0)
     return xp * (economy.DAILY_BONUS_MULTIPLIER if bonus else 1)
@@ -269,11 +305,17 @@ async def finalize_match(
             added, texts = await nhlpass.add_xp(session, user, pass_xp, now, member)
             info["pass"] = {"xp": added, "rewards": texts}
             opp_score = opp_team.score
+            player_metrics = await _player_metrics(
+                session, match, side, lineup or [], won, card_ids
+            )
             info["quests"] = await quests.track(
                 session,
                 user,
                 now,
                 {
+                    **player_metrics,
+                    "friendly_matches": int(friendly),
+                    "friendly_wins": int(friendly and won),
                     "matches": 1,
                     "wins": int(won),
                     "goals": team.score,

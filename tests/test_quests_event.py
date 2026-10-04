@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from hockey_bot.db.models import EventPoints, GameEvent, Quest, User
 from hockey_bot.game import economy, events, quests, users
@@ -46,11 +46,13 @@ async def test_random_daily_weekly_and_mega_quests(session_factory):
                 "correct_predictions",
                 "upgrades",
                 "packs",
+                "friendly_matches",
+                "friendly_wins",
             )
         }
         texts = await quests.track(s, user, IN_SEASON, big)
-        total = economy.DAILY_QUEST_COUNT + economy.WEEKLY_QUEST_COUNT + len(economy.MEGA_QUESTS)
-        assert len(texts) == total
+        plain = [q for q in [*view.daily, *view.weekly, *view.mega] if q.param is None]
+        assert len(texts) == len(plain)  # player quests need their own player metrics
         assert await quests.track(s, user, IN_SEASON, big) == []  # paid once
     async with sf() as s, s.begin():
         tomorrow = await quests.view(s, uid, IN_SEASON + timedelta(days=1))
@@ -81,3 +83,38 @@ async def test_event_milestones_and_fair_side_result(session_factory):
         assert {uid for uid, _ in notes} == {a, b, c}
         assert any("победила" in t for uid, t in notes if uid == a)
         assert await events.finish_event(s, event.ends_at + timedelta(minutes=2)) == []
+
+
+async def test_player_and_friendly_quests(session_factory):
+    sf = session_factory
+    uid = await player(sf, 9201)
+    async with sf() as s, s.begin():
+        await quests.view(s, uid, IN_SEASON)
+        tid = "default:NHL_EDMONTON_97_MCDAVID"
+        await s.execute(delete(Quest).where(Quest.user_id == uid, Quest.code == "d_with"))
+        s.add(
+            Quest(
+                user_id=uid,
+                kind="daily",
+                period=quests.periods(IN_SEASON)["daily"],
+                code="d_with",
+                metric="play_with",
+                target=2,
+                param=f"{tid}|Mcdavid",
+            )
+        )
+        await s.flush()
+        q = await s.scalar(select(Quest).where(Quest.user_id == uid, Quest.code == "d_with"))
+        assert quests.title(q) == "Сыграй 2 матча с Mcdavid в звене"
+        user = await s.get(User, uid)
+        await quests.track(s, user, IN_SEASON, {"play_with:other": 5})
+        assert q.progress == 0
+        texts = await quests.track(s, user, IN_SEASON, {f"play_with:{tid}": 1})
+        texts += await quests.track(s, user, IN_SEASON, {f"play_with:{tid}": 1})
+        assert any("Mcdavid" in t for t in texts)
+    rng_sets = set()
+    for day in range(10):  # player quests appear among daily quests over time
+        async with sf() as s, s.begin():
+            view = await quests.view(s, uid, IN_SEASON + timedelta(days=day))
+            rng_sets |= {q.code for q in view.daily}
+    assert rng_sets & {"d_with", "d_scorer", "d_friendly"}

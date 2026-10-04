@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import Quest, User
+from hockey_bot.db.models import CardTemplate, Quest, User, UserCard
 from hockey_bot.game import economy, loot, nhlpass, plus
 from hockey_bot.game.ledger import change_coins, grant_once
 
@@ -54,7 +54,27 @@ def _templates(kind: str):
 
 def title(quest: Quest) -> str:
     template = _templates(quest.kind).get(quest.code)
-    return (template[1] if template else quest.code).format(n=quest.target)
+    player = (quest.param or "|игроком").split("|", 1)[1]
+    return (template[1] if template else quest.code).format(n=quest.target, player=player)
+
+
+def _key(quest: Quest) -> str:
+    if quest.param:
+        return f"{quest.metric}:{quest.param.split('|', 1)[0]}"
+    return quest.metric
+
+
+async def _owned_players(session: AsyncSession, user_id: int) -> list[tuple[str, str, str]]:
+    rows = (
+        await session.execute(
+            select(CardTemplate.id, CardTemplate.last_name, CardTemplate.position)
+            .join(UserCard, UserCard.template_id == CardTemplate.id)
+            .where(UserCard.user_id == user_id)
+            .distinct()
+            .order_by(CardTemplate.id)
+        )
+    ).all()
+    return [(tid, last.title(), pos) for tid, last, pos in rows]
 
 
 def reward_text(quest: Quest) -> str:
@@ -69,18 +89,35 @@ async def ensure(session: AsyncSession, user_id: int, now: datetime, is_plus: bo
     """Create this period's quests once (same random set for a user and period)."""
     p = periods(now)
     rows = []
+    owned = await _owned_players(session, user_id)
     daily_n = economy.PLUS_DAILY_QUEST_COUNT if is_plus else economy.DAILY_QUEST_COUNT
     for kind, pool, count in (
         ("daily", economy.DAILY_QUESTS, daily_n),
         ("weekly", economy.WEEKLY_QUESTS, economy.WEEKLY_QUEST_COUNT),
     ):
         rng = random.Random(f"{user_id}:{kind}:{p[kind]}")
-        for q in rng.sample(list(pool), count):
+        for q in rng.sample(list(pool), len(pool)):
+            if count == 0:
+                break
+            param = None
+            if q[2] in economy.PLAYER_QUEST_METRICS:
+                players = [o for o in owned if not (q[2] == "goals_by" and o[2] == "G")]
+                if not players:
+                    continue
+                tid, name, _ = rng.choice(players)
+                param = f"{tid}|{name}"[:96]
             rows.append(
                 dict(
-                    user_id=user_id, kind=kind, period=p[kind], code=q[0], metric=q[2], target=q[3]
+                    user_id=user_id,
+                    kind=kind,
+                    period=p[kind],
+                    code=q[0],
+                    metric=q[2],
+                    target=q[3],
+                    param=param,
                 )
             )
+            count -= 1
     if p["mega"]:
         for q in economy.MEGA_QUESTS:
             rows.append(
@@ -91,6 +128,7 @@ async def ensure(session: AsyncSession, user_id: int, now: datetime, is_plus: bo
                     code=q[0],
                     metric=q[2],
                     target=q[3],
+                    param=None,
                 )
             )
     await session.execute(insert(Quest).values(rows).on_conflict_do_nothing(constraint="uq_quest"))
@@ -123,7 +161,7 @@ async def track(
     await ensure(session, user.id, now, is_plus)
     texts = []
     for quest in await current(session, user.id, now):
-        inc = metrics.get(quest.metric, 0)
+        inc = metrics.get(_key(quest), 0)
         if not inc or quest.completed_at is not None:
             continue
         quest.progress = min(quest.target, quest.progress + inc)

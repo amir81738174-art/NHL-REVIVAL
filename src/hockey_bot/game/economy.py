@@ -165,6 +165,9 @@ DAILY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
     ("d_pick", "Сделай {n} прогноза на реальные матчи", "predictions", 3, 100, 30),
     ("d_correct", "Угадай {n} исхода реальных матчей", "correct_predictions", 2, 150, 50),
     ("d_trophy", "Получи {n} трофея дня", "trophies", 3, 120, 40),
+    ("d_friendly", "Сыграй товарищеский матч с другом", "friendly_matches", 1, 150, 50),
+    ("d_with", "Сыграй {n} матча с {player} в звене", "play_with", 3, 150, 50),
+    ("d_scorer", "Забей {n} гола игроком {player}", "goals_by", 2, 180, 60),
 )
 WEEKLY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
     ("w_play", "Сыграй {n} матчей", "matches", 40, 500, 150),
@@ -177,7 +180,12 @@ WEEKLY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
     ("w_packs", "Открой {n} пака или карточки", "packs", 3, 400, 100),
     ("w_trophy", "Получи {n} трофеев дня", "trophies", 20, 500, 150),
     ("w_ot", "Выиграй {n} матча в ОТ или по буллитам", "ot_wins", 3, 500, 150),
+    ("w_friendly", "Выиграй {n} товарищеских матча", "friendly_wins", 3, 500, 150),
+    ("w_with", "Одержи {n} побед с {player} в звене", "wins_with", 10, 600, 200),
+    ("w_scorer", "Забей {n} голов игроком {player}", "goals_by", 8, 600, 200),
 )
+# Metrics bound to one player (a card template the user owns).
+PLAYER_QUEST_METRICS = ("play_with", "wins_with", "goals_by")
 # Mega quests: the whole NHL Pass season. (code, title, metric, target, pass XP, reward kind, value)
 MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
     ("m_wins", "Одержи {n} побед за сезон", "wins", 150, 2000, "card", "totw"),

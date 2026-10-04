@@ -449,5 +449,6 @@ class Quest(Base):
     code: Mapped[str] = mapped_column(String(24))
     metric: Mapped[str] = mapped_column(String(32))
     target: Mapped[int] = mapped_column(Integer)
+    param: Mapped[str | None] = mapped_column(String(96))  # "template_id|Name" for player quests
     progress: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
