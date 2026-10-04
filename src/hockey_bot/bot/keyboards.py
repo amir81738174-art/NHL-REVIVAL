@@ -243,7 +243,7 @@ def cards_page(
 def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     if can_trade:
-        kb.row(_btn("Обменять", TradeCb(action="offer", card_id=card.id), "cards", "primary"))
+        kb.row(_btn("Обменять", MenuCb(action="trades"), "cards", "primary"))
     if card.level < economy.MAX_LEVEL:
         cost = economy.UPGRADE_COSTS[card.level]
         need = economy.UPGRADE_XP[card.level]
@@ -328,54 +328,22 @@ def friends(link: str) -> InlineKeyboardMarkup:
     )
 
 
-def _trade_toggles(kb, action: str, trade_id: int, cards: list, chosen: set[int]) -> None:
-    ordered = sorted(cards, key=lambda c: (c.id not in chosen, -c.ovr, c.id))
-    for card in ordered[:10]:
-        mark = "✓ " if card.id in chosen else "+ "
-        kb.row(
-            _btn(
-                f"{mark}{card.short_name} · {card.position} · OVR {card.ovr}",
-                TradeCb(action=action, trade_id=trade_id, card_id=card.id),
-            )
-        )
-
-
-def trade_offer(trade_id: int, cards: list, chosen: set[int]) -> InlineKeyboardMarkup:
-    kb = InlineKeyboardBuilder()
-    _trade_toggles(kb, "give", trade_id, cards, chosen)
-    kb.row(
-        _btn("Отменить обмен", TradeCb(action="cancel", trade_id=trade_id), style="danger"),
-        _btn("К обменам", MenuCb(action="trades")),
-    )
-    return kb.as_markup()
-
-
-def trade_pick(trade_id: int, cards: list, chosen: set[int]) -> InlineKeyboardMarkup:
-    kb = InlineKeyboardBuilder()
-    if chosen:
-        kb.row(
-            _btn(
-                f"Предложить обмен ({len(chosen)})",
-                TradeCb(action="send", trade_id=trade_id),
-                style="success",
-            )
-        )
-    _trade_toggles(kb, "take", trade_id, cards, chosen)
-    kb.row(
-        _btn("Отказаться", TradeCb(action="reject", trade_id=trade_id), style="danger"),
-        _btn("К обменам", MenuCb(action="trades")),
-    )
-    return kb.as_markup()
-
-
 def trades_list(rows: list) -> InlineKeyboardMarkup:
+    labels = {
+        "answer": "ответьте на приглашение",
+        "confirm": "ждёт вашего подтверждения",
+        "room": "идёт обмен",
+        "waiting": "ждём ответа",
+    }
     kb = InlineKeyboardBuilder()
     kb.row(_btn("Новый обмен", TradeCb(action="new"), "cards", "success"))
     for r in rows[:8]:
-        who = r.partner or "без адресата"
-        mark = "· ваш ход" if r.state == "your_move" else ""
-        arrow = f"{r.give} → {r.take}" if r.mine else f"{r.take} → {r.give}"
-        kb.row(_btn(f"{who}: {arrow} {mark}".strip(), TradeCb(action="open", trade_id=r.trade_id)))
+        kb.row(
+            _btn(
+                f"{r.partner} · {r.mine}↔{r.theirs} · {labels[r.state]}",
+                TradeCb(action="open", trade_id=r.trade_id),
+            )
+        )
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
@@ -388,14 +356,82 @@ def trade_back() -> InlineKeyboardMarkup:
     )
 
 
-def trade_decide(trade_id: int) -> InlineKeyboardMarkup:
+def trade_invite(trade_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                _btn("Принять", TradeCb(action="yes", trade_id=trade_id), style="success"),
-                _btn("Отказаться", TradeCb(action="no", trade_id=trade_id), style="danger"),
+                _btn("Принять", TradeCb(action="accept", trade_id=trade_id), style="success"),
+                _btn("Отказаться", TradeCb(action="close", trade_id=trade_id), style="danger"),
             ],
             [_btn("К обменам", MenuCb(action="trades"))],
+        ]
+    )
+
+
+def trade_waiting(trade_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    "Отменить приглашение",
+                    TradeCb(action="close", trade_id=trade_id),
+                    style="danger",
+                )
+            ],
+            [_btn("К обменам", MenuCb(action="trades"))],
+        ]
+    )
+
+
+def trade_room(
+    trade_id: int, cards: list, chosen: set[int], my_ready: bool, chatting: bool
+) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    if my_ready:
+        kb.row(_btn("Снять подтверждение", TradeCb(action="unready", trade_id=trade_id)))
+    else:
+        kb.row(
+            _btn("Подтвердить обмен", TradeCb(action="ready", trade_id=trade_id), style="success")
+        )
+    ordered = sorted(cards, key=lambda c: (c.id not in chosen, -c.ovr, c.id))
+    for card in ordered[:10]:
+        mark = "✓ " if card.id in chosen else "+ "
+        kb.row(
+            _btn(
+                f"{mark}{card.short_name} · {card.position} · OVR {card.ovr}",
+                TradeCb(action="give", trade_id=trade_id, card_id=card.id),
+            )
+        )
+    kb.row(
+        _btn("Выйти из чата", TradeCb(action="unchat", trade_id=trade_id))
+        if chatting
+        else _btn("Написать в чат", TradeCb(action="chat", trade_id=trade_id), "challenge")
+    )
+    kb.row(
+        _btn("Закрыть обмен", TradeCb(action="close", trade_id=trade_id), style="danger"),
+        _btn("К обменам", MenuCb(action="trades")),
+    )
+    return kb.as_markup()
+
+
+def trade_chat_reply(trade_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn("Ответить", TradeCb(action="chat", trade_id=trade_id), "challenge"),
+                _btn("Открыть обмен", TradeCb(action="open", trade_id=trade_id)),
+            ]
+        ]
+    )
+
+
+def trade_chat_sent(trade_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn("Открыть обмен", TradeCb(action="open", trade_id=trade_id)),
+                _btn("Выйти из чата", TradeCb(action="unchat", trade_id=trade_id)),
+            ]
         ]
     )
 

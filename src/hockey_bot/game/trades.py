@@ -1,9 +1,13 @@
-"""Card trades between players: several cards for several (e.g. many mid cards for one top).
+"""Trade rooms between two players (like trading in Roblox / Steam).
 
-Flow: the owner starts an offer from a card, may add more of his cards and addresses it to a
-player by Telegram ID -> that player ticks one or more of his cards and sends a proposal ->
-the owner accepts or declines. Every check is repeated under row locks at the moment of the
-swap, so a card sold, moved into the line or traded elsewhere in between cannot be swapped.
+1. A player invites another one by Telegram ID (status «invited»).
+2. The invited player accepts (room «open») or declines.
+3. In the room both add or remove their cards (up to TRADE_MAX_CARDS each, several mid cards
+   for one top card is fine) and can chat. Any change of cards removes both confirmations.
+4. When both confirm, the cards change hands at once. Either player can close the room.
+
+Every rule is checked again under row locks at the moment of the swap, so a card sold, moved
+into the line or traded elsewhere in between cannot be swapped.
 """
 
 from __future__ import annotations
@@ -12,16 +16,25 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import CardTemplate, LineupSlot, Trade, TradeItem, User, UserCard
+from hockey_bot.db.models import (
+    CardTemplate,
+    LineupSlot,
+    Trade,
+    TradeItem,
+    TradeMessage,
+    User,
+    UserCard,
+)
 from hockey_bot.game import economy
 from hockey_bot.game.cards import OwnedCard, _owned
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
 from hockey_bot.game.ledger import lock_user
 
-ACTIVE = ("open", "proposed")
+ACTIVE = ("invited", "open")
+PROMPT_MINUTES = 15  # a bare number after «Новый обмен» is a Telegram ID for this long
 
 
 def lock_reason(card: OwnedCard, owner_matches: int) -> str | None:
@@ -58,7 +71,7 @@ async def _owned_card(session: AsyncSession, card_id: int, lock: bool = False):
 async def _check(session: AsyncSession, user: User, card_id: int, lock: bool = False):
     row, card = await _owned_card(session, card_id, lock)
     if row.user_id != user.id:
-        raise Forbidden("Это уже не ваша карточка.")
+        raise Forbidden(f"{card.short_name} уже не у владельца.")
     if await _in_lineup(session, card_id):
         raise GameError(f"{card.short_name} стоит в составе — сначала замените его.")
     reason = lock_reason(card, user.matches_played)
@@ -84,7 +97,9 @@ async def tradable_cards(session: AsyncSession, user: User) -> list[OwnedCard]:
     return out
 
 
-async def _items(session: AsyncSession, trade_id: int, user_id: int) -> list[int]:
+async def _items(session: AsyncSession, trade_id: int, user_id: int | None) -> list[int]:
+    if user_id is None:
+        return []
     return list(
         (
             await session.scalars(
@@ -100,51 +115,269 @@ async def _cards(session: AsyncSession, ids: list[int]) -> list[OwnedCard]:
     return [(await _owned_card(session, i))[1] for i in ids]
 
 
+def _extend(trade: Trade, now: datetime) -> None:
+    trade.expires_at = now + timedelta(hours=economy.TRADE_OFFER_HOURS)
+
+
 @dataclass(frozen=True, slots=True)
-class TradeView:
+class Room:
     trade: Trade
-    owner: User
-    partner: User | None
-    give: list[OwnedCard]  # owner's cards
-    take: list[OwnedCard]  # partner's cards (picked so far / proposed)
+    me: User
+    other: User
+    mine: list[OwnedCard]
+    theirs: list[OwnedCard]
+    my_ready: bool
+    their_ready: bool
+    chat: list[tuple[str, str]]  # (author name, text), oldest first
+
+    @property
+    def i_invited(self) -> bool:
+        return self.trade.from_user_id == self.me.id
 
 
-async def view(session: AsyncSession, trade_id: int, partner_id: int | None = None) -> TradeView:
+async def room(session: AsyncSession, trade_id: int, user_id: int) -> Room:
     trade = await session.get(Trade, trade_id)
-    if trade is None:
+    if trade is None or user_id not in (trade.from_user_id, trade.to_user_id):
         raise NotFound("Обмен не найден.")
-    owner = await session.get(User, trade.from_user_id)
-    pid = trade.to_user_id or partner_id
-    partner = await session.get(User, pid) if pid else None
-    give = await _cards(session, await _items(session, trade.id, trade.from_user_id))
-    take = await _cards(session, await _items(session, trade.id, pid)) if pid else []
-    return TradeView(trade, owner, partner, give, take)
+    other_id = trade.to_user_id if trade.from_user_id == user_id else trade.from_user_id
+    me, other = await session.get(User, user_id), await session.get(User, other_id)
+    mine = await _cards(session, await _items(session, trade.id, user_id))
+    theirs = await _cards(session, await _items(session, trade.id, other_id))
+    owner_side = trade.from_user_id == user_id
+    lines = (
+        await session.execute(
+            select(TradeMessage.user_id, TradeMessage.text)
+            .where(TradeMessage.trade_id == trade.id)
+            .order_by(TradeMessage.id.desc())
+            .limit(4)
+        )
+    ).all()
+    names = {me.id: me.display_name, other.id: other.display_name}
+    chat = [(names.get(uid, "?"), text) for uid, text in reversed(lines)]
+    return Room(
+        trade,
+        me,
+        other,
+        mine,
+        theirs,
+        trade.from_ready if owner_side else trade.to_ready,
+        trade.to_ready if owner_side else trade.from_ready,
+        chat,
+    )
 
 
-async def new_draft(session: AsyncSession, user_id: int, now: datetime) -> Trade:
-    """«Новый обмен» from the trades tab: reuse an untouched draft or start one."""
-    draft = await draft_of(session, user_id, now)
-    if draft is not None:
-        return draft
+async def prompt(session: AsyncSession, user_id: int, now: datetime) -> None:
+    """«Новый обмен» pressed: the next bare number is the partner's Telegram ID."""
+    user = await lock_user(session, user_id)
+    user.trade_prompt_at = now
+
+
+async def waits_for_id(session: AsyncSession, user_id: int, now: datetime) -> bool:
+    at = await session.scalar(select(User.trade_prompt_at).where(User.id == user_id))
+    return at is not None and at > now - timedelta(minutes=PROMPT_MINUTES)
+
+
+async def invite(
+    session: AsyncSession, user_id: int, target_tg_id: int, now: datetime
+) -> tuple[Trade, User, bool]:
+    """Invite a player by Telegram ID. Returns (trade, target, created)."""
+    user = await lock_user(session, user_id)
+    target = await session.scalar(select(User).where(User.tg_id == target_tg_id))
+    if target is None:
+        raise NotFound("Игрок с таким Telegram ID ещё не запускал бота.")
+    if target.id == user_id:
+        raise Forbidden("Нельзя меняться с самим собой.")
+    user.trade_prompt_at = None
+    existing = await session.scalar(
+        select(Trade).where(
+            Trade.status.in_(ACTIVE),
+            Trade.expires_at > now,
+            ((Trade.from_user_id == user_id) & (Trade.to_user_id == target.id))
+            | ((Trade.from_user_id == target.id) & (Trade.to_user_id == user_id)),
+        )
+    )
+    if existing is not None:
+        return existing, target, False
     trade = Trade(
         token=secrets.token_urlsafe(9),
         from_user_id=user_id,
-        status="open",
+        to_user_id=target.id,
+        status="invited",
         expires_at=now + timedelta(hours=economy.TRADE_OFFER_HOURS),
     )
     session.add(trade)
     await session.flush()
+    return trade, target, True
+
+
+async def _locked(session: AsyncSession, trade_id: int, user_id: int, now: datetime) -> Trade:
+    trade = await session.scalar(select(Trade).where(Trade.id == trade_id).with_for_update())
+    if trade is None or user_id not in (trade.from_user_id, trade.to_user_id):
+        raise NotFound("Обмен не найден.")
+    if trade.status not in ACTIVE or trade.expires_at <= now:
+        raise AlreadyDone("Этот обмен уже закрыт.")
     return trade
+
+
+async def respond(
+    session: AsyncSession, user_id: int, trade_id: int, accept: bool, now: datetime
+) -> Trade:
+    """The invited player opens the room or declines."""
+    trade = await _locked(session, trade_id, user_id, now)
+    if trade.to_user_id != user_id:
+        raise Forbidden("Ответить на приглашение может только приглашённый.")
+    if trade.status != "invited":
+        raise AlreadyDone("Обмен уже открыт.")
+    trade.status = "open" if accept else "declined"
+    _extend(trade, now)
+    await session.flush()
+    return trade
+
+
+async def toggle(
+    session: AsyncSession, user_id: int, trade_id: int, card_id: int, now: datetime
+) -> bool:
+    """Add or remove one of the user's cards. Both confirmations are removed."""
+    trade = await _locked(session, trade_id, user_id, now)
+    if trade.status != "open":
+        raise GameError("Сначала игрок должен принять приглашение.")
+    existing = await session.scalar(
+        select(TradeItem).where(
+            TradeItem.trade_id == trade.id,
+            TradeItem.user_id == user_id,
+            TradeItem.card_id == card_id,
+        )
+    )
+    if existing is not None:
+        await session.delete(existing)
+        added = False
+    else:
+        if len(await _items(session, trade.id, user_id)) >= economy.TRADE_MAX_CARDS:
+            raise GameError(f"Не больше {economy.TRADE_MAX_CARDS} карточек с одной стороны.")
+        user = await lock_user(session, user_id)
+        await _check(session, user, card_id)
+        session.add(TradeItem(trade_id=trade.id, user_id=user_id, card_id=card_id))
+        added = True
+    trade.from_ready = trade.to_ready = False
+    _extend(trade, now)
+    await session.flush()
+    return added
+
+
+async def set_ready(
+    session: AsyncSession, user_id: int, trade_id: int, ready: bool, now: datetime
+) -> Trade:
+    """Confirm (or take back) the current deal. When both confirm, the swap happens."""
+    trade = await _locked(session, trade_id, user_id, now)
+    if trade.status != "open":
+        raise GameError("Сначала игрок должен принять приглашение.")
+    if ready:
+        give = await _items(session, trade.id, trade.from_user_id)
+        take = await _items(session, trade.id, trade.to_user_id)
+        if not give or not take:
+            raise GameError("С каждой стороны должна быть хотя бы одна карточка.")
+    if trade.from_user_id == user_id:
+        trade.from_ready = ready
+    else:
+        trade.to_ready = ready
+    if trade.from_ready and trade.to_ready:
+        await _swap(session, trade, now)
+    await session.flush()
+    return trade
+
+
+async def _swap(session: AsyncSession, trade: Trade, now: datetime) -> None:
+    assert trade.to_user_id is not None
+    first, second = sorted((trade.from_user_id, trade.to_user_id))
+    users = {first: await lock_user(session, first), second: await lock_user(session, second)}
+    owner, partner = users[trade.from_user_id], users[trade.to_user_id]
+    give_ids = await _items(session, trade.id, owner.id)
+    take_ids = await _items(session, trade.id, partner.id)
+    try:
+        give_rows = [(await _check(session, owner, i, lock=True))[0] for i in give_ids]
+        take_rows = [(await _check(session, partner, i, lock=True))[0] for i in take_ids]
+    except GameError:
+        trade.from_ready = trade.to_ready = False
+        raise
+    for row, new_owner in [(r, partner) for r in give_rows] + [(r, owner) for r in take_rows]:
+        row.user_id = new_owner.id
+        row.acquired_matches = new_owner.matches_played
+        row.trophies = 0
+        row.source = f"trade:{trade.id}"
+    trade.status, trade.done_at = "done", now
+    moved = give_ids + take_ids
+    others = select(TradeItem.trade_id).where(
+        TradeItem.card_id.in_(moved), TradeItem.trade_id != trade.id
+    )
+    await session.execute(
+        update(Trade)
+        .where(Trade.id.in_(others), Trade.status.in_(ACTIVE))
+        .values(status="cancelled")
+    )
+    await _leave_chats(session, trade.id)
+
+
+async def _leave_chats(session: AsyncSession, trade_id: int) -> None:
+    await session.execute(
+        update(User).where(User.chat_trade_id == trade_id).values(chat_trade_id=None)
+    )
+
+
+async def close(session: AsyncSession, user_id: int, trade_id: int, now: datetime) -> Trade:
+    """Either player closes the room (or declines the invitation)."""
+    trade = await _locked(session, trade_id, user_id, now)
+    trade.status = "declined" if trade.status == "invited" else "cancelled"
+    await _leave_chats(session, trade.id)
+    await session.flush()
+    return trade
+
+
+async def enter_chat(session: AsyncSession, user_id: int, trade_id: int, now: datetime) -> None:
+    trade = await _locked(session, trade_id, user_id, now)
+    if trade.status != "open":
+        raise GameError("Чат откроется, когда игрок примет приглашение.")
+    user = await lock_user(session, user_id)
+    user.chat_trade_id = trade.id
+
+
+async def leave_chat(session: AsyncSession, user_id: int) -> None:
+    user = await lock_user(session, user_id)
+    user.chat_trade_id = None
+
+
+async def chat_trade(session: AsyncSession, user_id: int, now: datetime) -> Trade | None:
+    """The open trade this user is chatting in, if any."""
+    trade_id = await session.scalar(select(User.chat_trade_id).where(User.id == user_id))
+    if trade_id is None:
+        return None
+    trade = await session.get(Trade, trade_id)
+    if trade is None or trade.status != "open" or trade.expires_at <= now:
+        return None
+    return trade
+
+
+async def say(
+    session: AsyncSession, user_id: int, trade_id: int, text: str, now: datetime
+) -> tuple[Trade, User]:
+    """Store a chat line; returns (trade, the other player) to relay it."""
+    trade = await _locked(session, trade_id, user_id, now)
+    text = text.strip()[:500]
+    if not text:
+        raise GameError("Пустое сообщение.")
+    session.add(TradeMessage(trade_id=trade.id, user_id=user_id, text=text))
+    _extend(trade, now)
+    other_id = trade.to_user_id if trade.from_user_id == user_id else trade.from_user_id
+    await session.flush()
+    return trade, await session.get(User, other_id)
 
 
 @dataclass(frozen=True, slots=True)
 class TradeRow:
     trade_id: int
-    partner: str | None
-    give: int  # cards from the owner
-    take: int  # cards from the partner
-    mine: bool  # I am the owner
-    state: str  # your_move | waiting | draft
+    partner: str
+    mine: int
+    theirs: int
+    state: str  # answer (invite to you) | waiting (your invite) | room | confirm
 
 
 async def my_trades(session: AsyncSession, user_id: int, now: datetime) -> list[TradeRow]:
@@ -162,213 +395,23 @@ async def my_trades(session: AsyncSession, user_id: int, now: datetime) -> list[
     ).all()
     out = []
     for t in rows:
-        mine = t.from_user_id == user_id
-        other_id = t.to_user_id if mine else t.from_user_id
-        other = await session.get(User, other_id) if other_id else None
-        give = len(await _items(session, t.id, t.from_user_id))
-        take = len(await _items(session, t.id, t.to_user_id)) if t.to_user_id else 0
-        if mine:
-            state = (
-                "draft"
-                if t.to_user_id is None
-                else ("your_move" if t.status == "proposed" else "waiting")
-            )
+        owner_side = t.from_user_id == user_id
+        other_id = t.to_user_id if owner_side else t.from_user_id
+        other = await session.get(User, other_id)
+        if t.status == "invited":
+            state = "waiting" if owner_side else "answer"
         else:
-            state = "your_move" if t.status == "open" else "waiting"
-        out.append(TradeRow(t.id, other.display_name if other else None, give, take, mine, state))
-    out.sort(key=lambda r: (r.state != "your_move", -r.trade_id))
+            their_ready = t.to_ready if owner_side else t.from_ready
+            state = "confirm" if their_ready else "room"
+        out.append(
+            TradeRow(
+                t.id,
+                other.display_name if other else "?",
+                len(await _items(session, t.id, user_id)),
+                len(await _items(session, t.id, other_id)),
+                state,
+            )
+        )
+    order = {"answer": 0, "confirm": 1, "room": 2, "waiting": 3}
+    out.sort(key=lambda r: (order[r.state], -r.trade_id))
     return out
-
-
-async def reject(session: AsyncSession, user_id: int, trade_id: int) -> Trade:
-    """The addressed player turns the offer down."""
-    trade = await session.scalar(select(Trade).where(Trade.id == trade_id).with_for_update())
-    if trade is None or trade.to_user_id != user_id or trade.status not in ACTIVE:
-        raise NotFound("Обмен не найден.")
-    trade.status = "declined"
-    await session.flush()
-    return trade
-
-
-async def create_offer(session: AsyncSession, user_id: int, card_id: int, now: datetime) -> Trade:
-    user = await lock_user(session, user_id)
-    await _check(session, user, card_id)
-    existing = await session.scalar(
-        select(Trade)
-        .join(TradeItem, TradeItem.trade_id == Trade.id)
-        .where(
-            Trade.from_user_id == user_id,
-            TradeItem.card_id == card_id,
-            Trade.status == "open",
-            Trade.expires_at > now,
-        )
-    )
-    if existing is not None:
-        return existing
-    trade = await draft_of(session, user_id, now)  # add to the unsent offer, if any
-    if trade is not None and len(await _items(session, trade.id, user_id)) >= (
-        economy.TRADE_MAX_CARDS
-    ):
-        trade = None
-    if trade is None:
-        trade = Trade(
-            token=secrets.token_urlsafe(9),
-            from_user_id=user.id,
-            status="open",
-            expires_at=now + timedelta(hours=economy.TRADE_OFFER_HOURS),
-        )
-        session.add(trade)
-        await session.flush()
-    session.add(TradeItem(trade_id=trade.id, user_id=user.id, card_id=card_id))
-    await session.flush()
-    return trade
-
-
-async def _open_trade(session: AsyncSession, trade_id: int, now: datetime) -> Trade:
-    trade = await session.scalar(select(Trade).where(Trade.id == trade_id).with_for_update())
-    if trade is None or trade.expires_at <= now or trade.status not in ACTIVE:
-        raise NotFound("Это предложение обмена уже недействительно.")
-    if trade.status == "proposed":
-        raise AlreadyDone("Предложение уже отправлено — ждём решения владельца.")
-    return trade
-
-
-async def toggle(
-    session: AsyncSession, user_id: int, trade_id: int, card_id: int, now: datetime
-) -> bool:
-    """Add or remove one of the user's cards on his side. Returns True if now selected."""
-    trade = await _open_trade(session, trade_id, now)
-    if user_id not in (trade.from_user_id, trade.to_user_id):
-        raise Forbidden("Это предложение обмена адресовано не вам.")
-    existing = await session.scalar(
-        select(TradeItem).where(
-            TradeItem.trade_id == trade.id,
-            TradeItem.user_id == user_id,
-            TradeItem.card_id == card_id,
-        )
-    )
-    if existing is not None:
-        await session.delete(existing)
-        await session.flush()
-        return False
-    if len(await _items(session, trade.id, user_id)) >= economy.TRADE_MAX_CARDS:
-        raise GameError(f"Не больше {economy.TRADE_MAX_CARDS} карточек с одной стороны.")
-    user = await lock_user(session, user_id)
-    await _check(session, user, card_id)
-    session.add(TradeItem(trade_id=trade.id, user_id=user_id, card_id=card_id))
-    await session.flush()
-    return True
-
-
-async def draft_of(session: AsyncSession, user_id: int, now: datetime) -> Trade | None:
-    """The user's latest open offer that is not addressed to anyone yet."""
-    return await session.scalar(
-        select(Trade)
-        .where(
-            Trade.from_user_id == user_id,
-            Trade.status == "open",
-            Trade.to_user_id.is_(None),
-            Trade.expires_at > now,
-        )
-        .order_by(Trade.id.desc())
-        .limit(1)
-    )
-
-
-async def address(
-    session: AsyncSession, user_id: int, target_tg_id: int, now: datetime, trade_id: int | None
-) -> tuple[Trade, User]:
-    """Send the offer to a player by Telegram ID."""
-    if trade_id is None:
-        trade = await draft_of(session, user_id, now)
-        if trade is None:
-            raise NotFound("Сначала откройте карточку и нажмите «Обменять».")
-        trade_id = trade.id
-    trade = await _open_trade(session, trade_id, now)
-    if trade.from_user_id != user_id:
-        raise Forbidden("Это не ваш обмен.")
-    if not await _items(session, trade.id, user_id):
-        raise GameError("Сначала отметьте хотя бы одну свою карточку.")
-    target = await session.scalar(select(User).where(User.tg_id == target_tg_id))
-    if target is None:
-        raise NotFound("Игрок с таким Telegram ID ещё не запускал бота.")
-    if target.id == user_id:
-        raise Forbidden("Нельзя меняться с самим собой.")
-    if trade.to_user_id is not None and trade.to_user_id != target.id:
-        raise AlreadyDone("Это предложение уже отправлено другому игроку.")
-    trade.to_user_id = target.id
-    await session.flush()
-    return trade, target
-
-
-async def propose(session: AsyncSession, user_id: int, trade_id: int, now: datetime) -> Trade:
-    """The friend sends his ticked cards to the owner."""
-    trade = await _open_trade(session, trade_id, now)
-    if trade.to_user_id != user_id:
-        raise Forbidden("Это предложение обмена адресовано не вам.")
-    mine = await _items(session, trade.id, user_id)
-    if not mine:
-        raise GameError("Отметьте хотя бы одну свою карточку.")
-    user = await lock_user(session, user_id)
-    for card_id in mine:
-        await _check(session, user, card_id)
-    trade.to_user_id, trade.status = user_id, "proposed"
-    await session.execute(
-        delete(TradeItem).where(
-            TradeItem.trade_id == trade.id,
-            TradeItem.user_id.not_in([trade.from_user_id, user_id]),
-        )
-    )
-    await session.flush()
-    return trade
-
-
-async def decide(
-    session: AsyncSession, user_id: int, trade_id: int, accept: bool, now: datetime
-) -> TradeView:
-    """Owner accepts or declines; on accept all cards change hands at once."""
-    trade = await session.scalar(select(Trade).where(Trade.id == trade_id).with_for_update())
-    if trade is None:
-        raise NotFound("Обмен не найден.")
-    if trade.from_user_id != user_id:
-        raise Forbidden("Это не ваш обмен.")
-    if trade.status != "proposed":
-        raise AlreadyDone("Этот обмен уже закрыт.")
-    assert trade.to_user_id is not None
-    if not accept:
-        trade.status = "declined"
-        await session.flush()
-        return await view(session, trade.id)
-    first, second = sorted((trade.from_user_id, trade.to_user_id))
-    users = {first: await lock_user(session, first), second: await lock_user(session, second)}
-    owner, partner = users[trade.from_user_id], users[trade.to_user_id]
-    give_ids = await _items(session, trade.id, owner.id)
-    take_ids = await _items(session, trade.id, partner.id)
-    give_rows = [(await _check(session, owner, i, lock=True))[0] for i in give_ids]
-    take_rows = [(await _check(session, partner, i, lock=True))[0] for i in take_ids]
-    for row, new_owner in [(r, partner) for r in give_rows] + [(r, owner) for r in take_rows]:
-        row.user_id = new_owner.id
-        row.acquired_matches = new_owner.matches_played
-        row.trophies = 0
-        row.source = f"trade:{trade.id}"
-    trade.status, trade.done_at = "done", now
-    moved = give_ids + take_ids
-    others = select(TradeItem.trade_id).where(
-        TradeItem.card_id.in_(moved), TradeItem.trade_id != trade.id
-    )
-    await session.execute(
-        update(Trade)
-        .where(Trade.id.in_(others), Trade.status.in_(ACTIVE))
-        .values(status="cancelled")
-    )
-    await session.flush()
-    return await view(session, trade.id)
-
-
-async def cancel(session: AsyncSession, user_id: int, trade_id: int) -> None:
-    trade = await session.scalar(select(Trade).where(Trade.id == trade_id).with_for_update())
-    if trade is None or trade.from_user_id != user_id:
-        raise NotFound("Обмен не найден.")
-    if trade.status in ACTIVE:
-        trade.status = "cancelled"
-        await session.flush()

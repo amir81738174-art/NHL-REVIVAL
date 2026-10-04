@@ -200,15 +200,15 @@ A card settles where win × winrate = loss × (1 − winrate): ~550 at 50 %, ~70
 trophies, paid 1 coin per trophy (a line of six 500-trophy cards → 600 coins), once per
 player and season (reward_grants `trophy_reset:<season>`).
 
-## Card trades
+## Card trades (trade rooms)
 
-Separate «Обмены» tab (/trades): active trades with whose move it is, «Новый обмен», opening any
-trade, the addressed player can decline. Several cards for several (up to 5 per side, e.g.
-five mid cards for one top card), addressed by Telegram ID (shown in the profile): the owner
-starts from «Новый обмен» or «Обменять» on a card, ticks cards as
-needed and sends the partner's Telegram ID (a bare number or /trade <id>). The partner gets the
-offer, ticks his cards and proposes; the owner accepts or declines (offer lives 24 h). A card is
-tradable once its owner has played 30 matches since getting it (`user_cards.acquired_matches`);
-the new owner waits 30 matches again. Not tradable: cards in the line and NHL Make (referral and
-contributor rewards). No daily limit. Level and XP move with the card, card points reset to 0.
-All checks are repeated under row locks at the swap.
+«Обмены» tab (/trades): «Новый обмен» → the partner's Telegram ID (shown in the profile) →
+the partner accepts or declines the invitation → in the room both add or remove their cards
+(up to 5 each, several mid cards for one top card is fine) and can chat («Написать в чат»: the
+next text messages are relayed to the partner, last lines shown in the room) → both press
+«Подтвердить обмен» and the cards change hands; any change of cards removes both
+confirmations; either player can close the room. Rooms expire 24 h after the last activity.
+A card is tradable once its owner has played 30 matches since getting it
+(`user_cards.acquired_matches`); the new owner waits again. Not tradable: cards in the line and
+NHL Make. No daily limit. Level and XP move with the card, card points reset to 0. Every rule
+is checked again under row locks at the swap.

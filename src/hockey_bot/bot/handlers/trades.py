@@ -1,5 +1,5 @@
-"""Card trades: the owner offers one or more cards by link, a friend ticks his cards and
-proposes, the owner accepts or declines. Several mid cards for one top card is fine."""
+"""Trade rooms: invite by Telegram ID -> accept -> both add cards and chat -> both confirm
+(the swap happens) or someone closes the room."""
 
 from __future__ import annotations
 
@@ -8,13 +8,12 @@ from datetime import UTC, datetime
 from html import escape
 
 from aiogram import F
-from aiogram.filters import Command, CommandObject
-from aiogram.types import BufferedInputFile, CallbackQuery, Message
+from aiogram.filters import Command, CommandObject, Filter
+from aiogram.types import CallbackQuery, Message
 
 from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import MenuCb, TradeCb
 from hockey_bot.bot.presentation import show
-from hockey_bot.bot.rendering import render, rich_caption
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
 from hockey_bot.game import economy, trades
@@ -22,138 +21,61 @@ from hockey_bot.game.errors import GameError
 
 router = RouteTable("trades")
 log = logging.getLogger(__name__)
-HEAD = "<b>Обмен</b>\n\n"
+ICON = ("cards", "🃏")
 
 
 def _rules() -> str:
     return (
-        f"До {economy.TRADE_MAX_CARDS} карточек с каждой стороны. Карточку можно отдать через "
-        f"{economy.TRADE_MIN_MATCHES} сыгранных матчей после её получения, не из состава; "
-        "эксклюзивы NHL Make не обмениваются. Уровень и опыт переходят вместе с карточкой, "
-        "очки карты обнуляются."
+        f"До {economy.TRADE_MAX_CARDS} карточек с каждой стороны — можно несколько за одну. "
+        f"Карточку можно отдать через {economy.TRADE_MIN_MATCHES} матчей после её получения, "
+        "не из состава; NHL Make не обмениваются. Уровень и опыт переходят вместе с "
+        "карточкой, очки карты обнуляются."
     )
 
 
 def _list(cards: list) -> str:
-    return "\n".join(f"• {texts.card_line(c)}" for c in cards) or "—"
+    return "\n".join(f"• {texts.card_line(c)}" for c in cards) or "• пока ничего"
 
 
-async def _send_photo(bot, chat_id: int, text: str, cards: list, markup=None) -> None:
+def _ready(flag: bool) -> str:
+    return "✅ подтвердил" if flag else "не подтвердил"
+
+
+async def _notify(bot, user: User, text: str, markup=None) -> None:
     try:
-        image = await render(text, "trade", cards)
-        cap, mode = rich_caption(text)
-        if image:
-            await bot.send_photo(
-                chat_id,
-                BufferedInputFile(image, filename="trade.jpg"),
-                caption=cap,
-                parse_mode=mode,
-                reply_markup=markup,
-            )
-        else:
-            await bot.send_message(chat_id, text, reply_markup=markup)
+        await bot.send_message(user.tg_id, texts.icon(*ICON) + text, reply_markup=markup)
     except Exception:
         log.warning("trade notify failed", exc_info=True)
 
 
-async def _owner_screen(target, sf, user: User, trade_id: int) -> None:
-    async with sf() as session:
-        v = await trades.view(session, trade_id)
-        mine = await trades.tradable_cards(session, await session.get(User, user.id))
-    if v.partner is not None:
-        step = (
-            f"Предложение отправлено игроку {texts.name(v.partner)} — ждём, что он предложит "
-            "взамен. Свои карточки можно менять, пока он не ответил."
-        )
-    elif not v.give:
-        step = (
-            "Отметьте карточки, которые отдаёте (до "
-            f"{economy.TRADE_MAX_CARDS}), затем пришлите сообщением <b>Telegram ID</b> игрока — "
-            "он есть у него в профиле."
-        )
-    else:
-        step = (
-            "Отметьте ещё карточки, если нужно, и пришлите сообщением <b>Telegram ID</b> "
-            "игрока, с которым хотите поменяться (он есть у него в профиле), например "
-            "<code>123456789</code>."
-        )
-    text = (
-        texts.icon("cards", "🃏")
-        + HEAD
-        + f"<b>Вы отдаёте</b> ({len(v.give)}/{economy.TRADE_MAX_CARDS}):\n{_list(v.give)}\n\n"
-        + step
-    )
-    chosen = {c.id for c in v.give}
-    cards = {c.id: c for c in mine + v.give}.values()
-    await show(
-        target,
-        text,
-        keyboards.trade_offer(v.trade.id, list(cards), chosen),
-        visual="trade",
-        cards=v.give,
+def _open_kb(trade_id: int):
+    return keyboards.InlineKeyboardMarkup(
+        inline_keyboard=[
+            [keyboards._btn("Открыть обмен", TradeCb(action="open", trade_id=trade_id))]
+        ]
     )
 
 
-async def _partner_view(sf, user_id: int, trade_id: int):
-    """(text, markup, cards) of the screen the addressed player sees."""
-    async with sf() as session:
-        v = await trades.view(session, trade_id)
-        mine = await trades.tradable_cards(session, await session.get(User, user_id))
-    head = (
-        texts.icon("cards", "🃏")
-        + "<b>Вам предлагают обмен</b>\n\n"
-        + f"{texts.name(v.owner)} отдаёт:\n{_list(v.give)}\n\n"
-    )
-    if not mine and not v.take:
-        text = head + "У вас пока нет карточек для обмена.\n\n" + _rules()
-        return text, keyboards.trade_back(), v.give
-    text = (
-        head + f"<b>Вы даёте</b> ({len(v.take)}/{economy.TRADE_MAX_CARDS}):\n{_list(v.take)}\n\n"
-        "Отметьте свои карточки и нажмите «Предложить обмен».\n\n" + _rules()
-    )
-    chosen = {c.id for c in v.take}
-    cards = {c.id: c for c in mine + v.take}.values()
-    return text, keyboards.trade_pick(v.trade.id, list(cards), chosen), v.give + v.take
-
-
-async def _address(message: Message, sf, user: User, raw: str) -> None:
-    raw = raw.strip()
-    if not raw.isdigit():
-        await message.answer("Пришлите Telegram ID числом, например: /trade 123456789")
-        return
-    try:
-        async with sf() as session, session.begin():
-            trade, target = await trades.address(
-                session, user.id, int(raw), datetime.now(UTC), None
-            )
-    except GameError as exc:
-        await message.answer(exc.message)
-        return
-    await _owner_screen(message, sf, user, trade.id)
-    text, markup, cards = await _partner_view(sf, target.id, trade.id)
-    await _send_photo(message.bot, target.tg_id, text, cards, markup)
+# --- tab --------------------------------------------------------------------------------------
 
 
 def _tab_text(rows) -> str:
-    lines = [texts.icon("cards", "🃏") + "<b>Обмены</b>", ""]
+    labels = {
+        "answer": "вас приглашают — ответьте",
+        "confirm": "партнёр подтвердил — ваш ход",
+        "room": "идёт обмен",
+        "waiting": "ждём ответа на приглашение",
+    }
+    lines = [texts.icon(*ICON) + "<b>Обмены</b>", ""]
     if not rows:
         lines.append("Активных обменов нет.")
     for r in rows:
-        who = escape(r.partner) if r.partner else "адресат не выбран"
-        if r.mine:
-            deal = f"вы отдаёте {r.give}, получаете {r.take}"
-        else:
-            deal = f"вам предлагают {r.give} за ваши {r.take}"
-        state = {
-            "your_move": "ваш ход",
-            "waiting": "ждём ответа",
-            "draft": "черновик",
-        }[r.state]
-        lines.append(f"• {who}: {deal} — {state}")
+        lines.append(f"• {escape(r.partner)}: ваши {r.mine} ↔ его {r.theirs} — {labels[r.state]}")
     lines += [
         "",
-        "«Новый обмен»: отметьте свои карточки и пришлите Telegram ID игрока. Можно отдать "
-        "несколько карточек за одну.",
+        "«Новый обмен» → Telegram ID игрока (он есть в профиле) → игрок принимает → вы оба "
+        "добавляете карточки, обсуждаете в чате и подтверждаете. Обмен проходит, когда "
+        "подтвердили оба.",
         "",
         _rules(),
     ]
@@ -180,187 +102,281 @@ async def on_trades(query: CallbackQuery, sf, user: User) -> None:
 @router.callback_query(TradeCb.filter(F.action == "new"))
 async def on_new(query: CallbackQuery, sf, user: User) -> None:
     async with sf() as session, session.begin():
-        trade = await trades.new_draft(session, user.id, datetime.now(UTC))
+        await trades.prompt(session, user.id, datetime.now(UTC))
     await query.answer()
-    await _owner_screen(query, sf, user, trade.id)
+    await show(
+        query,
+        texts.icon(*ICON)
+        + "<b>Новый обмен</b>\n\nПришлите сообщением <b>Telegram ID</b> игрока, с которым "
+        "хотите поменяться — он есть у него в профиле. Например: <code>123456789</code>",
+        keyboards.trade_back(),
+        visual=None,
+    )
+
+
+# --- room -------------------------------------------------------------------------------------
+
+
+async def _room_screen(target, sf, user: User, trade_id: int) -> None:
+    async with sf() as session:
+        r = await trades.room(session, trade_id, user.id)
+        mine_all = await trades.tradable_cards(session, r.me)
+    name = texts.name(r.other)
+    t = r.trade
+    if t.status == "invited" and r.i_invited:
+        text = (
+            texts.icon(*ICON)
+            + f"<b>Обмен с {name}</b>\n\nПриглашение отправлено — ждём, когда {name} примет "
+            "его. После этого вы оба сможете добавлять карточки."
+        )
+        await show(target, text, keyboards.trade_waiting(t.id), visual=None)
+        return
+    if t.status == "invited":
+        text = (
+            texts.icon(*ICON) + f"<b>{name} приглашает вас обменяться карточками</b>\n\n"
+            "Примите приглашение — откроется обмен: вы оба добавите карточки, сможете "
+            "обсудить всё в чате и подтвердить.\n\n" + _rules()
+        )
+        await show(target, text, keyboards.trade_invite(t.id), visual=None)
+        return
+    if t.status not in trades.ACTIVE:
+        await _tab(target, sf, user)
+        return
+    async with sf() as session:
+        chatting = (await session.get(User, user.id)).chat_trade_id == t.id
+    lines = [
+        texts.icon(*ICON) + f"<b>Обмен с {name}</b>",
+        "",
+        f"<b>Вы отдаёте</b> ({len(r.mine)}/{economy.TRADE_MAX_CARDS}) · {_ready(r.my_ready)}",
+        _list(r.mine),
+        "",
+        f"<b>{name} отдаёт</b> ({len(r.theirs)}/{economy.TRADE_MAX_CARDS}) · "
+        f"{_ready(r.their_ready)}",
+        _list(r.theirs),
+    ]
+    if r.chat:
+        lines += ["", "<b>Чат</b>"] + [
+            f"{escape(author)}: {escape(line)}" for author, line in r.chat
+        ]
+    lines += [
+        "",
+        "Отмечайте свои карточки кнопками ниже. Обмен пройдёт, когда подтвердят оба; любое "
+        "изменение карточек снимает подтверждения.",
+    ]
+    if chatting:
+        lines.append("Вы в чате обмена: просто пишите сообщения, они уйдут партнёру.")
+    chosen = {c.id for c in r.mine}
+    cards = list({c.id: c for c in mine_all + r.mine}.values())
+    await show(
+        target,
+        "\n".join(lines),
+        keyboards.trade_room(t.id, cards, chosen, r.my_ready, chatting),
+        visual="trade",
+        cards=(r.mine + r.theirs)[:10],
+    )
+
+
+async def _invite(message: Message, sf, user: User, raw: str) -> None:
+    raw = raw.strip()
+    if not raw.isdigit():
+        await message.answer("Пришлите Telegram ID числом, например: /trade 123456789")
+        return
+    try:
+        async with sf() as session, session.begin():
+            trade, target, created = await trades.invite(
+                session, user.id, int(raw), datetime.now(UTC)
+            )
+            me = await session.get(User, user.id)
+    except GameError as exc:
+        await message.answer(exc.message, reply_markup=keyboards.trade_back())
+        return
+    await _room_screen(message, sf, user, trade.id)
+    if created:
+        await _notify(
+            message.bot,
+            target,
+            f"<b>{texts.name(me)} приглашает вас обменяться карточками</b>",
+            keyboards.trade_invite(trade.id),
+        )
+
+
+@router.message(Command("trade"))
+async def cmd_trade(message: Message, command: CommandObject, sf, user: User) -> None:
+    await _invite(message, sf, user, command.args or "")
+
+
+class TradeText(Filter):
+    """Plain text while chatting in a trade, or a Telegram ID right after «Новый обмен»."""
+
+    async def __call__(self, message: Message, sf=None, user: User | None = None):
+        if user is None or sf is None or not message.text or message.text.startswith("/"):
+            return False
+        now = datetime.now(UTC)
+        async with sf() as session:
+            trade = await trades.chat_trade(session, user.id, now)
+            if trade is not None:
+                return {"chat_trade_id": trade.id}
+            if message.text.strip().isdigit() and await trades.waits_for_id(session, user.id, now):
+                return {"chat_trade_id": None}
+        return False
+
+
+@router.message(F.text, TradeText())
+async def on_trade_text(message: Message, sf, user: User, chat_trade_id: int | None) -> None:
+    if chat_trade_id is None:
+        await _invite(message, sf, user, message.text or "")
+        return
+    try:
+        async with sf() as session, session.begin():
+            trade, other = await trades.say(
+                session, user.id, chat_trade_id, message.text or "", datetime.now(UTC)
+            )
+            me = await session.get(User, user.id)
+    except GameError as exc:
+        await message.answer(exc.message)
+        return
+    await _notify(
+        message.bot,
+        other,
+        f"💬 <b>{texts.name(me)}</b> (обмен): {escape((message.text or '')[:500])}",
+        keyboards.trade_chat_reply(trade.id),
+    )
+    await message.answer("Отправлено.", reply_markup=keyboards.trade_chat_sent(trade.id))
 
 
 @router.callback_query(TradeCb.filter(F.action == "open"))
 async def on_open(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
-    async with sf() as session:
-        try:
-            v = await trades.view(session, callback_data.trade_id)
-        except GameError as exc:
-            await query.answer(exc.message, show_alert=True)
-            return
+    try:
+        async with sf() as session:
+            await trades.room(session, callback_data.trade_id, user.id)
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
     await query.answer()
-    t = v.trade
-    if t.status not in trades.ACTIVE:
-        await _tab(query, sf, user)
-    elif t.from_user_id == user.id and t.status == "open":
-        await _owner_screen(query, sf, user, t.id)
-    elif t.from_user_id == user.id:
-        text = (
-            texts.icon("cards", "🃏")
-            + "<b>Предложение обмена</b>\n\n"
-            + f"{texts.name(v.partner)} даёт:\n{_list(v.take)}\n\nЗа ваши:\n{_list(v.give)}"
-        )
-        await show(query, text, keyboards.trade_decide(t.id), visual="trade", cards=v.give + v.take)
-    elif t.to_user_id == user.id and t.status == "open":
-        text, markup, cards = await _partner_view(sf, user.id, t.id)
-        await show(query, text, markup, visual="trade", cards=cards)
-    else:
-        text = (
-            texts.icon("cards", "🃏")
-            + HEAD
-            + f"Вы даёте:\n{_list(v.take)}\n\nЗа:\n{_list(v.give)}\n\n"
-            f"Ждём ответа {texts.name(v.owner)}."
-        )
-        await show(query, text, keyboards.trade_back(), visual="trade", cards=v.give + v.take)
+    await _room_screen(query, sf, user, callback_data.trade_id)
 
 
-@router.callback_query(TradeCb.filter(F.action == "reject"))
-async def on_reject(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
+@router.callback_query(TradeCb.filter(F.action == "accept"))
+async def on_accept(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
     try:
         async with sf() as session, session.begin():
-            trade = await trades.reject(session, user.id, callback_data.trade_id)
+            trade = await trades.respond(
+                session, user.id, callback_data.trade_id, True, datetime.now(UTC)
+            )
             owner = await session.get(User, trade.from_user_id)
             me = await session.get(User, user.id)
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Отказано")
-    await _tab(query, sf, user)
+    await query.answer("Обмен открыт")
+    await _room_screen(query, sf, user, trade.id)
+    await _notify(
+        query.bot,
+        owner,
+        f"{texts.name(me)} принял приглашение — добавляйте карточки.",
+        _open_kb(trade.id),
+    )
+
+
+@router.callback_query(TradeCb.filter(F.action == "give"))
+async def on_give(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
+    now = datetime.now(UTC)
     try:
-        await query.bot.send_message(
-            owner.tg_id, texts.icon("cards", "🃏") + f"{texts.name(me)} отказался от обмена."
-        )
-    except Exception:
-        log.warning("trade notify failed", exc_info=True)
-
-
-@router.message(Command("trade"))
-async def cmd_trade(message: Message, command: CommandObject, sf, user: User) -> None:
-    await _address(message, sf, user, command.args or "")
-
-
-@router.message(F.text.regexp(r"^\s*\d{3,15}\s*$"))
-async def on_tg_id(message: Message, sf, user: User) -> None:
-    """A bare number right after «Обменять» is the trade partner's Telegram ID."""
-    async with sf() as session:
-        draft = await trades.draft_of(session, user.id, datetime.now(UTC))
-    if draft is None:
-        await message.answer(
-            "Чтобы предложить обмен, откройте карточку в коллекции и нажмите «Обменять».",
-            reply_markup=keyboards.trade_back(),
-        )
-        return
-    await _address(message, sf, user, message.text or "")
-
-
-@router.callback_query(TradeCb.filter(F.action == "offer"))
-async def on_offer(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
-    try:
-        async with sf() as session, session.begin():
-            trade = await trades.create_offer(
-                session, user.id, callback_data.card_id, datetime.now(UTC)
-            )
-    except GameError as exc:
-        await query.answer(exc.message, show_alert=True)
-        return
-    await query.answer()
-    await _owner_screen(query, sf, user, trade.id)
-
-
-@router.callback_query(TradeCb.filter(F.action.in_({"give", "take"})))
-async def on_toggle(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
-    try:
+        async with sf() as session:
+            before = await trades.room(session, callback_data.trade_id, user.id)
         async with sf() as session, session.begin():
             added = await trades.toggle(
-                session, user.id, callback_data.trade_id, callback_data.card_id, datetime.now(UTC)
+                session, user.id, callback_data.trade_id, callback_data.card_id, now
             )
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
     await query.answer("Добавлено" if added else "Убрано")
-    if callback_data.action == "give":
-        await _owner_screen(query, sf, user, callback_data.trade_id)
-    else:
-        text, markup, cards = await _partner_view(sf, user.id, callback_data.trade_id)
-        await show(query, text, markup, visual="trade", cards=cards)
+    await _room_screen(query, sf, user, callback_data.trade_id)
+    if before.their_ready:
+        await _notify(
+            query.bot,
+            before.other,
+            f"{texts.name(before.me)} изменил карточки — подтверждения сняты.",
+            _open_kb(callback_data.trade_id),
+        )
 
 
-@router.callback_query(TradeCb.filter(F.action == "send"))
-async def on_send(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
+@router.callback_query(TradeCb.filter(F.action.in_({"ready", "unready"})))
+async def on_ready(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
+    ready = callback_data.action == "ready"
     try:
+        async with sf() as session:
+            r = await trades.room(session, callback_data.trade_id, user.id)
         async with sf() as session, session.begin():
-            trade = await trades.propose(
-                session, user.id, callback_data.trade_id, datetime.now(UTC)
-            )
-            v = await trades.view(session, trade.id)
-    except GameError as exc:
-        await query.answer(exc.message, show_alert=True)
-        return
-    await query.answer("Предложение отправлено")
-    await show(
-        query,
-        texts.icon("cards", "🃏") + HEAD + f"Вы даёте:\n{_list(v.take)}\n\nЗа:\n{_list(v.give)}\n\n"
-        f"Ждём ответа {texts.name(v.owner)}.",
-        keyboards.trade_back(),
-        visual="trade",
-        cards=v.give + v.take,
-    )
-    text = (
-        texts.icon("cards", "🃏")
-        + "<b>Предложение обмена</b>\n\n"
-        + f"{texts.name(v.partner)} даёт:\n{_list(v.take)}\n\nЗа ваши:\n{_list(v.give)}"
-    )
-    await _send_photo(
-        query.bot, v.owner.tg_id, text, v.give + v.take, keyboards.trade_decide(trade.id)
-    )
-
-
-@router.callback_query(TradeCb.filter(F.action.in_({"yes", "no"})))
-async def on_decide(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
-    accept = callback_data.action == "yes"
-    try:
-        async with sf() as session, session.begin():
-            v = await trades.decide(
-                session, user.id, callback_data.trade_id, accept, datetime.now(UTC)
+            trade = await trades.set_ready(
+                session, user.id, callback_data.trade_id, ready, datetime.now(UTC)
             )
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Обмен состоялся" if accept else "Отказано")
-    if accept:
-        mine = f"Обмен состоялся. Вы получили:\n{_list(v.take)}"
-        theirs = f"Обмен состоялся. Вы получили:\n{_list(v.give)}"
-    else:
-        mine = "Вы отказались от обмена."
-        theirs = f"{texts.name(v.owner)} отказался от обмена."
-    await show(
-        query,
-        texts.icon("cards", "🃏") + mine,
-        keyboards.trade_back(),
-        visual="trade",
-        cards=v.take if accept else v.give + v.take,
-    )
-    await _send_photo(
-        query.bot,
-        v.partner.tg_id,
-        texts.icon("cards", "🃏") + theirs,
-        v.give if accept else v.take,
-        keyboards.trade_back(),
-    )
+    if trade.status == "done":
+        await query.answer("Обмен состоялся")
+        await show(
+            query,
+            texts.icon(*ICON) + f"<b>Обмен состоялся</b>\n\nВы получили:\n{_list(r.theirs)}",
+            keyboards.trade_back(),
+            visual="trade",
+            cards=r.theirs,
+        )
+        await _notify(
+            query.bot,
+            r.other,
+            f"<b>Обмен состоялся</b> — с {texts.name(r.me)}\n\nВы получили:\n{_list(r.mine)}",
+            keyboards.trade_back(),
+        )
+        return
+    await query.answer("Подтверждено" if ready else "Подтверждение снято")
+    await _room_screen(query, sf, user, trade.id)
+    if ready:
+        await _notify(
+            query.bot,
+            r.other,
+            f"{texts.name(r.me)} подтвердил обмен — проверьте карточки и подтвердите.",
+            _open_kb(trade.id),
+        )
 
 
-@router.callback_query(TradeCb.filter(F.action == "cancel"))
-async def on_cancel(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
+@router.callback_query(TradeCb.filter(F.action == "chat"))
+async def on_chat(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
     try:
         async with sf() as session, session.begin():
-            await trades.cancel(session, user.id, callback_data.trade_id)
+            await trades.enter_chat(session, user.id, callback_data.trade_id, datetime.now(UTC))
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Обмен отменён")
+    await query.answer("Чат открыт")
+    if isinstance(query.message, Message):
+        await query.message.answer(
+            "💬 Пишите сообщение — оно уйдёт партнёру по обмену. Команды и кнопки работают "
+            "как обычно.",
+            reply_markup=keyboards.trade_chat_sent(callback_data.trade_id),
+        )
+
+
+@router.callback_query(TradeCb.filter(F.action == "unchat"))
+async def on_unchat(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
+    async with sf() as session, session.begin():
+        await trades.leave_chat(session, user.id)
+    await query.answer("Вы вышли из чата")
+    await _room_screen(query, sf, user, callback_data.trade_id)
+
+
+@router.callback_query(TradeCb.filter(F.action == "close"))
+async def on_close(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
+    try:
+        async with sf() as session:
+            r = await trades.room(session, callback_data.trade_id, user.id)
+        async with sf() as session, session.begin():
+            await trades.close(session, user.id, callback_data.trade_id, datetime.now(UTC))
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer("Обмен закрыт")
     await _tab(query, sf, user)
+    await _notify(query.bot, r.other, f"{texts.name(r.me)} закрыл обмен.", keyboards.trade_back())

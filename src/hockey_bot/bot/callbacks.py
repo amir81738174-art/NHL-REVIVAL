@@ -29,7 +29,7 @@ class CardsCb(CallbackData, prefix="cards"):
 
 
 class TradeCb(CallbackData, prefix="tr"):
-    action: str  # new | open | offer | give | take | send | yes | no | reject | cancel
+    action: str  # new | open | accept | give | ready | unready | chat | unchat | close
     trade_id: int = 0
     card_id: int = 0
 

@@ -60,6 +60,9 @@ class User(Base):
     referral_qualified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     referral_level: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     referral_notified: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    # trades: the trade whose chat gets this user's next text messages; «Новый обмен» pressed at
+    chat_trade_id: Mapped[int | None] = mapped_column(BigInteger)
+    trade_prompt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 
@@ -176,12 +179,14 @@ class MatchmakingEntry(Base):
 
 
 class Trade(Base):
-    """Card trade: offer by link -> the friend proposes his cards -> owner decides."""
+    """Trade room: invite by Telegram ID -> accepted -> both add cards and chat -> both
+    confirm (swap) or someone closes it."""
 
     __tablename__ = "trades"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('open','proposed','done','declined','cancelled')", name="trade_status"
+            "status IN ('invited','open','proposed','done','declined','cancelled')",
+            name="trade_status",
         ),
     )
 
@@ -190,9 +195,23 @@ class Trade(Base):
     from_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     to_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     status: Mapped[str] = mapped_column(String(16), default="open")
+    from_ready: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    to_ready: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = _now()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TradeMessage(Base):
+    """Chat line inside a trade room."""
+
+    __tablename__ = "trade_messages"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    trade_id: Mapped[int] = mapped_column(ForeignKey("trades.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    text: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = _now()
 
 
 class TradeItem(Base):

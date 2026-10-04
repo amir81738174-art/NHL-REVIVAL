@@ -1,4 +1,4 @@
-"""Card trades: 30-match lock, exclusives, several cards per side, addressed by Telegram ID."""
+"""Trade rooms: invite by Telegram ID, accept, both add cards, chat, both confirm or close."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 
 from hockey_bot.db.models import CardTemplate, User, UserCard
 from hockey_bot.game import cards, economy, trades
-from hockey_bot.game.errors import Forbidden, GameError, NotFound
+from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
 
 from .test_game_services import new_player
 
@@ -29,104 +29,97 @@ async def played(sf, uid: int, n: int) -> None:
         await s.execute(update(User).where(User.id == uid).values(matches_played=n))
 
 
-async def test_many_for_one_by_telegram_id(session_factory, monkeypatch):
+async def test_room_flow_many_for_one(session_factory):
     sf = session_factory
     now = datetime.now(UTC)
     a = await new_player(sf, 9501)
     b = await new_player(sf, 9502, "KHL")
-    c = await new_player(sf, 9503)
     a1, a2 = await extra_card(sf, a), await extra_card(sf, a)
     top = await extra_card(sf, b)
     make = await extra_card(sf, a, "nhl_make")
     async with sf() as s, s.begin():
+        with pytest.raises(Forbidden):
+            await trades.invite(s, a, 9501, now)
+        with pytest.raises(NotFound):
+            await trades.invite(s, a, 1234567, now)
+    async with sf() as s, s.begin():
+        trade, target, created = await trades.invite(s, a, 9502, now)
+        tid = trade.id
+        assert created and target.id == b
+    async with sf() as s, s.begin():  # same pair -> same room
+        assert (await trades.invite(s, b, 9501, now))[0].id == tid
+    async with sf() as s, s.begin():
+        with pytest.raises(GameError, match="принять"):
+            await trades.toggle(s, a, tid, a1, now)
+    async with sf() as s, s.begin():
+        with pytest.raises(Forbidden):
+            await trades.respond(s, a, tid, True, now)
+    async with sf() as s, s.begin():
+        await trades.respond(s, b, tid, True, now)
+    async with sf() as s, s.begin():
         with pytest.raises(GameError, match="через 30"):
-            await trades.create_offer(s, a, a1, now)
-    for uid in (a, b, c):
+            await trades.toggle(s, a, tid, a1, now)
+    for uid in (a, b):
         await played(sf, uid, 30)
     async with sf() as s, s.begin():
         with pytest.raises(GameError, match="эксклюзив"):
-            await trades.create_offer(s, a, make, now)
+            await trades.toggle(s, a, tid, make, now)
     async with sf() as s, s.begin():
         await s.execute(update(UserCard).where(UserCard.id == a1).values(trophies=300))
-        tid = (await trades.create_offer(s, a, a1, now)).id
+        await trades.toggle(s, a, tid, a1, now)
+        await trades.toggle(s, a, tid, a2, now)
     async with sf() as s, s.begin():
-        assert await trades.toggle(s, a, tid, a2, now)  # two mid cards ...
+        with pytest.raises(GameError, match="каждой стороны"):
+            await trades.set_ready(s, a, tid, True, now)
     async with sf() as s, s.begin():
-        with pytest.raises(Forbidden):
-            await trades.address(s, a, 9501, now, None)
+        await trades.toggle(s, b, tid, top, now)
+    # chat
     async with sf() as s, s.begin():
-        with pytest.raises(NotFound):
-            await trades.address(s, a, 1234567, now, None)
+        await trades.enter_chat(s, b, tid, now)
+        assert (await trades.chat_trade(s, b, now)).id == tid
+        _, other = await trades.say(s, b, tid, "дай ещё одного?", now)
+        assert other.id == a
     async with sf() as s, s.begin():
-        trade, target = await trades.address(s, a, 9502, now, None)
-        assert trade.id == tid and target.id == b
+        await trades.set_ready(s, a, tid, True, now)
+    async with sf() as s, s.begin():  # a change removes confirmations
+        await trades.toggle(s, b, tid, top, now)
+        await trades.toggle(s, b, tid, top, now)
+    async with sf() as s:
+        room = await trades.room(s, tid, a)
+        assert not room.my_ready and room.chat[-1][1] == "дай ещё одного?"
     async with sf() as s, s.begin():
-        with pytest.raises(Forbidden):  # not addressed to c
-            await trades.toggle(s, c, tid, await extra_card(sf, c), now)
+        await trades.set_ready(s, a, tid, True, now)
     async with sf() as s, s.begin():
-        assert await trades.toggle(s, b, tid, top, now)  # ... for one top card
-    async with sf() as s, s.begin():
-        await trades.propose(s, b, tid, now)
-    async with sf() as s, s.begin():
-        with pytest.raises(Forbidden):
-            await trades.decide(s, b, tid, True, now)
-    async with sf() as s, s.begin():
-        v = await trades.decide(s, a, tid, True, now)
-        assert {x.id for x in v.give} == {a1, a2} and [x.id for x in v.take] == [top]
+        trade = await trades.set_ready(s, b, tid, True, now)
+        assert trade.status == "done"
     async with sf() as s:
         assert (await s.get(UserCard, a1)).user_id == b
         assert (await s.get(UserCard, a2)).user_id == b
         assert (await s.get(UserCard, top)).user_id == a
         assert (await s.get(UserCard, a1)).trophies == 0
-    async with sf() as s, s.begin():  # the new owner waits again
-        with pytest.raises(GameError, match="через 30"):
-            await trades.create_offer(s, b, a1, now)
-
-    # side limit and decline
-    monkeypatch.setattr(economy, "TRADE_MAX_CARDS", 1)
-    x1, x2 = await extra_card(sf, a), await extra_card(sf, a)
-    y1 = await extra_card(sf, b)
-    for uid in (a, b):
-        await played(sf, uid, 70)
+        assert (await s.get(User, b)).chat_trade_id is None
+        assert await trades.my_trades(s, a, now) == []
     async with sf() as s, s.begin():
-        t2 = (await trades.create_offer(s, a, x1, now)).id
-    async with sf() as s, s.begin():
-        with pytest.raises(GameError, match="Не больше"):
-            await trades.toggle(s, a, t2, x2, now)
-    async with sf() as s, s.begin():
-        await trades.address(s, a, 9502, now, t2)
-    async with sf() as s, s.begin():
-        await trades.toggle(s, b, t2, y1, now)
-        await trades.propose(s, b, t2, now)
-    async with sf() as s, s.begin():
-        await trades.decide(s, a, t2, False, now)
-    async with sf() as s:
-        assert (await s.get(UserCard, x1)).user_id == a
+        with pytest.raises(AlreadyDone):
+            await trades.toggle(s, a, tid, top, now)
 
 
-async def test_trades_tab_rows_and_reject(session_factory):
+async def test_decline_close_and_prompt(session_factory):
     sf = session_factory
     now = datetime.now(UTC)
     a = await new_player(sf, 9601)
-    b = await new_player(sf, 9602, "KHL")
-    a1 = await extra_card(sf, a)
-    for uid in (a, b):
-        await played(sf, uid, 30)
+    await new_player(sf, 9602, "KHL")
     async with sf() as s, s.begin():
-        tid = (await trades.new_draft(s, a, now)).id
-        assert (await trades.new_draft(s, a, now)).id == tid  # reused
-    async with sf() as s, s.begin():
-        with pytest.raises(GameError, match="отметьте"):
-            await trades.address(s, a, 9602, now, tid)
-    async with sf() as s, s.begin():
-        await trades.toggle(s, a, tid, a1, now)
-        await trades.address(s, a, 9602, now, tid)
+        assert not await trades.waits_for_id(s, a, now)
+        await trades.prompt(s, a, now)
     async with sf() as s:
-        mine = await trades.my_trades(s, a, now)
-        theirs = await trades.my_trades(s, b, now)
-    assert mine[0].state == "waiting" and mine[0].give == 1
-    assert theirs[0].state == "your_move" and not theirs[0].mine
+        assert await trades.waits_for_id(s, a, now)
     async with sf() as s, s.begin():
-        await trades.reject(s, b, tid)
+        tid = (await trades.invite(s, a, 9602, now))[0].id
     async with sf() as s:
-        assert await trades.my_trades(s, a, now) == []
+        rows = await trades.my_trades(s, a, now)
+        assert rows[0].state == "waiting" and not await trades.waits_for_id(s, a, now)
+    async with sf() as s, s.begin():
+        trade = await trades.close(s, a, tid, now)
+        assert trade.status == "declined"
+    assert economy.TRADE_MAX_CARDS == 5

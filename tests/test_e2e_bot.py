@@ -280,19 +280,26 @@ async def test_trade_through_bot(session_factory):
         await anna.send("/cards")
         await anna.press(tg.last(611), CardCb(card_id=ids[611], action="view").pack())
         assert "Обмен: доступен" in tg.last(611).text
-        # the trades tab: new trade -> tick a card -> Telegram ID
+        # trades tab: new trade -> Telegram ID -> partner accepts -> cards, chat, confirm
         await anna.send("/trades")
         assert "Обмены" in tg.last(611).text
         await anna.press_button("tr:new")
-        await anna.press_button("tr:give")
-        assert "Telegram ID" in tg.last(611).text
         await anna.send("622")
-        offer = tg.last(622)
-        assert offer.photo and "Вам предлагают обмен" in offer.text
-        await boris.press_button("tr:take", offer)
-        await boris.press_button("tr:send")
-        assert "Предложение обмена" in tg.last(611).text
-        await anna.press_button("tr:yes")
+        invite = tg.last(622)
+        assert "приглашает вас" in invite.text
+        await boris.press_button("tr:accept", invite)
+        assert "Обмен с" in tg.last(622).text
+        await boris.press_button("tr:give")
+        await boris.press_button("tr:chat")
+        await boris.send("меняю на твоего")
+        relay = tg.last(611)
+        assert "меняю на твоего" in relay.text
+        await anna.press_button("tr:open", relay)
+        await anna.press_button("tr:give")
+        await anna.press_button("tr:ready")
+        await boris.press_button("tr:open")
+        await boris.press_button("tr:ready")
+        assert "Обмен состоялся" in tg.last(611).text
         assert "Обмен состоялся" in tg.last(622).text
         await boris.send("/trades")
         assert "Активных обменов нет" in tg.last(622).text
