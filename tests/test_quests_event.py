@@ -90,7 +90,7 @@ async def test_player_and_friendly_quests(session_factory):
     uid = await player(sf, 9201)
     async with sf() as s, s.begin():
         await quests.view(s, uid, IN_SEASON)
-        tid = "default:NHL_EDMONTON_97_MCDAVID"
+        tid, name, _ = (await quests._owned_players(s, uid))[0]
         await s.execute(delete(Quest).where(Quest.user_id == uid, Quest.code == "d_with"))
         s.add(
             Quest(
@@ -100,21 +100,51 @@ async def test_player_and_friendly_quests(session_factory):
                 code="d_with",
                 metric="play_with",
                 target=2,
-                param=f"{tid}|Mcdavid",
+                param=f"{tid}|{name}",
             )
         )
         await s.flush()
         q = await s.scalar(select(Quest).where(Quest.user_id == uid, Quest.code == "d_with"))
-        assert quests.title(q) == "Сыграй 2 матча с Mcdavid в звене"
+        assert quests.title(q) == f"Сыграй 2 матча с {name} в звене"
         user = await s.get(User, uid)
         await quests.track(s, user, IN_SEASON, {"play_with:other": 5})
         assert q.progress == 0
         texts = await quests.track(s, user, IN_SEASON, {f"play_with:{tid}": 1})
         texts += await quests.track(s, user, IN_SEASON, {f"play_with:{tid}": 1})
-        assert any("Mcdavid" in t for t in texts)
+        assert any(name in t for t in texts)
     rng_sets = set()
     for day in range(10):  # player quests appear among daily quests over time
         async with sf() as s, s.begin():
             view = await quests.view(s, uid, IN_SEASON + timedelta(days=day))
             rng_sets |= {q.code for q in view.daily}
     assert rng_sets & {"d_with", "d_scorer", "d_friendly"}
+
+
+async def test_quests_only_for_owned_cards_and_available_games(session_factory):
+    sf = session_factory
+    uid = await player(sf, 9301)
+    async with sf() as s, s.begin():
+        owned = {o[0] for o in await quests._owned_players(s, uid)}
+        for day in range(15):  # no real games in the test DB -> no prediction quests
+            view = await quests.view(s, uid, IN_SEASON + timedelta(days=day))
+            for q in [*view.daily, *view.weekly]:
+                assert q.metric not in quests.PREDICTION_METRICS
+                if q.param:
+                    assert q.param.split("|")[0] in owned
+        tid = "default:NHL_EDMONTON_97_MCDAVID"  # not owned
+        await s.execute(delete(Quest).where(Quest.user_id == uid, Quest.code == "d_with"))
+        s.add(
+            Quest(
+                user_id=uid,
+                kind="daily",
+                period=quests.periods(IN_SEASON)["daily"],
+                code="d_with",
+                metric="play_with",
+                target=3,
+                progress=2,
+                param=f"{tid}|Mcdavid",
+            )
+        )
+        await s.flush()
+        view = await quests.view(s, uid, IN_SEASON)
+        assert all(not (q.param or "").startswith(tid) for q in view.daily)

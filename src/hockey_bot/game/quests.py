@@ -85,27 +85,65 @@ def reward_text(quest: Quest) -> str:
     return f"{t[4]} опыта пасса · {t[5]} монет"
 
 
+PREDICTION_METRICS = ("predictions", "correct_predictions")
+
+
+async def _real_games_soon(session: AsyncSession, now: datetime, hours: int) -> bool:
+    from hockey_bot.db.models import RealMatch
+
+    found = await session.scalar(
+        select(RealMatch.id)
+        .where(
+            RealMatch.status == "scheduled",
+            RealMatch.starts_at > now,
+            RealMatch.starts_at <= now + timedelta(hours=hours),
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
+def _param_for(q, owned, rng: random.Random, can_predict: bool) -> tuple[bool, str | None]:
+    """Like Brawl Stars with brawlers: a quest is offered only if the player can do it.
+    Returns (allowed, param)."""
+    if q[2] in PREDICTION_METRICS and not can_predict:
+        return False, None
+    if q[2] not in economy.PLAYER_QUEST_METRICS:
+        return True, None
+    players = [o for o in owned if not (q[2] == "goals_by" and o[2] == "G")]
+    if not players:
+        return False, None
+    tid, name, _ = rng.choice(players)
+    return True, f"{tid}|{name}"[:96]
+
+
 async def ensure(session: AsyncSession, user_id: int, now: datetime, is_plus: bool) -> None:
-    """Create this period's quests once (same random set for a user and period)."""
+    """Create this period's quests once (same random set for a user and period), then make
+    sure every open quest is still possible (a sold card's quest is replaced)."""
     p = periods(now)
     rows = []
     owned = await _owned_players(session, user_id)
+    hours = {"daily": 24, "weekly": 24 * 7}
+    can_predict = {k: await _real_games_soon(session, now, h) for k, h in hours.items()}
     daily_n = economy.PLUS_DAILY_QUEST_COUNT if is_plus else economy.DAILY_QUEST_COUNT
     for kind, pool, count in (
         ("daily", economy.DAILY_QUESTS, daily_n),
         ("weekly", economy.WEEKLY_QUESTS, economy.WEEKLY_QUEST_COUNT),
     ):
+        exists = await session.scalar(
+            select(Quest.id)
+            .where(Quest.user_id == user_id, Quest.kind == kind, Quest.period == p[kind])
+            .limit(1)
+        )
+        if exists is not None:
+            continue
         rng = random.Random(f"{user_id}:{kind}:{p[kind]}")
         for q in rng.sample(list(pool), len(pool)):
             if count == 0:
                 break
-            param = None
-            if q[2] in economy.PLAYER_QUEST_METRICS:
-                players = [o for o in owned if not (q[2] == "goals_by" and o[2] == "G")]
-                if not players:
-                    continue
-                tid, name, _ = rng.choice(players)
-                param = f"{tid}|{name}"[:96]
+            allowed, param = _param_for(q, owned, rng, can_predict[kind])
+            if not allowed:
+                continue
             rows.append(
                 dict(
                     user_id=user_id,
@@ -131,7 +169,65 @@ async def ensure(session: AsyncSession, user_id: int, now: datetime, is_plus: bo
                     param=None,
                 )
             )
-    await session.execute(insert(Quest).values(rows).on_conflict_do_nothing(constraint="uq_quest"))
+    if rows:
+        await session.execute(
+            insert(Quest).values(rows).on_conflict_do_nothing(constraint="uq_quest")
+        )
+    await _replace_impossible(session, user_id, now, owned, can_predict)
+
+
+async def _replace_impossible(
+    session: AsyncSession, user_id: int, now: datetime, owned, can_predict: dict[str, bool]
+) -> None:
+    owned_ids = {o[0] for o in owned}
+    p = periods(now)
+    for kind, pool in (("daily", economy.DAILY_QUESTS), ("weekly", economy.WEEKLY_QUESTS)):
+        quests = (
+            await session.scalars(
+                select(Quest).where(
+                    Quest.user_id == user_id, Quest.kind == kind, Quest.period == p[kind]
+                )
+            )
+        ).all()
+        taken = {q.code for q in quests}
+        for quest in quests:
+            if quest.completed_at is not None or not quest.param:
+                continue
+            if quest.param.split("|", 1)[0] in owned_ids:
+                continue
+            # the card is gone (sold): swap the quest for another possible one, progress resets
+            rng = random.Random(f"{user_id}:{quest.id}:replace")
+            for q in rng.sample(list(pool), len(pool)):
+                if q[0] in taken:
+                    continue
+                allowed, param = _param_for(q, owned, rng, can_predict[kind])
+                if allowed:
+                    quest.code, quest.metric, quest.target, quest.param = q[0], q[2], q[3], param
+                    quest.progress = 0
+                    taken.add(q[0])
+                    break
+            else:
+                await session.delete(quest)
+    await session.flush()
+
+
+async def quests_with_card(
+    session: AsyncSession, user_id: int, template_id: str, now: datetime
+) -> list[Quest]:
+    """Open quests that need this player (shown as a warning before a quick sell)."""
+    p = periods(now)
+    return list(
+        (
+            await session.scalars(
+                select(Quest).where(
+                    Quest.user_id == user_id,
+                    Quest.period.in_([v for v in p.values() if v]),
+                    Quest.completed_at.is_(None),
+                    Quest.param.like(f"{template_id}|%"),
+                )
+            )
+        ).all()
+    )
 
 
 async def current(session: AsyncSession, user_id: int, now: datetime) -> list[Quest]:

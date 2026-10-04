@@ -147,9 +147,20 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
         return
     if action == "sell":
         await query.answer()
+        async with sf() as session:
+            needed = await quests.quests_with_card(
+                session, user.id, card.template_id, datetime.now(UTC)
+            )
+        warning = ""
+        if needed:
+            names = "; ".join(quests.title(q) for q in needed)
+            warning = (
+                f"\nЭтот игрок нужен для квеста: {names}. "
+                "После продажи квест заменится другим, прогресс сбросится."
+            )
         await show(
             query,
-            texts.card_details(card, in_lineup) + "\n\nПродать эту карточку?",
+            texts.card_details(card, in_lineup) + warning + "\n\nПродать эту карточку?",
             keyboards.confirm_sell(card),
             visual="card",
             cards=[card],
