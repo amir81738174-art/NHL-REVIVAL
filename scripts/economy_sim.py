@@ -120,11 +120,31 @@ class Player:
             self.purchases.append(match_no)
 
 
+def trophy(p: Player, rng: random.Random) -> None:
+    roll = rng.random() * sum(t[2] for t in E.TROPHY_TABLE)
+    kind, value = E.TROPHY_TABLE[0][3], E.TROPHY_TABLE[0][4]
+    for row in E.TROPHY_TABLE:
+        if roll < row[2]:
+            kind, value = row[3], row[4]
+            break
+        roll -= row[2]
+    if kind == "coins":
+        p.coins += rng.randint(*value)
+    elif kind == "pack":
+        for _ in range(E.PACK_SIZES[value]):
+            p.offer(p.pick())
+    elif value == "first_line":
+        p.offer({"position": rng.choice(["C", "D", "LW", "RW"]), "base_ovr": 72})
+    else:  # TOTW 75-77, any position
+        p.offer({"position": rng.choice(["C", "D", "LW", "RW", "G"]), "base_ovr": 76})
+
+
 def run(cards: list[dict], per_day: int, seed: int, max_days: int = 40) -> tuple[float, float]:
     rng = random.Random(seed)
     p = Player(cards, rng)
     n = 0
     for day in range(max_days):
+        wins_today = 0
         for m in range(per_day):
             n += 1
             bonus = m < E.DAILY_BONUS_MATCHES
@@ -145,6 +165,9 @@ def run(cards: list[dict], per_day: int, seed: int, max_days: int = 40) -> tuple
             if n == 6:  # event tasks + First Line card (OVR 72)
                 p.coins += 500
                 p.offer({"position": rng.choice(["C", "D", "LW", "RW"]), "base_ovr": 72})
+            if won and wins_today < E.TROPHIES_PER_DAY:
+                wins_today += 1
+                trophy(p, rng)
             p.spend(n)
             if p.done():
                 gaps = [b - a for a, b in zip(p.purchases, p.purchases[1:], strict=False)]

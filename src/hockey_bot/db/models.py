@@ -379,3 +379,46 @@ class TotwWeek(Base):
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     card_ids: Mapped[list[Any]] = mapped_column(JSONB, default=list)
     published: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+# --- Prediction Pass: real NHL/KHL games ------------------------------------------------------
+
+
+class RealMatch(Base):
+    __tablename__ = "real_matches"
+    __table_args__ = (
+        UniqueConstraint("source", "external_id", name="uq_real_match_source"),
+        CheckConstraint("winner IN ('home','away')", name="real_match_winner"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    league: Mapped[str] = mapped_column(String(8))
+    source: Mapped[str] = mapped_column(String(16))  # nhl | flashscore | manual
+    external_id: Mapped[str] = mapped_column(String(32))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    home_code: Mapped[str] = mapped_column(String(8))
+    away_code: Mapped[str] = mapped_column(String(8))
+    home_name: Mapped[str] = mapped_column(String(64))
+    away_name: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="scheduled")
+    home_score: Mapped[int | None] = mapped_column(SmallInteger)
+    away_score: Mapped[int | None] = mapped_column(SmallInteger)
+    winner: Mapped[str | None] = mapped_column(String(4))
+    manual: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = _now()
+
+
+class Prediction(Base):
+    __tablename__ = "predictions"
+    __table_args__ = (
+        UniqueConstraint("user_id", "real_match_id", name="uq_prediction_user_match"),
+        CheckConstraint("pick IN ('home','away')", name="prediction_pick"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    real_match_id: Mapped[int] = mapped_column(ForeignKey("real_matches.id", ondelete="CASCADE"))
+    pick: Mapped[str] = mapped_column(String(4))
+    points: Mapped[int | None] = mapped_column(SmallInteger)
+    created_at: Mapped[datetime] = _now()

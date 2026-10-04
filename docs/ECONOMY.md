@@ -12,7 +12,7 @@ All numbers live in `src/hockey_bot/game/economy.py`. Check any change with
 
 | Source | Coins |
 |---|---|
-| Win / OT or shootout loss / loss | 30 / 18 / 15 |
+| Win / OT or shootout loss / loss | 28 / 18 / 15 |
 | Goal | +2, up to 3 goals |
 | Friendly match | x0.5 |
 | First 15 rewarded matches of the day (reset 00:00 Moscow) | x2 coins and x2 card XP |
@@ -28,7 +28,7 @@ About 1,340 coins a day at ~33 matches (1.5 hours).
 | One card | 380 |
 | Pack of 3 cards | 1000 |
 | Upgrade +1 / +2 / +3 / +4 / +5 | 400 / 700 / 1100 / 1700 / 2500 coins |
-| Card XP needed (cumulative) | 120 / 350 / 800 / 1400 / 2400 |
+| Card XP needed (cumulative) | 130 / 380 / 860 / 1500 / 2600 |
 
 Card XP: every card in the line gets 1 XP per rewarded match, +1 for a win, x2 during the daily
 bonus. XP is not spent; it stays with the card. A new card starts at 0 XP, so changing the line
@@ -36,6 +36,45 @@ late has a cost.
 
 Guarantee: every 9th card from packs (single cards count too, free packs as well) is a 70+ card
 for the weakest or empty slot of the line. This removes most of the luck from the timeline.
+
+## Daily trophies (like Starr Drops)
+
+Each of the first 6 rewarded wins of the day (reset 00:00 Moscow) opens a trophy:
+
+| Rarity | Chance | Reward |
+|---|---|---|
+| Редкий | 60 % | 60–100 coins |
+| Сверхредкий | 28 % | one card (pack) |
+| Эпический | 9 % | 3-card pack |
+| Мифический | 2.5 % | First Line card of the player's league |
+| Легендарный | 0.5 % | Team of the Week card |
+
+## How every collection is obtained
+
+| Collection | Ways |
+|---|---|
+| Default (324) | starter line, packs, single cards, trophies, Prediction Pass levels |
+| First Line (12, OVR 72) | all 4 tasks of the launch event; mythic trophy |
+| Team of the Week (12, OVR 75–77) | top 3 players by ranked wins of the week (min 10 wins), awarded on Monday 00:00 MSK; legendary trophy |
+| Prediction Pass (6, OVR 76–79) | level 5 (50 points) of the Prediction Pass season |
+
+## Prediction Pass
+
+Free. Real NHL games (official schedule API) and KHL games (Flashscore league page) starting in
+the next 36 hours; pick the winner including overtime and shootout; picks close at puck drop.
+A correct pick gives +2 points, a wrong one -3, so the pass only moves forward for players who
+are right noticeably more often than 60 % of the time (the rule is not stated in the UI).
+
+| Level | Points | Reward |
+|---|---|---|
+| 1 | 10 | 200 coins |
+| 2 | 20 | one card |
+| 3 | 30 | 300 coins |
+| 4 | 40 | 3-card pack |
+| 5 | 50 | Prediction Pass card |
+
+A season follows the launch event (14 days); reached levels are kept even if points drop.
+Results arrive every 10 minutes; an admin can fix a result with /real_open and /real_result.
 
 ## How a season goes (simulation, 1.5 hours a day)
 
@@ -49,9 +88,9 @@ for the weakest or empty slot of the line. This removes most of the luck from th
 
 | Play time | Matches a day | Target reached (median, 25–75 %) |
 |---|---|---|
-| 1 hour | 22 | day 17 (16–19): does not quite make it |
-| 1.5 hours | 33 | day 13 (12.4–15) |
-| 2 hours | 44 | day 10.5 (10–12) |
+| 1 hour | 22 | day 18 (16–21): does not quite make it |
+| 1.5 hours | 33 | day 13.3 (12.3–15) |
+| 2 hours | 44 | day 10.8 (10–12) |
 
 A purchase happens about every 10–12 matches (~30 minutes of play).
 

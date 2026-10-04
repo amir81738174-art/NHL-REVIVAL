@@ -6,6 +6,7 @@ Runs in the same transaction that marks the match finished. Double payouts are p
 
 from __future__ import annotations
 
+import random
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, or_, select
@@ -13,8 +14,8 @@ from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.config import Settings
-from hockey_bot.db.models import Match, RewardGrant, UserCard
-from hockey_bot.game import economy
+from hockey_bot.db.models import Match, RewardGrant, User, UserCard
+from hockey_bot.game import economy, loot
 from hockey_bot.game.events import add_points, get_active_event, on_match_finished
 from hockey_bot.game.ledger import change_coins, grant_once, lock_user
 from hockey_bot.game.packs import grant_pack
@@ -57,6 +58,42 @@ async def rewarded_since(session: AsyncSession, user_id: int, since: datetime) -
         )
         or 0
     )
+
+
+async def wins_since(session: AsyncSession, user_id: int, since: datetime) -> int:
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(RewardGrant)
+            .where(
+                RewardGrant.user_id == user_id,
+                RewardGrant.source_key.like("match:%"),
+                RewardGrant.created_at >= since,
+                RewardGrant.payload["won"].as_boolean().is_(True),
+            )
+        )
+        or 0
+    )
+
+
+async def daily_trophy(
+    session: AsyncSession, user: User, now: datetime, rng: random.Random | None = None
+) -> dict | None:
+    """A trophy for each of the first TROPHIES_PER_DAY rewarded wins of the day."""
+    start = day_start(now)
+    wins = await wins_since(session, user.id, start)
+    if not 0 < wins <= economy.TROPHIES_PER_DAY:
+        return None
+    day = (start + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)).date().isoformat()
+    key = f"trophy:{day}:{wins}"
+    rng = rng or random.SystemRandom()
+    code, title, kind, value = loot.roll_trophy(rng)
+    if not await grant_once(session, user.id, key, {"rarity": code}):
+        return None
+    reward = await loot.grant(session, user, kind, value, key, rng)
+    if reward is None:
+        return None
+    return {"rarity": code, "title": title, "text": reward.text, "number": wins}
 
 
 def match_xp(won: bool, bonus: bool) -> int:
@@ -203,6 +240,8 @@ async def finalize_match(
         if user.matches_played >= economy.FREE_PACK_AFTER_MATCHES:
             if await grant_pack(session, user.id, "standard", "free_pack_first3") is not None:
                 info["free_pack"] = True
+        if rewardable and won:
+            info["trophy"] = await daily_trophy(session, user, now)
         summary[side.value] = info
 
     match.home_rating_delta = summary["home"]["rating"]

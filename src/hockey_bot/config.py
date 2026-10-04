@@ -61,8 +61,9 @@ class Settings:
     # Features prepared for later releases (disabled at launch)
     feature_stars_payments: bool = False
     feature_premium: bool = False
-    feature_totw: bool = False
-    feature_prediction_pass: bool = False
+    feature_totw: bool = True
+    feature_prediction_pass: bool = True
+    real_sync_minutes: float = 10.0  # NHL/KHL schedule and results for predictions
 
     @property
     def is_production(self) -> bool:
@@ -99,6 +100,7 @@ def load_settings() -> Settings:
         same_opponent_daily_rewarded=_int("SAME_OPPONENT_DAILY_REWARDED", 3),
         feature_stars_payments=_bool("FEATURE_STARS_PAYMENTS"),
         feature_premium=_bool("FEATURE_PREMIUM"),
-        feature_totw=_bool("FEATURE_TOTW"),
-        feature_prediction_pass=_bool("FEATURE_PREDICTION_PASS"),
+        feature_totw=_bool("FEATURE_TOTW", True),
+        feature_prediction_pass=_bool("FEATURE_PREDICTION_PASS", True),
+        real_sync_minutes=_float("REAL_SYNC_MINUTES", 10.0),
     )

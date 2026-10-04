@@ -7,6 +7,7 @@ import logging
 import signal
 
 from hockey_bot.bot.app import COMMANDS, build_dispatcher, create_bot
+from hockey_bot.bot.realsync import RealSync
 from hockey_bot.config import load_settings
 from hockey_bot.db.session import create_engine, create_session_factory
 from hockey_bot.game.catalog_sync import (
@@ -44,6 +45,7 @@ async def run() -> None:
 
     bot = create_bot(settings.bot_token)
     runner = None
+    realsync = None
     try:
         me = await bot.get_me()
         dp, runner, _ = build_dispatcher(bot, settings, sf, me.username or "")
@@ -51,6 +53,8 @@ async def run() -> None:
         await bot.delete_webhook(drop_pending_updates=False)
 
         runner.start()
+        realsync = RealSync(sf, settings, bot)
+        realsync.start()
         stop = asyncio.Event()
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
@@ -72,6 +76,8 @@ async def run() -> None:
         if not polling.done():
             await dp.stop_polling()
     finally:
+        if realsync is not None:
+            await realsync.stop()
         if runner is not None:
             await runner.stop()
         await bot.session.close()

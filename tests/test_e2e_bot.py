@@ -79,7 +79,17 @@ async def onboard(tg, dp, bot, tg_id: int, name: str, side_button: str) -> FakeP
     await p.press_button(side_button, welcome)
     assert "Стартовое звено" in tg.last(tg_id).text
     assert tg.last(tg_id).photo
-    for command in ("/menu", "/cards", "/packs", "/profile", "/top", "/history", "/event", "/help"):
+    for command in (
+        "/menu",
+        "/cards",
+        "/packs",
+        "/profile",
+        "/top",
+        "/history",
+        "/event",
+        "/help",
+        "/predict",
+    ):
         await p.send(command)
         assert tg.last(tg_id).photo, command
     return p
@@ -152,7 +162,11 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
         await runner.stop()
 
 
-async def test_challenge_free_pack_and_admin(session_factory):
+async def test_challenge_free_pack_and_admin(session_factory, monkeypatch):
+    from hockey_bot.game import loot
+
+    # daily trophies are random; keep packs deterministic in this scenario
+    monkeypatch.setattr(loot, "roll_trophy", lambda rng: ("rare", "Редкий", "coins", (60, 100)))
     tg, bot, dp, runner, settings = await make_world(
         session_factory, admin_ids=frozenset({ADMIN_TG})
     )

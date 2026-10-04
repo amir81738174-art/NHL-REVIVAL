@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TEST_DB = os.getenv("TEST_DATABASE_URL", "")
 
 GAME_TABLES = [
+    "predictions",
+    "real_matches",
     "match_segments",
     "match_decisions",
     "matches",

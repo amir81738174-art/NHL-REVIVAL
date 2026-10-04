@@ -15,6 +15,7 @@ from hockey_bot.bot.callbacks import (
     MenuCb,
     PackCb,
     PickCb,
+    PredCb,
     SideCb,
     SlotCb,
     TacticCb,
@@ -38,11 +39,48 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Вызвать друга", MenuCb(action="challenge")),
         ],
         [_btn("Состав", MenuCb(action="lineup")), _btn("Коллекция", CardsCb(page=0))],
-        [_btn("Паки", MenuCb(action="packs")), _btn("NHL vs KHL", MenuCb(action="event"))],
+        [_btn("Паки", MenuCb(action="packs")), _btn("Прогнозы", MenuCb(action="predict"))],
+        [_btn("NHL vs KHL", MenuCb(action="event"))],
         [_btn("Профиль", MenuCb(action="profile")), _btn("Рейтинг", MenuCb(action="top"))],
         [_btn("История", MenuCb(action="history")), _btn("Правила", MenuCb(action="help"))],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def club_emoji(league: str, code: str) -> str | None:
+    from hockey_bot.game.realsources import club_emoji_id
+
+    return club_emoji_id(league, code)
+
+
+def predictions(rows, page: int, pages: int) -> InlineKeyboardMarkup:
+    """Two buttons per real game (home | away) with club logos as custom emoji."""
+    kb = InlineKeyboardBuilder()
+    for match, pick in rows:
+        buttons = []
+        for side, code, name in (
+            ("home", match.home_code, match.home_name),
+            ("away", match.away_code, match.away_name),
+        ):
+            buttons.append(
+                InlineKeyboardButton(
+                    text=("✓ " if pick == side else "") + name,
+                    callback_data=PredCb(
+                        action="pick", match_id=match.id, pick=side, page=page
+                    ).pack(),
+                    icon_custom_emoji_id=club_emoji(match.league, code),
+                )
+            )
+        kb.row(*buttons)
+    nav = []
+    if page > 0:
+        nav.append(_btn("Назад", PredCb(action="page", page=page - 1)))
+    if page + 1 < pages:
+        nav.append(_btn("Дальше", PredCb(action="page", page=page + 1)))
+    if nav:
+        kb.row(*nav)
+    kb.row(_btn("Меню", MenuCb(action="main")))
+    return kb.as_markup()
 
 
 def back_to_menu() -> InlineKeyboardMarkup:

@@ -28,7 +28,8 @@ def main():
             args.destination / name,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
-    shutil.copyfile(root / "data/catalog.json", args.destination / "data/catalog.json")
+    for name in ("catalog.json", "clubs.json", "club_emoji.json"):
+        shutil.copyfile(root / "data" / name, args.destination / "data" / name)
     print(f"Release ready: {args.destination}; {len(expected)} card assets")
 
 

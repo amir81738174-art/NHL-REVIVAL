@@ -50,6 +50,11 @@ HELP = (
     "вратаря. Ничья — овертайм 3 на 3, затем буллиты.\n"
     "• Сила звена зависит от характеристик, позиций, сыгранности (одноклубники) и усталости.\n"
     "• Карточки звена получают опыт в каждом матче. Улучшение требует опыта и монет.\n"
+    f"• Каждая из первых {economy.TROPHIES_PER_DAY} побед дня приносит трофей: от монет до "
+    "редких карточек First Line и Team of the Week.\n"
+    "• Team of the Week: лучшие игроки недели по победам получают карточку TOTW.\n"
+    "• Прогнозы: бесплатно угадывайте победителей реальных матчей НХЛ и КХЛ "
+    "и открывайте уровни Prediction Pass.\n"
     f"• Первые {economy.DAILY_BONUS_MATCHES} матчей дня дают x2 монет и опыта (сброс в 00:00 МСК).\n\n"
     f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — бесплатный пак.\n"
     "Матчи с другом по ссылке — товарищеские: рейтинг не меняется, монет вдвое меньше."
@@ -327,6 +332,12 @@ def _final_block(match: Match, me: Side) -> list[str]:
         )
     for task in info.get("tasks", []):
         lines.append(f"Задание выполнено: {escape(task)}")
+    trophy = info.get("trophy")
+    if trophy:
+        lines.append(
+            f"Трофей дня {trophy['number']}/{economy.TROPHIES_PER_DAY} · <b>{trophy['title']}</b>: "
+            f"{escape(trophy['text'])}"
+        )
     if info.get("final_card"):
         lines.append(f"Награда за все задания: {escape(info['final_card'])}")
     if info.get("free_pack"):
@@ -341,4 +352,36 @@ def pack_opened(cards: list[OwnedCard], guaranteed_id: int | None = None) -> str
     for card in sorted(cards, key=lambda c: -c.ovr):
         lines.append(card_line(card) + (" · гарантия" if card.id == guaranteed_id else ""))
     lines += ["", "Карточки добавлены в коллекцию."]
+    return "\n".join(lines)
+
+
+def predict_text(view, rows, page: int, pages: int) -> str:
+    from datetime import timedelta
+
+    season_end = (view.season.ends_at + timedelta(hours=3)).strftime("%d.%m")
+    lines = [
+        "<b>Прогнозы</b>",
+        f"Prediction Pass до {season_end} · очки {view.points} · уровень {view.level}/"
+        f"{len(view.levels)}",
+        f"Верно {view.correct} из {view.settled} · ждут результата: {view.pending}",
+    ]
+    if view.next_points is not None:
+        reward = next(t for need, t in view.levels if need == view.next_points)
+        lines.append(f"Следующий уровень: {view.next_points} очков — {reward}")
+    lines.append(
+        f"Угадали победителя: +{economy.PREDICTION_CORRECT}, ошиблись: "
+        f"{economy.PREDICTION_WRONG}. Учитываются овертайм и буллиты."
+    )
+    lines.append("")
+    if not rows:
+        lines.append("Ближайших матчей пока нет. Расписание обновляется каждые 10 минут.")
+    for match, pick in rows:
+        when = (match.starts_at + timedelta(hours=3)).strftime("%d.%m %H:%M")
+        mark = {"home": match.home_name, "away": match.away_name}.get(pick or "", "—")
+        lines.append(
+            f"{match.league} {when} МСК · {escape(match.home_name)} — "
+            f"{escape(match.away_name)} · ваш выбор: {escape(mark)}"
+        )
+    if pages > 1:
+        lines.append(f"Стр. {page + 1}/{pages}")
     return "\n".join(lines)

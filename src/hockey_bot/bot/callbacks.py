@@ -54,3 +54,10 @@ class ChallengeCb(CallbackData, prefix="ch"):
 class AdminCb(CallbackData, prefix="adm"):
     action: str
     ref: int = 0
+
+
+class PredCb(CallbackData, prefix="pr"):
+    action: str  # pick | page
+    match_id: int = 0
+    pick: str = ""
+    page: int = 0

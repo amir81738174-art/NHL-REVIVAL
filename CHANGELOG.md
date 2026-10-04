@@ -4,6 +4,10 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Prediction Pass (free): real NHL/KHL games synced every 10 minutes (NHL API, Flashscore for KHL), club logos as custom emoji on buttons (set nhlrevival_clubs_by_nhlplay_bot), +2/-3 scoring, 5 pass levels, admin /real_open and /real_result. Migration 0003.
+- Daily trophies for the first 6 wins of the day with rarities up to First Line and Team of the Week cards.
+- Team of the Week: weekly top 3 by ranked wins receive a TOTW card. Every collection can now be earned in game (docs/ECONOMY.md).
+
 - Economy v2 (docs/ECONOMY.md): lower match coins, card XP gate for upgrades (migration 0002), daily x2 bonus for the first 15 matches, no hard daily cap, single-card purchase (380) next to the 3-card pack (1000), every 9th pack card guaranteed 70+ for the weakest slot, upgrade costs 400–2500. Product prices now follow economy.py on every start.
 
 - New monochrome screen design: images are covers with the key numbers (menu, profile, rating, history, event, rules, packs, challenge, match board, card, lineup), Inter typeface, no accent colour; caption keeps the full text.

@@ -1,0 +1,212 @@
+{
+ "NHL": {
+  "ANA": {
+   "ru": "Анахайм"
+  },
+  "BOS": {
+   "ru": "Бостон"
+  },
+  "BUF": {
+   "ru": "Баффало"
+  },
+  "CAR": {
+   "ru": "Каролина"
+  },
+  "CBJ": {
+   "ru": "Коламбус"
+  },
+  "CGY": {
+   "ru": "Калгари"
+  },
+  "CHI": {
+   "ru": "Чикаго"
+  },
+  "COL": {
+   "ru": "Колорадо"
+  },
+  "DAL": {
+   "ru": "Даллас"
+  },
+  "DET": {
+   "ru": "Детройт"
+  },
+  "EDM": {
+   "ru": "Эдмонтон"
+  },
+  "FLA": {
+   "ru": "Флорида"
+  },
+  "LAK": {
+   "ru": "Лос-Анджелес"
+  },
+  "MIN": {
+   "ru": "Миннесота"
+  },
+  "MTL": {
+   "ru": "Монреаль"
+  },
+  "NJD": {
+   "ru": "Нью-Джерси"
+  },
+  "NSH": {
+   "ru": "Нэшвилл"
+  },
+  "NYI": {
+   "ru": "Айлендерс"
+  },
+  "NYR": {
+   "ru": "Рейнджерс"
+  },
+  "OTT": {
+   "ru": "Оттава"
+  },
+  "PHI": {
+   "ru": "Филадельфия"
+  },
+  "PIT": {
+   "ru": "Питтсбург"
+  },
+  "SEA": {
+   "ru": "Сиэтл"
+  },
+  "SJS": {
+   "ru": "Сан-Хосе"
+  },
+  "STL": {
+   "ru": "Сент-Луис"
+  },
+  "TBL": {
+   "ru": "Тампа-Бэй"
+  },
+  "TOR": {
+   "ru": "Торонто"
+  },
+  "UTA": {
+   "ru": "Юта"
+  },
+  "VAN": {
+   "ru": "Ванкувер"
+  },
+  "VGK": {
+   "ru": "Вегас"
+  },
+  "WPG": {
+   "ru": "Виннипег"
+  },
+  "WSH": {
+   "ru": "Вашингтон"
+  }
+ },
+ "KHL": {
+  "ADM": {
+   "ru": "Адмирал",
+   "flashscore_id": "QLc00bkK",
+   "flashscore_slug": "vladivostok"
+  },
+  "AVA": {
+   "ru": "Авангард",
+   "flashscore_id": "6PtiwUZu",
+   "flashscore_slug": "avangard-omsk"
+  },
+  "BAR": {
+   "ru": "Барыс",
+   "flashscore_id": "p6y9BkfP",
+   "flashscore_slug": "barys-astana"
+  },
+  "CHE": {
+   "ru": "Северсталь",
+   "flashscore_id": "hG90tOto",
+   "flashscore_slug": "severstal-cherepovets"
+  },
+  "CSKA": {
+   "ru": "ЦСКА",
+   "flashscore_id": "pGuexlkn",
+   "flashscore_slug": "cska-moscow"
+  },
+  "DMN": {
+   "ru": "Динамо Мн",
+   "flashscore_id": "nFNz792t",
+   "flashscore_slug": "dinamo-minsk"
+  },
+  "DYN": {
+   "ru": "Динамо М",
+   "flashscore_id": "ziMuxxog",
+   "flashscore_slug": "dynamo-moscow"
+  },
+  "KAZ": {
+   "ru": "Ак Барс",
+   "flashscore_id": "v320kOMr",
+   "flashscore_slug": "bars-kazan"
+  },
+  "KHA": {
+   "ru": "Амур",
+   "flashscore_id": "QoswIp4U",
+   "flashscore_slug": "amur-khabarovsk"
+  },
+  "LAD": {
+   "ru": "Лада",
+   "flashscore_id": "t8v1lnZ4",
+   "flashscore_slug": "lada-togliatti"
+  },
+  "LOK": {
+   "ru": "Локомотив",
+   "flashscore_id": "MNZan6lB",
+   "flashscore_slug": "lokomotiv-yaroslavl"
+  },
+  "MAG": {
+   "ru": "Металлург",
+   "flashscore_id": "QcJ1rpaL",
+   "flashscore_slug": "metallurg-magnitogorsk"
+  },
+  "NIZ": {
+   "ru": "Нефтехимик",
+   "flashscore_id": "j7NYp4YT",
+   "flashscore_slug": "niznekamsk"
+  },
+  "NOV": {
+   "ru": "Торпедо",
+   "flashscore_id": "YBQWGolb",
+   "flashscore_slug": "nizhny-novgorod"
+  },
+  "PET": {
+   "ru": "СКА",
+   "flashscore_id": "zVJwe4ER",
+   "flashscore_slug": "ska-st-petersburg"
+  },
+  "SHA": {
+   "ru": "Шанхай",
+   "flashscore_id": "AD9W1ReA",
+   "flashscore_slug": "shanghai-dragons"
+  },
+  "SIB": {
+   "ru": "Сибирь",
+   "flashscore_id": "QoNOI7Jo",
+   "flashscore_slug": "sibir-novosibirsk"
+  },
+  "SOC": {
+   "ru": "Сочи",
+   "flashscore_id": "zu1IGfCr",
+   "flashscore_slug": "sochi"
+  },
+  "SPA": {
+   "ru": "Спартак",
+   "flashscore_id": "vkRSHRYi",
+   "flashscore_slug": "spartak-moscow"
+  },
+  "TRA": {
+   "ru": "Трактор",
+   "flashscore_id": "C2PzG534",
+   "flashscore_slug": "tractor-chelyabinsk"
+  },
+  "UFA": {
+   "ru": "Салават Юлаев",
+   "flashscore_id": "n7KcqQqF",
+   "flashscore_slug": "salavat-ufa"
+  },
+  "YEK": {
+   "ru": "Автомобилист",
+   "flashscore_id": "EizNoU4H",
+   "flashscore_slug": "yekaterinburg"
+  }
+ }
+}

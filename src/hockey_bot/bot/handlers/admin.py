@@ -21,8 +21,8 @@ from aiogram.types import (
 from sqlalchemy import select
 
 from hockey_bot.bot.callbacks import AdminCb
-from hockey_bot.db.models import Broadcast, ErrorLog, Match
-from hockey_bot.game import admin
+from hockey_bot.db.models import Broadcast, ErrorLog, Match, RealMatch
+from hockey_bot.game import admin, predictions
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.matches import export_for_replay, load_segments
 from hockey_bot.sim.engine import replay
@@ -41,7 +41,9 @@ ADMIN_HELP = (
     "/cancel_match &lt;id&gt; — отменить зависший матч (без наград)\n"
     "/replay &lt;id&gt; — воспроизвести матч по seed и выгрузить JSON\n"
     "/broadcast &lt;текст&gt; — рассылка (с подтверждением)\n"
-    "/errors — последние ошибки"
+    "/errors — последние ошибки\n"
+    "/real_open — реальные матчи без расчёта (id для правки)\n"
+    "/real_result &lt;id&gt; &lt;хозяева&gt; &lt;гости&gt; — вписать итоговый счёт (с ОТ/буллитами)"
 )
 
 
@@ -110,6 +112,45 @@ def build_router(admin_ids: frozenset[int]) -> Router:
                     s, message.from_user.id, parts[0], parts[1], level
                 )
             return f"Выдано игроку #{user.id}: {escape(card.name)} ({card.collection_name}, OVR {card.ovr})"
+
+        await run(message, do)
+
+    @router.message(Command("real_open"))
+    async def cmd_real_open(message: Message, sf) -> None:
+        async def do():
+            now = datetime.now(UTC)
+            async with sf() as s:
+                rows = (
+                    await s.scalars(
+                        select(RealMatch)
+                        .where(RealMatch.settled_at.is_(None), RealMatch.starts_at <= now)
+                        .order_by(RealMatch.starts_at)
+                        .limit(30)
+                    )
+                ).all()
+            if not rows:
+                return "Все начавшиеся матчи рассчитаны."
+            return "\n".join(
+                f"<code>{m.id}</code> · {m.league} · {m.starts_at:%d.%m %H:%M} UTC · "
+                f"{escape(m.home_name)} — {escape(m.away_name)} · {m.status}"
+                for m in rows
+            )
+
+        await run(message, do)
+
+    @router.message(Command("real_result"))
+    async def cmd_real_result(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 3)
+            now = datetime.now(UTC)
+            async with sf() as s, s.begin():
+                m = await predictions.set_result(
+                    s, int(parts[0]), int(parts[1]), int(parts[2]), now
+                )
+            return (
+                f"Счёт записан: {escape(m.home_name)} {m.home_score}:{m.away_score} "
+                f"{escape(m.away_name)}. Прогнозы рассчитаются при следующей синхронизации."
+            )
 
         await run(message, do)
 

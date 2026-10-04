@@ -11,7 +11,7 @@ STARTING_COINS = 300
 STARTER_MAX_OVR = 67  # starter line: one card per position, base OVR <= this value
 
 # Match rewards (coins)
-COINS_WIN = 30
+COINS_WIN = 28
 COINS_OT_LOSS = 18
 COINS_LOSS = 15
 COINS_PER_GOAL = 2
@@ -56,9 +56,38 @@ GUARANTEE_MIN_OVR = 70
 
 # Card upgrades: index = current level. Both coins and accumulated card XP are required.
 UPGRADE_COSTS = (400, 700, 1100, 1700, 2500)
-UPGRADE_XP = (120, 350, 800, 1400, 2400)
+UPGRADE_XP = (130, 380, 860, 1500, 2600)
 MAX_LEVEL = 5
 
 
 def quick_sell_price(base_ovr: int, level: int) -> int:
     return max(25, 25 + (base_ovr - 65) * 10) + level * 40
+
+
+# Daily trophies (like Starr Drops): each of the first TROPHIES_PER_DAY rewarded wins of the
+# day gives one. (code, title, weight per mille, reward kind, reward value)
+TROPHIES_PER_DAY = 6
+TROPHY_TABLE: tuple[tuple[str, str, int, str, object], ...] = (
+    ("rare", "Редкий", 600, "coins", (60, 100)),
+    ("super_rare", "Сверхредкий", 280, "pack", "single"),
+    ("epic", "Эпический", 90, "pack", "standard"),
+    ("mythic", "Мифический", 25, "card", "first_line"),
+    ("legendary", "Легендарный", 5, "card", "totw"),
+)
+
+# Team of the Week: the top players by ranked wins of the past week (Mon 00:00 MSK) get a card.
+TOTW_TOP_PLAYERS = 3
+TOTW_MIN_WINS = 10
+
+# Prediction Pass: free predictions on real NHL/KHL games (winner incl. OT/shootout).
+PREDICTION_CORRECT = 2
+PREDICTION_WRONG = -3
+PREDICTION_WINDOW_HOURS = 36
+# (points needed, reward kind, value). Reached levels are kept even if points drop later.
+PASS_LEVELS: tuple[tuple[int, str, object], ...] = (
+    (10, "coins", 200),
+    (20, "pack", "single"),
+    (30, "coins", 300),
+    (40, "pack", "standard"),
+    (50, "card", "prediction_pass"),
+)

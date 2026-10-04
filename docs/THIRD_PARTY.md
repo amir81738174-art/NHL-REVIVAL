@@ -27,3 +27,13 @@ Code written with Claude (Anthropic) for Eric Grigoriev in session S-0029.
 - Pillow 12.3.0: in-process image compositing (HPND license).
 
 - Termina Black: font supplied by the project owner, used for score numerals.
+
+## Real games and club logos (Prediction Pass)
+
+- NHL schedule and results: public NHL API `api-web.nhle.com` (no key). Club logos for the custom
+  emoji set: `assets.nhle.com`. NHL and team logos are trademarks of the NHL and its clubs.
+- KHL schedule and results: data embedded in the public Flashscore league page. Flashscore's
+  terms restrict automated collection; access can be blocked at any time. Fallback: manual
+  results via /real_result. KHL club logos are taken from Flashscore team pages and are
+  trademarks of the KHL and its clubs.
+- Logo use is a known legal risk for a public or paid release; review before monetization.

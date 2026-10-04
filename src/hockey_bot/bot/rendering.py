@@ -587,6 +587,46 @@ def render_packs(text: str) -> bytes:
     return encode(image)
 
 
+def render_predict(text: str) -> bytes:
+    lines = _lines(text)
+    head = _find(lines, r"до (\d\d\.\d\d) · очки (-?\d+) · уровень (\d)/(\d)")
+    acc = _find(lines, r"^Верно (\d+) из (\d+) · ждут результата: (\d+)")
+    nxt = _find(lines, r"^Следующий уровень: (\d+) очков — (.+)$")
+    end, points, level, total = (
+        head.group(1),
+        int(head.group(2)),
+        int(head.group(3)),
+        int(head.group(4)),
+    )
+    image, draw = canvas(760)
+    faceoff(draw, WIDTH - 90, 150, 230)
+    eyebrow(draw, (PAD, 64), f"Prediction Pass · до {end}")
+    label(draw, (PAD, 104), "Прогнозы", 60, weight="bold")
+    number(draw, (PAD, 210), points, 120)
+    note = "очков"
+    if acc:
+        note += f" · верно {acc.group(1)} из {acc.group(2)} · ждут результата {acc.group(3)}"
+    label(draw, (PAD, 350), note, 30, SECONDARY)
+    hairline(draw, 420)
+    eyebrow(draw, (PAD, 456), "Уровни")
+    gap = 14
+    w = (WIDTH - 2 * PAD - (total - 1) * gap) / total
+    from hockey_bot.game.economy import PASS_LEVELS
+
+    for i in range(total):
+        x0 = PAD + i * (w + gap)
+        draw.rounded_rectangle((x0, 506, x0 + w, 516), 5, fill=INK if i < level else LINE)
+        need = PASS_LEVELS[i][0] if i < len(PASS_LEVELS) else ""
+        label(draw, (x0, 538), f"{need}", 26, INK if i < level else SECONDARY, weight="medium")
+    if nxt:
+        hairline(draw, 610)
+        label(draw, (PAD, 646), f"Дальше: {nxt.group(1)} очков — {nxt.group(2)}", 30)
+    else:
+        hairline(draw, 610)
+        label(draw, (PAD, 646), "Все уровни сезона открыты", 30)
+    return encode(image)
+
+
 # --- match ------------------------------------------------------------------------------------
 
 
@@ -900,6 +940,7 @@ SCREENS = {
     "event": render_event,
     "help": render_help,
     "packs": render_packs,
+    "predict": render_predict,
 }
 
 
