@@ -91,7 +91,7 @@ async def _challenge(target, sf, settings, user: User, bot_username: str) -> Non
         "<b>Вызов другу</b>\n\n"
         f"Отправьте другу ссылку:\n{link}\n\n"
         f"Ссылка действует {settings.challenge_ttl_minutes} минут. Матч начнётся, как только друг "
-        "примет вызов. Товарищеский матч не меняет рейтинг."
+        "примет вызов. Товарищеский матч не меняет кубки."
     )
     await _reply(target, text, keyboards.challenge_share(link))
 

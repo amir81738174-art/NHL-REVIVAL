@@ -173,3 +173,29 @@ lock, notified by the real-sync loop:
 | 21 | TOTW card + 3000 coins |
 | 25 | Cap Hit pack + Cap Hit card |
 | 30 | Matthew Maggio · NHL Make · +5 (OVR 83) + NHL+ 30 days + 5000 coins |
+
+## Trophies (Brawl Stars style)
+
+Every card of the line earns its own trophies in rewarded ranked matches (friendlies and
+limited matches do not change them). Max 1000 per card. The player's trophies are the sum over
+all cards; the leaderboard, profile and menu show this sum. Elo stays hidden and is only used
+for matchmaking.
+
+| Card trophies | Win | Loss (OT/SO loss = half) |
+|---|---|---|
+| 0–49 | +10 | 0 |
+| 50–99 | +10 | −1 |
+| 100–199 | +9 | −2 |
+| 200–299 | +9 | −3 |
+| 300–399 | +8 | −4 |
+| 400–499 | +8 | −5 |
+| 500–599 | +7 | −6 |
+| 600–699 | +6 | −7 |
+| 700–799 | +5 | −8 |
+| 800–899 | +4 | −9 |
+| 900–1000 | +3 | −10 |
+
+A card settles where win × winrate = loss × (1 − winrate): ~550 at 50 %, ~700 at 60 %,
+~850 at 70 %; 1000 needs 77 %+. After every NHL Pass season each card loses 20 % of its
+trophies, paid 1 coin per trophy (a line of six 500-trophy cards → 600 coins), once per
+player and season (reward_grants `trophy_reset:<season>`).

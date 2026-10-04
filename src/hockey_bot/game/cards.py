@@ -42,6 +42,7 @@ class OwnedCard:
     base_stats: dict[str, int]
     source: str
     xp: int = 0
+    trophies: int = 0
 
     @property
     def ovr(self) -> int:
@@ -100,6 +101,7 @@ def _owned(card: UserCard, tpl: CardTemplate) -> OwnedCard:
         base_stats=dict(tpl.stats),
         source=card.source,
         xp=card.xp or 0,
+        trophies=card.trophies or 0,
     )
 
 

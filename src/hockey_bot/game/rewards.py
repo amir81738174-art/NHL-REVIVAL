@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.config import Settings
 from hockey_bot.db.models import Match, RewardGrant, User, UserCard
-from hockey_bot.game import economy, loot, nhlpass, plus, quests, referrals
+from hockey_bot.game import economy, loot, nhlpass, plus, quests, referrals, trophies
 from hockey_bot.game.events import (
     add_points,
     claim_milestones,
@@ -273,6 +273,19 @@ async def finalize_match(
                     .values(xp=UserCard.xp + xp)
                 )
                 info["xp"] = xp
+            if card_ids and not friendly:
+                changes = await trophies.apply_match(
+                    session,
+                    user.id,
+                    card_ids,
+                    won,
+                    overtime=not won and state.decided_in in ("OT", "SO"),
+                )
+                info["trophies"] = {
+                    "delta": sum(c.delta for c in changes),
+                    "total": await trophies.total(session, user.id),
+                    "cards": [[c.name, c.delta, c.after] for c in changes],
+                }
             if await change_coins(session, user.id, coins, "match", f"match:{match.id}:coins"):
                 info["coins"] = coins
             if event is not None and user.side:

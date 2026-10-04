@@ -50,6 +50,11 @@ HELP = (
     "вратаря. Ничья — овертайм 3 на 3, затем буллиты.\n"
     "• Сила звена зависит от характеристик, позиций, сыгранности (одноклубники) и усталости.\n"
     "• Карточки звена получают опыт в каждом матче. Улучшение требует опыта и монет.\n"
+    "• Кубки: каждая карточка звена набирает свои кубки в рейтинговых матчах (до "
+    f"{economy.TROPHY_MAX}). Чем больше кубков у карточки, тем меньше даёт победа и тем "
+    "больше отнимает поражение. Ваши кубки — сумма кубков всех карточек. После каждого "
+    f"сезона NHL Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % кубков, "
+    "а вы получаете за них монеты.\n"
     f"• Каждая из первых {economy.TROPHIES_PER_DAY} побед дня приносит трофей: от монет до "
     "редких карточек First Line и Team of the Week.\n"
     "• Team of the Week: лучшие игроки недели по победам получают карточку TOTW.\n"
@@ -57,7 +62,7 @@ HELP = (
     "и открывайте уровни Prediction Pass.\n"
     f"• Первые {economy.DAILY_BONUS_MATCHES} матчей дня дают x2 монет и опыта (сброс в 00:00 МСК).\n\n"
     f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — бесплатный пак.\n"
-    "Матчи с другом по ссылке — товарищеские: рейтинг не меняется, монет вдвое меньше."
+    "Матчи с другом по ссылке — товарищеские: кубки не меняются, монет вдвое меньше."
 )
 
 
@@ -82,6 +87,10 @@ def card_details(card: OwnedCard, in_lineup: bool) -> str:
         f"Позиция: {card.position} · OVR <b>{card.ovr}</b> · уровень +{card.level} из +5",
         stats,
     ]
+    win, loss = economy.trophy_band(card.trophies)
+    lines.append(
+        f"Кубки: <b>{card.trophies}</b> из {economy.TROPHY_MAX} · победа +{win} · поражение −{loss}"
+    )
     if card.xp_needed is not None:
         cost = economy.UPGRADE_COSTS[card.level]
         lines.append(
@@ -111,13 +120,13 @@ def lineup_text(lineup: dict[str, OwnedCard], strength: float | None) -> str:
     return "\n".join(lines)
 
 
-def profile_text(user: User, rank: int | None, cards: int, packs: int) -> str:
+def profile_text(user: User, rank: int | None, cards: int, packs: int, cups: int = 0) -> str:
     side = SIDE_NAMES.get(user.side or "", "не выбрана")
     return "\n".join(
         [
             f"<b>{name(user)}</b>",
             f"Сторона: <b>{side}</b>",
-            f"Рейтинг: <b>{user.rating}</b>" + (f" · место #{rank}" if rank else ""),
+            f"Кубки: <b>{cups}</b>" + (f" · место #{rank}" if rank else ""),
             f"Матчи: {user.matches_played} · В: {user.wins} · ПОТ: {user.ot_losses} · П: {user.losses}",
             f"Шайбы: {user.goals_for} – {user.goals_against}",
             f"Монеты: <b>{user.coins}</b>",
@@ -126,19 +135,21 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int) -> str:
     )
 
 
-def leaderboard_text(rows: list[User], me: User, my_rank: int | None) -> str:
+def leaderboard_text(
+    rows: list[tuple[User, int]], me: User, my_rank: int | None, my_cups: int = 0
+) -> str:
     if not rows:
         return "<b>Рейтинг</b>\n\nПока никто не сыграл ни одного матча. "
     medals = {}
     lines = ["<b>Таблица лидеров</b>", ""]
-    for i, u in enumerate(rows, 1):
+    for i, (u, cups) in enumerate(rows, 1):
         side = SIDE_NAMES.get(u.side or "", "")
         you = " ← вы" if u.id == me.id else ""
         lines.append(
-            f"{medals.get(i, f'{i}.')} {name(u)} ({side}) — <b>{u.rating}</b> · {u.wins} побед{you}"
+            f"{medals.get(i, f'{i}.')} {name(u)} ({side}) — <b>{cups}</b> · {u.wins} побед{you}"
         )
     if my_rank and my_rank > len(rows):
-        lines += ["", f"Ваше место: #{my_rank} · рейтинг {me.rating}"]
+        lines += ["", f"Ваше место: #{my_rank} · кубки {my_cups}"]
     return "\n".join(lines)
 
 
@@ -340,14 +351,21 @@ def _final_block(match: Match, me: Side) -> list[str]:
     rewards = []
     if info.get("coins"):
         rewards.append(f"+{info['coins']} монет")
-    if info.get("rating"):
-        rewards.append(f"рейтинг {info['rating']:+d}")
+    cups = info.get("trophies")
+    if cups:
+        rewards.append(f"кубки {cups['delta']:+d}")
     if info.get("event_points"):
         rewards.append(f"+{info['event_points']} очк. для своей лиги")
     if info.get("xp"):
         rewards.append(f"+{info['xp']} опыта карточкам звена")
     if rewards:
         lines.append("Награда: " + ", ".join(rewards))
+    if cups and cups.get("cards"):
+        lines.append(
+            "Кубки карточек: "
+            + " · ".join(f"{escape(n)} {d:+d}" for n, d, _ in cups["cards"])
+            + f" · всего {cups['total']}"
+        )
     left = info.get("bonus_left")
     if left is not None:
         lines.append(

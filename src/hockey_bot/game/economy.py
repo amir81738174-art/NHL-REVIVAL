@@ -139,6 +139,45 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
 # --- NHL+ subscription (like GTA+): every part of the game a little better -----------------
 PLUS_PRICE_RUB = 1000
 
+# --- Trophies (like Brawl Stars): earned by every card of the line separately -----------------
+# Only rewarded ranked matches change trophies. The higher a card is, the less a win gives and
+# the more a loss takes. (from trophies, win, loss); an OT/shootout loss takes half.
+TROPHY_MAX = 1000
+TROPHY_BANDS: tuple[tuple[int, int, int], ...] = (
+    (0, 10, 0),
+    (50, 10, 1),
+    (100, 9, 2),
+    (200, 9, 3),
+    (300, 8, 4),
+    (400, 8, 5),
+    (500, 7, 6),
+    (600, 6, 7),
+    (700, 5, 8),
+    (800, 4, 9),
+    (900, 3, 10),
+)
+# After every NHL Pass season each card loses 20 % of its trophies, paid out as coins.
+TROPHY_RESET_SHARE = 0.2
+TROPHY_RESET_COINS_PER_TROPHY = 1
+
+
+def trophy_band(trophies: int) -> tuple[int, int]:
+    """(win gain, loss) for a card with this many trophies."""
+    win, loss = TROPHY_BANDS[0][1:]
+    for start, band_win, band_loss in TROPHY_BANDS:
+        if trophies >= start:
+            win, loss = band_win, band_loss
+    return win, loss
+
+
+def trophy_delta(trophies: int, won: bool, overtime: bool = False) -> int:
+    win, loss = trophy_band(trophies)
+    if won:
+        return min(win, TROPHY_MAX - trophies)
+    lost = loss // 2 if overtime else loss
+    return -min(lost, trophies)
+
+
 # --- Referral pass: rewards for friends who joined by your link and played ------------------
 # A friend counts after REFERRAL_QUALIFY_MATCHES rewarded ranked matches (friendlies do not
 # count, so alt accounts playing each other are not enough); the friend then gets a pack too.

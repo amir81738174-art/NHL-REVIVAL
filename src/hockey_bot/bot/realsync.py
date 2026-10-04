@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.config import Settings
 from hockey_bot.db.models import User
-from hockey_bot.game import predictions, realsources, totw
+from hockey_bot.game import economy, predictions, realsources, totw
 from hockey_bot.game.errlog import record_error
 
 log = logging.getLogger(__name__)
@@ -91,6 +91,17 @@ class RealSync:
             finished = await events.finish_event(session, now)
         for user_id, text in finished:
             await self.notify(user_id, f"{realsources.tg_emoji('event', '🚩')} {text}")
+        async with self.sf() as session, session.begin():
+            from hockey_bot.game import trophies
+
+            resets = await trophies.season_reset(session, now)
+        for user_id, coins, _code in resets:
+            share = int(economy.TROPHY_RESET_SHARE * 100)
+            await self.notify(
+                user_id,
+                f"{realsources.tg_emoji('trophy', '🏆')} <b>Сезон завершён</b>\n"
+                f"Карточки отдали {share} % кубков — вы получили {coins} монет.",
+            )
         async with self.sf() as session, session.begin():
             from hockey_bot.game import referrals
 

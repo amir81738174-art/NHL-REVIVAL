@@ -14,7 +14,7 @@ from hockey_bot.bot.callbacks import MenuCb, SideCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
-from hockey_bot.game import cards, contrib, packs, plus, referrals, stats, users
+from hockey_bot.game import cards, contrib, packs, plus, referrals, stats, trophies, users
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
@@ -22,10 +22,10 @@ from hockey_bot.game.matchmaking import get_challenge
 router = RouteTable("common")
 
 
-def main_menu_text(user: User) -> str:
+def main_menu_text(user: User, cups: int = 0) -> str:
     side = users.SIDE_NAMES.get(user.side or "", "—")
     return (
-        f"<b>Главное меню</b>\n\n{texts.name(user)} · {side} · рейтинг {user.rating} · "
+        f"<b>Главное меню</b>\n\n{texts.name(user)} · {side} · кубки {cups} · "
         f"{user.coins} монет\n\nВыберите действие:"
     )
 
@@ -72,7 +72,14 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
     if token:
         await challenge_prompt(message, sf, token)
         return
-    await show(message, main_menu_text(user), keyboards.main_menu(), visual="menu")
+    await show(message, await _menu_text(sf, user), keyboards.main_menu(), visual="menu")
+
+
+async def _menu_text(sf, user: User) -> str:
+    async with sf() as session:
+        fresh = await session.get(User, user.id)
+        cups = await trophies.total(session, user.id)
+    return main_menu_text(fresh or user, cups)
 
 
 @router.callback_query(SideCb.filter())
@@ -104,16 +111,14 @@ async def on_side(query: CallbackQuery, callback_data: SideCb, user: User, sf) -
 
 
 @router.message(Command("menu"))
-async def cmd_menu(message: Message, user: User) -> None:
-    await show(message, main_menu_text(user), keyboards.main_menu(), visual="menu")
+async def cmd_menu(message: Message, sf, user: User) -> None:
+    await show(message, await _menu_text(sf, user), keyboards.main_menu(), visual="menu")
 
 
 @router.callback_query(MenuCb.filter(F.action == "main"))
 async def on_menu(query: CallbackQuery, sf, user: User) -> None:
-    async with sf() as session:
-        fresh = await session.get(User, user.id)
     await query.answer()
-    await show(query, main_menu_text(fresh or user), keyboards.main_menu(), visual="menu")
+    await show(query, await _menu_text(sf, user), keyboards.main_menu(), visual="menu")
 
 
 async def _friends(sf, user: User, bot_username: str):
@@ -193,7 +198,8 @@ async def _profile_text(sf, user: User) -> str:
         n_cards = await cards.count_cards(session, user.id)
         n_packs = len(await packs.list_unopened(session, user.id))
         until = await plus.active_until(session, user.id, datetime.now(UTC))
-    text = texts.profile_text(fresh, rank, n_cards, n_packs)
+        cups = await trophies.total(session, user.id)
+    text = texts.profile_text(fresh, rank, n_cards, n_packs, cups)
     if until:
         text += f"\nNHL+: активна до {texts._date(until)}"
     return text
@@ -215,7 +221,8 @@ async def _top_text(sf, user: User) -> str:
         fresh = await session.get(User, user.id)
         rows = await stats.leaderboard(session, 10)
         rank = await stats.rank_of(session, fresh)
-    return texts.leaderboard_text(rows, fresh, rank)
+        cups = await trophies.total(session, user.id)
+    return texts.leaderboard_text(rows, fresh, rank, cups)
 
 
 @router.message(Command("top"))

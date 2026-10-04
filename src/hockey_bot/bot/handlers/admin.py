@@ -82,7 +82,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             u = info.user
             return (
                 f"#{u.id} · tg {u.tg_id} · {escape(u.display_name)}\n"
-                f"Сторона: {u.side} · рейтинг {u.rating} · монеты {u.coins}\n"
+                f"Сторона: {u.side} · эло {u.rating} · монеты {u.coins}\n"
                 f"Матчи {u.matches_played} (В {u.wins} / ПОТ {u.ot_losses} / П {u.losses})\n"
                 f"Карточки: {info.cards} · активный матч: {u.active_match_id or '—'}\n"
                 f"Создан: {u.created_at:%Y-%m-%d %H:%M} UTC · бан: {'да' if u.is_banned else 'нет'}"

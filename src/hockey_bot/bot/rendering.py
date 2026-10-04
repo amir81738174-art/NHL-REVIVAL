@@ -215,7 +215,7 @@ def render_summary(text: str, kind: str = "summary") -> bytes:
 
 def render_menu(text: str) -> bytes:
     lines = _lines(text)
-    info = next(line for line in lines if " · рейтинг " in line)
+    info = next(line for line in lines if " · кубки " in line)
     parts = info.split(" · ")
     name, side = " · ".join(parts[:-3]), parts[-3]
     rating = re.search(r"\d+", parts[-2]).group()
@@ -229,7 +229,7 @@ def render_menu(text: str) -> bytes:
     label(draw, (PAD, 112 + len(rows) * 80 + 6), f"Сторона · {side}", 30, SECONDARY)
     hairline(draw, 440)
     half = (WIDTH - 2 * PAD) // 2
-    for i, (title, value) in enumerate((("Рейтинг", rating), ("Монеты", coins))):
+    for i, (title, value) in enumerate((("Кубки", rating), ("Монеты", coins))):
         x = PAD + i * half + (40 if i else 0)
         eyebrow(draw, (x, 486), title)
         number(draw, (x, 530), value, 92)
@@ -269,7 +269,7 @@ def render_challenge(text: str) -> bytes:
     y = 112 + len(rows) * 84 + 8
     label(draw, (PAD, y), "вызывает вас на матч", 40, SECONDARY)
     hairline(draw, 520)
-    label(draw, (PAD, 556), "2 минуты · рейтинг не меняется", 28, SECONDARY)
+    label(draw, (PAD, 556), "2 минуты · кубки не меняются", 28, SECONDARY)
     return encode(image)
 
 
@@ -280,7 +280,7 @@ def render_profile(text: str) -> bytes:
     lines = _lines(text)
     name = lines[0]
     side = _find(lines, r"^Сторона: (.+)$").group(1)
-    rating = _find(lines, r"^Рейтинг: (\d+)")
+    rating = _find(lines, r"^Кубки: (\d+)")
     place = _find(lines, r"место #(\d+)")
     games = _find(lines, r"^Матчи: (\d+) · В: (\d+) · ПОТ: (\d+) · П: (\d+)")
     goals = _find(lines, r"^Шайбы: (\d+) – (\d+)")
@@ -294,7 +294,7 @@ def render_profile(text: str) -> bytes:
     for i, row in enumerate(rows):
         label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
     tiles = [
-        ("Рейтинг", rating.group(1), f"место #{place.group(1)}" if place else "без места"),
+        ("Кубки", rating.group(1), f"место #{place.group(1)}" if place else "без места"),
         (
             "Матчи",
             games.group(1),
@@ -335,7 +335,7 @@ def render_top(text: str) -> bytes:
     rows = [m for m in (_TOP_ROW.match(line) for line in lines) if m]
     if not rows:
         return render_list(text)
-    footer = _find(lines, r"^Ваше место: #(\d+) · рейтинг (\d+)")
+    footer = _find(lines, r"^Ваше место: #(\d+) · кубки (\d+)")
     row_h = 104
     image, draw = canvas(250 + len(rows) * row_h + (110 if footer else 0) + 40)
     y = header(image, "Рейтинг", "Таблица лидеров")
@@ -357,7 +357,7 @@ def render_top(text: str) -> bytes:
         label(
             draw,
             (PAD, y + 50),
-            f"Ваше место #{footer.group(1)} · рейтинг {footer.group(2)}",
+            f"Ваше место #{footer.group(1)} · кубки {footer.group(2)}",
             28,
             SECONDARY,
         )
@@ -969,7 +969,7 @@ def _render_card(text: str, card) -> bytes:
     label(
         draw,
         (x + font(72, weight="num").getlength(str(card.ovr)) + 18, y + 38),
-        f"уровень +{card.level}",
+        f"уровень +{card.level} · кубки {getattr(card, 'trophies', 0)}",
         24,
         SECONDARY,
     )

@@ -87,13 +87,17 @@ class CardTemplate(Base):
 
 class UserCard(Base):
     __tablename__ = "user_cards"
-    __table_args__ = (CheckConstraint("level BETWEEN 0 AND 5", name="level_range"),)
+    __table_args__ = (
+        CheckConstraint("level BETWEEN 0 AND 5", name="level_range"),
+        CheckConstraint("trophies BETWEEN 0 AND 1000", name="trophies_range"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     template_id: Mapped[str] = mapped_column(ForeignKey("card_templates.id"))
     level: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    trophies: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     source: Mapped[str] = mapped_column(String(48))
     created_at: Mapped[datetime] = _now()
 
