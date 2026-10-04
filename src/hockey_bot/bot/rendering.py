@@ -245,6 +245,26 @@ def render_menu(text: str) -> bytes:
     return encode(image)
 
 
+def render_launch(text: str) -> bytes:
+    lines = _lines(text)
+    left = _find(lines, r"^До старта: (\d+) ч (\d+) мин")
+    image, draw = canvas(900)
+    faceoff(draw, WIDTH - 90, 150, 230)
+    eyebrow(draw, (PAD, 64), "NHL REVIVAL")
+    label(draw, (PAD, 112), "Скоро старт", 68, weight="bold")
+    label(draw, (PAD, 200), "5 октября · 00:00 МСК", 32, SECONDARY)
+    hairline(draw, 300)
+    eyebrow(draw, (PAD, 350), "До старта")
+    hours, minutes = (left.group(1), left.group(2)) if left else ("0", "00")
+    for i, (value, unit) in enumerate(((hours, "часов"), (minutes, "минут"))):
+        x = PAD + i * (WIDTH - 2 * PAD) // 2
+        number(draw, (x, 400), value.zfill(2), 200)
+        label(draw, (x + 6, 640), unit, 30, SECONDARY)
+    hairline(draw, 720)
+    label(draw, (PAD, 770), "Бот пришлёт сообщение в момент старта", 30, SECONDARY)
+    return encode(image)
+
+
 def render_welcome(text: str) -> bytes:
     image, draw = canvas(820)
     faceoff(draw, WIDTH - 90, 150, 230)
@@ -1166,6 +1186,7 @@ SCREENS = {
     "match": render_match,
     "menu": render_menu,
     "welcome": render_welcome,
+    "launch": render_launch,
     "challenge": render_challenge,
     "profile": render_profile,
     "top": render_top,

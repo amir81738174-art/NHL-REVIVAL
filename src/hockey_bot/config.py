@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from os import getenv
 
 
@@ -41,7 +42,10 @@ class Settings:
     admin_ids: frozenset[int] = frozenset()
 
     # None means public access; an explicit set limits all commands and callbacks.
+    # With a launch time set, the list is not used: everyone waits for the launch.
     allowed_tg_ids: frozenset[int] | None = None
+    # Before this moment only admins can play; others see a countdown. None = no gate.
+    launch_at: datetime | None = None
 
     # Match timing (seconds). 4 segments x 30 s = about 2 minutes.
     segment_seconds: float = 30.0
@@ -81,8 +85,15 @@ def load_settings() -> Settings:
             int(x.strip()) for x in allowed_raw.replace(";", ",").split(",") if x.strip()
         )
     )
+    from hockey_bot.game import economy
+
+    launch_raw = getenv("LAUNCH_AT", economy.LAUNCH_AT).strip()
+    launch_at = (
+        None if launch_raw.lower() in {"", "off", "none"} else datetime.fromisoformat(launch_raw)
+    )
     return Settings(
-        allowed_tg_ids=allowed_ids,
+        launch_at=launch_at,
+        allowed_tg_ids=None if launch_at is not None else allowed_ids,
         app_env=getenv("APP_ENV", "development"),
         log_level=getenv("LOG_LEVEL", "INFO"),
         bot_token=getenv("BOT_TOKEN", ""),

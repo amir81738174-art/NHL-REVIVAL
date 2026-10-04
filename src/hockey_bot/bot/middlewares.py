@@ -103,3 +103,67 @@ class LoggingMiddleware(BaseMiddleware):
                     "duration_ms": round((time.monotonic() - started) * 1000, 1),
                 },
             )
+
+
+def launch_left(launch_at, now) -> str:
+    seconds = max(0, int((launch_at - now).total_seconds()))
+    hours, rest = divmod(seconds, 3600)
+    return f"{hours} ч {rest // 60:02d} мин"
+
+
+def launch_text(launch_at, now, link: str | None) -> str:
+    from hockey_bot.bot import texts
+
+    lines = [
+        texts.icon("play", "🏒") + "<b>NHL REVIVAL — скоро старт</b>",
+        "",
+        f"До старта: <b>{launch_left(launch_at, now)}</b>",
+        "Старт: 5 октября в 00:00 по Москве.",
+        "",
+        "В момент старта бот пришлёт сообщение — можно будет выбрать сторону, получить "
+        "стартовое звено и сыграть первый матч.",
+    ]
+    if link:
+        lines += [
+            "",
+            "Позовите друзей уже сейчас — за друзей, которые сыграют 5 матчей, будут "
+            f"награды вплоть до Мэтью Маджио и NHL+:\n{link}",
+        ]
+    return "\n".join(lines)
+
+
+class LaunchGate(BaseMiddleware):
+    """Before the public launch everyone except admins sees a countdown screen."""
+
+    def __init__(self, launch_at, admin_ids: frozenset[int], bot_username: str) -> None:
+        self.launch_at = launch_at
+        self.admin_ids = admin_ids
+        self.bot_username = bot_username
+
+    async def __call__(self, handler, event: TelegramObject, data: dict[str, Any]) -> Any:
+        from datetime import UTC, datetime
+
+        now = datetime.now(UTC)
+        user = data.get("user")
+        if self.launch_at is None or now >= self.launch_at or user is None:
+            return await handler(event, data)
+        if user.tg_id in self.admin_ids:
+            return await handler(event, data)
+        from hockey_bot.bot import keyboards
+        from hockey_bot.bot.presentation import show
+        from hockey_bot.game import referrals
+
+        sf = data.get("sf")
+        if isinstance(event, Message) and event.text and event.text.startswith("/start r_") and sf:
+            inviter = referrals.parse(event.text.split(maxsplit=1)[1].strip())
+            if inviter is not None:
+                async with sf() as session, session.begin():
+                    fresh = await session.get(type(user), user.id)
+                    if fresh is not None:
+                        await referrals.attach(session, fresh, inviter, now)
+        link = f"https://t.me/{self.bot_username}?start={referrals.payload(user.id)}"
+        text = launch_text(self.launch_at, now, link)
+        if isinstance(event, CallbackQuery):
+            await event.answer(f"Старт через {launch_left(self.launch_at, now)}")
+        await show(event, text, keyboards.launch(), visual="launch")
+        return None

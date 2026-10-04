@@ -12,7 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards
 from hockey_bot.bot.handlers import admin, collection, common, play, predict, shop, trades
-from hockey_bot.bot.middlewares import LoggingMiddleware, ThrottleMiddleware, UserMiddleware
+from hockey_bot.bot.middlewares import (
+    LaunchGate,
+    LoggingMiddleware,
+    ThrottleMiddleware,
+    UserMiddleware,
+)
 from hockey_bot.bot.notifier import TelegramNotifier
 from hockey_bot.config import Settings
 from hockey_bot.game.errlog import record_error
@@ -77,9 +82,11 @@ def build_dispatcher(
         bot_username=bot_username,
     )
     user_mw = UserMiddleware(session_factory, settings.allowed_tg_ids)
+    gate = LaunchGate(settings.launch_at, settings.admin_ids, bot_username)
     for observer in (dp.message, dp.callback_query):
         observer.outer_middleware(LoggingMiddleware())
         observer.outer_middleware(user_mw)
+        observer.outer_middleware(gate)
     dp.callback_query.outer_middleware(ThrottleMiddleware(settings.callback_throttle_seconds))
 
     dp.include_router(admin.build_router(settings.admin_ids))

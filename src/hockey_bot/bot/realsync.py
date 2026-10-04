@@ -42,10 +42,14 @@ class RealSync:
             except Exception as exc:  # never let the loop die
                 log.exception("real sync failed")
                 await record_error(self.sf, "real_sync", exc)
+            timeout = self.settings.real_sync_minutes * 60
+            launch = self.settings.launch_at
+            if launch is not None:
+                left = (launch - datetime.now(UTC)).total_seconds()
+                if left > 0:  # wake up exactly at the launch to announce it
+                    timeout = min(timeout, left + 1)
             try:
-                await asyncio.wait_for(
-                    self._stop.wait(), timeout=self.settings.real_sync_minutes * 60
-                )
+                await asyncio.wait_for(self._stop.wait(), timeout=timeout)
             except TimeoutError:
                 pass
 
@@ -69,8 +73,36 @@ class RealSync:
                 log.warning("KHL schedule unavailable", exc_info=True)
         return games
 
+    async def announce_launch(self, now: datetime) -> int:
+        """Once per player: «we have started». Returns how many were notified."""
+        from sqlalchemy import select
+
+        from hockey_bot.game.ledger import grant_once
+
+        launch = self.settings.launch_at
+        if launch is None or now < launch:
+            return 0
+        async with self.sf() as session:
+            ids = (await session.scalars(select(User.id).where(User.is_banned.is_(False)))).all()
+        sent = 0
+        for user_id in ids:
+            async with self.sf() as session, session.begin():
+                fresh = await grant_once(session, user_id, "launch_notice")
+            if not fresh:
+                continue
+            await self.notify(
+                user_id,
+                f"{realsources.tg_emoji('play', '🏒')} <b>NHL REVIVAL стартовал!</b>\n\n"
+                "Выберите сторону, получите стартовое звено и сыграйте первый матч: /start\n"
+                "Ивент NHL vs KHL, NHL Pass «Первый лёд» и прогнозы уже идут.",
+            )
+            sent += 1
+            await asyncio.sleep(0.05)  # stay far below Telegram's broadcast limits
+        return sent
+
     async def step(self) -> None:
         now = datetime.now(UTC)
+        await self.announce_launch(now)
         if self.settings.feature_prediction_pass:
             games = await self.fetch()
             async with self.sf() as session, session.begin():

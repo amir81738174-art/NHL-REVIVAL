@@ -145,6 +145,12 @@ def nhl_plus(active: bool) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+def launch() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[_btn("Обновить отсчёт", MenuCb(action="main"), "history")]]
+    )
+
+
 def back_to_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_btn("Меню", MenuCb(action="main"))]])
 

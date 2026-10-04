@@ -139,6 +139,9 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
 # --- NHL+ subscription (like GTA+): every part of the game a little better -----------------
 PLUS_PRICE_RUB = 1000
 
+# Public launch: before it everyone except admins sees a countdown (5 October 00:00 MSK).
+LAUNCH_AT = "2026-10-04T21:00:00+00:00"
+
 # --- Trophies (like Brawl Stars): earned by every card of the line separately -----------------
 # Only rewarded ranked matches change trophies. The higher a card is, the less a win gives and
 # the more a loss takes. (from trophies, win, loss); an OT/shootout loss takes half.

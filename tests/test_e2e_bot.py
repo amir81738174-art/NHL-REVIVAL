@@ -317,3 +317,39 @@ async def test_trade_through_bot(session_factory):
             assert owner == 622
     finally:
         await runner.stop()
+
+
+async def test_launch_countdown_and_announcement(session_factory):
+    from datetime import UTC, datetime, timedelta
+
+    from hockey_bot.bot.realsync import RealSync
+
+    launch = datetime.now(UTC) + timedelta(hours=2, minutes=5)
+    tg, bot, dp, runner, settings = await make_world(
+        session_factory, launch_at=launch, admin_ids=frozenset({ADMIN_TG})
+    )
+    try:
+        anna = FakePlayer(tg, dp, bot, 711, "Анна")
+        await anna.send("/start")
+        screen = tg.last(711)
+        assert screen.photo and "До старта: 2 ч" in screen.text and "start=r_" in screen.text
+        await anna.press_button("m:", screen)
+        assert "До старта" in tg.last(711).text
+        boris = FakePlayer(tg, dp, bot, 722, "Борис")
+        link = screen.text.split("start=")[1].split()[0]
+        await boris.send(f"/start {link}")  # referral attached before the launch
+        async with session_factory() as s:
+            b = await s.scalar(select(User).where(User.tg_id == 722))
+            a = await s.scalar(select(User).where(User.tg_id == 711))
+            assert b.referrer_id == a.id
+        admin = FakePlayer(tg, dp, bot, ADMIN_TG, "Admin")
+        await admin.send("/start")
+        assert "Сначала выберите сторону" in tg.last(ADMIN_TG).text
+
+        sync = RealSync(session_factory, settings, bot)
+        assert await sync.announce_launch(launch - timedelta(seconds=1)) == 0
+        assert await sync.announce_launch(launch + timedelta(seconds=1)) >= 3
+        assert "стартовал" in tg.last(711).text
+        assert await sync.announce_launch(launch + timedelta(minutes=5)) == 0
+    finally:
+        await runner.stop()
