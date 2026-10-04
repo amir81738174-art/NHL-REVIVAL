@@ -1062,7 +1062,7 @@ def _render_referral(text: str, cards: list) -> bytes:
     friends = _find(lines, r"^Друзей в игре: (\d+)")
     have = int(friends.group(1)) if friends else 0
     rows = [m.groups() for m in (re.match(r"^([✓·]) (\d+) — (.+)$", ln) for ln in lines) if m]
-    top = max((int(n) for _, n, _ in rows), default=81)
+    top = max((int(n) for _, n, _ in rows), default=30)
     image, draw = canvas(1400)
     eyebrow(draw, (PAD, 64), "Реферальный пасс")
     label(draw, (PAD, 104), "Позови друзей", 60, weight="bold")

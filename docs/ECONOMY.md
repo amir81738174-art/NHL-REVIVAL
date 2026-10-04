@@ -57,7 +57,7 @@ Each of the first 6 rewarded wins of the day (reset 00:00 Moscow) opens a trophy
 | Default (324) | starter line, packs, single cards, trophies, Prediction Pass levels |
 | First Line (12, OVR 72) | all 4 tasks of the launch event; mythic trophy |
 | Team of the Week (12, OVR 75–77) | top 3 players by ranked wins of the week (min 10 wins), awarded on Monday 00:00 MSK; legendary trophy |
-| NHL Make (2, OVR 78) | referral pass only: McKenna (+2) for 10 friends, Maggio (+5) for 81 |
+| NHL Make (2, OVR 78) | referral pass only: McKenna (+2) for 10 friends, Maggio (+5) for 30 |
 | Cap Hit (14, OVR 74–79) | «Золотой контракт» trophy (0.3 %, ×NHL+ boost); paid Cap Hit pack 250 ₽ (19.10–02.11 MSK): 5 cards, the first is always Cap Hit, each other card 10 % Cap Hit / 25 % TOTW / 65 % default; payments not connected yet («Доступно позже»), admin /give_pack for tests |
 | Prediction Pass (6, OVR 76–79) | level 5 (50 points) of the Prediction Pass season |
 
@@ -167,11 +167,9 @@ lock, notified by the real-sync loop:
 | 5 | TOTW card + 1000 coins |
 | 7 | NHL+ 7 days |
 | 10 | Gavin McKenna · NHL Make · +2 (OVR 80) |
-| 15 | Cap Hit card |
-| 20 | NHL+ 30 days |
-| 25 | Cap Hit pack |
-| 30 | TOTW card + 3000 coins |
-| 40 | Cap Hit pack + Cap Hit card |
-| 50 | NHL+ 30 days + 5000 coins |
-| 65 | 2 Cap Hit packs |
-| 81 | Matthew Maggio · NHL Make · +5 (OVR 83) |
+| 13 | Cap Hit card |
+| 15 | NHL+ 30 days |
+| 18 | Cap Hit pack |
+| 21 | TOTW card + 3000 coins |
+| 25 | Cap Hit pack + Cap Hit card |
+| 30 | Matthew Maggio · NHL Make · +5 (OVR 83) + NHL+ 30 days + 5000 coins |

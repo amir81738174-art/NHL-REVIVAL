@@ -87,7 +87,7 @@ async def test_qualification_and_levels_paid_once(session_factory):
         assert len(mck) == 1 and mck[0].level == 2
         view = await referrals.view(s, inv, "nhlplay_bot")
         heroes = await referrals.hero_cards(s)
-    assert view.friends == 10 and view.next_need == 15
+    assert view.friends == 10 and view.next_need == 13
     text = texts.referral_text(view)
     assert len(caption(text)) < 1024
     assert len(heroes) == 2 and render_cards(text, heroes, "referral")[:2] == b"\xff\xd8"

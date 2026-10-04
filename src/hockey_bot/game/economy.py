@@ -155,14 +155,12 @@ REFERRAL_LEVELS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
     (5, (("card", "totw"), ("coins", 1000))),
     (7, (("plus", 7),)),
     (10, (("template", (MCKENNA, 2)),)),
-    (15, (("card", "cap_hit"),)),
-    (20, (("plus", 30),)),
-    (25, (("pack", "cap_hit"),)),
-    (30, (("card", "totw"), ("coins", 3000))),
-    (40, (("pack", "cap_hit"), ("card", "cap_hit"))),
-    (50, (("plus", 30), ("coins", 5000))),
-    (65, (("pack", "cap_hit"), ("pack", "cap_hit"))),
-    (81, (("template", (MAGGIO, 5)),)),
+    (13, (("card", "cap_hit"),)),
+    (15, (("plus", 30),)),
+    (18, (("pack", "cap_hit"),)),
+    (21, (("card", "totw"), ("coins", 3000))),
+    (25, (("pack", "cap_hit"), ("card", "cap_hit"))),
+    (30, (("template", (MAGGIO, 5)), ("plus", 30), ("coins", 5000))),
 )
 
 # Paid Cap Hit pack: goes on sale in the middle of NHL Pass season 1 and stays until its end.
