@@ -184,6 +184,11 @@ async def set_pick(
         raise NotFound("Матч не найден.")
     if match.status != "scheduled" or match.starts_at <= now:
         raise GameError("Матч уже начался, прогноз закрыт.")
+    existed = await session.scalar(
+        select(Prediction.id).where(
+            Prediction.user_id == user_id, Prediction.real_match_id == match_id
+        )
+    )
     stmt = insert(Prediction).values(user_id=user_id, real_match_id=match_id, pick=pick)
     await session.execute(
         stmt.on_conflict_do_update(
@@ -192,6 +197,12 @@ async def set_pick(
             where=Prediction.points.is_(None),
         )
     )
+    if existed is None:
+        user = await session.get(User, user_id)
+        if user is not None:
+            from hockey_bot.game import quests
+
+            await quests.track(session, user, now, {"predictions": 1})
     return match
 
 
@@ -255,6 +266,11 @@ async def settle(
                 session, user, summary.correct * economy.PASS_XP_PREDICTION, now
             )
             summary.rewards += texts
+            from hockey_bot.game import quests
+
+            summary.rewards += await quests.track(
+                session, user, now, {"correct_predictions": summary.correct}
+            )
     return dict(result)
 
 

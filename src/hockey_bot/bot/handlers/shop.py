@@ -58,6 +58,25 @@ async def on_plus(query: CallbackQuery, sf, user: User) -> None:
     await show(query, text, markup, visual="plus")
 
 
+async def _quests(sf, user: User):
+    from hockey_bot.game import quests
+
+    async with sf() as session, session.begin():
+        view = await quests.view(session, user.id, datetime.now(UTC))
+    return texts.quests_text(view)
+
+
+@router.message(Command("quests"))
+async def cmd_quests(message: Message, sf, user: User) -> None:
+    await show(message, await _quests(sf, user), keyboards.back_to_menu(), visual="quests")
+
+
+@router.callback_query(MenuCb.filter(F.action == "quests"))
+async def on_quests(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer()
+    await show(query, await _quests(sf, user), keyboards.back_to_menu(), visual="quests")
+
+
 @router.callback_query(ShopCb.filter(F.action == "plus_buy"))
 async def on_plus_buy(query: CallbackQuery) -> None:
     await query.answer("Подписка NHL+ будет доступна позже.", show_alert=True)

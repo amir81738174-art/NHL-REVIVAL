@@ -433,3 +433,21 @@ class PassProgress(Base):
     season: Mapped[str] = mapped_column(String(16), primary_key=True)
     xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     updated_at: Mapped[datetime] = _now()
+
+
+class Quest(Base):
+    __tablename__ = "quests"
+    __table_args__ = (
+        UniqueConstraint("user_id", "kind", "period", "code", name="uq_quest"),
+        CheckConstraint("kind IN ('daily','weekly','mega')", name="quest_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(8))
+    period: Mapped[str] = mapped_column(String(16))
+    code: Mapped[str] = mapped_column(String(24))
+    metric: Mapped[str] = mapped_column(String(32))
+    target: Mapped[int] = mapped_column(Integer)
+    progress: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

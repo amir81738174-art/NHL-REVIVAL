@@ -628,6 +628,63 @@ def render_predict(text: str) -> bytes:
     return encode(image)
 
 
+_QUEST_ROW = re.compile(r"^(Выполнено ·|—) (.*) — (\d+)/(\d+) · (.*)$")
+
+
+def render_quests(text: str) -> bytes:
+    lines = _lines(text)
+    sections: list[tuple[str, str, list]] = []
+    for line in lines[1:]:
+        row = _QUEST_ROW.match(line)
+        if row:
+            if sections:
+                sections[-1][2].append(row.groups())
+        elif line and not line.startswith("Квесты дают"):
+            name, _, timer = line.partition(" · обновятся через ")
+            sections.append((name, timer, []))
+    sections = [s for s in sections if s[2]]
+    if not sections:
+        return render_list(text)
+    height = 200 + sum(80 + len(rows) * 108 for _, _, rows in sections) + 40
+    image, draw = canvas(height)
+    y = header(image, "Квесты", "Опыт NHL Pass и монеты")
+    for name, timer, rows in sections:
+        eyebrow(draw, (PAD, y + 20), name)
+        if timer:
+            label(draw, (WIDTH - PAD, y + 14), timer, 24, SECONDARY, anchor="ra")
+        y += 64
+        for done, title, have, need, reward in rows:
+            hairline(draw, y)
+            _check(draw, PAD, y + 24, done != "—")
+            label(
+                draw,
+                (PAD + 64, y + 16),
+                wrap(title, 30, 620, weight="medium")[0],
+                30,
+                SECONDARY if done != "—" else INK,
+                weight="medium",
+            )
+            label(draw, (PAD + 64, y + 58), reward, 24, SECONDARY)
+            label(
+                draw,
+                (WIDTH - PAD, y + 20),
+                f"{have}/{need}",
+                28,
+                INK if done == "—" else SECONDARY,
+                weight="semibold",
+                anchor="ra",
+            )
+            x0, x1 = WIDTH - PAD - 160, WIDTH - PAD
+            draw.rounded_rectangle((x0, y + 68, x1, y + 74), 3, fill=LINE)
+            share = min(1, int(have) / max(1, int(need)))
+            draw.rounded_rectangle(
+                (x0, y + 68, x0 + max(6, (x1 - x0) * share), y + 74), 3, fill=INK
+            )
+            y += 108
+        y += 16
+    return encode(image)
+
+
 def _lock(draw, x, y, color=SECONDARY):
     draw.rounded_rectangle((x, y + 10, x + 22, y + 28), 4, fill=color)
     draw.arc((x + 3, y, x + 19, y + 18), 180, 360, fill=color, width=3)
@@ -1042,6 +1099,7 @@ SCREENS = {
     "predict": render_predict,
     "pass": render_pass,
     "plus": render_plus,
+    "quests": render_quests,
 }
 
 

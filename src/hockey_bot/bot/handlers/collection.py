@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from aiogram import F
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
@@ -12,7 +14,7 @@ from hockey_bot.bot.callbacks import CardCb, CardsCb, MenuCb, PackCb, PickCb, Sl
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import LineupSlot, User
-from hockey_bot.game import cards, economy, packs
+from hockey_bot.game import cards, economy, packs, quests
 from hockey_bot.game.errors import GameError
 
 router = RouteTable("collection")
@@ -128,6 +130,7 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
                 card = await cards.upgrade_card(
                     session, user.id, callback_data.card_id, callback_data.level
                 )
+                await quests.track(session, user, datetime.now(UTC), {"upgrades": 1})
             await query.answer(f"Карточка улучшена до +{card.level}")
         elif action == "sellok":
             async with sf() as session, session.begin():
@@ -207,9 +210,11 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
                 )
             async with sf() as session, session.begin():
                 opened = await packs.open_pack(session, user.id, pack_id)
+                await quests.track(session, user, datetime.now(UTC), {"packs": 1})
         elif callback_data.action == "open":
             async with sf() as session, session.begin():
                 opened = await packs.open_pack(session, user.id, callback_data.pack_id)
+                await quests.track(session, user, datetime.now(UTC), {"packs": 1})
         else:
             await query.answer()
             return

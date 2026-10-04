@@ -16,7 +16,7 @@ from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
 from hockey_bot.game import cards, packs, plus, stats, users
 from hockey_bot.game.errors import GameError
-from hockey_bot.game.events import event_view, get_active_event
+from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
 
 router = RouteTable("common")
@@ -180,7 +180,8 @@ async def _event_text(sf, user: User) -> str:
         if event is None:
             return "Событие сейчас не проводится."
         view = await event_view(session, user.id, event)
-    return texts.event_text(view, user.side)
+        standings = await side_standings(session, event.code)
+    return texts.event_text(view, user.side, standings)
 
 
 @router.message(Command("event"))

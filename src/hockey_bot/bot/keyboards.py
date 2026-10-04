@@ -55,7 +55,10 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("NHL Pass", MenuCb(action="pass"), "pass"),
             _btn("NHL+", MenuCb(action="plus"), "plus", "primary"),
         ],
-        [_btn("NHL vs KHL", MenuCb(action="event"), "event")],
+        [
+            _btn("Квесты", MenuCb(action="quests"), "trophy"),
+            _btn("NHL vs KHL", MenuCb(action="event"), "event"),
+        ],
         [
             _btn("Профиль", MenuCb(action="profile"), "profile"),
             _btn("Рейтинг", MenuCb(action="top"), "top"),

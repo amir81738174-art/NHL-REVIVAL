@@ -1,0 +1,165 @@
+"""Quests like in Brawl Stars: random daily and weekly sets, three mega quests per season.
+
+Quests are created lazily for the current period (deterministic per user and period), progress
+comes from game events (`track`), and rewards are paid once when a quest completes.
+"""
+
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from hockey_bot.db.models import Quest, User
+from hockey_bot.game import economy, loot, nhlpass, plus
+from hockey_bot.game.ledger import change_coins, grant_once
+
+OFFSET = timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)
+
+
+def periods(now: datetime) -> dict[str, str | None]:
+    local = now + OFFSET
+    year, week, _ = local.isocalendar()
+    season = nhlpass.season_at(now)
+    return {
+        "daily": local.date().isoformat(),
+        "weekly": f"{year}-W{week:02d}",
+        "mega": season.code if season else None,
+    }
+
+
+def period_end(kind: str, now: datetime) -> datetime | None:
+    local = now + OFFSET
+    if kind == "daily":
+        start = local.replace(hour=0, minute=0, second=0, microsecond=0)
+        return start + timedelta(days=1) - OFFSET
+    if kind == "weekly":
+        start = local.replace(hour=0, minute=0, second=0, microsecond=0)
+        return start + timedelta(days=7 - local.weekday()) - OFFSET
+    season = nhlpass.season_at(now)
+    return season.ends_at if season else None
+
+
+def _templates(kind: str):
+    if kind == "daily":
+        return {q[0]: q for q in economy.DAILY_QUESTS}
+    if kind == "weekly":
+        return {q[0]: q for q in economy.WEEKLY_QUESTS}
+    return {q[0]: q for q in economy.MEGA_QUESTS}
+
+
+def title(quest: Quest) -> str:
+    template = _templates(quest.kind).get(quest.code)
+    return (template[1] if template else quest.code).format(n=quest.target)
+
+
+def reward_text(quest: Quest) -> str:
+    t = _templates(quest.kind)[quest.code]
+    if quest.kind == "mega":
+        extra = loot.COLLECTION_TITLES.get(str(t[6]), "пак") if t[5] == "card" else "пак"
+        return f"{t[4]} опыта пасса + {extra}"
+    return f"{t[4]} опыта пасса · {t[5]} монет"
+
+
+async def ensure(session: AsyncSession, user_id: int, now: datetime, is_plus: bool) -> None:
+    """Create this period's quests once (same random set for a user and period)."""
+    p = periods(now)
+    rows = []
+    daily_n = economy.PLUS_DAILY_QUEST_COUNT if is_plus else economy.DAILY_QUEST_COUNT
+    for kind, pool, count in (
+        ("daily", economy.DAILY_QUESTS, daily_n),
+        ("weekly", economy.WEEKLY_QUESTS, economy.WEEKLY_QUEST_COUNT),
+    ):
+        rng = random.Random(f"{user_id}:{kind}:{p[kind]}")
+        for q in rng.sample(list(pool), count):
+            rows.append(
+                dict(
+                    user_id=user_id, kind=kind, period=p[kind], code=q[0], metric=q[2], target=q[3]
+                )
+            )
+    if p["mega"]:
+        for q in economy.MEGA_QUESTS:
+            rows.append(
+                dict(
+                    user_id=user_id,
+                    kind="mega",
+                    period=p["mega"],
+                    code=q[0],
+                    metric=q[2],
+                    target=q[3],
+                )
+            )
+    await session.execute(insert(Quest).values(rows).on_conflict_do_nothing(constraint="uq_quest"))
+
+
+async def current(session: AsyncSession, user_id: int, now: datetime) -> list[Quest]:
+    p = periods(now)
+    keys = [(k, v) for k, v in p.items() if v]
+    result = []
+    for kind, period in keys:
+        result += (
+            await session.scalars(
+                select(Quest)
+                .where(Quest.user_id == user_id, Quest.kind == kind, Quest.period == period)
+                .order_by(Quest.id)
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+    return result
+
+
+async def track(
+    session: AsyncSession, user: User, now: datetime, metrics: dict[str, int]
+) -> list[str]:
+    """Add progress; pay rewards of quests completed now. Returns reward texts."""
+    metrics = {k: v for k, v in metrics.items() if v > 0}
+    if not metrics:
+        return []
+    is_plus = await plus.is_plus(session, user.id, now)
+    await ensure(session, user.id, now, is_plus)
+    texts = []
+    for quest in await current(session, user.id, now):
+        inc = metrics.get(quest.metric, 0)
+        if not inc or quest.completed_at is not None:
+            continue
+        quest.progress = min(quest.target, quest.progress + inc)
+        if quest.progress < quest.target:
+            continue
+        quest.completed_at = now
+        key = f"quest:{quest.id}"
+        if not await grant_once(session, user.id, key, {"code": quest.code}):
+            continue
+        t = _templates(quest.kind)[quest.code]
+        await nhlpass.add_xp(session, user, t[4], now, is_plus)
+        if quest.kind == "mega":
+            await loot.grant(session, user, t[5], t[6], key)
+        elif t[5]:
+            await change_coins(session, user.id, t[5], "quest", key)
+        texts.append(f"Квест выполнен: {title(quest)} — {reward_text(quest)}")
+    await session.flush()
+    return texts
+
+
+@dataclass(slots=True)
+class QuestView:
+    daily: list[Quest]
+    weekly: list[Quest]
+    mega: list[Quest]
+    daily_ends: datetime | None
+    weekly_ends: datetime | None
+
+
+async def view(session: AsyncSession, user_id: int, now: datetime) -> QuestView:
+    await ensure(session, user_id, now, await plus.is_plus(session, user_id, now))
+    quests = await current(session, user_id, now)
+    return QuestView(
+        [q for q in quests if q.kind == "daily"],
+        [q for q in quests if q.kind == "weekly"],
+        [q for q in quests if q.kind == "mega"],
+        period_end("daily", now),
+        period_end("weekly", now),
+    )

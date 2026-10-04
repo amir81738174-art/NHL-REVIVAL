@@ -28,6 +28,7 @@ COMMANDS = [
     BotCommand(command="cards", description="Коллекция"),
     BotCommand(command="packs", description="Паки"),
     BotCommand(command="predict", description="Прогнозы на НХЛ и КХЛ"),
+    BotCommand(command="quests", description="Квесты"),
     BotCommand(command="pass", description="NHL Pass"),
     BotCommand(command="plus", description="Подписка NHL+"),
     BotCommand(command="event", description="Событие NHL vs KHL"),

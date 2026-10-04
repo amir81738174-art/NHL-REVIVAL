@@ -15,8 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.config import Settings
 from hockey_bot.db.models import Match, RewardGrant, User, UserCard
-from hockey_bot.game import economy, loot, nhlpass, plus
-from hockey_bot.game.events import add_points, get_active_event, on_match_finished
+from hockey_bot.game import economy, loot, nhlpass, plus, quests
+from hockey_bot.game.events import (
+    add_points,
+    claim_milestones,
+    get_active_event,
+    on_match_finished,
+)
 from hockey_bot.game.ledger import change_coins, grant_once, lock_user
 from hockey_bot.game.packs import grant_pack
 from hockey_bot.sim.types import MatchState, Side
@@ -263,6 +268,24 @@ async def finalize_match(
                 pass_xp += economy.PASS_XP_TROPHY
             added, texts = await nhlpass.add_xp(session, user, pass_xp, now, member)
             info["pass"] = {"xp": added, "rewards": texts}
+            opp_score = opp_team.score
+            info["quests"] = await quests.track(
+                session,
+                user,
+                now,
+                {
+                    "matches": 1,
+                    "wins": int(won),
+                    "goals": team.score,
+                    "shutouts": int(won and opp_score == 0),
+                    "big_wins": int(won and team.score - opp_score >= 3),
+                    "ot_wins": int(won and state.decided_in in ("OT", "SO")),
+                    "rival_wins": int(won and bool(opponent.side) and opponent.side != user.side),
+                    "trophies": int(bool(info.get("trophy"))),
+                },
+            )
+            if event is not None and user.side:
+                info["event_rewards"] = await claim_milestones(session, user, event)
         summary[side.value] = info
 
     match.home_rating_delta = summary["home"]["rating"]

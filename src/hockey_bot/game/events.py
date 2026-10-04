@@ -193,3 +193,107 @@ async def event_view(session: AsyncSession, user_id: int, event: GameEvent) -> E
         tasks=tasks,
         final_granted=all(t.done for t in tasks),
     )
+
+
+async def personal_points(session: AsyncSession, event_code: str, user_id: int) -> int:
+    return int(
+        await session.scalar(
+            select(func.coalesce(func.sum(EventPoints.points), 0)).where(
+                EventPoints.event_code == event_code, EventPoints.user_id == user_id
+            )
+        )
+        or 0
+    )
+
+
+async def claim_milestones(session: AsyncSession, user, event: GameEvent) -> list[str]:
+    """Personal event milestones (economy.EVENT_MILESTONES), each paid once."""
+    from hockey_bot.game import economy, loot
+
+    points = await personal_points(session, event.code, user.id)
+    texts = []
+    for index, (need, kind, value) in enumerate(economy.EVENT_MILESTONES, 1):
+        if points < need:
+            break
+        key = f"event:{event.code}:ms{index}"
+        if not await grant_once(session, user.id, key, {"points": points}):
+            continue
+        reward = await loot.grant(session, user, kind, value, key)
+        if reward is not None:
+            texts.append(f"Событие · {need} очков: {reward.text}")
+    return texts
+
+
+async def side_standings(
+    session: AsyncSession, event_code: str
+) -> dict[str, tuple[int, int, float]]:
+    """Per side: total points, participants (>= min points) and points per participant."""
+    from hockey_bot.game import economy
+
+    per_user = (
+        select(EventPoints.side, EventPoints.user_id, func.sum(EventPoints.points).label("pts"))
+        .where(EventPoints.event_code == event_code)
+        .group_by(EventPoints.side, EventPoints.user_id)
+        .subquery()
+    )
+    rows = (
+        await session.execute(
+            select(
+                per_user.c.side,
+                func.coalesce(func.sum(per_user.c.pts), 0),
+                func.count().filter(per_user.c.pts >= economy.EVENT_MIN_POINTS_FOR_SIDE_REWARD),
+            ).group_by(per_user.c.side)
+        )
+    ).all()
+    result = {"NHL": (0, 0, 0.0), "KHL": (0, 0, 0.0)}
+    for side, total, people in rows:
+        result[side] = (int(total), int(people), int(total) / max(1, int(people)))
+    return result
+
+
+async def finish_event(session: AsyncSession, now: datetime) -> list[tuple[int, str]]:
+    """After the event: the side with more points PER ACTIVE PLAYER wins (fair for a smaller side).
+    Everyone with enough points gets the side reward; top contributors also a First Line card."""
+    from hockey_bot.db.models import User
+    from hockey_bot.game import economy, loot
+
+    event = await session.get(GameEvent, FIRST_LINE_CODE)
+    if event is None or now < event.ends_at:
+        return []
+    standings = await side_standings(session, event.code)
+    winner = max(("NHL", "KHL"), key=lambda s: (standings[s][2], standings[s][0]))
+    per_user = (
+        await session.execute(
+            select(EventPoints.user_id, EventPoints.side, func.sum(EventPoints.points))
+            .where(EventPoints.event_code == event.code)
+            .group_by(EventPoints.user_id, EventPoints.side)
+            .order_by(func.sum(EventPoints.points).desc())
+        )
+    ).all()
+    notes: list[tuple[int, str]] = []
+    rank = {"NHL": 0, "KHL": 0}
+    for user_id, side, points in per_user:
+        if int(points) < economy.EVENT_MIN_POINTS_FOR_SIDE_REWARD:
+            continue
+        rank[side] += 1
+        key = f"event:{event.code}:side"
+        if not await grant_once(session, user_id, key, {"winner": winner}):
+            continue
+        user = await session.get(User, user_id)
+        rewards = (
+            economy.EVENT_WIN_SIDE_REWARD if side == winner else economy.EVENT_LOSE_SIDE_REWARD
+        )
+        texts = []
+        for i, (kind, value) in enumerate(rewards):
+            reward = await loot.grant(session, user, kind, value, f"{key}:{i}")
+            if reward:
+                texts.append(reward.text)
+        if rank[side] <= economy.EVENT_TOP_PER_SIDE:
+            reward = await loot.grant(session, user, "card", "first_line", f"{key}:top")
+            if reward:
+                texts.append(f"за {rank[side]}-е место в своей лиге: {reward.text}")
+        result = "победила" if side == winner else "уступила"
+        notes.append(
+            (user_id, f"Событие завершено: ваша лига {result}. Награды: " + "; ".join(texts))
+        )
+    return notes

@@ -159,8 +159,11 @@ def history_text(rows: list[HistoryRow]) -> str:
     return "\n".join(lines)
 
 
-def event_text(view: EventView, my_side: str | None) -> str:
-    nhl, khl = view.side_points["NHL"], view.side_points["KHL"]
+def event_text(view: EventView, my_side: str | None, standings: dict | None = None) -> str:
+    if standings:  # fair score: points per active player of each league
+        nhl, khl = round(standings["NHL"][2]), round(standings["KHL"][2])
+    else:
+        nhl, khl = view.side_points["NHL"], view.side_points["KHL"]
     total = max(1, nhl + khl)
     left = view.ends_at - datetime.now(UTC)
     days = max(0, left.days)
@@ -171,6 +174,7 @@ def event_text(view: EventView, my_side: str | None) -> str:
         "",
         f"НХЛ <b>{nhl}</b>  {bar(nhl / total, 10)}  <b>{khl}</b> КХЛ ",
         f"Ваш вклад ({SIDE_NAMES.get(my_side or '', '—')}): <b>{view.my_points}</b> очк.",
+        "Счёт лиг — очки на одного активного игрока, поэтому важен вклад каждого.",
         "",
         "<b>Личные задания</b>",
     ]
@@ -183,8 +187,29 @@ def event_text(view: EventView, my_side: str | None) -> str:
         "",
         f"Все задания — {FINAL_REWARD_TEXT}." + (" Получено!" if view.final_granted else ""),
     ]
-    lines.append("Очки сторон: победа 10, поражение в ОТ/Б 5, поражение 3.")
+    lines += ["", "<b>Награды за очки события</b>"]
+    for need, kind, value in economy.EVENT_MILESTONES:
+        done = view.my_points >= need
+        mark = "Выполнено ·" if done else "—"
+        lines.append(
+            f"{mark} Набери {need} очков — {min(view.my_points, need)}/{need} · "
+            f"{_reward_name(kind, value)}"
+        )
+    lines += [
+        "",
+        "Итог события: лига-победитель получает пак из 3 карточек и 500 монет, "
+        "вторая — карточку и 200 монет. Трое лучших в каждой лиге — ещё и карту First Line.",
+        "Очки: победа 10, поражение в ОТ/Б 5, поражение 3.",
+    ]
     return "\n".join(lines)
+
+
+def _reward_name(kind: str, value) -> str:
+    if kind == "coins":
+        return f"{value} монет"
+    if kind == "pack":
+        return "карточка" if value == "single" else "пак из 3 карточек"
+    return "карта First Line"
 
 
 # --- match board ------------------------------------------------------------------------------
@@ -342,7 +367,11 @@ def _final_block(match: Match, me: Side) -> list[str]:
     pass_info = info.get("pass") or {}
     if pass_info.get("xp"):
         lines.append(f"NHL Pass: +{pass_info['xp']} опыта")
-    for text in pass_info.get("rewards", []):
+    for text in [
+        *pass_info.get("rewards", []),
+        *info.get("quests", []),
+        *info.get("event_rewards", []),
+    ]:
         lines.append(escape(text))
     if info.get("final_card"):
         lines.append(f"Награда за все задания: {escape(info['final_card'])}")
@@ -405,6 +434,7 @@ PLUS_PERKS = (
     "NHL Pass+: второй трек и 3 карты «Первый лёд»",
     "+20% опыта NHL Pass",
     "Страховка прогноза: первая ошибка дня без штрафа",
+    "4 ежедневных квеста вместо 3",
     "Значок NHL+ в профиле",
 )
 
@@ -451,4 +481,32 @@ def pass_text(view) -> str:
         "Сезонные карты «Первый лёд»: 1 на бесплатном треке (уровень 30), "
         "3 на NHL Pass+ (уровни 10, 20, 30).",
     ]
+    return "\n".join(lines)
+
+
+def _left(until) -> str:
+    seconds = max(0, int((until - datetime.now(UTC)).total_seconds()))
+    days, rest = divmod(seconds, 86400)
+    return f"{days} д {rest // 3600} ч" if days else f"{rest // 3600} ч {rest % 3600 // 60} мин"
+
+
+def quests_text(view) -> str:
+    from hockey_bot.game import quests as q
+
+    def block(title, items, ends):
+        out = [f"<b>{title}</b>" + (f" · обновятся через {_left(ends)}" if ends else "")]
+        for quest in items:
+            mark = "Выполнено ·" if quest.completed_at else "—"
+            out.append(
+                f"{mark} {escape(q.title(quest))} — {quest.progress}/{quest.target} · "
+                f"{q.reward_text(quest)}"
+            )
+        return out
+
+    lines = ["<b>Квесты</b>", ""]
+    lines += block("Ежедневные", view.daily, view.daily_ends) + [""]
+    lines += block("Недельные", view.weekly, view.weekly_ends)
+    if view.mega:
+        lines += [""] + block("Мега-квесты сезона", view.mega, None)
+    lines += ["", "Квесты дают опыт NHL Pass и монеты. С NHL+ — 4 ежедневных квеста вместо 3."]
     return "\n".join(lines)

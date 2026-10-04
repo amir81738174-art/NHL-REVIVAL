@@ -105,7 +105,7 @@ A purchase happens about every 10–12 matches (~30 minutes of play).
 
 ## NHL Pass and NHL Pass+
 
-Season 1 «Первый лёд»: 05.10–02.11 (28 days), 30 levels of 600 pass XP. Pass XP: match +10,
+Season 1 «Первый лёд»: 05.10–02.11 (28 days), 30 levels of 1400 pass XP (most XP comes from quests). Pass XP: match +10,
 win +10, daily trophy +15, correct prediction +5 (NHL+ x1.2). A player at 1.5 hours a day earns
 ~580 pass XP a day, so the free track ends close to the end of the season.
 
@@ -128,3 +128,18 @@ Admins grant it for tests with /give_plus.
 Simulation: with NHL+ the line target arrives about 4 days earlier (1.5 h a day: day ~9 instead
 of ~13; 1 h a day: day ~11.6). This is a strong time saver; soften the multipliers if PvP balance
 suffers.
+
+## Quests (like Brawl Stars)
+
+Daily: 3 random quests (4 with NHL+), reset 00:00 MSK. Weekly: 5 random quests, reset Monday
+00:00 MSK. Mega quests: 3 per NHL Pass season (150 wins → TOTW card, 60 correct predictions →
+pack, 400 goals → First Line card). Quests pay NHL Pass XP and a few coins; the pass level now
+needs 1400 XP so the 30 levels still take the whole season at 1.5 hours a day. The line target
+stays at ~day 13–14 (quest coins ≈ +240 a day).
+
+## Event «NHL vs KHL» motivation
+
+Personal milestones by event points: 200 → 150 coins, 600 → card, 1200 → 300 coins,
+2000 → 3-card pack, 3000 → First Line card. The league result is points per active player
+(≥ 100 points), so a smaller league can win. At the end: winners get a 3-card pack + 500 coins,
+the other league a card + 200 coins, the top 3 of each league also a First Line card.

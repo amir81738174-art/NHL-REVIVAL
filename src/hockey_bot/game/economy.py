@@ -99,7 +99,7 @@ NHL_PASS_SEASONS: tuple[tuple[str, str, str, str], ...] = (
     ("s1", "Первый лёд", "2026-10-04T21:00:00+00:00", "2026-11-01T21:00:00+00:00"),
 )
 SEASON_COLLECTION = {"s1": "first_ice"}
-PASS_LEVEL_XP = 600
+PASS_LEVEL_XP = 1400  # quests give most pass XP, matches the rest
 PASS_MAX_LEVEL = 30
 PASS_XP_MATCH = 10
 PASS_XP_WIN = 10
@@ -136,3 +136,62 @@ PLUS_TROPHIES_PER_DAY = 8  # instead of TROPHIES_PER_DAY
 PLUS_RARE_TROPHY_MULTIPLIER = 1.5  # weight of epic and better trophies
 PLUS_SHOP_DISCOUNT = 0.15
 PLUS_PREDICTION_SHIELDS_PER_DAY = 1  # first wrong pick of a day costs 0 points
+
+
+# --- Event «NHL vs KHL»: personal milestones and the side result ---------------------------
+# (personal event points, reward kind, value). ~220 points a day at 1.5 hours of play.
+EVENT_MILESTONES: tuple[tuple[int, str, object], ...] = (
+    (200, "coins", 150),
+    (600, "pack", "single"),
+    (1200, "coins", 300),
+    (2000, "pack", "standard"),
+    (3000, "card", "first_line"),
+)
+EVENT_MIN_POINTS_FOR_SIDE_REWARD = 100
+EVENT_WIN_SIDE_REWARD = (("pack", "standard"), ("coins", 500))
+EVENT_LOSE_SIDE_REWARD = (("pack", "single"), ("coins", 200))
+EVENT_TOP_PER_SIDE = 3  # best contributors of each side also get a First Line card
+
+# --- Quests (like Brawl Stars): random daily and weekly, fixed mega quests per season --------
+# (code, title, metric, target, pass XP, coins)
+DAILY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
+    ("d_play", "Сыграй {n} матчей", "matches", 5, 120, 40),
+    ("d_win", "Одержи {n} победы", "wins", 3, 150, 50),
+    ("d_goals", "Забей {n} голов", "goals", 8, 120, 40),
+    ("d_shutout", "Выиграй всухую", "shutouts", 1, 200, 60),
+    ("d_big", "Выиграй с разницей 3+", "big_wins", 1, 150, 50),
+    ("d_ot", "Выиграй в ОТ или по буллитам", "ot_wins", 1, 180, 60),
+    ("d_rival", "Победи {n} соперников из другой лиги", "rival_wins", 2, 150, 50),
+    ("d_pick", "Сделай {n} прогноза на реальные матчи", "predictions", 3, 100, 30),
+    ("d_correct", "Угадай {n} исхода реальных матчей", "correct_predictions", 2, 150, 50),
+    ("d_trophy", "Получи {n} трофея дня", "trophies", 3, 120, 40),
+)
+WEEKLY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
+    ("w_play", "Сыграй {n} матчей", "matches", 40, 500, 150),
+    ("w_win", "Одержи {n} побед", "wins", 20, 600, 200),
+    ("w_goals", "Забей {n} голов", "goals", 60, 500, 150),
+    ("w_shutout", "Выиграй {n} матча всухую", "shutouts", 3, 600, 200),
+    ("w_rival", "Победи {n} соперников из другой лиги", "rival_wins", 10, 500, 150),
+    ("w_correct", "Угадай {n} исходов реальных матчей", "correct_predictions", 10, 500, 150),
+    ("w_upgrade", "Улучши карточки {n} раза", "upgrades", 3, 400, 100),
+    ("w_packs", "Открой {n} пака или карточки", "packs", 3, 400, 100),
+    ("w_trophy", "Получи {n} трофеев дня", "trophies", 20, 500, 150),
+    ("w_ot", "Выиграй {n} матча в ОТ или по буллитам", "ot_wins", 3, 500, 150),
+)
+# Mega quests: the whole NHL Pass season. (code, title, metric, target, pass XP, reward kind, value)
+MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
+    ("m_wins", "Одержи {n} побед за сезон", "wins", 150, 2000, "card", "totw"),
+    (
+        "m_correct",
+        "Угадай {n} исходов за сезон",
+        "correct_predictions",
+        60,
+        1500,
+        "pack",
+        "standard",
+    ),
+    ("m_goals", "Забей {n} голов за сезон", "goals", 400, 1500, "card", "first_line"),
+)
+DAILY_QUEST_COUNT = 3
+WEEKLY_QUEST_COUNT = 5
+PLUS_DAILY_QUEST_COUNT = 4  # NHL+: one more daily quest
