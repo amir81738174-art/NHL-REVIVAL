@@ -90,16 +90,16 @@ PREDICTION_SEASONS: tuple[tuple[str, str, str], ...] = (
 PREDICTION_SEASON_DAYS = 56
 # (points needed, reward kind, value). Reached levels are kept even if points drop later.
 # ~11 real games a day: at 65 % accuracy a player who predicts most games gets ~150 points.
-PASS_LEVELS: tuple[tuple[int, str, object], ...] = (
+PASS_LEVELS: tuple[tuple[int, str, object], ...] = (  # a Prediction Pass card every 2 levels
     (20, "coins", 200),
-    (40, "pack", "single"),
-    (60, "coins", 300),
-    (80, "pack", "standard"),
+    (40, "card", "prediction_pass"),
+    (60, "pack", "single"),
+    (80, "card", "prediction_pass"),
     (100, "coins", 400),
-    (120, "pack", "single"),
-    (140, "coins", 500),
-    (160, "pack", "standard"),
-    (180, "pack", "standard"),
+    (120, "card", "prediction_pass"),
+    (140, "pack", "standard"),
+    (160, "card", "prediction_pass"),
+    (180, "coins", 500),
     (200, "card", "prediction_pass"),
 )
 
