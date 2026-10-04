@@ -1049,7 +1049,66 @@ def _render_lineup(text: str, cards: list) -> bytes:
     return encode(image)
 
 
+def _friends_word(n: int) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return f"{n} друг"
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return f"{n} друга"
+    return f"{n} друзей"
+
+
+def _render_referral(text: str, cards: list) -> bytes:
+    lines = _lines(text)
+    friends = _find(lines, r"^Друзей в игре: (\d+)")
+    have = int(friends.group(1)) if friends else 0
+    rows = [m.groups() for m in (re.match(r"^([✓·]) (\d+) — (.+)$", ln) for ln in lines) if m]
+    top = max((int(n) for _, n, _ in rows), default=81)
+    image, draw = canvas(1400)
+    eyebrow(draw, (PAD, 64), "Реферальный пасс")
+    label(draw, (PAD, 104), "Позови друзей", 60, weight="bold")
+    number(draw, (PAD, 200), str(have), 120)
+    label(
+        draw,
+        (PAD + font(120, weight="num").getlength(str(have)) + 20, 290),
+        f"/ {top} друзей",
+        34,
+        SECONDARY,
+    )
+    bar_y = 350
+    draw.rounded_rectangle((PAD, bar_y, WIDTH - PAD, bar_y + 10), 5, fill=LINE)
+    draw.rounded_rectangle(
+        (PAD, bar_y, PAD + max(10, (WIDTH - 2 * PAD) * min(1, have / top)), bar_y + 10),
+        5,
+        fill=INK,
+    )
+    tile_w, gap = 400, 60
+    tile_h = round(tile_w * 1.4)
+    x0 = (WIDTH - 2 * tile_w - gap) // 2
+    for i, (card, need) in enumerate(zip(cards[:2], (10, top), strict=False)):
+        x = x0 + i * (tile_w + gap)
+        with card_tile(card, tile_w, tile_h) as tile:
+            image.paste(tile, (x, 410))
+        label(
+            draw,
+            (x + tile_w // 2, 410 + tile_h + 22),
+            _friends_word(need),
+            30,
+            weight="bold",
+            anchor="ma",
+        )
+    y = 410 + tile_h + 90
+    upcoming = [r for r in rows if r[0] == "·"][:3] or rows[-3:]
+    for _mark, need, title in upcoming:
+        hairline(draw, y)
+        number(draw, (PAD, y + 45), need, 34, SECONDARY, "lm")
+        label(draw, (PAD + 110, y + 45), clean(title)[:44], 28, anchor="lm")
+        y += 90
+    return encode(image)
+
+
 def render_cards(text: str, cards: list, kind: str) -> bytes:
+    if kind == "referral":
+        return _render_referral(text, cards)
     if kind == "lineup":
         return _render_lineup(text, cards)
     if not cards:

@@ -57,7 +57,7 @@ Each of the first 6 rewarded wins of the day (reset 00:00 Moscow) opens a trophy
 | Default (324) | starter line, packs, single cards, trophies, Prediction Pass levels |
 | First Line (12, OVR 72) | all 4 tasks of the launch event; mythic trophy |
 | Team of the Week (12, OVR 75–77) | top 3 players by ranked wins of the week (min 10 wins), awarded on Monday 00:00 MSK; legendary trophy |
-| NHL Make (2, OVR 78) | mega quest: 15 friendly wins in an NHL Pass season |
+| NHL Make (2, OVR 78) | referral pass only: McKenna (+2) for 10 friends, Maggio (+5) for 81 |
 | Cap Hit (14, OVR 74–79) | «Золотой контракт» trophy (0.3 %, ×NHL+ boost); paid Cap Hit pack 250 ₽ (19.10–02.11 MSK): 5 cards, the first is always Cap Hit, each other card 10 % Cap Hit / 25 % TOTW / 65 % default; payments not connected yet («Доступно позже»), admin /give_pack for tests |
 | Prediction Pass (6, OVR 76–79) | level 5 (50 points) of the Prediction Pass season |
 
@@ -140,8 +140,8 @@ suffers.
 ## Quests (like Brawl Stars)
 
 Daily: 3 random quests (4 with NHL+), reset 00:00 MSK. Weekly: 5 random quests, reset Monday
-00:00 MSK. Mega quests: 4 per NHL Pass season (150 wins → TOTW card, 60 correct predictions →
-pack, 400 goals → First Line card, 15 friendly wins → NHL Make card). Quests pay NHL Pass XP and a few coins; the pass level now
+00:00 MSK. Mega quests: 3 per NHL Pass season (150 wins → TOTW card, 60 correct predictions →
+pack, 400 goals → First Line card). Quests pay NHL Pass XP and a few coins; the pass level now
 needs 1400 XP so the 30 levels still take the whole season at 1.5 hours a day. The line target
 stays at ~day 13–14 (quest coins ≈ +240 a day).
 
@@ -151,3 +151,27 @@ Personal milestones by event points: 200 → 150 coins, 600 → card, 1200 → 3
 2000 → 3-card pack, 3000 → First Line card. The league result is points per active player
 (≥ 100 points), so a smaller league can win. At the end: winners get a 3-card pack + 500 coins,
 the other league a card + 200 coins, the top 3 of each league also a First Line card.
+
+## Referral pass («Позови друзей»)
+
+Link `t.me/<bot>?start=r_<user id>`; a friend is attached only to a fresh account (no side yet,
+created within 24 h). The friend counts after 5 rewarded ranked matches (friendlies do not
+count) and gets a standard pack. Rewards by counted friends, paid once under the inviter's row
+lock, notified by the real-sync loop:
+
+| Friends | Reward |
+|---|---|
+| 1 | 500 coins |
+| 2 | standard pack |
+| 3 | First Line card |
+| 5 | TOTW card + 1000 coins |
+| 7 | NHL+ 7 days |
+| 10 | Gavin McKenna · NHL Make · +2 (OVR 80) |
+| 15 | Cap Hit card |
+| 20 | NHL+ 30 days |
+| 25 | Cap Hit pack |
+| 30 | TOTW card + 3000 coins |
+| 40 | Cap Hit pack + Cap Hit card |
+| 50 | NHL+ 30 days + 5000 coins |
+| 65 | 2 Cap Hit packs |
+| 81 | Matthew Maggio · NHL Make · +5 (OVR 83) |

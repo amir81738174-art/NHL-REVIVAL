@@ -377,6 +377,8 @@ def _final_block(match: Match, me: Side) -> list[str]:
         lines.append(f"Награда за все задания: {escape(info['final_card'])}")
     if info.get("free_pack"):
         lines.append("Получен стандартный пак. Открыть: «Паки».")
+    if info.get("referral"):
+        lines.append(f"Подарок за приглашение: {escape(info['referral'])}")
     if info.get("limited"):
         lines.append(f"Без наград: {escape(info['limited'])}.")
     return lines
@@ -510,3 +512,39 @@ def quests_text(view) -> str:
         lines += [""] + block("Мега-квесты сезона", view.mega, None)
     lines += ["", "Квесты дают опыт NHL Pass и монеты. С NHL+ — 4 ежедневных квеста вместо 3."]
     return "\n".join(lines)
+
+
+def referral_text(view) -> str:
+    lines = [
+        "<b>Позови друзей</b>",
+        f"Друзей в игре: {view.friends} · ждут {economy.REFERRAL_QUALIFY_MATCHES} матчей: "
+        f"{view.pending}",
+    ]
+    if view.next_need is not None:
+        lines.append(f"До следующей награды: {view.next_need - view.friends}")
+    lines += [
+        "",
+        "Друг засчитывается, когда сыграет "
+        f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей. Он тоже получает "
+        "стандартный пак.",
+        "",
+        "<b>Награды</b>",
+    ]
+    for need, title, done in view.levels:
+        lines.append(f"{'✓' if done else '·'} {need} — {escape(title)}")
+    if view.invited_by and not view.my_qualified:
+        lines += [
+            "",
+            f"Вас пригласил {escape(view.invited_by)}: сыграйте "
+            f"{economy.REFERRAL_QUALIFY_MATCHES - view.my_matches} рейтинговых матчей "
+            "и получите пак.",
+        ]
+    lines += ["", f"Ваша ссылка:\n{view.link}"]
+    return "\n".join(lines)
+
+
+def invited_line(inviter: str) -> str:
+    return (
+        f"\n\nВас пригласил <b>{escape(inviter)}</b>. Сыграйте "
+        f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей — получите стандартный пак."
+    )

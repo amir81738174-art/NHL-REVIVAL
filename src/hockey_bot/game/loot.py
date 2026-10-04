@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +33,7 @@ _RARE = ("epic", "mythic", "legendary", "cap_hit")
 
 @dataclass(frozen=True, slots=True)
 class Loot:
-    kind: str  # coins | pack | card
+    kind: str  # coins | pack | card | plus
     text: str
     coins: int = 0
     card_id: int | None = None
@@ -70,6 +71,16 @@ async def grant(
         card = await add_card(session, user.id, rng.choice(pool).id, source=source_key[:48])
         title = COLLECTION_TITLES.get(str(value), str(value))
         return Loot("card", f"{card.name} · {title} · OVR {card.ovr}", card_id=card.id)
+    if kind == "template":  # one exact card at a given level
+        template_id, level = value
+        card = await add_card(session, user.id, template_id, source=source_key[:48], level=level)
+        title = COLLECTION_TITLES.get(card.collection, card.collection)
+        return Loot("card", f"{card.name} · {title} · OVR {card.ovr}", card_id=card.id)
+    if kind == "plus":
+        from hockey_bot.game import plus
+
+        until = await plus.grant(session, user, int(value), datetime.now(UTC), source_key)
+        return Loot("plus", f"NHL+ на {value} дней (до {until + timedelta(hours=3):%d.%m})")
     raise ValueError(f"unknown reward kind {kind}")
 
 

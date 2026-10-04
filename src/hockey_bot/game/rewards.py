@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.config import Settings
 from hockey_bot.db.models import Match, RewardGrant, User, UserCard
-from hockey_bot.game import economy, loot, nhlpass, plus, quests
+from hockey_bot.game import economy, loot, nhlpass, plus, quests, referrals
 from hockey_bot.game.events import (
     add_points,
     claim_milestones,
@@ -328,6 +328,10 @@ async def finalize_match(
             )
             if event is not None and user.side:
                 info["event_rewards"] = await claim_milestones(session, user, event)
+            if not friendly:
+                bonus_text = await referrals.on_ranked_match(session, user, now)
+                if bonus_text:
+                    info["referral"] = bonus_text
         summary[side.value] = info
 
     match.home_rating_delta = summary["home"]["rating"]

@@ -139,6 +139,32 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
 # --- NHL+ subscription (like GTA+): every part of the game a little better -----------------
 PLUS_PRICE_RUB = 1000
 
+# --- Referral pass: rewards for friends who joined by your link and played ------------------
+# A friend counts after REFERRAL_QUALIFY_MATCHES rewarded ranked matches (friendlies do not
+# count, so alt accounts playing each other are not enough); the friend then gets a pack too.
+REFERRAL_QUALIFY_MATCHES = 5
+REFERRAL_FRIEND_REWARD: tuple[str, object] = ("pack", "standard")
+REFERRAL_JOIN_WINDOW_HOURS = 24  # only a fresh account can be attached to an inviter
+MCKENNA = "nhl_make:NHL_TORONTO_92_MCKENNA"
+MAGGIO = "nhl_make:NHL_NY_ISLANDERS_71_MAGGIO"
+# (friends, rewards). kinds: coins, pack, card (collection), template ((id, level)), plus (days)
+REFERRAL_LEVELS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
+    (1, (("coins", 500),)),
+    (2, (("pack", "standard"),)),
+    (3, (("card", "first_line"),)),
+    (5, (("card", "totw"), ("coins", 1000))),
+    (7, (("plus", 7),)),
+    (10, (("template", (MCKENNA, 2)),)),
+    (15, (("card", "cap_hit"),)),
+    (20, (("plus", 30),)),
+    (25, (("pack", "cap_hit"),)),
+    (30, (("card", "totw"), ("coins", 3000))),
+    (40, (("pack", "cap_hit"), ("card", "cap_hit"))),
+    (50, (("plus", 30), ("coins", 5000))),
+    (65, (("pack", "cap_hit"), ("pack", "cap_hit"))),
+    (81, (("template", (MAGGIO, 5)),)),
+)
+
 # Paid Cap Hit pack: goes on sale in the middle of NHL Pass season 1 and stays until its end.
 # 5 cards: the first is always Cap Hit, each of the other 4 rolls (collection, weight) below,
 # so more than one Cap Hit card is possible. Payments are not connected yet («Доступно позже»).
@@ -218,15 +244,6 @@ MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
         "standard",
     ),
     ("m_goals", "Забей {n} голов за сезон", "goals", 400, 1500, "card", "first_line"),
-    (
-        "m_friendly",
-        "Выиграй {n} товарищеских матчей за сезон",
-        "friendly_wins",
-        15,
-        1500,
-        "card",
-        "nhl_make",
-    ),
 )
 DAILY_QUEST_COUNT = 3
 WEEKLY_QUEST_COUNT = 5

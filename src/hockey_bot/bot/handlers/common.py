@@ -14,7 +14,7 @@ from hockey_bot.bot.callbacks import MenuCb, SideCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
-from hockey_bot.game import cards, packs, plus, stats, users
+from hockey_bot.game import cards, packs, plus, referrals, stats, users
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
@@ -53,8 +53,21 @@ async def challenge_prompt(
 async def cmd_start(message: Message, command: CommandObject, user: User, sf) -> None:
     payload = (command.args or "").strip()
     token = payload[3:] if payload.startswith("ch_") else ""
+    inviter_id = referrals.parse(payload)
+    invited_by = None
+    if inviter_id is not None:
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user.id)
+            if fresh is not None and await referrals.attach(
+                session, fresh, inviter_id, datetime.now(UTC)
+            ):
+                inviter = await session.get(User, inviter_id)
+                invited_by = inviter.display_name if inviter else None
     if user.side is None:
-        await show(message, texts.WELCOME, keyboards.choose_side(token), visual="welcome")
+        welcome = texts.WELCOME
+        if invited_by:
+            welcome += texts.invited_line(invited_by)
+        await show(message, welcome, keyboards.choose_side(token), visual="welcome")
         return
     if token:
         await challenge_prompt(message, sf, token)
@@ -101,6 +114,27 @@ async def on_menu(query: CallbackQuery, sf, user: User) -> None:
         fresh = await session.get(User, user.id)
     await query.answer()
     await show(query, main_menu_text(fresh or user), keyboards.main_menu(), visual="menu")
+
+
+async def _friends(sf, user: User, bot_username: str):
+    async with sf() as session:
+        fresh = await session.get(User, user.id)
+        view = await referrals.view(session, fresh or user, bot_username)
+        heroes = await referrals.hero_cards(session)
+    return texts.referral_text(view), keyboards.friends(view.link), heroes
+
+
+@router.message(Command("friends"))
+async def cmd_friends(message: Message, sf, user: User, bot_username: str) -> None:
+    text, markup, heroes = await _friends(sf, user, bot_username)
+    await show(message, text, markup, visual="referral", cards=heroes)
+
+
+@router.callback_query(MenuCb.filter(F.action == "friends"))
+async def on_friends(query: CallbackQuery, sf, user: User, bot_username: str) -> None:
+    await query.answer()
+    text, markup, heroes = await _friends(sf, user, bot_username)
+    await show(query, text, markup, visual="referral", cards=heroes)
 
 
 @router.message(Command("help"))

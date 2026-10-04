@@ -59,6 +59,7 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Квесты", MenuCb(action="quests"), "trophy"),
             _btn("NHL vs KHL", MenuCb(action="event"), "event"),
         ],
+        [_btn("Позови друзей — Маккенна и Маджио", MenuCb(action="friends"), "challenge")],
         [
             _btn("Профиль", MenuCb(action="profile"), "profile"),
             _btn("Рейтинг", MenuCb(action="top"), "top"),
@@ -304,6 +305,21 @@ def packs(
             kb.row(_btn("Пак Cap Hit — с 19 октября", PackCb(action="caphit"), "plus"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
+
+
+def friends(link: str) -> InlineKeyboardMarkup:
+    share = (
+        "https://t.me/share/url?url="
+        + quote(link)
+        + "&text="
+        + quote("Залетай в NHL REVIVAL — хоккейные карточки и матчи против тренеров!")
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Отправить приглашение", url=share)],
+            [_btn("Меню", MenuCb(action="main"))],
+        ]
+    )
 
 
 def challenge_share(link: str) -> InlineKeyboardMarkup:

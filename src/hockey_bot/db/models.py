@@ -53,6 +53,13 @@ class User(Base):
     active_match_id: Mapped[int | None] = mapped_column(BigInteger)
     is_banned: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    referrer_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    referral_matches: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    referral_qualified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    referral_level: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    referral_notified: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     created_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 

@@ -91,6 +91,16 @@ class RealSync:
             finished = await events.finish_event(session, now)
         for user_id, text in finished:
             await self.notify(user_id, f"{realsources.tg_emoji('event', '🚩')} {text}")
+        async with self.sf() as session, session.begin():
+            from hockey_bot.game import referrals
+
+            reached = await referrals.pending_notifications(session)
+        for user_id, titles in reached:
+            await self.notify(
+                user_id,
+                f"{realsources.tg_emoji('challenge', '🤝')} <b>Позови друзей</b>\n"
+                "Ваши друзья в игре — новые награды:\n" + "\n".join(titles),
+            )
         if self.settings.feature_totw:
             async with self.sf() as session, session.begin():
                 awarded = await totw.award_past_week(session, now)
