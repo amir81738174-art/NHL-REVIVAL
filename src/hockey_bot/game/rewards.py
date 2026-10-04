@@ -9,10 +9,11 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, or_, select
+from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.config import Settings
-from hockey_bot.db.models import Match, RewardGrant
+from hockey_bot.db.models import Match, RewardGrant, UserCard
 from hockey_bot.game import economy
 from hockey_bot.game.events import add_points, get_active_event, on_match_finished
 from hockey_bot.game.ledger import change_coins, grant_once, lock_user
@@ -36,6 +37,33 @@ def match_coins(won: bool, decided_in: str, goals: int, friendly: bool) -> int:
     return int(total * economy.FRIENDLY_MULTIPLIER) if friendly else total
 
 
+def day_start(now: datetime) -> datetime:
+    """Start of the bonus day (midnight Moscow time) as an aware UTC datetime."""
+    shift = timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)
+    local = now.astimezone(UTC) + shift
+    return local.replace(hour=0, minute=0, second=0, microsecond=0) - shift
+
+
+async def rewarded_since(session: AsyncSession, user_id: int, since: datetime) -> int:
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(RewardGrant)
+            .where(
+                RewardGrant.user_id == user_id,
+                RewardGrant.source_key.like("match:%"),
+                RewardGrant.created_at >= since,
+            )
+        )
+        or 0
+    )
+
+
+def match_xp(won: bool, bonus: bool) -> int:
+    xp = economy.XP_PER_MATCH + (economy.XP_PER_WIN if won else 0)
+    return xp * (economy.DAILY_BONUS_MULTIPLIER if bonus else 1)
+
+
 def event_match_points(won: bool, decided_in: str) -> int:
     if won:
         return economy.EVENT_POINTS_WIN
@@ -51,17 +79,10 @@ async def _rewardable(
     settings: Settings,
 ) -> tuple[bool, str | None]:
     since = now - timedelta(days=1)
-    rewarded_today = await session.scalar(
-        select(func.count())
-        .select_from(RewardGrant)
-        .where(
-            RewardGrant.user_id == user_id,
-            RewardGrant.source_key.like("match:%"),
-            RewardGrant.created_at >= since,
-        )
-    )
-    if (rewarded_today or 0) >= settings.daily_rewarded_matches:
-        return False, "дневной лимит наград за матчи"
+    # 0 disables the hard cap (economy v2 has a daily bonus instead of a limit).
+    if settings.daily_rewarded_matches > 0:
+        if await rewarded_since(session, user_id, since) >= settings.daily_rewarded_matches:
+            return False, "дневной лимит наград за матчи"
     vs_same = await session.scalar(
         select(func.count())
         .select_from(Match)
@@ -119,6 +140,8 @@ async def finalize_match(
             "tasks": [],
             "final_card": None,
             "free_pack": False,
+            "xp": 0,
+            "bonus_left": None,
             "limited": limit_reason,
         }
 
@@ -138,8 +161,25 @@ async def finalize_match(
             user.rating = max(0, user.rating + delta)
             info["rating"] = delta
 
+        played_today = await rewarded_since(session, user.id, day_start(now)) if rewardable else 0
         if rewardable and await grant_once(session, user.id, f"match:{match.id}", {"won": won}):
+            bonus = played_today < economy.DAILY_BONUS_MATCHES
+            info["bonus_left"] = max(0, economy.DAILY_BONUS_MATCHES - played_today - 1)
             coins = match_coins(won, state.decided_in or "REG", team.score, friendly)
+            if bonus:
+                coins *= economy.DAILY_BONUS_MULTIPLIER
+            lineup = match.home_lineup if side is Side.HOME else match.away_lineup
+            card_ids = [
+                int(p["card_id"]) for p in lineup or [] if str(p.get("card_id", "")).isdigit()
+            ]
+            xp = match_xp(won, bonus)
+            if card_ids:
+                await session.execute(
+                    sql_update(UserCard)
+                    .where(UserCard.user_id == user.id, UserCard.id.in_(card_ids))
+                    .values(xp=UserCard.xp + xp)
+                )
+                info["xp"] = xp
             if await change_coins(session, user.id, coins, "match", f"match:{match.id}:coins"):
                 info["coins"] = coins
             if event is not None and user.side:

@@ -29,10 +29,10 @@ class TaskDef:
 
 
 TASKS: tuple[TaskDef, ...] = (
-    TaskDef("play3", "Сыграй 3 матча", "matches", 3, 200, 30),
-    TaskDef("win2", "Одержи 2 победы", "wins", 2, 250, 40),
-    TaskDef("goals10", "Забей 10 голов", "goals", 10, 250, 40),
-    TaskDef("rival", "Победи соперника из другой лиги", "rival_wins", 1, 300, 50),
+    TaskDef("play3", "Сыграй 3 матча", "matches", 3, 100, 30),
+    TaskDef("win2", "Одержи 2 победы", "wins", 2, 120, 40),
+    TaskDef("goals10", "Забей 10 голов", "goals", 10, 130, 40),
+    TaskDef("rival", "Победи соперника из другой лиги", "rival_wins", 1, 150, 50),
 )
 FINAL_REWARD_TEXT = "карточка First Line вашей лиги"
 

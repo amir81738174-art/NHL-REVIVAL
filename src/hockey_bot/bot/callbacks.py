@@ -38,6 +38,7 @@ class PackCb(CallbackData, prefix="pack"):
     action: str  # open | buy
     pack_id: int = 0
     key: str = ""
+    kind: str = "standard"  # standard | single
 
 
 class TacticCb(CallbackData, prefix="t"):

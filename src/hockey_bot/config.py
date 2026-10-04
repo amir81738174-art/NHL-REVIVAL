@@ -55,7 +55,7 @@ class Settings:
     challenge_ttl_minutes: int = 30
 
     # Anti-abuse for rewards
-    daily_rewarded_matches: int = 30
+    daily_rewarded_matches: int = 0  # 0 = no hard cap
     same_opponent_daily_rewarded: int = 3
 
     # Features prepared for later releases (disabled at launch)
@@ -95,7 +95,7 @@ def load_settings() -> Settings:
         callback_throttle_seconds=_float("CALLBACK_THROTTLE_SECONDS", 0.4),
         matchmaking_timeout_seconds=_float("MATCHMAKING_TIMEOUT_SECONDS", 90.0),
         challenge_ttl_minutes=_int("CHALLENGE_TTL_MINUTES", 30),
-        daily_rewarded_matches=_int("DAILY_REWARDED_MATCHES", 30),
+        daily_rewarded_matches=_int("DAILY_REWARDED_MATCHES", 0),
         same_opponent_daily_rewarded=_int("SAME_OPPONENT_DAILY_REWARDED", 3),
         feature_stars_payments=_bool("FEATURE_STARS_PAYMENTS"),
         feature_premium=_bool("FEATURE_PREMIUM"),

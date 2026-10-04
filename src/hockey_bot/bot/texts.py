@@ -48,7 +48,9 @@ HELP = (
     "• Не успели выбрать — останется прошлая тактика (в первом отрезке — Баланс).\n"
     "• Удаления дают большинство. Проигрывая в концовке, команда без Обороны снимает "
     "вратаря. Ничья — овертайм 3 на 3, затем буллиты.\n"
-    "• Сила звена зависит от характеристик, позиций, сыгранности (одноклубники) и усталости.\n\n"
+    "• Сила звена зависит от характеристик, позиций, сыгранности (одноклубники) и усталости.\n"
+    "• Карточки звена получают опыт в каждом матче. Улучшение требует опыта и монет.\n"
+    f"• Первые {economy.DAILY_BONUS_MATCHES} матчей дня дают x2 монет и опыта (сброс в 00:00 МСК).\n\n"
     f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — бесплатный пак.\n"
     "Матчи с другом по ссылке — товарищеские: рейтинг не меняется, монет вдвое меньше."
 )
@@ -75,6 +77,11 @@ def card_details(card: OwnedCard, in_lineup: bool) -> str:
         f"Позиция: {card.position} · OVR <b>{card.ovr}</b> · уровень +{card.level} из +5",
         stats,
     ]
+    if card.xp_needed is not None:
+        cost = economy.UPGRADE_COSTS[card.level]
+        lines.append(
+            f"Опыт: {card.xp} из {card.xp_needed} до +{card.level + 1} · улучшение {cost} монет"
+        )
     if in_lineup:
         lines.append("В составе")
     return "\n".join(lines)
@@ -307,8 +314,17 @@ def _final_block(match: Match, me: Side) -> list[str]:
         rewards.append(f"рейтинг {info['rating']:+d}")
     if info.get("event_points"):
         rewards.append(f"+{info['event_points']} очк. для своей лиги")
+    if info.get("xp"):
+        rewards.append(f"+{info['xp']} опыта карточкам звена")
     if rewards:
         lines.append("Награда: " + ", ".join(rewards))
+    left = info.get("bonus_left")
+    if left is not None:
+        lines.append(
+            f"Дневной бонус x2: осталось матчей {left}"
+            if left
+            else "Дневной бонус x2 на сегодня исчерпан"
+        )
     for task in info.get("tasks", []):
         lines.append(f"Задание выполнено: {escape(task)}")
     if info.get("final_card"):
@@ -320,9 +336,9 @@ def _final_block(match: Match, me: Side) -> list[str]:
     return lines
 
 
-def pack_opened(cards: list[OwnedCard]) -> str:
+def pack_opened(cards: list[OwnedCard], guaranteed_id: int | None = None) -> str:
     lines = ["<b>Пак открыт</b>", ""]
     for card in sorted(cards, key=lambda c: -c.ovr):
-        lines.append(card_line(card))
+        lines.append(card_line(card) + (" · гарантия" if card.id == guaranteed_id else ""))
     lines += ["", "Карточки добавлены в коллекцию."]
     return "\n".join(lines)

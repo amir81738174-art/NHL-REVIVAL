@@ -12,7 +12,7 @@ from hockey_bot.bot.callbacks import CardCb, CardsCb, MenuCb, PackCb, PickCb, Sl
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import LineupSlot, User
-from hockey_bot.game import cards, packs
+from hockey_bot.game import cards, economy, packs
 from hockey_bot.game.errors import GameError
 
 router = RouteTable("collection")
@@ -172,7 +172,14 @@ async def _packs_screen(sf, user_id: int):
         lines.append(f"Неоткрытых паков: <b>{len(unopened)}</b>")
     else:
         lines.append("Неоткрытых паков нет.")
-    lines.append(f"Стандартный пак: 3 карточки Default НХЛ/КХЛ. Баланс: {user.coins} монет")
+    lines.append(
+        f"Одна карточка — {economy.SINGLE_PACK_PRICE} монет, пак из 3 карточек — "
+        f"{economy.STANDARD_PACK_PRICE} монет. Баланс: {user.coins} монет"
+    )
+    lines.append(
+        f"Каждая {economy.GUARANTEE_EVERY_CARDS}-я карточка из паков — гарантированно "
+        f"{economy.GUARANTEE_MIN_OVR}+ на самую слабую позицию вашего звена."
+    )
     rows = [(p.id, packs.PACK_NAMES.get(p.pack_type, p.pack_type)) for p in unopened[:5]]
     return "\n".join(lines), keyboards.packs(rows, can_buy=True)
 
@@ -195,7 +202,9 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
     try:
         if callback_data.action == "buy":
             async with sf() as session, session.begin():
-                pack_id = await packs.buy_pack_with_coins(session, user.id, callback_data.key)
+                pack_id = await packs.buy_pack_with_coins(
+                    session, user.id, callback_data.key, callback_data.kind
+                )
             async with sf() as session, session.begin():
                 opened = await packs.open_pack(session, user.id, pack_id)
         elif callback_data.action == "open":
@@ -210,7 +219,7 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
     await query.answer("Пак открыт")
     await show(
         query,
-        texts.pack_opened(opened.cards),
+        texts.pack_opened(opened.cards, opened.guaranteed_id),
         keyboards.packs([], can_buy=False),
         visual="pack",
         cards=sorted(opened.cards, key=lambda c: -c.ovr),

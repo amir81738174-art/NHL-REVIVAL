@@ -38,10 +38,18 @@ class OwnedCard:
     base_ovr: int
     base_stats: dict[str, int]
     source: str
+    xp: int = 0
 
     @property
     def ovr(self) -> int:
         return min(99, self.base_ovr + self.level)
+
+    @property
+    def xp_needed(self) -> int | None:
+        """Card XP required for the next level, or None at the maximum level."""
+        if self.level >= economy.MAX_LEVEL:
+            return None
+        return economy.UPGRADE_XP[self.level]
 
     @property
     def stats(self) -> dict[str, int]:
@@ -88,6 +96,7 @@ def _owned(card: UserCard, tpl: CardTemplate) -> OwnedCard:
         base_ovr=tpl.base_ovr,
         base_stats=dict(tpl.stats),
         source=card.source,
+        xp=card.xp or 0,
     )
 
 
@@ -230,6 +239,11 @@ async def upgrade_card(
         raise AlreadyDone("Карточка уже улучшена.")
     if card.level >= economy.MAX_LEVEL:
         raise GameError("Карточка уже на максимальном уровне +5.")
+    need = economy.UPGRADE_XP[card.level]
+    if card.xp < need:
+        raise GameError(
+            f"Не хватает опыта: {card.xp} из {need}. Карточка получает опыт в матчах в составе."
+        )
     cost = economy.UPGRADE_COSTS[card.level]
     applied = await change_coins(
         session, user_id, -cost, "upgrade", f"upgrade:{card_id}:{card.level + 1}"

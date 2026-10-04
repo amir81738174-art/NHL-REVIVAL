@@ -82,7 +82,7 @@ All settings are environment variables; see `.env.example`.
 | `MATCH_DECISION_SECONDS` | no | time to choose a tactic, default 15 |
 | `MATCH_PLAYBACK_TICK_SECONDS` | no | how often the board is edited during a segment, default 5 |
 | `MATCHMAKING_TIMEOUT_SECONDS` | no | queue wait, default 90 |
-| `DAILY_REWARDED_MATCHES`, `SAME_OPPONENT_DAILY_REWARDED` | no | anti-farming limits, 30 / 3 |
+| `DAILY_REWARDED_MATCHES`, `SAME_OPPONENT_DAILY_REWARDED` | no | anti-farming limits, 0 (no cap) / 3 |
 | `FEATURE_*` | no | prepared features, all `false` at launch |
 
 ## Architecture

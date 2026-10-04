@@ -6,17 +6,23 @@ import random
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import CardTemplate, Pack, Product, Purchase
 from hockey_bot.game import economy
-from hockey_bot.game.cards import OwnedCard, add_card
+from hockey_bot.game.cards import OwnedCard, add_card, get_lineup
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
 from hockey_bot.game.ledger import change_coins
 
-PACK_NAMES = {"standard": "Стандартный пак"}
+PACK_NAMES = {"standard": "Стандартный пак", "single": "Одна карточка"}
+PACK_PRODUCTS = {"standard": "pack_standard_coins", "single": "pack_single_coins"}
+SLOTS = ("LW", "C", "RW", "LD", "RD", "G")
+
+
+def _fits(slot: str, position: str) -> bool:
+    return position == slot or (position == "D" and slot in ("LD", "RD"))
 
 
 async def grant_pack(
@@ -64,6 +70,33 @@ class OpenedPack:
     pack_id: int
     pack_type: str
     cards: list[OwnedCard]
+    guaranteed_id: int | None = None
+
+
+async def cards_opened_before(session: AsyncSession, user_id: int) -> int:
+    """Cards already received from packs; the pity counter survives quick sells."""
+    total = await session.scalar(
+        select(func.coalesce(func.sum(func.jsonb_array_length(Pack.contents)), 0)).where(
+            Pack.user_id == user_id, Pack.status == "opened", Pack.contents.is_not(None)
+        )
+    )
+    return int(total or 0)
+
+
+async def _guaranteed_template(
+    session: AsyncSession, user_id: int, templates: list[CardTemplate], rng: random.Random
+) -> CardTemplate | None:
+    """A GUARANTEE_MIN_OVR+ card for the weakest (or empty) slot of the user's line."""
+    lineup = await get_lineup(session, user_id)
+    for slot in sorted(SLOTS, key=lambda s: (lineup[s].ovr if s in lineup else 0, SLOTS.index(s))):
+        pool = [
+            t
+            for t in templates
+            if _fits(slot, t.position) and t.base_ovr >= economy.GUARANTEE_MIN_OVR
+        ]
+        if pool:
+            return rng.choice(pool)
+    return None
 
 
 async def open_pack(
@@ -89,19 +122,31 @@ async def open_pack(
     if not templates:
         raise GameError("Каталог карточек пуст.")
     cards = []
-    for _ in range(economy.STANDARD_PACK_SIZE):
-        tpl = _pick_template(rng, templates)
-        cards.append(await add_card(session, user_id, tpl.id, source=f"pack:{pack.id}"))
+    guaranteed_id = None
+    before = await cards_opened_before(session, user_id)
+    for i in range(economy.PACK_SIZES.get(pack.pack_type, economy.STANDARD_PACK_SIZE)):
+        tpl = None
+        if (before + i + 1) % economy.GUARANTEE_EVERY_CARDS == 0:
+            tpl = await _guaranteed_template(session, user_id, templates, rng)
+        card = await add_card(
+            session, user_id, (tpl or _pick_template(rng, templates)).id, source=f"pack:{pack.id}"
+        )
+        if tpl is not None:
+            guaranteed_id = card.id
+        cards.append(card)
     pack.status = "opened"
     pack.opened_at = datetime.now(UTC)
     pack.contents = [c.template_id for c in cards]
     await session.flush()
-    return OpenedPack(pack.id, pack.pack_type, cards)
+    return OpenedPack(pack.id, pack.pack_type, cards, guaranteed_id)
 
 
-async def buy_pack_with_coins(session: AsyncSession, user_id: int, idempotency_key: str) -> int:
-    """Buy a standard pack. A repeated press with the same key never charges twice."""
-    product = await session.get(Product, "pack_standard_coins")
+async def buy_pack_with_coins(
+    session: AsyncSession, user_id: int, idempotency_key: str, pack_type: str = "standard"
+) -> int:
+    """Buy a pack for coins. A repeated press with the same key never charges twice."""
+    code = PACK_PRODUCTS.get(pack_type)
+    product = await session.get(Product, code) if code else None
     if product is None or not product.enabled or product.price_coins is None:
         raise GameError("Магазин паков сейчас недоступен.")
     key = f"coins:{user_id}:{idempotency_key}"
@@ -124,7 +169,7 @@ async def buy_pack_with_coins(session: AsyncSession, user_id: int, idempotency_k
     await change_coins(
         session, user_id, -product.price_coins, "purchase", f"purchase:{purchase_id}"
     )
-    pack_id = await grant_pack(session, user_id, "standard", f"purchase:{purchase_id}")
+    pack_id = await grant_pack(session, user_id, pack_type, f"purchase:{purchase_id}")
     purchase = await session.get(Purchase, purchase_id)
     assert purchase is not None and pack_id is not None
     purchase.status = "paid"

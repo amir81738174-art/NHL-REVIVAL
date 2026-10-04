@@ -7,7 +7,7 @@ import random
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from hockey_bot.db.models import CoinLedger, EventPoints, Match, MatchDecision, Pack, User, UserCard
 from hockey_bot.game import admin, cards, economy, matchmaking, packs, users
@@ -130,8 +130,14 @@ async def test_lineup_swap_and_ownership_checks(session_factory):
 async def test_upgrade_is_paid_once_even_on_double_press(session_factory):
     sf = session_factory
     uid = await new_player(sf, 2101)
-    async with sf() as s:
+    async with sf() as s, s.begin():
         card = (await cards.get_lineup(s, uid))["C"]
+        await admin.give_coins(s, 999, str(2101), 1000)
+        with pytest.raises(GameError):  # coins are not enough without card XP
+            await cards.upgrade_card(s, uid, card.id, from_level=0)
+        await s.execute(
+            update(UserCard).where(UserCard.id == card.id).values(xp=economy.UPGRADE_XP[0])
+        )
 
     async def press():
         try:
@@ -145,7 +151,9 @@ async def test_upgrade_is_paid_once_even_on_double_press(session_factory):
     assert results.count("ok") == 1
     async with sf() as s:
         assert (await cards.get_card(s, uid, card.id)).level == 1
-        assert (await s.get(User, uid)).coins == economy.STARTING_COINS - economy.UPGRADE_COSTS[0]
+        assert (await s.get(User, uid)).coins == (
+            economy.STARTING_COINS + 1000 - economy.UPGRADE_COSTS[0]
+        )
 
 
 async def test_cannot_spend_more_than_balance(session_factory):
@@ -277,6 +285,14 @@ async def test_full_match_timeouts_rewards_and_replay(session_factory):
         assert ua.active_match_id is None and ub.active_match_id is None
         assert ua.rating + ub.rating == 2 * economy.START_RATING
         assert ua.coins > economy.STARTING_COINS and ub.coins > economy.STARTING_COINS
+        # first match of the day: daily bonus x2 for coins and XP of every card in the line
+        info = m.rewards["home"]
+        assert info["bonus_left"] == economy.DAILY_BONUS_MATCHES - 1
+        assert info["xp"] == (4 if info["won"] else 2)
+        line = await cards.get_lineup(s, a)
+        assert {c.xp for c in line.values()} == {
+            m.rewards["home" if m.home_user_id == a else "away"]["xp"]
+        }
         points = (
             await s.scalars(
                 select(EventPoints).where(EventPoints.event_code == "first_line_launch")
@@ -469,3 +485,35 @@ async def test_admin_tools(session_factory):
         info = await admin.user_info(s, "9301")
         assert info.user.coins == 5 and info.cards == 7
         assert (await s.scalar(select(func.count()).select_from(UserCard))) == 7
+
+
+async def test_single_card_and_guaranteed_card_for_weakest_slot(session_factory):
+    sf = session_factory
+    uid = await new_player(sf, 3301)
+    async with sf() as s, s.begin():
+        await admin.give_coins(s, 999, str(3301), 20000)
+    got = []
+    for i in range(economy.GUARANTEE_EVERY_CARDS):
+        async with sf() as s, s.begin():
+            pack_id = await packs.buy_pack_with_coins(s, uid, f"single-{i}", "single")
+            got.append(await packs.open_pack(s, uid, pack_id, random.Random(i)))
+    assert all(len(o.cards) == 1 for o in got)
+    assert all(o.guaranteed_id is None for o in got[:-1])
+    last = got[-1]
+    assert last.guaranteed_id == last.cards[0].id
+    assert last.cards[0].base_ovr >= economy.GUARANTEE_MIN_OVR
+    async with sf() as s:
+        coins = (await s.get(User, uid)).coins
+    assert coins == economy.STARTING_COINS + 20000 - 9 * economy.SINGLE_PACK_PRICE
+
+
+def test_bonus_day_starts_at_moscow_midnight():
+    from hockey_bot.game.rewards import day_start, match_xp
+
+    assert day_start(datetime(2026, 10, 4, 20, 59, tzinfo=UTC)) == datetime(
+        2026, 10, 3, 21, 0, tzinfo=UTC
+    )
+    assert day_start(datetime(2026, 10, 4, 21, 0, tzinfo=UTC)) == datetime(
+        2026, 10, 4, 21, 0, tzinfo=UTC
+    )
+    assert match_xp(won=True, bonus=True) == 4 and match_xp(won=False, bonus=False) == 1

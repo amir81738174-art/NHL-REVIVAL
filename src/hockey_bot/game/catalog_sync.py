@@ -71,6 +71,15 @@ async def seed_reference_data(session: AsyncSession, now: datetime | None = None
     )
     products = [
         {
+            "code": "pack_single_coins",
+            "title": "Одна карточка",
+            "kind": "pack",
+            "price_coins": economy.SINGLE_PACK_PRICE,
+            "price_stars": None,
+            "payload": {"pack_type": "single"},
+            "enabled": True,
+        },
+        {
             "code": "pack_standard_coins",
             "title": "Стандартный пак",
             "kind": "pack",
@@ -107,7 +116,19 @@ async def seed_reference_data(session: AsyncSession, now: datetime | None = None
             "enabled": False,
         },
     ]
-    await session.execute(insert(Product).values(products).on_conflict_do_nothing())
+    # Prices follow economy.py on every start; the enabled flag stays under admin control.
+    stmt = insert(Product).values(products)
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[Product.code],
+            set_={
+                "title": stmt.excluded.title,
+                "price_coins": stmt.excluded.price_coins,
+                "price_stars": stmt.excluded.price_stars,
+                "payload": stmt.excluded.payload,
+            },
+        )
+    )
     await session.execute(
         insert(AppSetting)
         .values(key="matchmaking", value={"enabled": True})

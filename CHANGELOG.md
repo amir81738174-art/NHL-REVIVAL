@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Economy v2 (docs/ECONOMY.md): lower match coins, card XP gate for upgrades (migration 0002), daily x2 bonus for the first 15 matches, no hard daily cap, single-card purchase (380) next to the 3-card pack (1000), every 9th pack card guaranteed 70+ for the weakest slot, upgrade costs 400–2500. Product prices now follow economy.py on every start.
+
 - New monochrome screen design: images are covers with the key numbers (menu, profile, rating, history, event, rules, packs, challenge, match board, card, lineup), Inter typeface, no accent colour; caption keeps the full text.
 
 - Fix missing renders on collection pages, player selection, start/menu and pack inventory; collection shows six card images per page.

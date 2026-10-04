@@ -86,6 +86,7 @@ class UserCard(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     template_id: Mapped[str] = mapped_column(ForeignKey("card_templates.id"))
     level: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     source: Mapped[str] = mapped_column(String(48))
     created_at: Mapped[datetime] = _now()
 

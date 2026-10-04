@@ -549,6 +549,9 @@ def render_packs(text: str) -> bytes:
     lines = _lines(text)
     count = _find(lines, r"Неоткрытых паков: (\d+)")
     coins = _find(lines, r"Баланс: (\d+)")
+    single = _find(lines, r"Одна карточка — (\d+)")
+    pack = _find(lines, r"пак из 3 карточек — (\d+)")
+    pity = _find(lines, r"Каждая (\d+)-я карточка")
     unopened = int(count.group(1)) if count else 0
     image, draw = canvas(700)
     eyebrow(draw, (PAD, 64), "Паки")
@@ -567,8 +570,17 @@ def render_packs(text: str) -> bytes:
     number(draw, (x, 150), unopened, 120)
     label(draw, (x, 300), "неоткрытых паков" if unopened else "неоткрытых паков нет", 32, SECONDARY)
     hairline(draw, 380, x)
-    label(draw, (x, 410), "Стандартный пак", 32, weight="semibold")
-    label(draw, (x, 456), "3 карточки Default НХЛ / КХЛ", 26, SECONDARY)
+    offers = []
+    if single:
+        offers.append(("1 карточка", single.group(1)))
+    if pack:
+        offers.append(("3 карточки", pack.group(1)))
+    for i, (name, price) in enumerate(offers or [("Стандартный пак", "")]):
+        label(draw, (x, 410 + i * 52), name, 32, weight="semibold")
+        if price:
+            label(draw, (WIDTH - PAD, 410 + i * 52), f"{price} монет", 28, SECONDARY, anchor="ra")
+    if pity:
+        label(draw, (x, 520), f"каждая {pity.group(1)}-я — гарантия 70+", 24, SECONDARY)
     if coins:
         hairline(draw, 560)
         label(draw, (PAD, 600), f"Баланс · {coins.group(1)} монет", 28, SECONDARY)
@@ -734,7 +746,7 @@ STAT_NAMES = {"SKT": "СКР", "SHT": "БРС", "PAS": "ПАС", "HND": "ДРБ"
 
 def _render_card(text: str, card) -> bytes:
     lines = _lines(text)
-    image, draw = canvas(820)
+    image, draw = canvas(880)
     eyebrow(draw, (PAD, 64), getattr(card, "collection_name", "") or "Карточка")
     tile_w, tile_h = 400, 560
     with card_tile(card, tile_w, tile_h) as tile:
@@ -773,12 +785,28 @@ def _render_card(text: str, card) -> bytes:
         )
         label(draw, (x + width, y), str(value), 24, weight="medium", anchor="rm")
         y += 46
+    xp = next(
+        (
+            re.match(r"^Опыт: (\d+) из (\d+) до \+(\d)", line)
+            for line in lines
+            if line.startswith("Опыт:")
+        ),
+        None,
+    )
+    if xp:
+        have, need, nxt = int(xp.group(1)), int(xp.group(2)), xp.group(3)
+        y += 14
+        label(draw, (x, y), f"Опыт до +{nxt}", 22, SECONDARY, weight="semibold", anchor="lm")
+        label(draw, (x + width, y), f"{min(have, need)} / {need}", 24, weight="medium", anchor="rm")
+        y += 30
+        draw.rounded_rectangle((x, y - 3, x + width, y + 3), 3, fill=LINE)
+        draw.rounded_rectangle((x, y - 3, x + width * min(1, have / need), y + 3), 3, fill=INK)
     footer = next((line for line in lines if line.startswith("Продать")), None) or (
         "В составе" if "В составе" in lines else None
     )
     if footer:
-        hairline(draw, 720)
-        label(draw, (PAD, 750), footer, 28, SECONDARY)
+        hairline(draw, 770)
+        label(draw, (PAD, 800), footer, 28, SECONDARY)
     return encode(image)
 
 

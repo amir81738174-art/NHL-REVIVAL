@@ -144,9 +144,15 @@ def card_actions(card: OwnedCard, in_lineup: bool) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     if card.level < economy.MAX_LEVEL:
         cost = economy.UPGRADE_COSTS[card.level]
+        need = economy.UPGRADE_XP[card.level]
+        label = (
+            f"Улучшить до +{card.level + 1} за {cost} монет"
+            if card.xp >= need
+            else f"До +{card.level + 1}: опыт {card.xp}/{need}, {cost} монет"
+        )
         kb.row(
             _btn(
-                f"Улучшить до +{card.level + 1} за {cost} монет",
+                label,
                 CardCb(card_id=card.id, action="upg", level=card.level),
             )
         )
@@ -173,11 +179,17 @@ def packs(unopened: list[tuple[int, str]], can_buy: bool) -> InlineKeyboardMarku
     for pack_id, title in unopened:
         kb.row(_btn(f"Открыть: {title}", PackCb(action="open", pack_id=pack_id)))
     if can_buy:
-        key = secrets.token_hex(6)  # one-time key: a double press never charges twice
+        # one-time keys: a double press never charges twice
         kb.row(
             _btn(
-                f"Купить стандартный пак — {economy.STANDARD_PACK_PRICE} монет",
-                PackCb(action="buy", key=key),
+                f"Одна карточка — {economy.SINGLE_PACK_PRICE} монет",
+                PackCb(action="buy", key=secrets.token_hex(6), kind="single"),
+            )
+        )
+        kb.row(
+            _btn(
+                f"Пак из 3 карточек — {economy.STANDARD_PACK_PRICE} монет",
+                PackCb(action="buy", key=secrets.token_hex(6), kind="standard"),
             )
         )
     kb.row(_btn("Меню", MenuCb(action="main")))
