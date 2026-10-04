@@ -202,6 +202,24 @@ async def test_buy_pack_idempotent_and_open_once(session_factory):
         assert await cards.count_cards(s, uid) == 6 + economy.STANDARD_PACK_SIZE
 
 
+async def test_cap_hit_pack_guarantees_cap_hit(session_factory):
+    sf = session_factory
+    uid = await new_player(sf, 3051)
+    async with sf() as s, s.begin():
+        await admin.give_pack(s, 999, str(3051), "cap_hit")
+    async with sf() as s:
+        pack = (await packs.list_unopened(s, uid))[0]
+    async with sf() as s, s.begin():
+        opened = await packs.open_pack(s, uid, pack.id, random.Random(7))
+    assert len(opened.cards) == economy.PACK_SIZES["cap_hit"]
+    assert opened.cards[0].collection == "cap_hit" and opened.guaranteed_id == opened.cards[0].id
+    assert {c.collection for c in opened.cards} <= {"cap_hit", "totw", "default"}
+    start = datetime.fromisoformat(economy.CAP_HIT_PACK_SALE[0])
+    assert packs.cap_hit_sale_state(start - timedelta(minutes=1)) == "soon"
+    assert packs.cap_hit_sale_state(start) == "on"
+    assert packs.cap_hit_sale_state(datetime.fromisoformat(economy.CAP_HIT_PACK_SALE[1])) == "over"
+
+
 async def test_foreign_pack_cannot_be_opened(session_factory):
     sf = session_factory
     a = await new_player(sf, 3101)

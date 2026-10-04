@@ -16,7 +16,7 @@ from hockey_bot.game.cards import OwnedCard, add_card, get_lineup
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
 from hockey_bot.game.ledger import change_coins
 
-PACK_NAMES = {"standard": "Стандартный пак", "single": "Одна карточка"}
+PACK_NAMES = {"standard": "Стандартный пак", "single": "Одна карточка", "cap_hit": "Пак Cap Hit"}
 PACK_PRODUCTS = {"standard": "pack_standard_coins", "single": "pack_single_coins"}
 SLOTS = ("LW", "C", "RW", "LD", "RD", "G")
 
@@ -63,6 +63,46 @@ def _pick_template(rng: random.Random, templates: list[CardTemplate]) -> CardTem
             return rng.choice(pool)
         roll -= weight
     return rng.choice(tiers[-1][0])
+
+
+def cap_hit_sale_state(now: datetime) -> str:
+    """soon | on | over for the paid Cap Hit pack."""
+    start, end = (datetime.fromisoformat(x) for x in economy.CAP_HIT_PACK_SALE)
+    if now < start:
+        return "soon"
+    return "on" if now < end else "over"
+
+
+async def _cap_hit_templates(
+    session: AsyncSession, rng: random.Random, size: int, pack_templates: list[CardTemplate]
+) -> list[CardTemplate]:
+    """First card is always Cap Hit, the rest roll CAP_HIT_PACK_ODDS (default = pack odds)."""
+    pools: dict[str, list[CardTemplate]] = {}
+    for col in ("cap_hit", "totw"):
+        pools[col] = list(
+            (
+                await session.scalars(
+                    select(CardTemplate)
+                    .where(CardTemplate.collection == col, CardTemplate.enabled.is_(True))
+                    .order_by(CardTemplate.id)
+                )
+            ).all()
+        )
+    if not pools["cap_hit"]:
+        raise GameError("Карточки Cap Hit сейчас недоступны.")
+    picked = [rng.choice(pools["cap_hit"])]
+    total = sum(w for _, w in economy.CAP_HIT_PACK_ODDS)
+    for _ in range(size - 1):
+        roll = rng.random() * total
+        col = economy.CAP_HIT_PACK_ODDS[-1][0]
+        for name, weight in economy.CAP_HIT_PACK_ODDS:
+            if roll < weight:
+                col = name
+                break
+            roll -= weight
+        pool = pools.get(col)
+        picked.append(rng.choice(pool) if pool else _pick_template(rng, pack_templates))
+    return picked
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +163,16 @@ async def open_pack(
         raise GameError("Каталог карточек пуст.")
     cards = []
     guaranteed_id = None
+    if pack.pack_type == "cap_hit":
+        size = economy.PACK_SIZES["cap_hit"]
+        for tpl in await _cap_hit_templates(session, rng, size, templates):
+            cards.append(await add_card(session, user_id, tpl.id, source=f"pack:{pack.id}"))
+        guaranteed_id = cards[0].id
+        pack.status = "opened"
+        pack.opened_at = datetime.now(UTC)
+        pack.contents = [c.template_id for c in cards]
+        await session.flush()
+        return OpenedPack(pack.id, pack.pack_type, cards, guaranteed_id)
     before = await cards_opened_before(session, user_id)
     for i in range(economy.PACK_SIZES.get(pack.pack_type, economy.STANDARD_PACK_SIZE)):
         tpl = None

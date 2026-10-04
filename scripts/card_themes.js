@@ -4,8 +4,8 @@ collections.firstice = {name:'First Ice',fileTag:'FirstIce',label:'FIRST ICE',is
   eyebrow:'FIRST ICE · SEASON 01',surfaceA:'#ffffff',surfaceB:'#ffffff',ink:'#0b0b0c',muted:'#2b2b33',
   band:'#0b0b0c',plate:'rgba(255,255,255,0.72)',stats:'#0b0b0c',statInk:'#ffffff',dark:false,
   accentA:'#ff3d7f',accentB:'#3d8bff'};
-collections.nhlmake = {name:'NHL Make',fileTag:'NHLMake',label:'NHL MAKE',issue:'MADE BY FANS',
-  eyebrow:'NHL MAKE · MADE BY FANS',surfaceA:'#fbfaf5',surfaceB:'#f1efe6',ink:'#111114',muted:'#4a4a55',
+collections.nhlmake = {name:'NHL Make',fileTag:'NHLMake',label:'NHL MAKE',issue:'MADE BY FUCKPHYSICS',
+  eyebrow:'NHL MAKE · MADE BY FUCKPHYSICS',surfaceA:'#fbfaf5',surfaceB:'#f1efe6',ink:'#111114',muted:'#4a4a55',
   band:'#111114',plate:'rgba(255,255,255,0.85)',stats:'#fbfaf5',statInk:'#111114',dark:false,
   accentA:'#ff2d87',accentB:'#20c4ff'};
 collections.caphit = {name:'Cap Hit',fileTag:'CapHit',label:'CAP HIT',issue:'TOP SALARY',
@@ -53,7 +53,7 @@ collections.caphit = {name:'Cap Hit',fileTag:'CapHit',label:'CAP HIT',issue:'TOP
       c.beginPath();c.moveTo(760,612);c.lineTo(780,600);c.lineTo(790,624);c.stroke();
       // stamp
       c.translate(700,980);c.rotate(-0.12);c.strokeStyle='#ff2d87';c.lineWidth=5;
-      c.strokeRect(-150,-38,300,76);drawText(c,'MADE BY FANS',0,14,30,'#ff2d87',270,'Termina','center');
+      c.strokeRect(-190,-38,380,76);drawText(c,'MADE BY FUCKPHYSICS',0,12,24,'#ff2d87',350,'Termina','center');
       c.restore();return;
     }
     if(state.collection==='caphit'){

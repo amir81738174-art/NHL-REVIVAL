@@ -38,7 +38,7 @@ ELO_K = 32
 START_RATING = 1000
 
 # Packs
-PACK_SIZES = {"standard": 3, "single": 1}
+PACK_SIZES = {"standard": 3, "single": 1, "cap_hit": 5}
 STANDARD_PACK_SIZE = PACK_SIZES["standard"]
 STANDARD_PACK_PRICE = 1000
 SINGLE_PACK_PRICE = 380
@@ -138,6 +138,13 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
 
 # --- NHL+ subscription (like GTA+): every part of the game a little better -----------------
 PLUS_PRICE_RUB = 1000
+
+# Paid Cap Hit pack: goes on sale in the middle of NHL Pass season 1 and stays until its end.
+# 5 cards: the first is always Cap Hit, each of the other 4 rolls (collection, weight) below,
+# so more than one Cap Hit card is possible. Payments are not connected yet («Доступно позже»).
+CAP_HIT_PACK_PRICE_RUB = 250
+CAP_HIT_PACK_SALE = ("2026-10-18T21:00:00+00:00", "2026-11-01T21:00:00+00:00")  # 19.10–02.11 MSK
+CAP_HIT_PACK_ODDS: tuple[tuple[str, int], ...] = (("cap_hit", 10), ("totw", 25), ("default", 65))
 PLUS_DAYS = 30
 PLUS_MONTHLY_COINS = 2500
 PLUS_COINS_MULTIPLIER = 1.25  # match coins

@@ -17,7 +17,12 @@ GlobalFonts.registerFromPath(path.join(studio, 'assets/Termina-Black.otf'), 'Ter
 GlobalFonts.registerFromPath(path.join(root, 'src/hockey_bot/bot/assets/InterDisplay-Bold.ttf'), 'Arial');
 
 const source = fs.readFileSync(path.join(studio, 'app.js'), 'utf8');
-const renderer = source.slice(0, source.indexOf('\nfunction render(){'));
+// NHL Make cards credit their creator; the studio badge says «CREATED BY PLAYER».
+const MAKER = process.env.NHL_MAKE_BY || 'MADE BY FUCKPHYSICS';
+const renderer = source
+  .slice(0, source.indexOf('\nfunction render(){'))
+  .replace("roundRect(ctx,-160,-39,320,78,12,'#f3efff');drawText(ctx,'CREATED BY PLAYER',0,12,23,'#2b185c',280,",
+    `roundRect(ctx,-200,-39,400,78,12,'#f3efff');drawText(ctx,${JSON.stringify(MAKER)},0,12,23,'#2b185c',360,`);
 const ctx = vm.createContext({console});
 vm.runInContext(renderer + '\nthis.state=state;', ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'card_themes.js'), 'utf8'), ctx);

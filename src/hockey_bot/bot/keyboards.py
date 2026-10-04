@@ -269,7 +269,9 @@ def confirm_sell(card: OwnedCard) -> InlineKeyboardMarkup:
     )
 
 
-def packs(unopened: list[tuple[int, str]], can_buy: bool) -> InlineKeyboardMarkup:
+def packs(
+    unopened: list[tuple[int, str]], can_buy: bool, cap_hit: str = "over"
+) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     for pack_id, title in unopened:
         kb.row(
@@ -289,6 +291,17 @@ def packs(unopened: list[tuple[int, str]], can_buy: bool) -> InlineKeyboardMarku
                 PackCb(action="buy", key=secrets.token_hex(6), kind="standard"),
             )
         )
+        if cap_hit == "on":
+            kb.row(
+                _btn(
+                    f"Пак Cap Hit — {economy.CAP_HIT_PACK_PRICE_RUB} ₽ · доступно позже",
+                    PackCb(action="caphit"),
+                    "plus",
+                    "success",
+                )
+            )
+        elif cap_hit == "soon":
+            kb.row(_btn("Пак Cap Hit — с 19 октября", PackCb(action="caphit"), "plus"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 

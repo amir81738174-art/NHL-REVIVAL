@@ -194,8 +194,17 @@ async def _packs_screen(sf, user_id: int):
         f"Каждая {economy.GUARANTEE_EVERY_CARDS}-я карточка из паков — гарантированно "
         f"{economy.GUARANTEE_MIN_OVR}+ на самую слабую позицию вашего звена."
     )
+    state = packs.cap_hit_sale_state(datetime.now(UTC))
+    if state == "on":
+        lines.append(
+            f"\n<b>Пак Cap Hit</b> — {economy.CAP_HIT_PACK_PRICE_RUB} ₽ до 2 ноября: 5 карточек, "
+            "первая — гарантированно Cap Hit, остальные — Team of the Week, обычные "
+            "или ещё Cap Hit."
+        )
+    elif state == "soon":
+        lines.append("\nС 19 октября в магазине — <b>пак Cap Hit</b> с самыми дорогими игроками.")
     rows = [(p.id, packs.PACK_NAMES.get(p.pack_type, p.pack_type)) for p in unopened[:5]]
-    return "\n".join(lines), keyboards.packs(rows, can_buy=True)
+    return "\n".join(lines), keyboards.packs(rows, can_buy=True, cap_hit=state)
 
 
 @router.message(Command("packs"))
@@ -222,6 +231,15 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
             async with sf() as session, session.begin():
                 opened = await packs.open_pack(session, user.id, pack_id)
                 await quests.track(session, user, datetime.now(UTC), {"packs": 1})
+        elif callback_data.action == "caphit":
+            state = packs.cap_hit_sale_state(datetime.now(UTC))
+            await query.answer(
+                "Пак Cap Hit появится 19 октября."
+                if state == "soon"
+                else "Покупка пака Cap Hit будет доступна позже.",
+                show_alert=True,
+            )
+            return
         elif callback_data.action == "open":
             async with sf() as session, session.begin():
                 opened = await packs.open_pack(session, user.id, callback_data.pack_id)
