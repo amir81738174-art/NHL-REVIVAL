@@ -1,4 +1,9 @@
-"""ICE / SIGNAL renders. No disk writes, Telegram calls or database access."""
+"""Monochrome Telegram covers. No disk writes, Telegram calls or database access.
+
+An image is a cover, not a copy of the caption: it shows the few facts that matter on a
+screen (score, rating, cards). The caption keeps the full text, so a parse miss only costs
+the cover its detail and falls back to a clean list layout.
+"""
 
 from __future__ import annotations
 
@@ -16,18 +21,38 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from hockey_bot.paths import project_root
 
 log = logging.getLogger(__name__)
-WIDTH = 900
-BG = "#101719"
-PANEL = "#1b2528"
-INK = "#f3f5ef"
-MUTED = "#b3c1c4"
-ACCENT = "#c5f36b"
+
+WIDTH = 1080
+PAD = 72
+# One neutral scale, no accent colour. Contrast on BG: INK 18.6:1, SECONDARY 7.6:1.
+BG = "#0b0b0c"
+SURFACE = "#161618"
+LINE = "#2c2c2e"
+STRONG_LINE = "#48484a"
+INK = "#f5f5f7"
+SECONDARY = "#a1a1a6"
+# Compatibility aliases for older imports.
+PANEL, MUTED, ACCENT = SURFACE, SECONDARY, INK
+
 FONTS = Path(__file__).parent / "assets"
+FACES = {
+    "regular": "Inter-Regular.ttf",
+    "medium": "Inter-Medium.ttf",
+    "semibold": "Inter-SemiBold.ttf",
+    "bold": "InterDisplay-Bold.ttf",
+    "num": "Termina-Black.otf",  # digits and punctuation only
+}
 _slots = asyncio.Semaphore(2)
+_SYMBOLS = re.compile("[\u2600-\u27bf\U0001f000-\U0001faff\ufe0f\u200d]")
 
 
 def plain(text: str) -> str:
     return unescape(re.sub(r"<[^>]*>", "", text))
+
+
+def clean(text: str) -> str:
+    """Drop emoji the text face cannot draw (they stay in the caption)."""
+    return _SYMBOLS.sub("", text).strip()
 
 
 def caption(text: str) -> str:
@@ -42,18 +67,20 @@ def caption(text: str) -> str:
     return head + "\n…\n" + tail
 
 
-@lru_cache(maxsize=24)
-def font(size: int, bold: bool = False):
-    return ImageFont.truetype(str(FONTS / "DejaVuSans.ttf"), size)
+@lru_cache(maxsize=64)
+def font(size: int, bold: bool = False, weight: str | None = None):
+    return ImageFont.truetype(str(FONTS / FACES[weight or ("bold" if bold else "regular")]), size)
 
 
 def asset_name(template_id: str, level: int) -> str:
     return hashlib.sha256(f"{template_id}:{level}".encode()).hexdigest() + ".jpg"
 
 
-def wrap(value: str, size: int, width: int, bold: bool = False) -> list[str]:
+def wrap(
+    value: str, size: int, width: int, bold: bool = False, weight: str | None = None
+) -> list[str]:
     """Measure glyphs, including long unbroken names; never shrink body type."""
-    face = font(size, bold)
+    face = font(size, bold, weight)
     result = []
     for paragraph in value.splitlines() or [""]:
         line = ""
@@ -72,104 +99,618 @@ def wrap(value: str, size: int, width: int, bold: bool = False) -> list[str]:
     return result
 
 
-def label(draw, xy, text, size=28, color=INK, bold=False):
-    draw.text(xy, text, font=font(size, bold), fill=color, stroke_width=1 if bold else 0)
+def label(draw, xy, text, size=28, color=INK, bold=False, weight=None, anchor="la"):
+    draw.text(xy, text, font=font(size, bold, weight), fill=color, anchor=anchor)
 
 
-def header(image, title, subtitle="NHL REVIVAL"):
+def number(draw, xy, value, size, color=INK, anchor="la"):
+    draw.text(xy, str(value), font=font(size, weight="num"), fill=color, anchor=anchor)
+
+
+def eyebrow(draw, xy, text, color=SECONDARY, anchor="l"):
+    """Small uppercase label with tracking; anchor l / m / r on the x position."""
+    face, value, tracking = font(21, weight="semibold"), clean(text).upper(), 2.5
+    total = sum(face.getlength(c) for c in value) + tracking * max(0, len(value) - 1)
+    x, y = xy
+    x -= {"l": 0, "m": total / 2, "r": total}[anchor]
+    for char in value:
+        draw.text((x, y), char, font=face, fill=color)
+        x += face.getlength(char) + tracking
+
+
+def faceoff(draw, cx, cy, r):
+    """Quiet signature: a centre-ice circle drawn in hairline."""
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=LINE, width=3)
+    draw.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=LINE)
+
+
+def hairline(draw, y, x0=PAD, x1=WIDTH - PAD):
+    draw.line((x0, y, x1, y), fill=LINE, width=2)
+
+
+def header(image, title, subtitle="NHL REVIVAL", size=60) -> int:
+    """Eyebrow + title; returns the y where content may start."""
     draw = ImageDraw.Draw(image)
-    label(draw, (40, 28), subtitle, 21, ACCENT, True)
-    for i, line in enumerate(wrap(title, 42, WIDTH - 80, True)):
-        label(draw, (40, 65 + i * 52), line, 42, bold=True)
+    eyebrow(draw, (PAD, 64), subtitle)
+    rows = wrap(clean(title), size, WIDTH - 2 * PAD, weight="bold")
+    for i, line in enumerate(rows):
+        label(draw, (PAD, 104 + i * (size + 12)), line, size, weight="bold")
+    return 104 + len(rows) * (size + 12) + 28
+
+
+def canvas(height: int) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    image = Image.new("RGB", (WIDTH, int(height)), BG)
+    return image, ImageDraw.Draw(image)
 
 
 def encode(image: Image.Image) -> bytes:
     try:
         with BytesIO() as stream:
-            image.save(stream, format="JPEG", quality=88, optimize=True)
+            image.save(stream, format="JPEG", quality=92, optimize=True, subsampling=0)
             return stream.getvalue()
     finally:
         image.close()
 
 
-def render_summary(text: str, kind: str = "summary") -> bytes:
-    if kind == "match":
-        return render_match(text)
-    lines = plain(text).splitlines()
-    title = lines[0] if lines else "NHL REVIVAL"
-    title_lines = wrap(title, 42, WIDTH - 80, True)
-    y = 90 + len(title_lines) * 52
-    blocks = []
+def _lines(text: str) -> list[str]:
+    return [clean(line) for line in plain(text).splitlines()]
+
+
+def _find(lines: list[str], pattern: str) -> re.Match | None:
+    for line in lines:
+        found = re.search(pattern, line)
+        if found:
+            return found
+    return None
+
+
+# --- generic ----------------------------------------------------------------------------------
+
+
+def render_list(text: str, subtitle: str = "NHL REVIVAL") -> bytes:
+    lines = _lines(text)
+    title = lines[0] if lines and lines[0] else "NHL REVIVAL"
+    rows: list[tuple[str, list[str]]] = []
     for line in lines[1:]:
-        if not line.strip():
+        if not line:
+            rows.append(("gap", []))
             continue
-        size = 36 if kind == "match" and not blocks else 28
-        rows = wrap(line, size, WIDTH - 120)
-        height = len(rows) * (size + 10) + 28
-        blocks.append((y, rows, size, height))
-        y += height + 10
-    # Inputs are bounded bot screens (not arbitrary documents).
-    image = Image.new("RGB", (WIDTH, max(320, y + 28)), BG)
-    header(image, title)
-    draw = ImageDraw.Draw(image)
-    for top, rows, size, height in blocks:
-        draw.rounded_rectangle((28, top, WIDTH - 28, top + height), 18, fill=PANEL)
-        for i, row in enumerate(rows):
-            label(draw, (48, top + 12 + i * (size + 10)), row, size)
+        bullet = line.startswith("•")
+        rows.append(
+            ("bullet" if bullet else "line", wrap(line.lstrip("• "), 30, WIDTH - 2 * PAD - 36))
+        )
+    probe = Image.new("RGB", (WIDTH, 10))
+    y = header(probe, title, subtitle)
+    probe.close()
+    height = y + sum(24 if kind == "gap" else len(r) * 42 + 18 for kind, r in rows) + PAD
+    image, draw = canvas(max(480, height))
+    y = header(image, title, subtitle)
+    for kind, rows_ in rows:
+        if kind == "gap":
+            y += 24
+            continue
+        x = PAD + (36 if kind == "bullet" else 0)
+        if kind == "bullet":
+            draw.ellipse((PAD + 6, y + 15, PAD + 16, y + 25), fill=SECONDARY)
+        for i, row in enumerate(rows_):
+            label(draw, (x, y + i * 42), row, 30)
+        y += len(rows_) * 42 + 18
     return encode(image)
+
+
+def render_summary(text: str, kind: str = "summary") -> bytes:
+    screen = SCREENS.get(kind)
+    if screen is not None:
+        try:
+            return screen(text)
+        except (AttributeError, IndexError, KeyError, ValueError):
+            log.warning("cover layout fell back to list", extra={"screen": kind})
+    return render_list(text)
+
+
+# --- menu, welcome, challenge -----------------------------------------------------------------
+
+
+def render_menu(text: str) -> bytes:
+    lines = _lines(text)
+    info = next(line for line in lines if " · рейтинг " in line)
+    parts = info.split(" · ")
+    name, side = " · ".join(parts[:-3]), parts[-3]
+    rating = re.search(r"\d+", parts[-2]).group()
+    coins = re.search(r"\d+", parts[-1]).group()
+    image, draw = canvas(720)
+    faceoff(draw, WIDTH - 90, 150, 230)
+    eyebrow(draw, (PAD, 64), "NHL REVIVAL")
+    rows = wrap(name, 68, WIDTH - 2 * PAD - 120, weight="bold")[:2]
+    for i, row in enumerate(rows):
+        label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
+    label(draw, (PAD, 112 + len(rows) * 80 + 6), f"Сторона · {side}", 30, SECONDARY)
+    hairline(draw, 440)
+    half = (WIDTH - 2 * PAD) // 2
+    for i, (title, value) in enumerate((("Рейтинг", rating), ("Монеты", coins))):
+        x = PAD + i * half + (40 if i else 0)
+        eyebrow(draw, (x, 486), title)
+        number(draw, (x, 530), value, 92)
+    draw.line((PAD + half, 476, PAD + half, 650), fill=LINE, width=2)
+    return encode(image)
+
+
+def render_welcome(text: str) -> bytes:
+    image, draw = canvas(820)
+    faceoff(draw, WIDTH - 90, 150, 230)
+    eyebrow(draw, (PAD, 64), "NHL REVIVAL")
+    for i, row in enumerate(("Соберите звено.", "Играйте за 2 минуты.")):
+        label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
+    label(draw, (PAD, 290), "6 карточек и 300 монет на старт", 30, SECONDARY)
+    top, bottom = 400, 690
+    draw.rounded_rectangle((PAD, top, WIDTH - PAD, bottom), 28, outline=LINE, width=2)
+    draw.line((WIDTH // 2, top + 30, WIDTH // 2, bottom - 30), fill=LINE, width=2)
+    for i, (league, full) in enumerate(
+        (("НХЛ", "Национальная лига"), ("КХЛ", "Континентальная лига"))
+    ):
+        cx = PAD + (WIDTH - 2 * PAD) * (1 + 2 * i) // 4
+        label(draw, (cx, top + 120), league, 104, weight="bold", anchor="mm")
+        label(draw, (cx, top + 222), full, 26, SECONDARY, anchor="mm")
+    label(draw, (WIDTH // 2, 750), "Сторону выбирают один раз", 26, SECONDARY, anchor="mm")
+    return encode(image)
+
+
+def render_challenge(text: str) -> bytes:
+    lines = _lines(text)
+    name = lines[0].replace(" вызывает вас на товарищеский матч.", "")
+    image, draw = canvas(640)
+    faceoff(draw, WIDTH - 90, 150, 230)
+    eyebrow(draw, (PAD, 64), "Товарищеский матч")
+    rows = wrap(name, 72, WIDTH - 2 * PAD - 120, weight="bold")[:2]
+    for i, row in enumerate(rows):
+        label(draw, (PAD, 112 + i * 84), row, 72, weight="bold")
+    y = 112 + len(rows) * 84 + 8
+    label(draw, (PAD, y), "вызывает вас на матч", 40, SECONDARY)
+    hairline(draw, 520)
+    label(draw, (PAD, 556), "2 минуты · рейтинг не меняется", 28, SECONDARY)
+    return encode(image)
+
+
+# --- profile, leaderboard, history ------------------------------------------------------------
+
+
+def render_profile(text: str) -> bytes:
+    lines = _lines(text)
+    name = lines[0]
+    side = _find(lines, r"^Сторона: (.+)$").group(1)
+    rating = _find(lines, r"^Рейтинг: (\d+)")
+    place = _find(lines, r"место #(\d+)")
+    games = _find(lines, r"^Матчи: (\d+) · В: (\d+) · ПОТ: (\d+) · П: (\d+)")
+    goals = _find(lines, r"^Шайбы: (\d+) – (\d+)")
+    coins = _find(lines, r"^Монеты: (\d+)")
+    owned = _find(lines, r"^Карточки: (\d+) · Неоткрытые паки: (\d+)")
+    image, draw = canvas(1000)
+    faceoff(draw, WIDTH - 90, 150, 230)
+    eyebrow(draw, (PAD, 64), f"Профиль · {side}")
+    rows = wrap(name, 68, WIDTH - 2 * PAD - 120, weight="bold")[:2]
+    for i, row in enumerate(rows):
+        label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
+    tiles = [
+        ("Рейтинг", rating.group(1), f"место #{place.group(1)}" if place else "без места"),
+        (
+            "Матчи",
+            games.group(1),
+            f"{games.group(2)} В · {games.group(3)} ПОТ · {games.group(4)} П",
+        ),
+        ("Шайбы", f"{goals.group(1)}–{goals.group(2)}", "забито – пропущено"),
+        ("Монеты", coins.group(1), "на паки"),
+    ]
+    half = (WIDTH - 2 * PAD) // 2
+    top = 330
+    for i, (title, value, note) in enumerate(tiles):
+        col, row = i % 2, i // 2
+        x = PAD + col * (half + 40) - (0 if col == 0 else 40) + (40 if col else 0)
+        y = top + row * 270
+        if col == 0:
+            hairline(draw, y)
+        eyebrow(draw, (x, y + 40), title)
+        number(draw, (x, y + 86), value, 76)
+        label(draw, (x, y + 192), note, 26, SECONDARY)
+    draw.line((PAD + half, top + 30, PAD + half, top + 510), fill=LINE, width=2)
+    hairline(draw, top + 540)
+    if owned:
+        label(
+            draw,
+            (PAD, top + 580),
+            f"Карточки · {owned.group(1)}    Неоткрытые паки · {owned.group(2)}",
+            28,
+            SECONDARY,
+        )
+    return encode(image)
+
+
+_TOP_ROW = re.compile(r"^(\d+)\. (.*) \(([^()]*)\) — (\d+) · (\d+) побед( ← вы)?$")
+
+
+def render_top(text: str) -> bytes:
+    lines = _lines(text)
+    rows = [m for m in (_TOP_ROW.match(line) for line in lines) if m]
+    if not rows:
+        return render_list(text)
+    footer = _find(lines, r"^Ваше место: #(\d+) · рейтинг (\d+)")
+    row_h = 104
+    image, draw = canvas(250 + len(rows) * row_h + (110 if footer else 0) + 40)
+    y = header(image, "Рейтинг", "Таблица лидеров")
+    for m in rows:
+        rank, name, side, rating, wins, you = m.groups()
+        if you:
+            draw.rounded_rectangle(
+                (PAD - 24, y + 6, WIDTH - PAD + 24, y + row_h - 6), 20, fill=SURFACE
+            )
+        number(draw, (PAD, y + row_h // 2), rank, 34, INK if int(rank) <= 3 else SECONDARY, "lm")
+        name_row = wrap(name, 34, 560, weight="medium")[0]
+        label(draw, (PAD + 92, y + 22), name_row + (" · вы" if you else ""), 34, weight="medium")
+        label(draw, (PAD + 92, y + 64), f"{side} · {wins} побед", 24, SECONDARY)
+        number(draw, (WIDTH - PAD, y + row_h // 2), rating, 40, anchor="rm")
+        if not you:
+            hairline(draw, y + row_h)
+        y += row_h
+    if footer:
+        label(
+            draw,
+            (PAD, y + 50),
+            f"Ваше место #{footer.group(1)} · рейтинг {footer.group(2)}",
+            28,
+            SECONDARY,
+        )
+    return encode(image)
+
+
+_HISTORY_ROW = re.compile(
+    r"^#(\d+) · (Победа|Поражение) (\d+):(\d+)( ОТ| Б)? · vs (.*?) · (товарищ\.|[+-]\d+)$"
+)
+_CANCELLED_ROW = re.compile(r"^#(\d+) · vs (.*) · отменён$")
+
+
+def render_history(text: str) -> bytes:
+    lines = _lines(text)
+    rows = [line for line in lines if _HISTORY_ROW.match(line) or _CANCELLED_ROW.match(line)]
+    if not rows:
+        return render_list(text)
+    row_h = 112
+    image, draw = canvas(250 + len(rows) * row_h + 40)
+    y = header(image, "История", "Последние матчи")
+    for line in rows:
+        cy = y + row_h // 2
+        m = _HISTORY_ROW.match(line)
+        if m:
+            _, result, mine, theirs, extra, opponent, delta = m.groups()
+            won = result == "Победа"
+            box = (PAD, cy - 28, PAD + 56, cy + 28)
+            if won:
+                draw.ellipse(box, fill=INK)
+            else:
+                draw.ellipse(box, outline=STRONG_LINE, width=3)
+            label(
+                draw,
+                (PAD + 28, cy),
+                "В" if won else "П",
+                26,
+                BG if won else SECONDARY,
+                weight="semibold",
+                anchor="mm",
+            )
+            number(draw, (PAD + 92, cy), f"{mine}:{theirs}", 40, anchor="lm")
+            if extra:
+                after = PAD + 92 + font(40, weight="num").getlength(f"{mine}:{theirs}") + 14
+                label(
+                    draw, (after, cy), extra.strip(), 24, SECONDARY, weight="semibold", anchor="lm"
+                )
+            label(draw, (PAD + 320, cy), "vs " + wrap(opponent, 32, 380)[0], 32, anchor="lm")
+            friendly = delta.startswith("товарищ")
+            label(
+                draw,
+                (WIDTH - PAD, cy),
+                "товарищ." if friendly else delta,
+                26 if friendly else 32,
+                SECONDARY if friendly or delta.startswith("-") else INK,
+                weight="semibold",
+                anchor="rm",
+            )
+        else:
+            m = _CANCELLED_ROW.match(line)
+            draw.ellipse((PAD, cy - 28, PAD + 56, cy + 28), outline=LINE, width=3)
+            label(draw, (PAD + 28, cy), "—", 26, SECONDARY, anchor="mm")
+            label(
+                draw,
+                (PAD + 92, cy),
+                f"vs {wrap(m.group(2), 32, 560)[0]} · отменён",
+                32,
+                SECONDARY,
+                anchor="lm",
+            )
+        hairline(draw, y + row_h)
+        y += row_h
+    return encode(image)
+
+
+# --- event, rules, packs ----------------------------------------------------------------------
+
+
+def _check(draw, x, y, done):
+    box = (x, y, x + 40, y + 40)
+    if done:
+        draw.rounded_rectangle(box, 10, fill=INK)
+        draw.line((x + 10, y + 21, x + 17, y + 28, x + 30, y + 13), fill=BG, width=4, joint="curve")
+    else:
+        draw.rounded_rectangle(box, 10, outline=STRONG_LINE, width=3)
+
+
+def render_event(text: str) -> bytes:
+    lines = _lines(text)
+    title = lines[0]
+    left = _find(lines, r"^До конца: (.+)$")
+    score = _find(lines, r"^НХЛ (\d+) .* (\d+) КХЛ")
+    mine = _find(lines, r"^Ваш вклад \((.*?)\): (\d+)")
+    tasks = []
+    for line in lines:
+        m = re.match(r"^(Выполнено ·|—) (.*) — (\d+)/(\d+) · (.*)$", line)
+        if m:
+            tasks.append((m.group(1) != "—", m.group(2), f"{m.group(3)}/{m.group(4)}", m.group(5)))
+    nhl, khl = int(score.group(1)), int(score.group(2))
+    probe = Image.new("RGB", (WIDTH, 10))
+    top = header(probe, title, "Событие" + (f" · до конца {left.group(1)}" if left else ""))
+    probe.close()
+    image, draw = canvas(top + 330 + len(tasks) * 112 + PAD)
+    y = header(image, title, "Событие" + (f" · до конца {left.group(1)}" if left else ""))
+    eyebrow(draw, (PAD, y + 10), "НХЛ")
+    eyebrow(draw, (WIDTH - PAD, y + 10), "КХЛ", anchor="r")
+    number(draw, (PAD, y + 48), nhl, 84)
+    number(draw, (WIDTH - PAD, y + 48), khl, 84, anchor="ra")
+    bar_y, span = y + 170, WIDTH - 2 * PAD
+    split = PAD + round(span * nhl / max(1, nhl + khl))
+    draw.rounded_rectangle((PAD, bar_y, WIDTH - PAD, bar_y + 12), 6, fill=STRONG_LINE)
+    if nhl:
+        draw.rounded_rectangle((PAD, bar_y, max(PAD + 12, split), bar_y + 12), 6, fill=INK)
+    if mine:
+        label(
+            draw,
+            (PAD, bar_y + 40),
+            f"Ваш вклад за {mine.group(1)} · {mine.group(2)} очк.",
+            28,
+            SECONDARY,
+        )
+    y = bar_y + 120
+    if tasks:
+        eyebrow(draw, (PAD, y), "Личные задания")
+        y += 44
+    for done, task, progress, reward in tasks:
+        hairline(draw, y)
+        _check(draw, PAD, y + 28, done)
+        label(
+            draw,
+            (PAD + 64, y + 22),
+            wrap(task, 30, 640, weight="medium")[0],
+            30,
+            INK if not done else SECONDARY,
+            weight="medium",
+        )
+        label(draw, (PAD + 64, y + 64), reward, 24, SECONDARY)
+        number(draw, (WIDTH - PAD, y + 48), progress, 30, SECONDARY if done else INK, anchor="rm")
+        y += 112
+    return encode(image)
+
+
+def _arrow(draw, start, end, inset=0):
+    (x0, y0), (x1, y1) = start, end
+    length = max(1.0, ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5)
+    ux, uy = (x1 - x0) / length, (y1 - y0) / length
+    a = (x0 + ux * inset, y0 + uy * inset)
+    b = (x1 - ux * inset, y1 - uy * inset)
+    draw.line((*a, *b), fill=SECONDARY, width=3)
+    px, py = -uy, ux
+    draw.polygon(
+        [
+            b,
+            (b[0] - ux * 20 + px * 10, b[1] - uy * 20 + py * 10),
+            (b[0] - ux * 20 - px * 10, b[1] - uy * 20 - py * 10),
+        ],
+        fill=SECONDARY,
+    )
+
+
+def render_help(text: str) -> bytes:
+    image, draw = canvas(1120)
+    y = header(image, "Как играть", "Правила")
+    eyebrow(draw, (PAD, y), "Тактики: кто кого бьёт")
+    nodes = {
+        "Давление": (WIDTH // 2, y + 120),
+        "Баланс": (WIDTH - PAD - 170, y + 400),
+        "Оборона": (PAD + 170, y + 400),
+    }
+    for a, b in (("Давление", "Баланс"), ("Баланс", "Оборона"), ("Оборона", "Давление")):
+        _arrow(draw, nodes[a], nodes[b], inset=110)
+    for name, (cx, cy) in nodes.items():
+        w = font(34, weight="semibold").getlength(name) / 2 + 40
+        draw.rounded_rectangle(
+            (cx - w, cy - 42, cx + w, cy + 42), 42, fill=SURFACE, outline=LINE, width=2
+        )
+        label(draw, (cx, cy), name, 34, weight="semibold", anchor="mm")
+    y += 520
+    facts = (
+        ("Звено", "6 карточек: 3 нападающих, 2 защитника, вратарь"),
+        ("Матч", "4 отрезка по 30 секунд, тактика выбирается тайно"),
+        ("Ничья", "овертайм 3 на 3, затем буллиты"),
+    )
+    for title, value in facts:
+        hairline(draw, y)
+        eyebrow(draw, (PAD, y + 34), title)
+        label(draw, (PAD + 190, y + 28), value, 28)
+        y += 100
+    return encode(image)
+
+
+def render_packs(text: str) -> bytes:
+    lines = _lines(text)
+    count = _find(lines, r"Неоткрытых паков: (\d+)")
+    coins = _find(lines, r"Баланс: (\d+)")
+    unopened = int(count.group(1)) if count else 0
+    image, draw = canvas(700)
+    eyebrow(draw, (PAD, 64), "Паки")
+    # A stack of three card backs.
+    for i in range(3):
+        x, y = PAD + 40 + i * 34, 150 + (2 - i) * 26
+        draw.rounded_rectangle(
+            (x, y, x + 250, y + 350),
+            22,
+            fill=SURFACE,
+            outline=STRONG_LINE if i == 2 else LINE,
+            width=2,
+        )
+    faceoff(draw, PAD + 40 + 68 + 125, 150 + 175, 70)
+    x = PAD + 420
+    number(draw, (x, 150), unopened, 120)
+    label(draw, (x, 300), "неоткрытых паков" if unopened else "неоткрытых паков нет", 32, SECONDARY)
+    hairline(draw, 380, x)
+    label(draw, (x, 410), "Стандартный пак", 32, weight="semibold")
+    label(draw, (x, 456), "3 карточки Default НХЛ / КХЛ", 26, SECONDARY)
+    if coins:
+        hairline(draw, 560)
+        label(draw, (PAD, 600), f"Баланс · {coins.group(1)} монет", 28, SECONDARY)
+    return encode(image)
+
+
+# --- match ------------------------------------------------------------------------------------
+
+
+def _team(value: str) -> tuple[str, str]:
+    m = re.match(r"^(.*) \(([^()]*)\)$", value.strip())
+    return (m.group(1), m.group(2)) if m else (value.strip(), "")
+
+
+def _bars(draw, x, y, filled, total=5, anchor="l"):
+    w, gap = 26, 6
+    span = total * w + (total - 1) * gap
+    x0 = x - span if anchor == "r" else x
+    for i in range(total):
+        fill = INK if i < filled else LINE
+        draw.rounded_rectangle(
+            (x0 + i * (w + gap), y - 5, x0 + i * (w + gap) + w, y + 5), 3, fill=fill
+        )
 
 
 def render_match(text: str) -> bytes:
-    lines = plain(text).splitlines()
+    lines = _lines(text)
     title = lines[0]
     score = re.match(r"^(.*?)  (\d+) : (\d+)  (.*)$", lines[1] if len(lines) > 1 else "")
     if score is None:
-        return render_summary(text)
+        return render_list(text)
     left, home, away, right = score.groups()
-    names = [wrap(left, 28, 365), wrap(right, 28, 365)]
-    title_height = 90 + len(wrap(title, 42, 820, True)) * 52
-    scoreboard_height = 160 + max(map(len, names)) * 38
-    y = title_height + scoreboard_height + 26
-    blocks = []
+    teams = [_team(left), _team(right)]
+    names = [wrap(t[0], 34, 330, weight="semibold") for t in teams]
+    stats = []
+    shots = _find(lines, r"^Броски: (\d+) – (\d+) · Большинство: (\S+) – (\S+)")
+    if shots:
+        stats += [
+            ("Броски", shots.group(1), shots.group(2)),
+            ("Большинство", shots.group(3), shots.group(4)),
+        ]
+    power = _find(lines, r"^Сила звена: (\S+) – (\S+)")
+    if power:
+        stats.append(("Сила звена", power.group(1), power.group(2)))
+    tired = _find(lines, r"^Усталость: вы (\S+) · соперник (\S+)")
+    events, status, mode = [], [], None
     for line in lines[2:]:
-        if not line.strip():
-            continue
-        rows = wrap(line, 28, 800)
-        height = len(rows) * 38 + 24
-        blocks.append(
-            (
-                y,
-                rows,
-                height,
-                line.startswith(("Выберите тактику", "Победа", "Поражение", "Ваш выбор")),
-            )
-        )
-        y += height
-    image = Image.new("RGB", (WIDTH, y + 26), BG)
-    header(image, title)
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle(
-        (28, title_height, 872, title_height + scoreboard_height), 26, fill=PANEL
-    )
-    value = f"{home} : {away}"
-    face = ImageFont.truetype(str(FONTS / "Termina-Black.otf"), 88)
-    draw.text(
-        ((WIDTH - face.getlength(value)) / 2, title_height + 18), value, font=face, fill=ACCENT
-    )
-    for index, rows in enumerate(names):
-        for offset, row in enumerate(rows):
-            center = 245 if index == 0 else 655
+        if line == "События":
+            mode = "events"
+        elif not line:
+            mode = "status" if mode == "events" or mode is None else mode
+        elif mode == "events":
+            events.append(line)
+        elif mode == "status" and not line.startswith(("Броски", "Усталость", "Сила звена")):
+            status.append(line)
+    segment = _find(status, r"Отрезок (\d)/(\d)")
+    overtime = _find(status, r"^Овертайм")
+    finished = bool(_find(status, r"^(Победа|Поражение)"))
+
+    names_h = max(map(len, names)) * 44
+    height = 120 + max(170, names_h + 50) + 90 + (len(stats) + bool(tired)) * 76
+    height += (70 + len(events) * 52) if events else 0
+    status_rows = [
+        wrap(line, 30 if i else 34, WIDTH - 2 * PAD - 64) for i, line in enumerate(status)
+    ]
+    height += (sum(len(r) for r in status_rows) * 46 + 80) if status else 0
+    image, draw = canvas(height + 40)
+    eyebrow(draw, (PAD, 64), title)
+
+    top = 120
+    for i, (rows, (_, side)) in enumerate(zip(names, teams, strict=True)):
+        x, anchor = (PAD, "la") if i == 0 else (WIDTH - PAD, "ra")
+        for j, row in enumerate(rows):
+            label(draw, (x, top + j * 44), row, 34, weight="semibold", anchor=anchor)
+        if side:
+            label(draw, (x, top + len(rows) * 44 + 6), side, 24, SECONDARY, anchor=anchor)
+    number(draw, (WIDTH // 2, top + 64), f"{home}:{away}", 128, anchor="mm")
+    y = top + max(170, names_h + 50)
+
+    # Four regulation segments; current one in grey, finished ones in white.
+    total = int(segment.group(2)) if segment else 4
+    current = int(segment.group(1)) if segment else (total + 1 if (overtime or finished) else 0)
+    gap = 12
+    w = (WIDTH - 2 * PAD - (total - 1) * gap) / total
+    for i in range(total):
+        fill = INK if i + 1 < current or finished else (SECONDARY if i + 1 == current else LINE)
+        x0 = PAD + i * (w + gap)
+        draw.rounded_rectangle((x0, y, x0 + w, y + 8), 4, fill=fill)
+    if overtime:
+        label(draw, (WIDTH // 2, y + 40), "Овертайм 3 на 3", 24, SECONDARY, anchor="mm")
+    y += 70
+
+    for name, a, b in stats:
+        number(draw, (PAD, y + 30), a, 30, anchor="lm")
+        label(draw, (WIDTH // 2, y + 30), name, 26, SECONDARY, anchor="mm")
+        number(draw, (WIDTH - PAD, y + 30), b, 30, anchor="rm")
+        hairline(draw, y + 66)
+        y += 76
+    if tired:
+        _bars(draw, PAD, y + 30, tired.group(1).count("▰"))
+        label(draw, (WIDTH // 2, y + 30), "Усталость", 26, SECONDARY, anchor="mm")
+        _bars(draw, WIDTH - PAD, y + 30, tired.group(2).count("▰"), anchor="r")
+        hairline(draw, y + 66)
+        y += 76
+
+    if events:
+        eyebrow(draw, (PAD, y + 28), "События")
+        y += 70
+        for line in events:
+            clock = re.match(r"^(\d\d:\d\d) (.*)$", line)
+            when, what = (clock.group(1), clock.group(2)) if clock else ("", line)
+            label(draw, (PAD, y), when, 26, SECONDARY, weight="medium")
+            goal = what.startswith("Гол")
             label(
-                draw, (center - font(28).getlength(row) / 2, title_height + 130 + offset * 38), row
+                draw,
+                (PAD + 110, y),
+                wrap(what, 28, WIDTH - 2 * PAD - 110)[0],
+                28,
+                weight="medium" if goal else "regular",
             )
-    for top, rows, height, highlight in blocks:
-        if highlight:
-            draw.rounded_rectangle((28, top, 872, top + height - 4), 12, fill=PANEL)
-        else:
-            draw.line((48, top + height - 4, 852, top + height - 4), fill="#2d3a3e", width=1)
-        for i, row in enumerate(rows):
-            label(draw, (48, top + 8 + i * 38), row, color=ACCENT if highlight else INK)
+            y += 52
+
+    if status:
+        y += 20
+        box_h = sum(len(r) for r in status_rows) * 46 + 48
+        draw.rounded_rectangle((PAD - 24, y, WIDTH - PAD + 24, y + box_h), 24, fill=SURFACE)
+        ty = y + 26
+        for i, rows in enumerate(status_rows):
+            for row in rows:
+                label(
+                    draw,
+                    (PAD + 8, ty),
+                    row,
+                    34 if i == 0 else 28,
+                    INK if i == 0 else SECONDARY,
+                    weight="semibold" if i == 0 else "regular",
+                )
+                ty += 46
     return encode(image)
+
+
+# --- cards ------------------------------------------------------------------------------------
 
 
 def card_tile(card, width: int, height: int) -> Image.Image:
@@ -178,59 +719,160 @@ def card_tile(card, width: int, height: int) -> Image.Image:
         with Image.open(path) as source:
             return ImageOps.pad(source.convert("RGB"), (width, height), color=BG)
     except (OSError, ValueError):
-        image = Image.new("RGB", (width, height), PANEL)
+        image = Image.new("RGB", (width, height), SURFACE)
         draw = ImageDraw.Draw(image)
-        label(draw, (16, 14), str(card.ovr), 48, ACCENT, True)
-        label(draw, (16, 78), card.position, 22, MUTED)
-        rows = wrap(card.name, 24, width - 32)
-        for i, line in enumerate(rows):
-            label(draw, (16, 120 + i * 32), line, 24)
-        label(draw, (16, height - 40), f"{card.league} · +{card.level}", 22, MUTED)
+        number(draw, (20, 22), card.ovr, 48)
+        label(draw, (20, 90), card.position, 22, SECONDARY, weight="semibold")
+        for i, line in enumerate(wrap(card.name, 24, width - 40)[:3]):
+            label(draw, (20, 130 + i * 32), line, 24, weight="medium")
+        label(draw, (20, height - 44), f"{card.league} · +{card.level}", 22, SECONDARY)
         return image
+
+
+STAT_NAMES = {"SKT": "СКР", "SHT": "БРС", "PAS": "ПАС", "HND": "ДРБ", "DEF": "ЗАЩ", "PHY": "СИЛ"}
+
+
+def _render_card(text: str, card) -> bytes:
+    lines = _lines(text)
+    image, draw = canvas(820)
+    eyebrow(draw, (PAD, 64), getattr(card, "collection_name", "") or "Карточка")
+    tile_w, tile_h = 400, 560
+    with card_tile(card, tile_w, tile_h) as tile:
+        image.paste(tile, (PAD, 120))
+    x, width = PAD + tile_w + 56, WIDTH - PAD - (PAD + tile_w + 56)
+    rows = wrap(card.name, 44, width, weight="bold")[:2]
+    for i, row in enumerate(rows):
+        label(draw, (x, 116 + i * 54), row, 44, weight="bold")
+    y = 116 + len(rows) * 54 + 6
+    club = getattr(card, "club_ru", "")
+    label(draw, (x, y), f"{card.position} · {club}" if club else card.position, 26, SECONDARY)
+    y += 70
+    number(draw, (x, y), card.ovr, 72)
+    label(
+        draw,
+        (x + font(72, weight="num").getlength(str(card.ovr)) + 18, y + 6),
+        "OVR",
+        24,
+        SECONDARY,
+        weight="semibold",
+    )
+    label(
+        draw,
+        (x + font(72, weight="num").getlength(str(card.ovr)) + 18, y + 38),
+        f"уровень +{card.level}",
+        24,
+        SECONDARY,
+    )
+    y += 120
+    for key, value in list(getattr(card, "stats", {}).items())[:6]:
+        label(draw, (x, y), STAT_NAMES.get(key, key), 22, SECONDARY, weight="semibold", anchor="lm")
+        bar_x0, bar_x1 = x + 76, x + width - 56
+        draw.rounded_rectangle((bar_x0, y - 3, bar_x1, y + 3), 3, fill=LINE)
+        draw.rounded_rectangle(
+            (bar_x0, y - 3, bar_x0 + (bar_x1 - bar_x0) * min(99, value) / 99, y + 3), 3, fill=INK
+        )
+        label(draw, (x + width, y), str(value), 24, weight="medium", anchor="rm")
+        y += 46
+    footer = next((line for line in lines if line.startswith("Продать")), None) or (
+        "В составе" if "В составе" in lines else None
+    )
+    if footer:
+        hairline(draw, 720)
+        label(draw, (PAD, 750), footer, 28, SECONDARY)
+    return encode(image)
+
+
+def _render_lineup(text: str, cards: list) -> bytes:
+    probe = Image.new("RGB", (WIDTH, 10))
+    y = header(probe, "Состав", "Звено")
+    probe.close()
+    image, draw = canvas(y + 10 + 1450 + 150)
+    y = header(image, "Состав", "Звено")
+    tile_w, tile_h = 280, 392
+    rink_top = y + 10
+    draw.rounded_rectangle((28, rink_top, WIDTH - 28, rink_top + 1450), 170, outline=LINE, width=3)
+    row_y = [rink_top + 90, rink_top + 90 + tile_h + 80, rink_top + 90 + 2 * (tile_h + 80)]
+    for line_y in (row_y[1] - 40, row_y[2] - 40):
+        draw.line((30, line_y, WIDTH - 30, line_y), fill=LINE, width=3)
+    positions = [
+        (60, row_y[0]),
+        (400, row_y[0]),
+        (740, row_y[0]),
+        (230, row_y[1]),
+        (570, row_y[1]),
+        (400, row_y[2]),
+    ]
+    for (slot, card), (x, ty) in zip(cards, positions, strict=True):
+        eyebrow(draw, (x + tile_w // 2, ty - 34), slot, anchor="m")
+        if card is not None:
+            with card_tile(card, tile_w, tile_h) as tile:
+                image.paste(tile, (x, ty))
+        else:
+            draw.rounded_rectangle(
+                (x, ty, x + tile_w, ty + tile_h), 22, fill=SURFACE, outline=LINE, width=2
+            )
+            cx, cy = x + tile_w // 2, ty + tile_h // 2
+            draw.line((cx - 18, cy - 20, cx + 18, cy - 20), fill=SECONDARY, width=3)
+            draw.line((cx, cy - 38, cx, cy - 2), fill=SECONDARY, width=3)
+            label(draw, (cx, cy + 34), "Свободно", 26, SECONDARY, anchor="mm")
+    strength = re.search(r"Сила звена: ([\d.,]+)", plain(text))
+    base = rink_top + 1450 + 60
+    if strength:
+        label(draw, (PAD, base + 20), "Сила звена", 30, SECONDARY, anchor="lm")
+        number(draw, (WIDTH - PAD, base + 20), strength.group(1), 52, anchor="rm")
+    else:
+        label(draw, (PAD, base + 20), "Состав неполный", 30, SECONDARY, anchor="lm")
+    return encode(image)
 
 
 def render_cards(text: str, cards: list, kind: str) -> bytes:
     if kind == "lineup":
-        image = Image.new("RGB", (WIDTH, 1480), BG)
-        header(image, "Состав", "NHL REVIVAL / ЗВЕНО")
-        draw = ImageDraw.Draw(image)
-        draw.rounded_rectangle((20, 155, 880, 1395), 145, outline="#43575b", width=3)
-        for y, color in ((560, "#345965"), (775, "#724248"), (990, "#345965")):
-            draw.line((22, y, 878, y), fill=color, width=3)
-        draw.ellipse((325, 650, 575, 900), outline="#724248", width=3)
-        positions = [(44, 205), (332, 205), (620, 205), (188, 620), (476, 620), (332, 1035)]
-        for (slot, card), (x, y) in zip(cards, positions, strict=True):
-            label(draw, (x, y - 36), slot, 24, MUTED, True)
-            if card is not None:
-                with card_tile(card, 236, 330) as tile:
-                    image.paste(tile, (x, y))
-            else:
-                draw.rounded_rectangle((x, y, x + 236, y + 330), 12, fill=PANEL)
-                label(draw, (x + 36, y + 140), "Свободно", 26, MUTED)
-        strength = next(
-            (line for line in plain(text).splitlines() if "Сила звена" in line), "Состав неполный"
-        )
-        label(draw, (40, 1420), strength, 28, bold=True)
-        return encode(image)
+        return _render_lineup(text, cards)
     if not cards:
-        return render_summary(text + "\nКарточек пока нет.")
-    columns = 1 if len(cards) == 1 else min(3, len(cards))
-    tile_w = (WIDTH - 80 - (columns - 1) * 20) // columns
-    tile_w = min(tile_w, 520)
+        return render_list(text + "\nКарточек пока нет.")
+    if kind == "card":
+        return _render_card(text, cards[0])
+    lines = _lines(text)
+    first = lines[0] if lines else "Коллекция"
+    if kind == "pack":
+        title, subtitle = "Пак открыт", f"{len(cards)} карточки в коллекции"
+    elif kind == "collection":
+        title = "Коллекция"
+        subtitle = (
+            first.replace("Коллекция · ", "") if first.startswith("Коллекция") else "Карточки"
+        )
+    else:
+        title, subtitle = first, "Выбор игрока"
+    columns = 1 if len(cards) == 1 else 3
+    gap = 24
+    tile_w = 520 if columns == 1 else (WIDTH - 2 * 60 - 2 * gap) // 3
     tile_h = round(tile_w * 1.4)
     rows = (len(cards) + columns - 1) // columns
-    title = {"card": "Карточка", "pack": "Пак открыт"}.get(
-        kind, (plain(text).splitlines() or ["Коллекция"])[0]
-    )
-    top = 105 + len(wrap(title, 42, WIDTH - 80, True)) * 52
-    image = Image.new("RGB", (WIDTH, top + rows * (tile_h + 24)), BG)
-    header(image, title)
+    probe = Image.new("RGB", (WIDTH, 10))
+    top = header(probe, title, subtitle)
+    probe.close()
+    image, _ = canvas(top + rows * (tile_h + gap) + 40)
+    header(image, title, subtitle)
     for i, card in enumerate(cards):
-        x = (WIDTH - tile_w) // 2 if columns == 1 else 40 + (i % columns) * (tile_w + 20)
-        y = top + (i // columns) * (tile_h + 24)
+        x = (WIDTH - tile_w) // 2 if columns == 1 else 60 + (i % columns) * (tile_w + gap)
+        y = top + (i // columns) * (tile_h + gap)
         with card_tile(card, tile_w, tile_h) as tile:
             image.paste(tile, (x, y))
     return encode(image)
+
+
+SCREENS = {
+    "match": render_match,
+    "menu": render_menu,
+    "welcome": render_welcome,
+    "challenge": render_challenge,
+    "profile": render_profile,
+    "top": render_top,
+    "history": render_history,
+    "event": render_event,
+    "help": render_help,
+    "packs": render_packs,
+}
 
 
 async def render(text: str, kind: str, cards: list | None = None) -> bytes | None:

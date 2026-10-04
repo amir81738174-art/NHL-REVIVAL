@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- New monochrome screen design: images are covers with the key numbers (menu, profile, rating, history, event, rules, packs, challenge, match board, card, lineup), Inter typeface, no accent colour; caption keeps the full text.
+
 - Fix missing renders on collection pages, player selection, start/menu and pack inventory; collection shows six card images per page.
 
 - Optional closed-test allowlist checked before user creation for all commands and callbacks.

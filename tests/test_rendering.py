@@ -39,7 +39,7 @@ def test_adaptive_layout_and_long_names():
     short = rendering.render_summary("Профиль\nРейтинг: 1000")
     long = rendering.render_summary("Профиль\n" + "Оченьдлинноеимябезпробелов" * 14)
     with Image.open(BytesIO(short)) as a, Image.open(BytesIO(long)) as b:
-        assert a.width == b.width == 900
+        assert a.width == b.width == rendering.WIDTH
         assert b.height > a.height
         assert b.width + b.height < 10000
     assert all(
@@ -56,7 +56,7 @@ def test_card_levels_empty_slots_and_multiple_pack_rows():
     ]:
         data = rendering.render_cards("Сила звена: 72", cards, kind)
         with Image.open(BytesIO(data)) as image:
-            assert image.width == 900
+            assert image.width == rendering.WIDTH
             assert image.height >= 320
 
 
@@ -226,5 +226,5 @@ def test_collection_render_page_sizes(count):
         "Коллекция · 123 карточки · стр. 20/21", [card() for _ in range(count)], "collection"
     )
     with Image.open(BytesIO(data)) as image:
-        assert image.width == 900
+        assert image.width == rendering.WIDTH
         assert 320 <= image.height < 2000

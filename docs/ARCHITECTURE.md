@@ -122,7 +122,7 @@ thumbnails and fonts are permanent source assets, not temporary renders.
 references and produces `data/render_cards/` (ignored by Git, included in Docker uploads).
 All six levels are copied from existing exports, resized proportionally; missing assets
 use a minimal name/OVR placeholder. No schema, simulation or economy changes.
-Pillow is the only new runtime dependency. DejaVu Sans is bundled for Cyrillic on Linux.
+Pillow is the only new runtime dependency. Inter (SIL OFL 1.1) is bundled for Latin and Cyrillic text; Termina Black is used only for large numerals. Covers are monochrome (no accent colour) and show the key numbers of a screen; the caption keeps the full text.
 
 Telegram photo captions are capped at 1024 UTF-16 units. Normal screens preserve their
 full plain text; oversized captions retain the title and latest decisions/rewards. Full

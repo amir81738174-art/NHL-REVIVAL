@@ -23,7 +23,7 @@ Code written with Claude (Anthropic) for Eric Grigoriev in session S-0029.
 - Use of real player names, club names and league trademarks (NHL, KHL) in a paid product
   needs a legal check before monetization (Telegram Stars).
 
-- DejaVu Sans bundled for Cyrillic rendering; license: src/hockey_bot/bot/assets/DejaVu-LICENSE.txt.
+- Inter 4.1 by Rasmus Andersson (Regular, Medium, SemiBold, Display Bold), SIL Open Font License 1.1; license: src/hockey_bot/bot/assets/Inter-LICENSE.txt. Source: https://github.com/rsms/inter/releases/tag/v4.1
 - Pillow 12.3.0: in-process image compositing (HPND license).
 
 - Termina Black: font supplied by the project owner, used for score numerals.
