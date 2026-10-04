@@ -70,7 +70,7 @@ def build_dispatcher(
         notifier=notifier,
         bot_username=bot_username,
     )
-    user_mw = UserMiddleware(session_factory)
+    user_mw = UserMiddleware(session_factory, settings.allowed_tg_ids)
     for observer in (dp.message, dp.callback_query):
         observer.outer_middleware(LoggingMiddleware())
         observer.outer_middleware(user_mw)

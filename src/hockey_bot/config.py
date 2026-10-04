@@ -40,6 +40,9 @@ class Settings:
     database_url: str = field(default="", repr=False)
     admin_ids: frozenset[int] = frozenset()
 
+    # None means public access; an explicit set limits all commands and callbacks.
+    allowed_tg_ids: frozenset[int] | None = None
+
     # Match timing (seconds). 4 segments x 30 s = about 2 minutes.
     segment_seconds: float = 30.0
     decision_seconds: float = 15.0
@@ -69,7 +72,16 @@ class Settings:
 def load_settings() -> Settings:
     admin_raw = getenv("ADMIN_IDS", "")
     admin_ids = frozenset(int(x) for x in admin_raw.replace(";", ",").split(",") if x.strip())
+    allowed_raw = getenv("ALLOWED_TG_IDS")
+    allowed_ids = (
+        None
+        if allowed_raw is None
+        else frozenset(
+            int(x.strip()) for x in allowed_raw.replace(";", ",").split(",") if x.strip()
+        )
+    )
     return Settings(
+        allowed_tg_ids=allowed_ids,
         app_env=getenv("APP_ENV", "development"),
         log_level=getenv("LOG_LEVEL", "INFO"),
         bot_token=getenv("BOT_TOKEN", ""),

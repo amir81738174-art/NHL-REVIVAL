@@ -19,8 +19,13 @@ log = logging.getLogger("hockey_bot.requests")
 class UserMiddleware(BaseMiddleware):
     """Loads or creates the player for every message and button press (private chats only)."""
 
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        allowed_tg_ids: frozenset[int] | None = None,
+    ) -> None:
         self.session_factory = session_factory
+        self.allowed_tg_ids = allowed_tg_ids
 
     async def __call__(
         self,
@@ -36,6 +41,13 @@ class UserMiddleware(BaseMiddleware):
             return None
         if chat is not None and chat.type != "private":
             return None  # the game works only in private chats
+        if self.allowed_tg_ids is not None and from_user.id not in self.allowed_tg_ids:
+            text = "Сейчас идёт закрытое тестирование. Доступ пока ограничен."
+            if isinstance(event, CallbackQuery):
+                await event.answer(text, show_alert=True)
+            elif isinstance(event, Message):
+                await event.answer(text)
+            return None
         async with self.session_factory() as session, session.begin():
             user, created = await get_or_create_user(session, from_user.id, from_user.first_name)
         if user.is_banned:

@@ -110,3 +110,25 @@ The staging script copies an explicit allowlist and verifies all 2124 card image
 It excludes `.env`, Git metadata, caches, tests and original archives. Save the previous
 successful deployment ID before uploading. Inspect deployment status and startup logs;
 if startup fails, redeploy that previous successful deployment from Railway.
+
+
+## GitHub continuous deployment
+
+Private repository: https://github.com/ericgrigorievx-hash/NHL-REVIVAL.
+The Quality and deploy workflow runs Ruff and pytest against disposable PostgreSQL.
+Only successful main-branch runs deploy; pull requests only run checks. Deployments
+are serialized. The job downloads the private release described in
+`data/render_assets_release.json`, verifies SHA-256 and every catalog image name,
+stages an allowlisted build and uploads it using Railway CLI. It waits for this exact
+commit's deployment to succeed. Source archives and generated images stay outside Git.
+
+GitHub repository secret `RAILWAY_TOKEN` is scoped to nhl-revival / production.
+It is never written to source or docs. Card downloads use the short-lived GITHUB_TOKEN.
+Railway remains configured for CLI uploads: do not also enable native GitHub autodeploy,
+which would duplicate deploys and omit private card assets.
+
+Closed-test access is set through Railway `ALLOWED_TG_IDS`, not GitHub or source.
+Keep it until the owner explicitly requests reopening. Delete the variable (do not
+set it empty) and redeploy to reopen. Administrative permissions remain separate.
+
+Repository variable `RAILWAY_AUTO_DEPLOY=true` enables the deployment job after owner authorization. Without it, GitHub runs tests only.

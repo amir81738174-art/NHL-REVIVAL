@@ -7,7 +7,7 @@ two-minute PvP matches where both coaches secretly pick a tactic before each seg
 
 ## Status
 
-MVP, not deployed yet. Works and is covered by tests:
+MVP deployed on Railway (@nhlplay_bot). Works and is covered by tests:
 
 - `/start`, profile, choosing a side (NHL or KHL), free starter line of 6 cards and 300 coins
 - lineup and slot replacement via inline buttons, collection, card upgrades (+1…+5), quick sell
@@ -62,7 +62,7 @@ python -m hockey_bot.sim replay match_15.json   # file from the /replay admin co
 ruff check .
 ruff format --check .
 $env:TEST_DATABASE_URL="postgresql://user:pass@localhost/hockey_test"   # disposable DB!
-pytest                       # 48 tests incl. 10 000-match balance test and full bot scenario
+pytest                       # 62 tests incl. 10 000-match balance test and full bot scenario
 python scripts/e2e_local.py  # real-time 2-minute match through the real handlers
 ```
 

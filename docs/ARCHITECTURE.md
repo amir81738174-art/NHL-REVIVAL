@@ -130,3 +130,9 @@ screen text is still drawn in the image. Images cannot follow device Dynamic Typ
 Photo-to-text navigation removes the obsolete photo after sending the new screen;
 final match boards are deliberately preserved. Telegram-hosted sent images are not
 deleted by server-buffer cleanup. Existing text boards are upgraded by editMessageMedia.
+
+## Closed testing
+
+`ALLOWED_TG_IDS` limits private-message and callback access before loading/creating users.
+Admins do not bypass the list. An empty explicit value denies everyone; deleting the
+variable reopens access. Invalid values fail startup. No user rows are banned or deleted.

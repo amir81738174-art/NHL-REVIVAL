@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Optional closed-test allowlist checked before user creation for all commands and callbacks.
+
 - Dynamic lineup, card, pack-opening, profile, event, leaderboard, history and match images.
 - Compact assets reuse existing NHL/KHL cards at the owned upgrade level; missing files use a placeholder.
 - Renders live in memory only, are released after upload (also on failure), and fall back to text.
