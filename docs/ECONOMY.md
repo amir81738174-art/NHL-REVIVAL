@@ -202,8 +202,10 @@ player and season (reward_grants `trophy_reset:<season>`).
 
 ## Card trades
 
-Several cards for several (up to 5 per side, e.g. five mid cards for one top card), addressed
-by Telegram ID (shown in the profile): the owner taps «Обменять» on a card, ticks more cards if
+Separate «Обмены» tab (/trades): active trades with whose move it is, «Новый обмен», opening any
+trade, the addressed player can decline. Several cards for several (up to 5 per side, e.g.
+five mid cards for one top card), addressed by Telegram ID (shown in the profile): the owner
+starts from «Новый обмен» or «Обменять» on a card, ticks cards as
 needed and sends the partner's Telegram ID (a bare number or /trade <id>). The partner gets the
 offer, ticks his cards and proposes; the owner accepts or declines (offer lives 24 h). A card is
 tradable once its owner has played 30 matches since getting it (`user_cards.acquired_matches`);

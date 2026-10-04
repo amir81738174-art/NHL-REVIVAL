@@ -102,3 +102,31 @@ async def test_many_for_one_by_telegram_id(session_factory, monkeypatch):
         await trades.decide(s, a, t2, False, now)
     async with sf() as s:
         assert (await s.get(UserCard, x1)).user_id == a
+
+
+async def test_trades_tab_rows_and_reject(session_factory):
+    sf = session_factory
+    now = datetime.now(UTC)
+    a = await new_player(sf, 9601)
+    b = await new_player(sf, 9602, "KHL")
+    a1 = await extra_card(sf, a)
+    for uid in (a, b):
+        await played(sf, uid, 30)
+    async with sf() as s, s.begin():
+        tid = (await trades.new_draft(s, a, now)).id
+        assert (await trades.new_draft(s, a, now)).id == tid  # reused
+    async with sf() as s, s.begin():
+        with pytest.raises(GameError, match="отметьте"):
+            await trades.address(s, a, 9602, now, tid)
+    async with sf() as s, s.begin():
+        await trades.toggle(s, a, tid, a1, now)
+        await trades.address(s, a, 9602, now, tid)
+    async with sf() as s:
+        mine = await trades.my_trades(s, a, now)
+        theirs = await trades.my_trades(s, b, now)
+    assert mine[0].state == "waiting" and mine[0].give == 1
+    assert theirs[0].state == "your_move" and not theirs[0].mine
+    async with sf() as s, s.begin():
+        await trades.reject(s, b, tid)
+    async with sf() as s:
+        assert await trades.my_trades(s, a, now) == []

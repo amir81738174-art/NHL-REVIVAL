@@ -280,7 +280,11 @@ async def test_trade_through_bot(session_factory):
         await anna.send("/cards")
         await anna.press(tg.last(611), CardCb(card_id=ids[611], action="view").pack())
         assert "Обмен: доступен" in tg.last(611).text
-        await anna.press_button("tr:offer")
+        # the trades tab: new trade -> tick a card -> Telegram ID
+        await anna.send("/trades")
+        assert "Обмены" in tg.last(611).text
+        await anna.press_button("tr:new")
+        await anna.press_button("tr:give")
         assert "Telegram ID" in tg.last(611).text
         await anna.send("622")
         offer = tg.last(622)
@@ -290,6 +294,8 @@ async def test_trade_through_bot(session_factory):
         assert "Предложение обмена" in tg.last(611).text
         await anna.press_button("tr:yes")
         assert "Обмен состоялся" in tg.last(622).text
+        await boris.send("/trades")
+        assert "Активных обменов нет" in tg.last(622).text
         await anna.send("/profile")
         assert "Telegram ID: 611" in tg.last(611).text
         async with session_factory() as s:

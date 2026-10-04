@@ -60,7 +60,10 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Квесты", MenuCb(action="quests"), "trophy"),
             _btn("NHL vs KHL", MenuCb(action="event"), "event"),
         ],
-        [_btn("Позови друзей — Маккенна и Маджио", MenuCb(action="friends"), "challenge")],
+        [
+            _btn("Обмены", MenuCb(action="trades"), "cards"),
+            _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
+        ],
         [
             _btn("Профиль", MenuCb(action="profile"), "profile"),
             _btn("Рейтинг", MenuCb(action="top"), "top"),
@@ -340,7 +343,10 @@ def _trade_toggles(kb, action: str, trade_id: int, cards: list, chosen: set[int]
 def trade_offer(trade_id: int, cards: list, chosen: set[int]) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     _trade_toggles(kb, "give", trade_id, cards, chosen)
-    kb.row(_btn("Отменить обмен", TradeCb(action="cancel", trade_id=trade_id), style="danger"))
+    kb.row(
+        _btn("Отменить обмен", TradeCb(action="cancel", trade_id=trade_id), style="danger"),
+        _btn("К обменам", MenuCb(action="trades")),
+    )
     return kb.as_markup()
 
 
@@ -355,8 +361,31 @@ def trade_pick(trade_id: int, cards: list, chosen: set[int]) -> InlineKeyboardMa
             )
         )
     _trade_toggles(kb, "take", trade_id, cards, chosen)
+    kb.row(
+        _btn("Отказаться", TradeCb(action="reject", trade_id=trade_id), style="danger"),
+        _btn("К обменам", MenuCb(action="trades")),
+    )
+    return kb.as_markup()
+
+
+def trades_list(rows: list) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    kb.row(_btn("Новый обмен", TradeCb(action="new"), "cards", "success"))
+    for r in rows[:8]:
+        who = r.partner or "без адресата"
+        mark = "· ваш ход" if r.state == "your_move" else ""
+        arrow = f"{r.give} → {r.take}" if r.mine else f"{r.take} → {r.give}"
+        kb.row(_btn(f"{who}: {arrow} {mark}".strip(), TradeCb(action="open", trade_id=r.trade_id)))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
+
+
+def trade_back() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn("К обменам", MenuCb(action="trades")), _btn("Меню", MenuCb(action="main"))]
+        ]
+    )
 
 
 def trade_decide(trade_id: int) -> InlineKeyboardMarkup:
@@ -365,7 +394,8 @@ def trade_decide(trade_id: int) -> InlineKeyboardMarkup:
             [
                 _btn("Принять", TradeCb(action="yes", trade_id=trade_id), style="success"),
                 _btn("Отказаться", TradeCb(action="no", trade_id=trade_id), style="danger"),
-            ]
+            ],
+            [_btn("К обменам", MenuCb(action="trades"))],
         ]
     )
 
