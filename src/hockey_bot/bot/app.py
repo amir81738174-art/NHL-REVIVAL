@@ -97,10 +97,14 @@ def build_dispatcher(
     )
     user_mw = UserMiddleware(session_factory, settings.allowed_tg_ids)
     gate = LaunchGate(settings.launch_at, settings.admin_ids, bot_username)
+    from hockey_bot.bot.humancheck import CheckGate
+
+    check_gate = CheckGate(settings.admin_ids)
     for observer in (dp.message, dp.callback_query):
         observer.outer_middleware(LoggingMiddleware())
         observer.outer_middleware(user_mw)
         observer.outer_middleware(gate)
+        observer.outer_middleware(check_gate)
     dp.callback_query.outer_middleware(ThrottleMiddleware(settings.callback_throttle_seconds))
 
     dp.include_router(admin.build_router(settings.admin_ids))

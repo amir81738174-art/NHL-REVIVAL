@@ -40,6 +40,8 @@ DAY_MAX = 220
 SPOT_EVERY = 120  # matches after the last pass
 CHECK_TTL = timedelta(minutes=15)
 MAX_ATTEMPTS = 6
+FAIL_LIMIT = 20  # failed attempts in a row ->
+BLOCK = timedelta(days=7)  # no matches for a week
 
 
 class CheckRequired(GameError):
@@ -51,6 +53,23 @@ def needs_check(user: User) -> bool:
     if user.is_bot or user.check_required_at is None:
         return False
     return user.check_passed_at is None or user.check_passed_at < user.check_required_at
+
+
+def blocked_until(user: User, now: datetime) -> datetime | None:
+    until = user.match_block_until
+    return until if until is not None and until > now else None
+
+
+def block_text(until: datetime) -> str:
+    local = until + timedelta(hours=3)
+    return (
+        f"⛔ Матчи заблокированы до {local:%d.%m %H:%M} МСК: {FAIL_LIMIT} проверок подряд "
+        "не пройдены. После этого снова будет доступна проверка."
+    )
+
+
+class MatchBlocked(GameError):
+    pass
 
 
 def require(user: User, reason: str, now: datetime) -> None:
@@ -261,6 +280,9 @@ async def verify(
     user = await session.get(User, check.user_id)
     if user is None or user.tg_id != tg_id:
         return False, "Эта проверка выдана другому игроку.", None
+    until = blocked_until(user, now)
+    if until is not None:
+        return False, block_text(until), user
     if check.passed_at is not None:
         return True, "Уже пройдено.", user
     if check.expires_at < now or check.attempts >= MAX_ATTEMPTS:
@@ -268,16 +290,40 @@ async def verify(
     check.attempts += 1
     reason = judge(check.params, points)
     if reason is not None:
+        user.check_fails = (user.check_fails or 0) + 1
+        if user.check_fails >= FAIL_LIMIT:
+            user.check_fails = 0
+            user.match_block_until = now + BLOCK
+            check.expires_at = now  # this check is over
+            await session.flush()
+            return False, block_text(user.match_block_until), user
         await session.flush()
+        left = FAIL_LIMIT - user.check_fails
         return (
             False,
-            "Не получилось, попробуй ещё раз: проведи шайбу мимо защитника в ворота.",
+            "Не получилось, попробуй ещё раз: проведи шайбу мимо защитника в ворота. "
+            f"До блокировки матчей осталось попыток: {left}.",
             user,
         )
     check.passed_at = now
     user.check_passed_at = now
+    user.check_fails = 0
     await session.flush()
     return True, "Готово! Можно играть.", user
+
+
+async def live_check(session: AsyncSession, user_id: int, now: datetime) -> HumanCheck | None:
+    return await session.scalar(
+        select(HumanCheck)
+        .where(
+            HumanCheck.user_id == user_id,
+            HumanCheck.passed_at.is_(None),
+            HumanCheck.expires_at > now,
+            HumanCheck.attempts < MAX_ATTEMPTS,
+        )
+        .order_by(HumanCheck.created_at.desc())
+        .limit(1)
+    )
 
 
 async def suspects(session: AsyncSession, limit: int = 20) -> list[User]:

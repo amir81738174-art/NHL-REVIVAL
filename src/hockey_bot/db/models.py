@@ -70,6 +70,8 @@ class User(Base):
     check_required_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     check_reason: Mapped[str | None] = mapped_column(String(64))
     check_passed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    check_fails: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    match_block_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 

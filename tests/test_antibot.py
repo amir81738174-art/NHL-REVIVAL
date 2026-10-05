@@ -130,3 +130,58 @@ async def test_afk_farming_requires_check_and_passing_it(session_factory):
     async with sf() as s, s.begin():
         assert not antibot.needs_check(await s.get(User, a))
         assert (await matchmaking.join_queue(s, a, 6601, TIMING, now)).match is None
+
+
+@pytest.mark.db
+async def test_twenty_fails_block_matches_for_a_week(session_factory):
+    sf = session_factory
+    a = await new_player(sf, 6611)
+    now = datetime.now(UTC)
+    async with sf() as s, s.begin():
+        antibot.require(await s.get(User, a), "test", now)
+    robot = [[p[0], p[1], i * 16] for i, p in enumerate(human_path())]
+    for _ in range(antibot.FAIL_LIMIT):
+        async with sf() as s, s.begin():
+            check = await antibot.new_check(s, a, now)
+            check.params = PARAMS
+            ok, text, _ = await antibot.verify(s, check.token, 6611, robot, now)
+            assert not ok
+    async with sf() as s, s.begin():
+        user = await s.get(User, a)
+        assert antibot.blocked_until(user, now) is not None
+        assert "заблокированы" in text
+        with pytest.raises(antibot.MatchBlocked):
+            await matchmaking.join_queue(s, a, 6611, TIMING, now)
+        check = await antibot.new_check(s, a, now)
+        check.params = PARAMS
+        ok, text, _ = await antibot.verify(s, check.token, 6611, human_path(), now)
+        assert not ok and "заблокированы" in text  # no way around the block
+        assert antibot.blocked_until(user, now + antibot.BLOCK + timedelta(minutes=1)) is None
+
+
+@pytest.mark.db
+async def test_gate_deletes_messages_until_the_check_is_passed(session_factory):
+    from .test_e2e_bot import make_world, onboard
+
+    tg, bot, dp, runner, settings = await make_world(
+        session_factory, public_url="https://example.test"
+    )
+    try:
+        p = await onboard(tg, dp, bot, 6621, "Миша", "Играть за НХЛ")
+        async with session_factory() as s, s.begin():
+            from sqlalchemy import select as sel
+
+            user = await s.scalar(sel(User).where(User.tg_id == 6621))
+            antibot.require(user, "test", datetime.now(UTC))
+        before = len(tg.chat(6621))
+        await p.send("/menu")
+        await p.send("привет")
+        prompts = [m for m in tg.chat(6621) if "Проверка: ты не бот" in m.text]
+        assert len(prompts) == 1  # one prompt, not one per message
+        assert len(tg.chat(6621)) == before + 1  # nothing else was answered
+        answer = await p.press(prompts[0], "m:play")
+        assert answer and "проверку" in answer
+        deleted = [r for r in tg.requests if type(r).__name__ == "DeleteMessage"]
+        assert len(deleted) >= 2
+    finally:
+        await runner.stop()

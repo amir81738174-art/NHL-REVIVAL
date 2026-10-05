@@ -26,30 +26,13 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-CHECK_TEXT = (
-    "🏒 <b>Проверка: ты не бот?</b>\n\n"
-    "Мы иногда просим игроков пройти короткую проверку — так мы защищаем рейтинг и награды "
-    "от автокликеров.\n\nОткрой проверку и проведи шайбу мимо защитника в ворота. "
-    "Это займёт пару секунд."
-)
-
-
 async def _check_prompt(target, sf, settings, user: User) -> bool:
     """Show the human check. Returns False when checks are off (no public site)."""
-    now = _now()
-    async with sf() as session, session.begin():
-        fresh = await session.get(User, user.id)
-        if not settings.public_url:
-            fresh.check_passed_at = now  # nowhere to host the check: let the player play
-            return False
-        check = await antibot.new_check(session, user.id, now)
-    url = f"{settings.public_url.rstrip('/')}/check?t={check.token}"
+    from hockey_bot.bot.humancheck import send_prompt
+
     if isinstance(target, CallbackQuery):
         await target.answer()
-        await target.message.answer(CHECK_TEXT, reply_markup=keyboards.human_check(url))
-    else:
-        await target.answer(CHECK_TEXT, reply_markup=keyboards.human_check(url))
-    return True
+    return await send_prompt(target.bot, sf, settings, user, force=True)
 
 
 async def _start_search(target, sf, settings, runner, notifier, user: User, chat_id: int) -> None:

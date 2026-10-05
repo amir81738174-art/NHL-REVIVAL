@@ -251,7 +251,6 @@ def human_check(url: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="Пройти проверку 🏒", web_app=WebAppInfo(url=url))],
-            [_btn("Меню", MenuCb(action="main"))],
         ]
     )
 
