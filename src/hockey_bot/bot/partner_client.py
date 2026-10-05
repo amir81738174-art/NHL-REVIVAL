@@ -54,3 +54,28 @@ async def send_done(settings, tg_id: int) -> bool:
                 return resp.status in (200, 204)
     except (aiohttp.ClientError, TimeoutError):
         return False
+
+
+async def probe(settings, tg_id: int) -> str:
+    """Human-readable connectivity check for /ice_status (no secrets in the output)."""
+    if not configured(settings):
+        return "не настроен"
+    url = settings.ice_api_url.rstrip("/") + "/api/partner/v1/progress"
+    try:
+        async with aiohttp.ClientSession(timeout=TIMEOUT) as http:
+            async with http.get(
+                url, params={"tg_id": str(tg_id)}, headers={"X-Partner-Key": settings.ice_api_key}
+            ) as resp:
+                body = await resp.text()
+                if resp.status != 200:
+                    return f"ответ {resp.status}"
+                data = await resp.json(content_type=None)
+    except aiohttp.ClientSSLError:
+        return "ошибка сертификата HTTPS"
+    except (aiohttp.ClientError, TimeoutError) as exc:
+        return f"нет связи ({type(exc).__name__})"
+    except ValueError:
+        return f"не JSON: {body[:60]}"
+    if data.get("event") != economy.PARTNER_EVENT_CODE:
+        return f"другой event: {data.get('event')}"
+    return f"работает · у вас там {data.get('matches')} игр · active={data.get('active')}"

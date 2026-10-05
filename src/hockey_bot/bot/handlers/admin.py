@@ -230,7 +230,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             "<b>FACEOFF &amp; ICE Cards</b>\n"
             f"Включён: {'да' if enabled else 'нет'} · идёт сейчас: {'да' if active else 'нет'}\n"
             f"Даты: {partner.START:%d.%m %H:%M} – {partner.END:%d.%m %H:%M} UTC\n"
-            f"API партнёра настроен: {'да' if partner_client.configured(settings) else 'нет'}\n"
+            f"API партнёра: {await partner_client.probe(settings, message.from_user.id)}\n"
             f"Наш ключ для партнёра задан: {'да' if settings.partner_api_key else 'нет'}\n"
             f"Сыграли {partner.NEED}+ у нас и ждут награду: {done}"
         )
