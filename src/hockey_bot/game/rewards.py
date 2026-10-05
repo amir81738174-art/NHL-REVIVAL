@@ -88,8 +88,7 @@ async def daily_trophy(
     rng: random.Random | None = None,
     is_plus: bool = False,
 ) -> dict | None:
-    """A trophy for each of the first TROPHIES_PER_DAY rewarded wins of the day (8 with FACEOFF+).
-    """
+    """A trophy for each of the first TROPHIES_PER_DAY rewarded wins of the day (8 with plus)."""
     start = day_start(now)
     wins = await wins_since(session, user.id, start)
     limit = economy.PLUS_TROPHIES_PER_DAY if is_plus else economy.TROPHIES_PER_DAY
@@ -228,6 +227,9 @@ async def finalize_match(
             "bonus_left": None,
             "limited": limit_reason,
         }
+        if user.is_bot:  # bots keep no stats, rating or rewards
+            summary[side.value] = info
+            continue
 
         user.matches_played += 1
         user.goals_for += team.score

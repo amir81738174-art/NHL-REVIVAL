@@ -56,6 +56,7 @@ class Settings:
     callback_throttle_seconds: float = 0.4
 
     matchmaking_timeout_seconds: float = 90.0
+    bot_after_seconds: float = 20.0  # a bot opponent joins after 20–32 s; 0 = off
     challenge_ttl_minutes: int = 30
 
     # Anti-abuse for rewards
@@ -106,6 +107,7 @@ def load_settings() -> Settings:
         runner_poll_seconds=_float("RUNNER_POLL_SECONDS", 0.5),
         callback_throttle_seconds=_float("CALLBACK_THROTTLE_SECONDS", 0.4),
         matchmaking_timeout_seconds=_float("MATCHMAKING_TIMEOUT_SECONDS", 90.0),
+        bot_after_seconds=_float("BOT_AFTER_SECONDS", 20.0),
         challenge_ttl_minutes=_int("CHALLENGE_TTL_MINUTES", 30),
         daily_rewarded_matches=_int("DAILY_REWARDED_MATCHES", 0),
         same_opponent_daily_rewarded=_int("SAME_OPPONENT_DAILY_REWARDED", 3),

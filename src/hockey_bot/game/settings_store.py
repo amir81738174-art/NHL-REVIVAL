@@ -20,3 +20,16 @@ async def set_matchmaking_enabled(session: AsyncSession, enabled: bool) -> None:
         index_elements=[AppSetting.key], set_={"value": stmt.excluded.value}
     )
     await session.execute(stmt)
+
+
+async def is_bots_enabled(session: AsyncSession) -> bool:
+    row = await session.scalar(select(AppSetting).where(AppSetting.key == "bots"))
+    return True if row is None else bool(row.value.get("enabled", True))
+
+
+async def set_bots_enabled(session: AsyncSession, enabled: bool) -> None:
+    stmt = insert(AppSetting).values(key="bots", value={"enabled": enabled})
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[AppSetting.key], set_={"value": stmt.excluded.value}
+    )
+    await session.execute(stmt)

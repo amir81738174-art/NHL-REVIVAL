@@ -13,6 +13,7 @@ runner loop, after a restart, and from several processes at once.
 from __future__ import annotations
 
 import math
+import random
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -80,7 +81,10 @@ async def create_match(
     timing: Timing,
     now: datetime,
     seed: int | None = None,
+    lineups: dict[int, Lineup] | None = None,
 ) -> Match:
+    """`lineups` gives ready lines for bot players (they own no cards)."""
+    lineups = lineups or {}
     if home_user_id == away_user_id:
         raise GameError("Нельзя играть против самого себя.")
     users: dict[int, User] = {}
@@ -88,11 +92,11 @@ async def create_match(
         user = await session.scalar(select(User).where(User.id == uid).with_for_update())
         if user is None:
             raise NotFound("Игрок не найден.")
-        if user.active_match_id is not None:
+        if user.active_match_id is not None and not user.is_bot:
             raise GameError("Один из игроков уже в матче.")
         users[uid] = user
-    home_lineup = await require_full_lineup(session, home_user_id)
-    away_lineup = await require_full_lineup(session, away_user_id)
+    home_lineup = lineups.get(home_user_id) or await require_full_lineup(session, home_user_id)
+    away_lineup = lineups.get(away_user_id) or await require_full_lineup(session, away_user_id)
     match = Match(
         mode=mode,
         status="active",
@@ -119,7 +123,8 @@ async def create_match(
     session.add(match)
     await session.flush()
     for user in users.values():
-        user.active_match_id = match.id
+        if not user.is_bot:  # a bot can play several matches at once
+            user.active_match_id = match.id
     await session.flush()
     return match
 
@@ -173,6 +178,13 @@ async def submit_decision(
     both = count >= 2
     if both:
         match.phase_deadline = now  # resolve immediately
+    else:
+        opponent = await session.get(User, user_of(match, side.other))
+        if opponent is not None and opponent.is_bot:
+            from hockey_bot.game.bots import think_seconds  # local import: avoids a cycle
+
+            soon = now + _secs(think_seconds(random.SystemRandom()))
+            match.phase_deadline = min(match.phase_deadline, soon)
     await session.flush()
     return DecisionOutcome(match.id, both)
 
@@ -205,6 +217,26 @@ async def _previous_tactic(
     return Tactic(prev) if prev else Tactic.BALANCE
 
 
+async def _bot_sides(session: AsyncSession, match: Match) -> set[Side]:
+    out = set()
+    for side in Side:
+        user = await session.get(User, user_of(match, side))
+        if user is not None and user.is_bot:
+            out.add(side)
+    return out
+
+
+async def _bot_tactic(session: AsyncSession, match: Match, index: int, side: Side) -> Tactic:
+    from hockey_bot.game.bots import pick_tactic  # local import: avoids a cycle
+
+    rng = random.Random(match.seed * 31 + index * 7 + 1)
+    if index == 0:
+        return pick_tactic(rng, None, None)
+    opp_last = await _previous_tactic(session, match.id, index, side.other)
+    own_last = await _previous_tactic(session, match.id, index, side)
+    return pick_tactic(rng, opp_last, own_last)
+
+
 @dataclass(frozen=True, slots=True)
 class AdvanceResult:
     kind: str  # none | resolved | tick | next_segment | finished | cancelled
@@ -235,10 +267,25 @@ async def _resolve_segment(
     decisions = await decisions_for(session, match.id, index)
     tactics: dict[Side, Tactic] = {}
     sources: dict[str, str] = {}
+    bot_sides = await _bot_sides(session, match)
     for side in Side:
         if side in decisions:
             tactics[side] = Tactic(decisions[side].tactic)
             sources[side.value] = decisions[side].source
+        elif side in bot_sides:
+            tactics[side] = await _bot_tactic(session, match, index, side)
+            sources[side.value] = "player"
+            await session.execute(
+                insert(MatchDecision)
+                .values(
+                    match_id=match.id,
+                    segment_index=index,
+                    side=side.value,
+                    tactic=tactics[side].value,
+                    source="player",
+                )
+                .on_conflict_do_nothing()
+            )
         else:
             tactics[side] = await _previous_tactic(session, match.id, index, side)
             sources[side.value] = "timeout"

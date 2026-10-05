@@ -38,6 +38,7 @@ ADMIN_HELP = (
     "/give_coins &lt;tg_id|#id&gt; &lt;сумма&gt; (можно отрицательную)\n"
     "/set_balance &lt;tg_id|#id&gt; &lt;баланс&gt;\n"
     "/mm_stop и /mm_start — остановить или запустить подбор\n"
+    "/bots_off и /bots_on — выключить или включить ботов-соперников\n"
     "/cancel_match &lt;id&gt; — отменить зависший матч (без наград)\n"
     "/replay &lt;id&gt; — воспроизвести матч по seed и выгрузить JSON\n"
     "/broadcast &lt;текст&gt; — рассылка (с подтверждением)\n"
@@ -205,6 +206,16 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             await admin.toggle_matchmaking(s, message.from_user.id, enabled)
         await message.answer(
             "Подбор матчей " + ("запущен." if enabled else "остановлен. Идущие матчи доигрываются.")
+        )
+
+    @router.message(Command("bots_off", "bots_on"))
+    async def cmd_bots(message: Message, sf) -> None:
+        enabled = message.text.split()[0].lstrip("/").split("@")[0] == "bots_on"
+        async with sf() as s, s.begin():
+            await admin.toggle_bots(s, message.from_user.id, enabled)
+        await message.answer(
+            "Боты-соперники "
+            + ("включены." if enabled else "выключены. Идущие матчи доигрываются.")
         )
 
     @router.message(Command("cancel_match"))

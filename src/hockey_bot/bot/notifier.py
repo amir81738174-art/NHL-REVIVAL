@@ -61,6 +61,8 @@ class TelegramNotifier:
             events = visible_events(match)
             now = datetime.now(UTC)
             for side in Side:
+                if users[side] is not None and users[side].is_bot:
+                    continue
                 text = texts.match_board(
                     match,
                     side,

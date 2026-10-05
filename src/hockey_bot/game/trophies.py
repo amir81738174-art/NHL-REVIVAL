@@ -75,7 +75,7 @@ async def leaderboard(session: AsyncSession, limit: int = 10) -> list[tuple[User
         await session.execute(
             select(User, score)
             .outerjoin(sub, sub.c.user_id == User.id)
-            .where(User.matches_played > 0, User.is_banned.is_(False))
+            .where(User.matches_played > 0, User.is_banned.is_(False), User.is_bot.is_(False))
             .order_by(score.desc(), User.wins.desc(), User.id)
             .limit(limit)
         )
@@ -96,6 +96,7 @@ async def rank_of(session: AsyncSession, user: User) -> int | None:
         .where(
             User.matches_played > 0,
             User.is_banned.is_(False),
+            User.is_bot.is_(False),
             (score > mine) | ((score == mine) & (User.wins > user.wins)),
         )
     )

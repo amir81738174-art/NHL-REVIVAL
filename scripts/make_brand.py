@@ -100,9 +100,7 @@ for theme, bg, fg in (("dark", DARK, LIGHT), ("light", LIGHT, DARK)):
     tx = pad + mw + 64
     probe, tw = text_path("FACEOFF", tx, 0, cap, fg)
     w = int(tx + tw + pad)
-    body = (
-        mark(pad + mw / 2, h / 2, s, fg) + text_path("FACEOFF", tx, h / 2 + cap / 2, cap, fg)[0]
-    )
+    body = mark(pad + mw / 2, h / 2, s, fg) + text_path("FACEOFF", tx, h / 2 + cap / 2, cap, fg)[0]
     save(f"logo_horizontal_{theme}", svg(w, h, body, bg), w * 2)
 
 # 3. Stacked lockup for posters and splash.

@@ -102,7 +102,11 @@ class MatchRunner:
         now = self.clock()
         async with self.session_factory() as session, session.begin():
             sweep = await sweep_queue(
-                session, self.timing, now, self.settings.matchmaking_timeout_seconds
+                session,
+                self.timing,
+                now,
+                self.settings.matchmaking_timeout_seconds,
+                self.settings.bot_after_seconds,
             )
         for match_id in sweep.started:
             await self.notifier.match_started(match_id)

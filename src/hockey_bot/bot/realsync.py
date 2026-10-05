@@ -83,7 +83,11 @@ class RealSync:
         if launch is None or now < launch:
             return 0
         async with self.sf() as session:
-            ids = (await session.scalars(select(User.id).where(User.is_banned.is_(False)))).all()
+            ids = (
+                await session.scalars(
+                    select(User.id).where(User.is_banned.is_(False), User.is_bot.is_(False))
+                )
+            ).all()
         sent = 0
         for user_id in ids:
             async with self.sf() as session, session.begin():

@@ -27,7 +27,9 @@ async def week_leaders(
     rows = (
         await session.execute(
             select(Match.winner_user_id, func.count())
+            .join(User, User.id == Match.winner_user_id)
             .where(
+                User.is_bot.is_(False),
                 Match.status == "finished",
                 Match.mode == "ranked",
                 Match.finished_at >= start,

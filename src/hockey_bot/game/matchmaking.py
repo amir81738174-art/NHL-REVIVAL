@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -14,7 +15,7 @@ from hockey_bot.db.models import Challenge, Match, MatchmakingEntry, User
 from hockey_bot.game.cards import require_full_lineup
 from hockey_bot.game.errors import AlreadyDone, GameError, NotFound
 from hockey_bot.game.matches import Timing, create_match
-from hockey_bot.game.settings_store import is_matchmaking_enabled
+from hockey_bot.game.settings_store import is_bots_enabled, is_matchmaking_enabled
 
 
 async def _check_ready(session: AsyncSession, user: User) -> None:
@@ -82,9 +83,17 @@ class SweepResult:
 
 
 async def sweep_queue(
-    session: AsyncSession, timing: Timing, now: datetime, timeout_seconds: float
+    session: AsyncSession,
+    timing: Timing,
+    now: datetime,
+    timeout_seconds: float,
+    bot_after_seconds: float = 0,
 ) -> SweepResult:
-    """Pair waiting players (handles simultaneous joins) and expire old queue entries."""
+    """Pair waiting players (handles simultaneous joins) and expire old queue entries.
+
+    With `bot_after_seconds` > 0 a player who waited that long (plus a random 0–12 s)
+    gets a bot opponent instead of waiting further.
+    """
     entries = list(
         (
             await session.scalars(
@@ -115,6 +124,22 @@ async def sweep_queue(
         except GameError:
             continue  # one of them is no longer ready (e.g. started a friend match)
         started.append(match.id)
+    if enabled and bot_after_seconds > 0 and waiting and await is_bots_enabled(session):
+        from hockey_bot.game import bots  # local import: bots imports this module's deps
+
+        rng = random.SystemRandom()
+        for entry in waiting:
+            waited = (now - entry.joined_at).total_seconds()
+            if waited < bots.wait_seconds(entry.user_id, entry.joined_at, bot_after_seconds):
+                continue
+            await session.delete(entry)
+            await session.flush()
+            try:
+                async with session.begin_nested():
+                    match = await bots.start_match(session, entry.user_id, timing, now, rng)
+            except (GameError, ValueError):
+                continue
+            started.append(match.id)
     await session.flush()
     return SweepResult(started, timed_out)
 

@@ -13,7 +13,7 @@ from hockey_bot.game.cards import OwnedCard, add_card
 from hockey_bot.game.errors import GameError, NotFound
 from hockey_bot.game.ledger import change_coins, lock_user
 from hockey_bot.game.matches import cancel_match
-from hockey_bot.game.settings_store import set_matchmaking_enabled
+from hockey_bot.game.settings_store import set_bots_enabled, set_matchmaking_enabled
 
 
 async def audit(
@@ -116,6 +116,11 @@ async def toggle_matchmaking(session: AsyncSession, admin_tg_id: int, enabled: b
     await audit(session, admin_tg_id, "matchmaking", None, {"enabled": enabled})
 
 
+async def toggle_bots(session: AsyncSession, admin_tg_id: int, enabled: bool) -> None:
+    await set_bots_enabled(session, enabled)
+    await audit(session, admin_tg_id, "bots", None, {"enabled": enabled})
+
+
 async def admin_cancel_match(session: AsyncSession, admin_tg_id: int, match_id: int) -> Match:
     match = await cancel_match(session, match_id, "Матч отменён администратором.")
     await audit(session, admin_tg_id, "cancel_match", None, {"match_id": match_id})
@@ -142,7 +147,9 @@ async def broadcast_recipients(session: AsyncSession) -> list[int]:
     return list(
         (
             await session.scalars(
-                select(User.tg_id).where(User.is_banned.is_(False)).order_by(User.id)
+                select(User.tg_id)
+                .where(User.is_banned.is_(False), User.is_bot.is_(False))
+                .order_by(User.id)
             )
         ).all()
     )
