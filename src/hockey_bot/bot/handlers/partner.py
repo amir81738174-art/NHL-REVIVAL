@@ -42,6 +42,7 @@ async def _screen(target, sf, settings, user: User) -> None:
         target,
         texts.partner_event_text(view, partner.NEED),
         keyboards.partner_event(settings.ice_bot_username),
+        visual="partner",
         cards=cards,
     )
 
