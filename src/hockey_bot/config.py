@@ -59,7 +59,7 @@ class Settings:
     public_url: str = ""  # site with documents, e.g. https://faceoff.up.railway.app
     web_port: int = 0  # 0 = no web server
     # partner event: their API (we call it) and our key (they call us with it)
-    ice_bot_username: str = "ice_cards_bot"
+    ice_bot_username: str = "IceCardsKHLbot"
     ice_api_url: str = ""
     ice_api_key: str = field(default="", repr=False)
     partner_api_key: str = field(default="", repr=False)
@@ -117,7 +117,7 @@ def load_settings() -> Settings:
         bot_after_seconds=_float("BOT_AFTER_SECONDS", 20.0),
         public_url=getenv("PUBLIC_URL", "").strip(),
         web_port=_int("PORT", 0),
-        ice_bot_username=getenv("ICE_BOT_USERNAME", "ice_cards_bot").strip().lstrip("@"),
+        ice_bot_username=getenv("ICE_BOT_USERNAME", "IceCardsKHLbot").strip().lstrip("@"),
         ice_api_url=getenv("ICE_API_URL", "").strip(),
         ice_api_key=getenv("ICE_API_KEY", "").strip(),
         partner_api_key=getenv("PARTNER_API_KEY", "").strip(),
