@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,10 +37,15 @@ ACTIVE = ("invited", "open")
 PROMPT_MINUTES = 15  # a bare number after «Новый обмен» is a Telegram ID for this long
 
 
-def lock_reason(card: OwnedCard, owner_matches: int) -> str | None:
+def lock_reason(card: OwnedCard, owner_matches: int, now: datetime | None = None) -> str | None:
     """Why the card cannot be traded now, or None."""
     if card.collection in economy.TRADE_LOCKED_COLLECTIONS:
         return "эксклюзивная карточка — не обменивается"
+    until = economy.TRADE_LOCKED_UNTIL.get(card.collection)
+    if until:
+        end = datetime.fromisoformat(until)
+        if (now or datetime.now(UTC)) < end:
+            return f"обмен откроется после ивента, {end + timedelta(hours=3):%d.%m}"
     left = card.acquired_matches + economy.TRADE_MIN_MATCHES - owner_matches
     if left > 0:
         return f"обмен откроется через {left} матч(ей)"

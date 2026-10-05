@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import random
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select, update
 
 from hockey_bot.db.models import CardTemplate, User, UserCard
-from hockey_bot.game import cards, economy, trades
+from hockey_bot.game import cards, economy, loot, trades
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
 
 from .test_game_services import new_player
@@ -123,3 +124,29 @@ async def test_decline_close_and_prompt(session_factory):
         trade = await trades.close(s, a, tid, now)
         assert trade.status == "declined"
     assert economy.TRADE_MAX_CARDS == 5
+
+
+async def test_event_collection_trade_lock_and_no_duplicates(session_factory, monkeypatch):
+    """Event cards: locked for trading until the event ends; card rewards never repeat."""
+    end = "2026-11-01T21:00:00+00:00"
+    monkeypatch.setattr(economy, "TRADE_LOCKED_UNTIL", {"totw": end})
+    monkeypatch.setattr(economy, "NO_DUPLICATE_COLLECTIONS", ("totw",))
+    sf = session_factory
+    uid = await new_player(sf, 7701)
+    async with sf() as s, s.begin():
+        user = await s.get(User, uid)
+        for i in range(12):  # TOTW has 12 cards: all different, then a pack instead
+            await loot.grant(s, user, "card", "totw", f"t:{i}", random.Random(i))
+        extra = await loot.grant(s, user, "card", "totw", "t:12", random.Random(12))
+        rows = await s.execute(
+            select(UserCard, CardTemplate)
+            .join(CardTemplate, CardTemplate.id == UserCard.template_id)
+            .where(UserCard.user_id == uid, CardTemplate.collection == "totw")
+        )
+        totw = [cards._owned(*row) for row in rows.all()]
+    assert len({c.template_id for c in totw}) == len(totw) == 12
+    assert extra.kind == "pack"
+    before = datetime.fromisoformat(end) - timedelta(minutes=1)
+    after = datetime.fromisoformat(end) + timedelta(minutes=1)
+    assert "после ивента" in trades.lock_reason(totw[0], 10_000, before)
+    assert trades.lock_reason(totw[0], 10_000, after) is None

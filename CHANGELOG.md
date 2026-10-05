@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Event collections: TRADE_LOCKED_UNTIL (no trading until the event ends, e.g. Haunted Ice until 02.11) and NO_DUPLICATE_COLLECTIONS (card rewards never repeat an owned card; fully collected → 3-card pack).
 - NHL vs KHL result rewards raised: winners 10 single cards + 1000 coins, other league 5 single cards + 500; 1000+ points bonus (First Line + 1000 / card + 500); top 3 of each league a TOTW card + 1000 coins.
 - Team of the Week cards in coin packs: 3 % per card (not the guaranteed one), ~8.7 % per 3-card pack.
 - Paid Cap Hit pack (250 ₽, on sale 19.10–02.11, «Доступно позже» until payments): 5 cards, guaranteed Cap Hit + TOTW/default/extra Cap Hit; admin /give_pack. NHL Make cards now say «MADE BY FUCKPHYSICS».

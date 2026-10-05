@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import CardTemplate, User
+from hockey_bot.db.models import CardTemplate, User, UserCard
 from hockey_bot.game import economy
 from hockey_bot.game.cards import add_card
 from hockey_bot.game.ledger import change_coins
@@ -26,6 +26,7 @@ COLLECTION_TITLES = {
     "nhl_make": "FACEOFF Make",
     "newsmaker": "Newsmaker",
     "cap_hit": "Cap Hit",
+    "haunted_ice": "Haunted Ice",
 }
 
 
@@ -66,8 +67,11 @@ async def grant(
         )
         if value == "first_line" and user.side:
             query = query.where(CardTemplate.league == user.side)
+        if value in economy.NO_DUPLICATE_COLLECTIONS:  # only cards the player does not have yet
+            owned = select(UserCard.template_id).where(UserCard.user_id == user.id)
+            query = query.where(CardTemplate.id.not_in(owned))
         pool = list((await session.scalars(query.order_by(CardTemplate.id))).all())
-        if not pool:  # empty collection: fall back to a pack instead of losing the reward
+        if not pool:  # empty or fully collected: fall back to a pack instead of losing the reward
             return await grant(session, user, "pack", "standard", source_key, rng)
         card = await add_card(session, user.id, rng.choice(pool).id, source=source_key[:48])
         title = COLLECTION_TITLES.get(str(value), str(value))
