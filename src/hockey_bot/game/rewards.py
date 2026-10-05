@@ -348,6 +348,9 @@ async def finalize_match(
                 bonus_text = await referrals.on_ranked_match(session, user, now)
                 if bonus_text:
                     info["referral"] = bonus_text
+        from hockey_bot.game import antibot  # local import: keeps rewards light
+
+        await antibot.after_match(session, user, now)
         summary[side.value] = info
 
     match.home_rating_delta = summary["home"]["rating"]

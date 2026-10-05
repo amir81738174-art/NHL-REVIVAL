@@ -14,7 +14,7 @@ from hockey_bot.bot.keyboards import TACTIC_CODES
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
-from hockey_bot.game import matchmaking
+from hockey_bot.game import antibot, matchmaking
 from hockey_bot.game.errors import AlreadyDone, GameError
 from hockey_bot.game.matches import submit_decision
 from hockey_bot.sim.types import Tactic
@@ -26,10 +26,40 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+CHECK_TEXT = (
+    "🏒 <b>Проверка: ты не бот?</b>\n\n"
+    "Мы иногда просим игроков пройти короткую проверку — так мы защищаем рейтинг и награды "
+    "от автокликеров.\n\nОткрой проверку и проведи шайбу мимо защитника в ворота. "
+    "Это займёт пару секунд."
+)
+
+
+async def _check_prompt(target, sf, settings, user: User) -> bool:
+    """Show the human check. Returns False when checks are off (no public site)."""
+    now = _now()
+    async with sf() as session, session.begin():
+        fresh = await session.get(User, user.id)
+        if not settings.public_url:
+            fresh.check_passed_at = now  # nowhere to host the check: let the player play
+            return False
+        check = await antibot.new_check(session, user.id, now)
+    url = f"{settings.public_url.rstrip('/')}/check?t={check.token}"
+    if isinstance(target, CallbackQuery):
+        await target.answer()
+        await target.message.answer(CHECK_TEXT, reply_markup=keyboards.human_check(url))
+    else:
+        await target.answer(CHECK_TEXT, reply_markup=keyboards.human_check(url))
+    return True
+
+
 async def _start_search(target, sf, settings, runner, notifier, user: User, chat_id: int) -> None:
     try:
         async with sf() as session, session.begin():
             result = await matchmaking.join_queue(session, user.id, chat_id, runner.timing, _now())
+    except antibot.CheckRequired:
+        if not await _check_prompt(target, sf, settings, user):
+            await _start_search(target, sf, settings, runner, notifier, user, chat_id)
+        return
     except AlreadyDone as exc:
         await _reply(target, exc.message, keyboards.searching())
         return
@@ -83,6 +113,10 @@ async def _challenge(target, sf, settings, user: User, bot_username: str) -> Non
             ch = await matchmaking.create_challenge(
                 session, user.id, settings.challenge_ttl_minutes, _now()
             )
+    except antibot.CheckRequired:
+        if not await _check_prompt(target, sf, settings, user):
+            await _challenge(target, sf, settings, user, bot_username)
+        return
     except GameError as exc:
         await _reply(target, exc.message, keyboards.back_to_menu())
         return
@@ -108,13 +142,16 @@ async def on_challenge(query: CallbackQuery, sf, settings, user: User, bot_usern
 
 @router.callback_query(ChallengeCb.filter())
 async def on_accept(
-    query: CallbackQuery, callback_data: ChallengeCb, sf, runner, notifier, user: User
+    query: CallbackQuery, callback_data: ChallengeCb, sf, settings, runner, notifier, user: User
 ) -> None:
     try:
         async with sf() as session, session.begin():
             match = await matchmaking.accept_challenge(
                 session, callback_data.token, user.id, runner.timing, _now()
             )
+    except antibot.CheckRequired:
+        await _check_prompt(query, sf, settings, user)
+        return
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
@@ -140,6 +177,7 @@ async def on_tactic(
                 callback_data.stage,
                 Tactic(tactic_name),
                 _now(),
+                runner.timing.segment_seconds,
             )
     except GameError as exc:
         await query.answer(exc.message)

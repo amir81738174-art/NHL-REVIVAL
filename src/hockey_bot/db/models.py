@@ -66,6 +66,10 @@ class User(Base):
     trade_prompt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # support: the next text message within a few minutes becomes a ticket
     support_prompt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # anti-autoclicker: a human check is required when check_required_at > check_passed_at
+    check_required_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    check_reason: Mapped[str | None] = mapped_column(String(64))
+    check_passed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 
@@ -298,6 +302,7 @@ class MatchDecision(Base):
     side: Mapped[str] = mapped_column(String(4), primary_key=True)
     tactic: Mapped[str] = mapped_column(String(16))
     source: Mapped[str] = mapped_column(String(16))  # player | timeout
+    reaction_ms: Mapped[int | None] = mapped_column(Integer)  # player decisions only
     created_at: Mapped[datetime] = _now()
 
 
@@ -550,3 +555,19 @@ class PartnerProgress(Base):
     checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     done_sent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     rewarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class HumanCheck(Base):
+    """One «drag the puck» check; parameters are random per check, the token is single-use."""
+
+    __tablename__ = "human_checks"
+
+    token: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    params: Mapped[dict[str, Any]]
+    attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    created_at: Mapped[datetime] = _now()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    passed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

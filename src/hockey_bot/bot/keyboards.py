@@ -229,13 +229,29 @@ def after_match() -> InlineKeyboardMarkup:
     )
 
 
-def tactics(match_id: int, stage: int) -> InlineKeyboardMarkup:
+def tactics(match_id: int, stage: int, side: str = "") -> InlineKeyboardMarkup:
+    """Button order changes every segment, so tapping fixed screen spots does not work."""
+    import random
+
+    items = list(TACTIC_CODES.items())
+    random.Random(f"{match_id}:{stage}:{side}").shuffle(items)
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 _btn(TACTIC_LABELS[name], TacticCb(match_id=match_id, stage=stage, tactic=code))
-                for code, name in TACTIC_CODES.items()
+                for code, name in items
             ]
+        ]
+    )
+
+
+def human_check(url: str) -> InlineKeyboardMarkup:
+    from aiogram.types import WebAppInfo
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Пройти проверку 🏒", web_app=WebAppInfo(url=url))],
+            [_btn("Меню", MenuCb(action="main"))],
         ]
     )
 

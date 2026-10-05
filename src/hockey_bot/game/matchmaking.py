@@ -33,6 +33,10 @@ async def _check_ready(session: AsyncSession, user: User) -> None:
                 f"Вы ещё в матче #{match.id} — табло выше в чате. "
                 "Новый поиск откроется сразу после финальной сирены."
             )
+    from hockey_bot.game import antibot  # local import: antibot imports errors only
+
+    if antibot.needs_check(user):
+        raise antibot.CheckRequired()
     await require_full_lineup(session, user.id)
 
 

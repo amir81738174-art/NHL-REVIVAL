@@ -40,6 +40,7 @@ ADMIN_HELP = (
     "/mm_stop и /mm_start — остановить или запустить подбор\n"
     "/bots_off и /bots_on — выключить или включить ботов-соперников\n"
     "/tickets — открытые обращения в поддержку\n"
+    "/suspects — подозрения в автокликере; /check_user и /uncheck &lt;tg_id&gt;\n"
     "/ice_on, /ice_off, /ice_status — ивент FACEOFF &amp; ICE Cards\n"
     "/reply &lt;номер&gt; &lt;текст&gt; — ответить на обращение\n"
     "/cancel_match &lt;id&gt; — отменить зависший матч (без наград)\n"
@@ -234,6 +235,49 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             f"Наш ключ для партнёра задан: {'да' if settings.partner_api_key else 'нет'}\n"
             f"Сыграли {partner.NEED}+ у нас и ждут награду: {done}"
         )
+
+    @router.message(Command("suspects"))
+    async def cmd_suspects(message: Message, sf) -> None:
+        from hockey_bot.game import antibot
+
+        async with sf() as s:
+            rows = await antibot.suspects(s)
+        if not rows:
+            await message.answer("Подозрений нет.")
+            return
+        lines = ["<b>Проверки на автокликер</b>"]
+        for u in rows:
+            state = "ждёт проверку" if antibot.needs_check(u) else "прошёл"
+            lines.append(
+                f"{escape(u.display_name)} · <code>{u.tg_id}</code> · {state} · "
+                f"{escape(u.check_reason or '')} · {u.check_required_at:%d.%m %H:%M} UTC"
+            )
+        await message.answer("\n".join(lines)[:4000])
+
+    @router.message(Command("check_user", "uncheck"))
+    async def cmd_check_user(message: Message, command: CommandObject, sf) -> None:
+        from sqlalchemy import select as sel
+
+        from hockey_bot.db.models import User
+        from hockey_bot.game import antibot
+
+        raw = (command.args or "").strip()
+        if not raw.isdigit():
+            await message.answer("Формат: /check_user &lt;tg_id&gt; или /uncheck &lt;tg_id&gt;")
+            return
+        force = message.text.split()[0].lstrip("/").split("@")[0] == "check_user"
+        now = datetime.now(UTC)
+        async with sf() as s, s.begin():
+            user = await s.scalar(sel(User).where(User.tg_id == int(raw)))
+            if user is None:
+                await message.answer("Игрок не найден.")
+                return
+            if force:
+                user.check_passed_at = None
+                antibot.require(user, "вручную админом", now)
+            else:
+                user.check_passed_at = now
+        await message.answer("Проверка назначена." if force else "Проверка снята.")
 
     @router.message(Command("tickets"))
     async def cmd_tickets(message: Message, sf) -> None:

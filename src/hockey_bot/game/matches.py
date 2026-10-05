@@ -145,6 +145,7 @@ async def submit_decision(
     stage: int,
     tactic: Tactic,
     now: datetime,
+    segment_seconds: float | None = None,
 ) -> DecisionOutcome:
     match = await lock_match(session, match_id)
     if match is None:
@@ -162,6 +163,11 @@ async def submit_decision(
             side=side.value,
             tactic=tactic.value,
             source="player",
+            reaction_ms=(
+                int((now - (match.slot_ends_at - _secs(segment_seconds))).total_seconds() * 1000)
+                if segment_seconds and match.slot_ends_at
+                else None
+            ),
         )
         .on_conflict_do_nothing()
         .returning(MatchDecision.side)

@@ -75,7 +75,7 @@ class TelegramNotifier:
                 if match.status != "active":
                     markup = keyboards.after_match()
                 elif match.phase == "decide" and side not in decisions:
-                    markup = keyboards.tactics(match.id, match.stage)
+                    markup = keyboards.tactics(match.id, match.stage, side.value)
                 else:
                     markup = None
                 await self._render(match, side, text, markup)
