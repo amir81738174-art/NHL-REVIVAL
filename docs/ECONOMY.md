@@ -37,6 +37,9 @@ late has a cost.
 Guarantee: every 9th card from packs (single cards count too, free packs as well) is a 70+ card
 for the weakest or empty slot of the line. This removes most of the luck from the timeline.
 
+Team of the Week in packs: every non-guaranteed card of a coin pack (single, 3-card, free) has a
+3 % chance (`TOTW_PACK_CHANCE`) to be a TOTW card (OVR 75–77) instead: ~8.7 % per 3-card pack.
+
 ## Daily trophies (like Starr Drops)
 
 Each of the first 6 rewarded wins of the day (reset 00:00 Moscow) opens a trophy:
@@ -56,7 +59,7 @@ Each of the first 6 rewarded wins of the day (reset 00:00 Moscow) opens a trophy
 |---|---|
 | Default (324) | starter line, packs, single cards, trophies, Prediction Pass levels |
 | First Line (12, OVR 72) | all 4 tasks of the launch event; mythic trophy |
-| Team of the Week (12, OVR 75–77) | top 3 players by ranked wins of the week (min 10 wins), awarded on Monday 00:00 MSK; legendary trophy |
+| Team of the Week (12, OVR 75–77) | top 3 players by ranked wins of the week (min 10 wins), awarded on Monday 00:00 MSK; legendary trophy; 3 % per card in coin packs; top 3 of each league in the NHL vs KHL event |
 | NHL Make (3) | referral pass: McKenna (OVR 78, +2) for 10 friends, Maggio (OVR 78, +5) for 30; Sebastian Aho (OVR 75, «MADE BY TOLCHI37») only from Telegram user 8621326081 via /give_aho <tg id>, level 0, once per player, «за участие в развитии бота» |
 | Cap Hit (14, OVR 74–79) | «Золотой контракт» trophy (0.3 %, ×NHL+ boost); paid Cap Hit pack 250 ₽ (19.10–02.11 MSK): 5 cards, the first is always Cap Hit, each other card 10 % Cap Hit / 25 % TOTW / 65 % default; payments not connected yet («Доступно позже»), admin /give_pack for tests |
 | Prediction Pass (6, OVR 76–79) | level 5 (50 points) of the Prediction Pass season |
@@ -149,8 +152,10 @@ stays at ~day 13–14 (quest coins ≈ +240 a day).
 
 Personal milestones by event points: 200 → 150 coins, 600 → card, 1200 → 300 coins,
 2000 → 3-card pack, 3000 → First Line card. The league result is points per active player
-(≥ 100 points), so a smaller league can win. At the end: winners get a 3-card pack + 500 coins,
-the other league a card + 200 coins, the top 3 of each league also a First Line card.
+(≥ 100 points), so a smaller league can win. At the end (≥ 100 points): winners get 10 single
+cards (separate «Одна карточка» packs) + 1000 coins, the other league 5 single cards + 500 coins. Players with 1000+ points also get
+a First Line card + 1000 coins (winners) or a card + 500 coins (other league). The top 3 of each
+league also get a Team of the Week card + 1000 coins.
 
 ## Referral pass («Позови друзей»)
 

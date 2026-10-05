@@ -288,12 +288,34 @@ async def finish_event(session: AsyncSession, now: datetime) -> list[tuple[int, 
             reward = await loot.grant(session, user, kind, value, f"{key}:{i}")
             if reward:
                 texts.append(reward.text)
+        if int(points) >= economy.EVENT_ACTIVE_POINTS:
+            bonus = (
+                economy.EVENT_WIN_ACTIVE_BONUS
+                if side == winner
+                else economy.EVENT_LOSE_ACTIVE_BONUS
+            )
+            for i, (kind, value) in enumerate(bonus):
+                reward = await loot.grant(session, user, kind, value, f"{key}:active:{i}")
+                if reward:
+                    texts.append(f"за {economy.EVENT_ACTIVE_POINTS}+ очков: {reward.text}")
         if rank[side] <= economy.EVENT_TOP_PER_SIDE:
-            reward = await loot.grant(session, user, "card", "first_line", f"{key}:top")
-            if reward:
-                texts.append(f"за {rank[side]}-е место в своей лиге: {reward.text}")
+            for i, (kind, value) in enumerate(economy.EVENT_TOP_REWARD):
+                reward = await loot.grant(session, user, kind, value, f"{key}:top:{i}")
+                if reward:
+                    texts.append(f"за {rank[side]}-е место в своей лиге: {reward.text}")
         result = "победила" if side == winner else "уступила"
         notes.append(
-            (user_id, f"Событие завершено: ваша лига {result}. Награды: " + "; ".join(texts))
+            (
+                user_id,
+                f"Событие завершено: ваша лига {result}. Награды: " + "; ".join(_merge(texts)),
+            )
         )
     return notes
+
+
+def _merge(texts: list[str]) -> list[str]:
+    """«Одна карточка» ×10 instead of ten equal lines; keeps the order."""
+    counts: dict[str, int] = {}
+    for t in texts:
+        counts[t] = counts.get(t, 0) + 1
+    return [t if n == 1 else f"{t} ×{n}" for t, n in counts.items()]

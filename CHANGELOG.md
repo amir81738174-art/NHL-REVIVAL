@@ -3,6 +3,8 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- NHL vs KHL result rewards raised: winners 10 single cards + 1000 coins, other league 5 single cards + 500; 1000+ points bonus (First Line + 1000 / card + 500); top 3 of each league a TOTW card + 1000 coins.
+- Team of the Week cards in coin packs: 3 % per card (not the guaranteed one), ~8.7 % per 3-card pack.
 - Paid Cap Hit pack (250 ₽, on sale 19.10–02.11, «Доступно позже» until payments): 5 cards, guaranteed Cap Hit + TOTW/default/extra Cap Hit; admin /give_pack. NHL Make cards now say «MADE BY FUCKPHYSICS».
 - Collections NHL Make (McKenna, Maggio, OVR 78; referral pass) and Cap Hit (14 top-paid NHL/KHL players, OVR 74–79, falling-money card; trophy «Золотой контракт» 0.3 %).
 

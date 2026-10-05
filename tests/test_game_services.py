@@ -525,6 +525,23 @@ async def test_single_card_and_guaranteed_card_for_weakest_slot(session_factory)
     assert coins == economy.STARTING_COINS + 20000 - 9 * economy.SINGLE_PACK_PRICE
 
 
+async def test_totw_cards_in_coin_packs(session_factory, monkeypatch):
+    sf = session_factory
+    uid = await new_player(sf, 3302)
+    async with sf() as s, s.begin():
+        await admin.give_coins(s, 999, str(3302), 5000)
+    monkeypatch.setattr(economy, "TOTW_PACK_CHANCE", 1.0)
+    async with sf() as s, s.begin():
+        pack_id = await packs.buy_pack_with_coins(s, uid, "totw-1", "standard")
+        opened = await packs.open_pack(s, uid, pack_id, random.Random(3))
+    assert {c.collection for c in opened.cards} == {"totw"}
+    monkeypatch.setattr(economy, "TOTW_PACK_CHANCE", 0.0)
+    async with sf() as s, s.begin():
+        pack_id = await packs.buy_pack_with_coins(s, uid, "totw-2", "standard")
+        opened = await packs.open_pack(s, uid, pack_id, random.Random(3))
+    assert "totw" not in {c.collection for c in opened.cards}
+
+
 def test_bonus_day_starts_at_moscow_midnight():
     from hockey_bot.game.rewards import day_start, match_xp
 

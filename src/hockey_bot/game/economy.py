@@ -50,6 +50,9 @@ STANDARD_PACK_ODDS: tuple[tuple[int, int, int], ...] = (
     (71, 72, 8),
     (73, 99, 2),
 )
+# Chance for each card of a coin pack (single / standard / free) to be a Team of the Week card.
+# The guaranteed card is never replaced. Cap Hit packs use CAP_HIT_PACK_ODDS instead.
+TOTW_PACK_CHANCE = 0.03
 # Every N-th card from packs is a guaranteed card of GUARANTEE_MIN_OVR+ for the weakest slot.
 GUARANTEE_EVERY_CARDS = 9
 GUARANTEE_MIN_OVR = 70
@@ -248,9 +251,17 @@ EVENT_MILESTONES: tuple[tuple[int, str, object], ...] = (
     (3000, "card", "first_line"),
 )
 EVENT_MIN_POINTS_FOR_SIDE_REWARD = 100
-EVENT_WIN_SIDE_REWARD = (("pack", "standard"), ("coins", 500))
-EVENT_LOSE_SIDE_REWARD = (("pack", "single"), ("coins", 200))
-EVENT_TOP_PER_SIDE = 3  # best contributors of each side also get a First Line card
+# Cards come one by one: each is its own «Одна карточка» pack (counts toward the 70+ guarantee).
+EVENT_WIN_SIDE_CARDS = 10
+EVENT_LOSE_SIDE_CARDS = 5
+EVENT_WIN_SIDE_REWARD = (("pack", "single"),) * EVENT_WIN_SIDE_CARDS + (("coins", 1000),)
+EVENT_LOSE_SIDE_REWARD = (("pack", "single"),) * EVENT_LOSE_SIDE_CARDS + (("coins", 500),)
+# Active players (EVENT_ACTIVE_POINTS+ personal points) get a bonus on top of the side reward.
+EVENT_ACTIVE_POINTS = 1000
+EVENT_WIN_ACTIVE_BONUS = (("card", "first_line"), ("coins", 1000))
+EVENT_LOSE_ACTIVE_BONUS = (("pack", "single"), ("coins", 500))
+EVENT_TOP_PER_SIDE = 3  # best contributors of each side also get a TOTW card and coins
+EVENT_TOP_REWARD = (("card", "totw"), ("coins", 1000))
 
 # --- Quests (like Brawl Stars): random daily and weekly, fixed mega quests per season --------
 # (code, title, metric, target, pass XP, coins)

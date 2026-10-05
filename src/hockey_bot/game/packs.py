@@ -174,13 +174,24 @@ async def open_pack(
         await session.flush()
         return OpenedPack(pack.id, pack.pack_type, cards, guaranteed_id)
     before = await cards_opened_before(session, user_id)
+    totw_pool = list(
+        (
+            await session.scalars(
+                select(CardTemplate)
+                .where(CardTemplate.collection == "totw", CardTemplate.enabled.is_(True))
+                .order_by(CardTemplate.id)
+            )
+        ).all()
+    )
     for i in range(economy.PACK_SIZES.get(pack.pack_type, economy.STANDARD_PACK_SIZE)):
         tpl = None
         if (before + i + 1) % economy.GUARANTEE_EVERY_CARDS == 0:
             tpl = await _guaranteed_template(session, user_id, templates, rng)
-        card = await add_card(
-            session, user_id, (tpl or _pick_template(rng, templates)).id, source=f"pack:{pack.id}"
-        )
+        if tpl is None and totw_pool and rng.random() < economy.TOTW_PACK_CHANCE:
+            pick = rng.choice(totw_pool)
+        else:
+            pick = tpl or _pick_template(rng, templates)
+        card = await add_card(session, user_id, pick.id, source=f"pack:{pack.id}")
         if tpl is not None:
             guaranteed_id = card.id
         cards.append(card)

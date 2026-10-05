@@ -5,9 +5,17 @@ from __future__ import annotations
 import random
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
-from hockey_bot.db.models import EventPoints, GameEvent, Quest, User
+from hockey_bot.db.models import (
+    CardTemplate,
+    EventPoints,
+    GameEvent,
+    Pack,
+    Quest,
+    User,
+    UserCard,
+)
 from hockey_bot.game import economy, events, quests, users
 
 IN_SEASON = datetime(2026, 10, 10, 12, 0, tzinfo=UTC)
@@ -83,6 +91,59 @@ async def test_event_milestones_and_fair_side_result(session_factory):
         assert {uid for uid, _ in notes} == {a, b, c}
         assert any("победила" in t for uid, t in notes if uid == a)
         assert await events.finish_event(s, event.ends_at + timedelta(minutes=2)) == []
+
+
+async def _collections(s, uid: int) -> list[str]:
+    rows = await s.scalars(
+        select(CardTemplate.collection)
+        .join(UserCard, UserCard.template_id == CardTemplate.id)
+        .where(UserCard.user_id == uid)
+    )
+    return list(rows.all())
+
+
+async def test_event_result_active_bonus_and_top_totw(session_factory):
+    sf = session_factory
+    a = await player(sf, 9111, "NHL")  # winner, active (1000+), top-1 of NHL
+    b = await player(sf, 9112, "KHL")  # loser, 150 points, top-1 of KHL
+    async with sf() as s, s.begin():
+        event = await s.get(GameEvent, "first_line_launch")
+        for uid, side, pts in ((a, "NHL", 1500), (b, "KHL", 150)):
+            s.add(
+                EventPoints(
+                    event_code=event.code, user_id=uid, side=side, points=pts, source_key=f"r{uid}"
+                )
+            )
+        await s.flush()
+        before = {u: (await s.get(User, u)).coins for u in (a, b)}
+        before_cards = {u: await _collections(s, u) for u in (a, b)}
+        await events.finish_event(s, event.ends_at + timedelta(minutes=1))
+        after = {u: (await s.get(User, u)).coins for u in (a, b)}
+        cards = {u: await _collections(s, u) for u in (a, b)}
+    win_coins = dict(economy.EVENT_WIN_SIDE_REWARD)["coins"]
+    lose_coins = dict(economy.EVENT_LOSE_SIDE_REWARD)["coins"]
+    active = dict(economy.EVENT_WIN_ACTIVE_BONUS)["coins"]
+    top = dict(economy.EVENT_TOP_REWARD)["coins"]
+    assert after[a] - before[a] == win_coins + active + top
+    assert after[b] - before[b] == lose_coins + top  # under 1000 points: no active bonus
+    assert cards[a].count("totw") == before_cards[a].count("totw") + 1
+    assert cards[a].count("first_line") == before_cards[a].count("first_line") + 1
+    assert cards[b].count("totw") == before_cards[b].count("totw") + 1
+    async with sf() as s:
+        singles = {
+            u: await s.scalar(
+                select(func.count())
+                .select_from(Pack)
+                .where(
+                    Pack.user_id == u,
+                    Pack.pack_type == "single",
+                    Pack.source_key.like("event:first_line_launch:side%"),
+                )
+            )
+            for u in (a, b)
+        }
+    # a: 10 for the side; the bonus card for 1000+ points is First Line, not a pack
+    assert singles == {a: economy.EVENT_WIN_SIDE_CARDS, b: economy.EVENT_LOSE_SIDE_CARDS}
 
 
 async def test_player_and_friendly_quests(session_factory):
