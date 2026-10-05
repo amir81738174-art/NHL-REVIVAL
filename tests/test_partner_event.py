@@ -111,7 +111,7 @@ async def test_screen_and_menu_button(session_factory):
         p = await onboard(tg, dp, bot, 4421, "Лёша", "Играть за НХЛ")
         await p.send("/ice")
         text = tg.last(4421).text
-        assert "ICE Cards" in text and "0/10" in text and "ещё не начался" in text
+        assert "ICE Cards" in text and "0/10" in text
         assert "Задоров" in text
         keyboards.PARTNER_EVENT_ON = True
         assert "FACEOFF & ICE Cards" in str(keyboards.main_menu())

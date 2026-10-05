@@ -24,7 +24,15 @@ async def _check_ready(session: AsyncSession, user: User) -> None:
     if user.side is None:
         raise GameError("Сначала выберите сторону: НХЛ или КХЛ.")
     if user.active_match_id is not None:
-        raise GameError("Вы уже в матче.")
+        match = await session.get(Match, user.active_match_id)
+        if match is None or match.status != "active":
+            user.active_match_id = None  # stale pointer: the match is over, free the player
+            await session.flush()
+        else:
+            raise GameError(
+                f"Вы ещё в матче #{match.id} — табло выше в чате. "
+                "Новый поиск откроется сразу после финальной сирены."
+            )
     await require_full_lineup(session, user.id)
 
 

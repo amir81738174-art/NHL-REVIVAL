@@ -139,3 +139,20 @@ async def test_waiting_players_meet_each_other_before_bots(session_factory):
     async with sf() as s:
         m = await s.get(Match, result.started[0])
         assert {m.home_user_id, m.away_user_id} == set(ids)
+
+
+async def test_stale_active_match_is_cleared(session_factory):
+    from sqlalchemy import update as sql_update
+
+    sf = session_factory
+    a = await new_player(sf, 7121)
+    t0 = now()
+    async with sf() as s, s.begin():
+        m = await bots.start_match(s, a, TIMING, t0, random.Random(1))
+        mid = m.id
+    async with sf() as s, s.begin():
+        await s.execute(sql_update(Match).where(Match.id == mid).values(status="finished"))
+    async with sf() as s, s.begin():
+        assert (await s.get(User, a)).active_match_id == mid  # stale pointer
+        assert (await matchmaking.join_queue(s, a, a, TIMING, t0)).match is None
+        assert (await s.get(User, a)).active_match_id is None

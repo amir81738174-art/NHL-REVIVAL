@@ -93,7 +93,10 @@ async def create_match(
         if user is None:
             raise NotFound("Игрок не найден.")
         if user.active_match_id is not None and not user.is_bot:
-            raise GameError("Один из игроков уже в матче.")
+            current = await session.get(Match, user.active_match_id)
+            if current is not None and current.status == "active":
+                raise GameError("Один из игроков уже в матче.")
+            user.active_match_id = None  # stale pointer from a finished match
         users[uid] = user
     home_lineup = lineups.get(home_user_id) or await require_full_lineup(session, home_user_id)
     away_lineup = lineups.get(away_user_id) or await require_full_lineup(session, away_user_id)
