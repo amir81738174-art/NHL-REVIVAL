@@ -79,6 +79,11 @@ class PartnerSync:
             await check_player(self.bot, self.sf, self.settings, user_id, tg_id)
 
     async def run(self) -> None:
+        try:  # one connectivity line in the logs after every start (no secrets)
+            admin = next(iter(self.settings.admin_ids), 1)
+            log.info("partner api: " + await partner_client.probe(self.settings, admin))
+        except Exception:
+            log.exception("partner probe failed")
         while True:
             try:
                 await self.step()

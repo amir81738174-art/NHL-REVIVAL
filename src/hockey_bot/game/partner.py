@@ -26,6 +26,10 @@ END = datetime.fromisoformat(economy.PARTNER_EVENT_END)
 
 
 async def is_enabled(session: AsyncSession) -> bool:
+    import os
+
+    if os.getenv("PARTNER_EVENT_ENABLED", "").strip() in ("1", "true", "yes"):
+        return True  # switched on from Railway variables
     row = await session.scalar(select(AppSetting).where(AppSetting.key == "partner_event"))
     return bool(row and row.value.get("enabled"))
 
