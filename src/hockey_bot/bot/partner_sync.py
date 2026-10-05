@@ -21,6 +21,7 @@ async def reward_and_notify(bot, sf, user_id: int, tg_id: int) -> bool:
         card = await partner.try_reward(session, user_id, now)
     if card is None:
         return False
+    log.info("partner reward given", extra={"user_id": user_id})
     try:
         from aiogram.types import BufferedInputFile
 
@@ -82,6 +83,12 @@ class PartnerSync:
         try:  # one connectivity line in the logs after every start (no secrets)
             admin = next(iter(self.settings.admin_ids), 1)
             log.info("partner api: " + await partner_client.probe(self.settings, admin))
+            async with self.sf() as session:
+                total, first = await partner.reward_stats(session)
+            log.info(
+                f"partner rewards: {total}; first: "
+                + ", ".join(f"{n} (tg {t}) {at:%d.%m %H:%M:%S} UTC" for n, t, at in first)
+            )
         except Exception:
             log.exception("partner probe failed")
         while True:

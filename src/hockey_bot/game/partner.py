@@ -148,6 +148,19 @@ async def candidates(session: AsyncSession, limit: int = 50) -> list[tuple[int, 
     return [(int(u), int(t)) for u, t in rows]
 
 
+async def reward_stats(session: AsyncSession) -> tuple[int, list[tuple[str, int, datetime]]]:
+    """How many players got the event card and the first ones (name, tg_id, time)."""
+    rows = (
+        await session.execute(
+            select(User.display_name, User.tg_id, PartnerProgress.rewarded_at)
+            .join(User, User.id == PartnerProgress.user_id)
+            .where(PartnerProgress.event == CODE, PartnerProgress.rewarded_at.is_not(None))
+            .order_by(PartnerProgress.rewarded_at)
+        )
+    ).all()
+    return len(rows), [(n, int(t), at) for n, t, at in rows[:5]]
+
+
 @dataclass(frozen=True, slots=True)
 class EventView:
     active: bool

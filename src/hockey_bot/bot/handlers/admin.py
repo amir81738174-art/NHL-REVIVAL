@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html import escape
 
 from aiogram import Bot, F, Router
@@ -226,6 +226,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             active = await partner.is_active(s, now)
             enabled = await partner.is_enabled(s)
             done = len(await partner.candidates(s, 1000))
+            given, first = await partner.reward_stats(s)
         keyboards.PARTNER_EVENT_ON = active
         await message.answer(
             "<b>FACEOFF &amp; ICE Cards</b>\n"
@@ -233,7 +234,13 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             f"Даты: {partner.START:%d.%m %H:%M} – {partner.END:%d.%m %H:%M} UTC\n"
             f"API партнёра: {await partner_client.probe(settings, message.from_user.id)}\n"
             f"Наш ключ для партнёра задан: {'да' if settings.partner_api_key else 'нет'}\n"
-            f"Сыграли {partner.NEED}+ у нас и ждут награду: {done}"
+            f"Сыграли {partner.NEED}+ у нас и ждут награду: {done}\n"
+            f"Получили Задорова: {given}"
+            + "".join(
+                f"\n{i + 1}. {escape(n)} · <code>{t}</code> · "
+                f"{(at + timedelta(hours=3)):%d.%m %H:%M:%S} МСК"
+                for i, (n, t, at) in enumerate(first)
+            )
         )
 
     @router.message(Command("suspects"))

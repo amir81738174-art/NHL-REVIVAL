@@ -169,7 +169,7 @@ PRIVACY = (
 
 
 def prices() -> tuple[str, str, list[tuple[str, str]]]:
-    perks = "; ".join(p[0].lower() + p[1:] for p in plus_perks())
+    perks = "; ".join(p[0].lower() + p[1:] if p[1:2].islower() else p for p in plus_perks())
     return (
         "Цены и тарифы",
         "Сколько стоит и что вы получаете. Без скрытых комиссий и автопродления.",
