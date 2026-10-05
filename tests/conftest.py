@@ -34,6 +34,7 @@ GAME_TABLES = [
     "coin_ledger",
     "reward_grants",
     "event_points",
+    "event_damage",
     "event_task_progress",
     "admin_actions",
     "error_log",
@@ -106,5 +107,6 @@ async def engine(migrated_db):
 async def session_factory(engine):
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE {', '.join(GAME_TABLES)} RESTART IDENTITY CASCADE"))
+        await conn.execute(text("DELETE FROM app_settings WHERE key LIKE 'hw\\_%'"))
         await conn.execute(text("UPDATE app_settings SET value = '{\"enabled\": true}'"))
     return create_session_factory(engine)

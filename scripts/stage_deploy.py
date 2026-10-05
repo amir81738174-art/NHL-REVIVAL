@@ -27,7 +27,13 @@ def main():
     args.destination.mkdir(parents=True, exist_ok=False)
     for name in ["pyproject.toml", "README.md", "Dockerfile", "railway.json", "alembic.ini"]:
         shutil.copyfile(root / name, args.destination / name)
-    for name in ["src/hockey_bot", "migrations", "data/render_cards", "data/season_cards"]:
+    for name in [
+        "src/hockey_bot",
+        "migrations",
+        "data/render_cards",
+        "data/season_cards",
+        "data/halloween",
+    ]:
         shutil.copytree(
             root / name,
             args.destination / name,

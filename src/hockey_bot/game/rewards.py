@@ -15,7 +15,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.config import Settings
 from hockey_bot.db.models import Match, RewardGrant, User, UserCard
-from hockey_bot.game import economy, loot, nhlpass, plus, quests, referrals, trophies
+from hockey_bot.game import (
+    economy,
+    halloween,
+    loot,
+    nhlpass,
+    plus,
+    quests,
+    referrals,
+    trophies,
+)
 from hockey_bot.game.events import (
     add_points,
     claim_milestones,
@@ -166,6 +175,8 @@ async def _rewardable(
     if settings.daily_rewarded_matches > 0:
         if await rewarded_since(session, user_id, since) >= settings.daily_rewarded_matches:
             return False, "дневной лимит наград за матчи"
+    if match.mode == "boss":  # boss fights have their own daily limit
+        return True, None
     vs_same = await session.scalar(
         select(func.count())
         .select_from(Match)
@@ -199,6 +210,7 @@ async def finalize_match(
     winner_id = match.home_user_id if state.winner is Side.HOME else match.away_user_id
     match.winner_user_id = winner_id
     friendly = match.mode == "friendly"
+    boss = match.mode == "boss"  # Halloween boss fight: no rating, half coins, double candles
     event = await get_active_event(session, now)
 
     ids = {Side.HOME: match.home_user_id, Side.AWAY: match.away_user_id}
@@ -242,7 +254,7 @@ async def finalize_match(
             user.losses += 1
         user.active_match_id = None
 
-        if not friendly and rewardable:
+        if not friendly and not boss and rewardable:
             delta = elo_delta(ratings_before[side], ratings_before[side.other], won)
             user.rating = max(0, user.rating + delta)
             info["rating"] = delta
@@ -258,7 +270,7 @@ async def finalize_match(
             )
             bonus = played_today < bonus_matches
             info["bonus_left"] = max(0, bonus_matches - played_today - 1)
-            coins = match_coins(won, state.decided_in or "REG", team.score, friendly)
+            coins = match_coins(won, state.decided_in or "REG", team.score, friendly or boss)
             if bonus:
                 coins *= economy.DAILY_BONUS_MULTIPLIER
             coins = plus.coins(coins, member)
@@ -276,7 +288,7 @@ async def finalize_match(
                     .values(xp=UserCard.xp + xp)
                 )
                 info["xp"] = xp
-            if card_ids and not friendly:
+            if card_ids and not friendly and not boss:
                 changes = await trophies.apply_match(
                     session,
                     user.id,
@@ -308,6 +320,17 @@ async def finalize_match(
                 )
                 info["tasks"] = [t.title for t in update.completed]
                 info["final_card"] = update.final_card
+            hw = await halloween.on_match(
+                session,
+                user,
+                match,
+                won=won,
+                goals=team.score,
+                decided_in=state.decided_in or "REG",
+                now=now,
+            )
+            if hw is not None:
+                info["halloween"] = hw
 
         if user.matches_played >= economy.FREE_PACK_AFTER_MATCHES:
             if await grant_pack(session, user.id, "standard", "free_pack_first3") is not None:
@@ -344,7 +367,9 @@ async def finalize_match(
             )
             if event is not None and user.side:
                 info["event_rewards"] = await claim_milestones(session, user, event)
-            if not friendly:
+            if info.get("halloween"):
+                info["halloween_rewards"] = await halloween.claim_track(session, user)
+            if not friendly and not boss:
                 bonus_text = await referrals.on_ranked_match(session, user, now)
                 if bonus_text:
                     info["referral"] = bonus_text

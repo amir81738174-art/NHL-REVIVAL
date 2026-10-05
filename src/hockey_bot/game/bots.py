@@ -21,6 +21,7 @@ from hockey_bot.game.matches import Timing, create_match
 from hockey_bot.sim.types import SLOTS, Lineup, Tactic
 
 BOT_TG_BASE = -7_000_000_000  # bot tg_id = BOT_TG_BASE - n (real Telegram ids are positive)
+BOSS_TG_BASE = BOT_TG_BASE - 1000  # event bosses: never picked as ordinary opponents
 
 # Nicknames that look like real Telegram players.
 NAMES = (
@@ -140,7 +141,13 @@ async def ensure_pool(session: AsyncSession) -> None:
 async def pick_bot(session: AsyncSession, human_id: int, now: datetime, rng: random.Random) -> User:
     """A bot the human has not met in the last day (falls back to the least recent one)."""
     await ensure_pool(session)
-    bots = list((await session.scalars(select(User).where(User.is_bot.is_(True)))).all())
+    bots = list(
+        (
+            await session.scalars(
+                select(User).where(User.is_bot.is_(True), User.tg_id > BOSS_TG_BASE)
+            )
+        ).all()
+    )
     since = now - timedelta(days=1)
     rows = (
         await session.execute(
@@ -237,3 +244,43 @@ async def start_match(
     lineup = await build_lineup(session, human_id, human.matches_played, bot.side, rng)
     home, away = (human_id, bot.id) if rng.random() < 0.5 else (bot.id, human_id)
     return await create_match(session, home, away, "ranked", timing, now, lineups={bot.id: lineup})
+
+
+async def ensure_boss(session: AsyncSession, name: str) -> User:
+    """An event boss account (one per boss name, idempotent)."""
+    n = int.from_bytes(hashlib.sha256(name.encode()).digest()[:2], "big")
+    tg_id = BOSS_TG_BASE - 1 - n
+    user = await session.scalar(select(User).where(User.tg_id == tg_id))
+    if user is None:
+        user = User(tg_id=tg_id, display_name=name, side="NHL", is_bot=True, coins=0)
+        session.add(user)
+        await session.flush()
+    return user
+
+
+async def fixed_lineup(session: AsyncSession, target: float, rng: random.Random) -> Lineup:
+    """A boss line around a fixed strength (cards near `target`, upgraded up to +5)."""
+    templates = list(
+        (
+            await session.scalars(
+                select(CardTemplate).where(
+                    CardTemplate.enabled.is_(True),
+                    CardTemplate.collection.in_(("default", "first_line")),
+                )
+            )
+        ).all()
+    )
+    picked: dict = {}
+    used: set[str] = set()
+    for n, slot in enumerate(SLOTS):
+        pool = [t for t in templates if _fits(slot, t.position) and t.id not in used]
+        aim = target + rng.uniform(-1.0, 1.0)
+        pool.sort(
+            key=lambda t: (abs(min(t.base_ovr + 5, max(t.base_ovr, aim)) - aim), rng.random())
+        )
+        tpl = pool[0]
+        used.add(tpl.id)
+        level = max(0, min(5, round(aim - tpl.base_ovr)))
+        card = UserCard(id=-(n + 1), template_id=tpl.id, level=level, source="boss")
+        picked[slot] = _owned(card, tpl)
+    return to_sim_lineup(picked)

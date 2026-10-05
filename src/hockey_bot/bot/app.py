@@ -15,6 +15,7 @@ from hockey_bot.bot.handlers import (
     admin,
     collection,
     common,
+    halloween,
     legal,
     partner,
     play,
@@ -110,6 +111,7 @@ def build_dispatcher(
     dp.include_router(admin.build_router(settings.admin_ids))
     dp.include_router(legal.router.build())
     dp.include_router(partner.router.build())
+    dp.include_router(halloween.router.build())
     dp.include_router(common.router.build())
     dp.include_router(collection.router.build())
     dp.include_router(play.router.build())

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+from datetime import timedelta
 from urllib.parse import quote
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -82,6 +83,30 @@ def main_menu() -> InlineKeyboardMarkup:
     ]
     if PARTNER_EVENT_ON:
         rows.insert(1, [_btn("FACEOFF & ICE Cards", MenuCb(action="ice"), "event", "primary")])
+    from datetime import UTC, datetime
+
+    from hockey_bot.game import halloween
+
+    now = datetime.now(UTC)
+    if halloween.START - timedelta(days=2) <= now < halloween.END + timedelta(days=3):
+        # the NHL vs KHL button gives way to the Halloween event
+        rows[5 if PARTNER_EVENT_ON else 4][1] = _btn(
+            "Хэллоуин",
+            MenuCb(action="hw"),
+            "event",
+            "success" if halloween.is_active(now) else None,
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def halloween(active: bool, chest_ready: bool) -> InlineKeyboardMarkup:
+    rows = []
+    if active:
+        rows.append([_btn("Бой с боссом", MenuCb(action="hw_fight"), "play", "success")])
+        if chest_ready:
+            rows.append([_btn("Открыть сундук", MenuCb(action="hw_chest"), "packs", "primary")])
+        rows.append([_btn("Рейтинг урона", MenuCb(action="hw_top"), "top")])
+    rows.append([_btn("Обновить", MenuCb(action="hw")), _btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

@@ -180,7 +180,7 @@ def history_text(rows: list[HistoryRow]) -> str:
             continue
         res = "Победа" if r.won else "Поражение"
         extra = {"OT": " ОТ", "SO": " Б"}.get(r.decided_in or "", "")
-        mode = " · товарищ." if r.mode == "friendly" else f" · {r.rating_delta:+d}"
+        mode = {"friendly": " · товарищ.", "boss": " · босс"}.get(r.mode, f" · {r.rating_delta:+d}")
         lines.append(
             f"#{r.match_id} · {res} {r.my_score}:{r.opp_score}{extra} · vs {escape(r.opponent_name)}{mode}"
         )
@@ -322,7 +322,7 @@ def match_board(
     score = {Side.HOME: home_score, Side.AWAY: away_score}
     my_shots = shots[0] if me is Side.HOME else shots[1]
     opp_shots = shots[1] if me is Side.HOME else shots[0]
-    mode = "товарищеский" if match.mode == "friendly" else "рейтинговый"
+    mode = {"friendly": "товарищеский", "boss": "бой с боссом"}.get(match.mode, "рейтинговый")
     my_team, opp_team = state.team(my), state.team(opp)
     lineups = {
         Side.HOME: Lineup.from_list(match.home_lineup),
@@ -376,6 +376,9 @@ def _final_block(match: Match, me: Side) -> list[str]:
         rewards.append(f"очки карт {cups['delta']:+d}")
     if info.get("event_points"):
         rewards.append(f"+{info['event_points']} очк. для своей лиги")
+    hw = info.get("halloween") or {}
+    if hw.get("candles"):
+        rewards.append(f"+{hw['candles']} свечей")
     if info.get("xp"):
         rewards.append(f"+{info['xp']} опыта карточкам звена")
     if rewards:
@@ -396,6 +399,12 @@ def _final_block(match: Match, me: Side) -> list[str]:
         )
     for task in info.get("tasks", []):
         lines.append(f"Задание выполнено: {escape(task)}")
+    if hw.get("damage"):
+        lines.append(
+            f"Хэллоуин: урон боссу {hw['damage']}" + (" · бой с боссом" if hw.get("boss") else "")
+        )
+    if hw.get("killed"):
+        lines.append("Ваш удар добил босса акта! До конца акта свечи ×1,5.")
     trophy = info.get("trophy")
     if trophy:
         lines.append(
@@ -410,6 +419,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
         *pass_info.get("rewards", []),
         *info.get("quests", []),
         *info.get("event_rewards", []),
+        *info.get("halloween_rewards", []),
     ]:
         lines.append(escape(text))
     if info.get("final_card"):
@@ -641,4 +651,71 @@ def invited_line(inviter: str) -> str:
     return (
         f"\n\nВас пригласил <b>{escape(inviter)}</b>. Сыграйте "
         f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей — получите стандартный пак."
+    )
+
+
+# --- Halloween «Haunted Ice» -----------------------------------------------------------------------
+
+_ROMAN = {1: "I", 2: "II", 3: "III"}
+
+
+def _n(value: int) -> str:
+    return f"{value:,}".replace(",", " ")
+
+
+def halloween_text(view) -> str:
+    from datetime import timedelta
+
+    from hockey_bot.game import halloween
+
+    lines = [icon("event", "🎃") + f"<b>{economy.HW_TITLE}</b>"]
+    if view.state == "soon":
+        start = (halloween.START + timedelta(hours=3)).strftime("%d.%m %H:%M")
+        lines += ["", f"Ивент начнётся {start} МСК — сразу после NHL vs KHL."]
+    elif view.state == "over":
+        lines += ["", "Ивент завершён. Карты Haunted Ice теперь можно обменивать."]
+    if view.act is not None:
+        ends = (view.act.ends + timedelta(hours=3)).strftime("%d.%m")
+        lines += [
+            "",
+            f"Акт {_ROMAN[view.act.number]} «{view.act.name}» · до {ends}",
+            f"Босс: {view.boss} · команда OVR {view.boss_ovr}",
+            f"Здоровье босса: {_n(max(0, view.hp - view.damage))} из {_n(view.hp)}",
+        ]
+        if view.killed:
+            lines.append("Босс повержен! До конца акта свечи ×1,5.")
+        lines.append(f"Ваш урон в акте: {_n(view.my_damage)}")
+    if view.final:
+        lines.append(
+            "Ночь Мёртвых: свечи ×2, рейд на Короля Тумана"
+            + (f" · вы {view.final_place}-й" if view.final_place else "")
+        )
+    lines.append(f"Свечи: {_n(view.candles)}")
+    if view.next_need:
+        lines.append(f"Следующая награда: {_n(view.next_need)} свечей — {view.next_reward}")
+    else:
+        lines.append("Трек свечей пройден полностью.")
+    if view.state == "active":
+        lines.append(
+            f"Боёв с боссом сегодня: осталось {view.fights_left} из {economy.HW_BOSS_FIGHTS_PER_DAY}"
+        )
+        lines.append(
+            "Сундук: готов — откройте!" if view.chest_ready else "Сундук: открыт, новый с 00:00 МСК"
+        )
+    lines += [
+        "",
+        "Весь сервер бьёт босса вместе: каждый гол — 1 урона, победа в бою с боссом — ещё 5. "
+        f"Нанесите {economy.HW_MIN_DAMAGE}+ урона за акт, чтобы получить награду акта: "
+        "3 / 5 / 8 карточек по одной, если босс повержен, и меньше, если ушёл.",
+        "Свечи: победа 10, поражение в ОТ/Б 5, поражение 3; бой с боссом ×2. "
+        "Карты Haunted Ice без повторов и не обмениваются до 02.11.",
+        "31.10 — Ночь Мёртвых: топ-10 по урону получают Hellebuyck 79.",
+    ]
+    return "\n".join(lines)
+
+
+def hw_boss_text(name: str, ovr: int) -> str:
+    return (
+        icon("event", "🎃") + f"<b>Бой с боссом</b>\nБосс: {name} · команда OVR {ovr}\n"
+        "Свечи ×2, каждый гол — урон боссу. Табло матча появится ниже."
     )

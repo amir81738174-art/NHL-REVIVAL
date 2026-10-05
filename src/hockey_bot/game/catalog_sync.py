@@ -69,6 +69,17 @@ async def seed_reference_data(session: AsyncSession, now: datetime | None = None
         )
         .on_conflict_do_nothing()
     )
+    await session.execute(
+        insert(GameEvent)
+        .values(
+            code=economy.HW_CODE,
+            title=economy.HW_TITLE,
+            starts_at=datetime.fromisoformat(economy.HW_START),
+            ends_at=datetime.fromisoformat(economy.HALLOWEEN_EVENT_END),
+            active=True,
+        )
+        .on_conflict_do_nothing()
+    )
     products = [
         {
             "code": "pack_single_coins",

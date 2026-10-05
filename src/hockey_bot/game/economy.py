@@ -196,7 +196,10 @@ TRADE_LOCKED_COLLECTIONS = (
 )  # personal rewards: referral pass, contributors
 # Event collections that cannot be traded while their event runs (UTC end; tradable after it).
 HALLOWEEN_EVENT_END = "2026-11-01T21:00:00+00:00"  # 02.11 00:00 MSK
-TRADE_LOCKED_UNTIL: dict[str, str] = {"haunted_ice": HALLOWEEN_EVENT_END}
+TRADE_LOCKED_UNTIL: dict[str, str] = {
+    "haunted_ice": HALLOWEEN_EVENT_END,
+    "haunted_ice_legend": HALLOWEEN_EVENT_END,
+}
 # Card rewards from these collections never repeat a card the player already has.
 NO_DUPLICATE_COLLECTIONS = ("haunted_ice",)
 
@@ -331,3 +334,54 @@ PARTNER_EVENT_END = "2026-10-26T21:00:00+00:00"  # 27.10 00:00 MSK
 PARTNER_EVENT_MATCHES = 10  # in each bot
 PARTNER_EVENT_CARD = "newsmaker:NHL_BOSTON_91_ZADOROV"
 PARTNER_EVENT_PARTNER_CARD = "Никита Задоров · 95 · ICE Cards"
+
+
+# --- Halloween event «Haunted Ice: Туман над ареной» (18.10–02.11) --------------------------------
+# The whole server fights one boss per act: every goal deals 1 damage, a win over the boss team 5.
+HW_CODE = "haunted_ice_2026"
+HW_TITLE = "Haunted Ice: Туман над ареной"
+HW_START = "2026-10-18T00:00:00+00:00"  # 18.10 03:00 MSK, right after NHL vs KHL
+# (act, name, boss, ends at UTC, boss team OVR)
+HW_ACTS: tuple[tuple[int, str, str, str, int], ...] = (
+    (1, "Туман", "Призрачный вратарь", "2026-10-23T00:00:00+00:00", 72),
+    (2, "Ведьмин лёд", "Ведьмина тройка", "2026-10-28T00:00:00+00:00", 75),
+    (3, "Всадник", "Всадник без шлема", HALLOWEEN_EVENT_END, 78),
+)
+# Final night 31.10 (MSK): the Fog King, double candles, damage leaderboard.
+HW_FINAL = ("2026-10-30T21:00:00+00:00", "2026-10-31T21:00:00+00:00")
+HW_FINAL_BOSS, HW_FINAL_OVR = "Король Тумана", 80
+HW_BOSS_ART = {1: "ghost", 2: "witches", 3: "horseman", 4: "king"}
+HW_BOSS_FIGHTS_PER_DAY = 10
+HW_HP_PER_PLAYER = 350  # boss HP = this × players active in the 3 days before the act
+HW_HP_MIN = 3000
+HW_DAMAGE_WIN = 5  # extra damage for beating the boss team
+HW_MIN_DAMAGE = 30  # to share the act reward
+HW_BOSS_MULT = 2  # candles in boss fights
+HW_FINAL_MULT = 2  # candles on the final night
+HW_RAGE_MULT = 1.5  # candles after the act boss is down, until the act ends
+# single cards for the act: (boss killed, boss escaped); cards come one by one
+HW_ACT_CARDS = {1: (3, 1), 2: (5, 2), 3: (8, 4)}
+# personal track by candles earned (not spent)
+HW_TRACK: tuple[tuple[int, str, object], ...] = (
+    (150, "coins", 150),
+    (400, "pack", "single"),
+    (700, "coins", 300),
+    (1000, "card", "haunted_ice"),
+    (1400, "coins", 400),
+    (1800, "pack", "standard"),
+    (2300, "coins", 500),
+    (2800, "card", "haunted_ice"),
+    (3400, "pack", "standard"),
+    (4200, "card", "haunted_ice"),
+)
+# daily free chest «Кошелёк или жизнь»: (weight, kind, value)
+HW_CHEST: tuple[tuple[int, str, object], ...] = (
+    (70, "coins", (80, 150)),
+    (20, "candles", 30),
+    (8, "pack", "single"),
+    (2, "card", "haunted_ice"),
+)
+HW_FINAL_TOP_LEGEND = 10  # Hellebuyck 79
+HW_FINAL_TOP_CARD = 100  # places 11–100: a Haunted Ice card
+HW_FINAL_WIN_COINS = 300  # everyone who beat the Fog King at least once
+HW_LEGEND_TEMPLATE = "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK"

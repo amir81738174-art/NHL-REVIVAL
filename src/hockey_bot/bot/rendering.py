@@ -1291,6 +1291,160 @@ def _render_partner(text: str, cards: list) -> bytes:
     return encode(image)
 
 
+# --- Halloween «Haunted Ice» ----------------------------------------------------------------------
+
+HW_GREEN = "#7dff9b"
+HW_DARK = "#06120b"
+HW_ART = {
+    "Призрачный вратарь": "ghost",
+    "Ведьмина тройка": "witches",
+    "Всадник без шлема": "horseman",
+    "Король Тумана": "king",
+}
+
+
+def _hw_art(boss: str) -> Image.Image:
+    name = HW_ART.get(boss, "ghost")
+    try:
+        with Image.open(project_root() / "data" / "halloween" / f"{name}.jpg") as src:
+            return src.convert("RGB").resize((WIDTH, 760))
+    except OSError:
+        return Image.new("RGB", (WIDTH, 760), "#0b2a1b")
+
+
+def _hw_top(image: Image.Image, boss: str, eyebrow_text: str, ovr: str | None) -> int:
+    """Title band on top, the boss art below it fading into the page. Returns the art bottom."""
+    top = 200
+    art = _hw_art(boss)
+    shade = Image.new("L", (WIDTH, 760), 0)
+    sd = ImageDraw.Draw(shade)
+    for y in range(760):  # soft edge into the title band and a fade into the page below
+        upper = max(0.0, 1 - y / 120) * 255
+        lower = max(0.0, (y - 540) / 220) * 255
+        sd.line((0, y, WIDTH, y), fill=int(min(255, upper + lower)))
+    image.paste(Image.new("RGB", (WIDTH, top + 40), HW_DARK), (0, 0))
+    image.paste(art, (0, top))
+    image.paste(Image.new("RGB", (WIDTH, 760), HW_DARK), (0, top), shade)
+    art.close()
+    draw = ImageDraw.Draw(image)
+    eyebrow(draw, (PAD, 64), eyebrow_text, color=HW_GREEN)
+    rows = wrap(clean(boss), 60, WIDTH - 2 * PAD - 200, weight="bold")
+    for i, line in enumerate(rows[:2]):
+        label(draw, (PAD, 98 + i * 70), line, 60, weight="bold")
+    if ovr:
+        box = (WIDTH - PAD - 160, 52, WIDTH - PAD, 192)
+        draw.rounded_rectangle(box, 24, outline=HW_GREEN, width=3)
+        number(draw, (WIDTH - PAD - 80, 72), ovr, 52, HW_GREEN, anchor="ma")
+        eyebrow(draw, (WIDTH - PAD - 80, 160), "OVR", color=HW_GREEN, anchor="m")
+    return top + 640
+
+
+def _hw_bar(draw, y, done, total, color, title, right):
+    eyebrow(draw, (PAD, y), title, color=SECONDARY)
+    label(draw, (WIDTH - PAD, y - 8), right, 30, INK, weight="semibold", anchor="ra")
+    draw.rounded_rectangle((PAD, y + 34, WIDTH - PAD, y + 62), 14, fill="#1b2a21")
+    if total > 0 and done > 0:
+        x1 = PAD + max(28, round((WIDTH - 2 * PAD) * min(1, done / total)))
+        draw.rounded_rectangle((PAD, y + 34, x1, y + 62), 14, fill=color)
+
+
+def _num(text: str) -> int:
+    return int(re.sub(r"\D", "", text) or 0)
+
+
+def render_halloween(text: str) -> bytes:
+    lines = _lines(text)
+    act = _find(lines, r"^Акт (\S+) «(.+)» · до (.+)$")
+    boss = _find(lines, r"^Босс: (.+) · команда OVR (\d+)$")
+    hp = _find(lines, r"^Здоровье босса: ([\d ]+) из ([\d ]+)")
+    killed = any(line.startswith("Босс повержен") for line in lines)
+    mine = _find(lines, r"^Ваш урон в акте: ([\d ]+)")
+    candles = _find(lines, r"^Свечи: ([\d ]+)")
+    nxt = _find(lines, r"^Следующая награда: ([\d ]+) свечей — (.+)$")
+    fights = _find(lines, r"^Боёв с боссом сегодня: осталось (\d+) из (\d+)")
+    chest = _find(lines, r"^Сундук: (.+)$")
+    final = _find(lines, r"^Ночь Мёртвых: (.+)$")
+    name = boss.group(1) if boss else "Призрачный вратарь"
+    image, draw = canvas(1700)
+    eyebrow_text = (
+        f"Хэллоуин · Акт {act.group(1)} · {act.group(2)} · до {act.group(3)}"
+        if act
+        else "Хэллоуин · Haunted Ice"
+    )
+    y = _hw_top(image, name, eyebrow_text, boss.group(2) if boss else None)
+    draw = ImageDraw.Draw(image)
+    if hp:
+        left, total = _num(hp.group(1)), _num(hp.group(2))
+        right = "ПОВЕРЖЕН" if killed else f"{left:,} / {total:,}".replace(",", " ")
+        _hw_bar(
+            draw, y, 0 if killed else left, total, "#ff4a64", "Здоровье босса · весь сервер", right
+        )
+        y += 110
+    if final:
+        draw.rounded_rectangle((PAD - 12, y, WIDTH - PAD + 12, y + 80), 22, fill="#2a0b14")
+        label(
+            draw,
+            (WIDTH // 2, y + 40),
+            "Ночь Мёртвых: " + final.group(1),
+            30,
+            "#ff9bb0",
+            weight="semibold",
+            anchor="mm",
+        )
+        y += 110
+    tiles = [
+        ("Свечи", candles.group(1) if candles else "0"),
+        ("Ваш урон", mine.group(1) if mine else "0"),
+        ("Боёв сегодня", f"{fights.group(1)}/{fights.group(2)}" if fights else "—"),
+    ]
+    tw = (WIDTH - 2 * PAD - 2 * 24) // 3
+    for i, (title, value) in enumerate(tiles):
+        x = PAD + i * (tw + 24)
+        draw.rounded_rectangle((x, y, x + tw, y + 170), 26, fill=SURFACE)
+        eyebrow(draw, (x + 28, y + 40), title)
+        number(draw, (x + 28, y + 76), value.replace(" ", ""), 56, HW_GREEN if i == 0 else INK)
+    y += 210
+    if nxt and candles:
+        need, have = _num(nxt.group(1)), _num(candles.group(1))
+        _hw_bar(draw, y, have, need, HW_GREEN, f"Трек · {need} свечей", nxt.group(2))
+        y += 110
+    if chest:
+        ready = chest.group(1).startswith("готов")
+        draw.rounded_rectangle(
+            (PAD - 12, y, WIDTH - PAD + 12, y + 92), 24, fill="#11261a" if ready else SURFACE
+        )
+        label(
+            draw,
+            (WIDTH // 2, y + 46),
+            "Сундук «Кошелёк или жизнь»: " + chest.group(1),
+            30,
+            HW_GREEN if ready else SECONDARY,
+            weight="semibold",
+            anchor="mm",
+        )
+        y += 120
+    return encode(image.crop((0, 0, WIDTH, y + 20)))
+
+
+def render_hw_boss(text: str) -> bytes:
+    lines = _lines(text)
+    boss = _find(lines, r"^Босс: (.+) · команда OVR (\d+)$")
+    name = boss.group(1) if boss else "Призрачный вратарь"
+    image, draw = canvas(1000)
+    y = _hw_top(image, name, "Хэллоуин · бой с боссом", boss.group(2) if boss else None)
+    draw = ImageDraw.Draw(image)
+    label(
+        draw,
+        (WIDTH // 2, y + 40),
+        "Свечи ×2 · каждый гол — урон боссу",
+        34,
+        HW_GREEN,
+        weight="semibold",
+        anchor="mm",
+    )
+    return encode(image)
+
+
 SCREENS = {
     "match": render_match,
     "menu": render_menu,
@@ -1307,6 +1461,8 @@ SCREENS = {
     "pass": render_pass,
     "plus": render_plus,
     "quests": render_quests,
+    "halloween": render_halloween,
+    "hw_boss": render_hw_boss,
 }
 
 

@@ -27,6 +27,7 @@ COLLECTION_TITLES = {
     "newsmaker": "Newsmaker",
     "cap_hit": "Cap Hit",
     "haunted_ice": "Haunted Ice",
+    "haunted_ice_legend": "Haunted Ice · Легенда",
 }
 
 

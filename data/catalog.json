@@ -12497,6 +12497,357 @@
     "archive": "season_cards",
     "files": []
    }
+  },
+  {
+   "id": "haunted_ice:NHL_CAROLINA_4_GOSTISBEHERE",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "CAROLINA",
+   "club_ru": "Каролина Харрикейнз",
+   "first_name": "SHAYNE",
+   "last_name": "GOSTISBEHERE",
+   "number": 4,
+   "position": "LD",
+   "base_ovr": 77,
+   "stats": {
+    "SKT": 77,
+    "SHT": 75,
+    "PAS": 78,
+    "HND": 76,
+    "DEF": 81,
+    "PHY": 79
+   },
+   "has_photo": true,
+   "photo_key": "NHL_CAROLINA_4_GOSTISBEHERE",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_VEGAS_93_MARNER",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "VEGAS",
+   "club_ru": "Вегас Голден Найтс",
+   "first_name": "MITCH",
+   "last_name": "MARNER",
+   "number": 93,
+   "position": "RW",
+   "base_ovr": 77,
+   "stats": {
+    "SKT": 79,
+    "SHT": 80,
+    "PAS": 77,
+    "HND": 79,
+    "DEF": 73,
+    "PHY": 76
+   },
+   "has_photo": true,
+   "photo_key": "NHL_VEGAS_93_MARNER",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_TAMPA_BAY_38_HAGEL",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "TAMPA_BAY",
+   "club_ru": "Тампа-Бэй Лайтнинг",
+   "first_name": "BRANDON",
+   "last_name": "HAGEL",
+   "number": 38,
+   "position": "LW",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 78,
+    "SHT": 79,
+    "PAS": 76,
+    "HND": 78,
+    "DEF": 72,
+    "PHY": 75
+   },
+   "has_photo": true,
+   "photo_key": "NHL_TAMPA_BAY_38_HAGEL",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_NY_RANGERS_16_DOROFEYEV",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "NY_RANGERS",
+   "club_ru": "Нью-Йорк Рейнджерс",
+   "first_name": "PAVEL",
+   "last_name": "DOROFEYEV",
+   "number": 16,
+   "position": "RW",
+   "base_ovr": 76,
+   "stats": {
+    "SKT": 78,
+    "SHT": 79,
+    "PAS": 76,
+    "HND": 78,
+    "DEF": 72,
+    "PHY": 75
+   },
+   "has_photo": true,
+   "photo_key": "NHL_NY_RANGERS_16_DOROFEYEV",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_CALGARY_16_FROST",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "CALGARY",
+   "club_ru": "Калгари Флэймз",
+   "first_name": "MORGAN",
+   "last_name": "FROST",
+   "number": 16,
+   "position": "C",
+   "base_ovr": 75,
+   "stats": {
+    "SKT": 76,
+    "SHT": 76,
+    "PAS": 78,
+    "HND": 77,
+    "DEF": 72,
+    "PHY": 73
+   },
+   "has_photo": true,
+   "photo_key": "NHL_CALGARY_16_FROST",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_EDMONTON_18_HYMAN",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "EDMONTON",
+   "club_ru": "Эдмонтон Ойлерз",
+   "first_name": "ZACH",
+   "last_name": "HYMAN",
+   "number": 18,
+   "position": "LW",
+   "base_ovr": 75,
+   "stats": {
+    "SKT": 77,
+    "SHT": 78,
+    "PAS": 75,
+    "HND": 77,
+    "DEF": 71,
+    "PHY": 74
+   },
+   "has_photo": true,
+   "photo_key": "NHL_EDMONTON_18_HYMAN",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_COLUMBUS_43_NICHUSHKIN",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "COLUMBUS",
+   "club_ru": "Коламбус Блю Джекетс",
+   "first_name": "VALERI",
+   "last_name": "NICHUSHKIN",
+   "number": 43,
+   "position": "RW",
+   "base_ovr": 75,
+   "stats": {
+    "SKT": 77,
+    "SHT": 78,
+    "PAS": 75,
+    "HND": 77,
+    "DEF": 71,
+    "PHY": 74
+   },
+   "has_photo": true,
+   "photo_key": "NHL_COLUMBUS_43_NICHUSHKIN",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_WASHINGTON_48_THOMPSON",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "WASHINGTON",
+   "club_ru": "Вашингтон Кэпиталз",
+   "first_name": "LOGAN",
+   "last_name": "THOMPSON",
+   "number": 48,
+   "position": "G",
+   "base_ovr": 75,
+   "stats": {
+    "SKT": 75,
+    "SHT": 75,
+    "PAS": 75,
+    "HND": 75,
+    "DEF": 75,
+    "PHY": 75
+   },
+   "has_photo": true,
+   "photo_key": "NHL_WASHINGTON_48_THOMPSON",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_COLUMBUS_9_PROVOROV",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "COLUMBUS",
+   "club_ru": "Коламбус Блю Джекетс",
+   "first_name": "IVAN",
+   "last_name": "PROVOROV",
+   "number": 9,
+   "position": "RD",
+   "base_ovr": 74,
+   "stats": {
+    "SKT": 74,
+    "SHT": 72,
+    "PAS": 75,
+    "HND": 73,
+    "DEF": 78,
+    "PHY": 76
+   },
+   "has_photo": true,
+   "photo_key": "NHL_COLUMBUS_9_PROVOROV",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_NY_ISLANDERS_28_ROMANOV",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "NY_ISLANDERS",
+   "club_ru": "Нью-Йорк Айлендерс",
+   "first_name": "ALEXANDER",
+   "last_name": "ROMANOV",
+   "number": 28,
+   "position": "LD",
+   "base_ovr": 74,
+   "stats": {
+    "SKT": 74,
+    "SHT": 72,
+    "PAS": 75,
+    "HND": 73,
+    "DEF": 78,
+    "PHY": 76
+   },
+   "has_photo": true,
+   "photo_key": "NHL_NY_ISLANDERS_28_ROMANOV",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_CALGARY_17_SHARANGOVICH",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "CALGARY",
+   "club_ru": "Калгари Флэймз",
+   "first_name": "YEGOR",
+   "last_name": "SHARANGOVICH",
+   "number": 17,
+   "position": "C",
+   "base_ovr": 74,
+   "stats": {
+    "SKT": 75,
+    "SHT": 75,
+    "PAS": 77,
+    "HND": 76,
+    "DEF": 71,
+    "PHY": 72
+   },
+   "has_photo": true,
+   "photo_key": "NHL_CALGARY_17_SHARANGOVICH",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice:NHL_UTAH_13_TANEV",
+   "collection": "haunted_ice",
+   "league": "NHL",
+   "club": "UTAH",
+   "club_ru": "Юта Мамонт",
+   "first_name": "BRANDON",
+   "last_name": "TANEV",
+   "number": 13,
+   "position": "LW",
+   "base_ovr": 74,
+   "stats": {
+    "SKT": 76,
+    "SHT": 77,
+    "PAS": 74,
+    "HND": 76,
+    "DEF": 70,
+    "PHY": 73
+   },
+   "has_photo": true,
+   "photo_key": "NHL_UTAH_13_TANEV",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
+  },
+  {
+   "id": "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK",
+   "collection": "haunted_ice_legend",
+   "league": "NHL",
+   "club": "WINNIPEG",
+   "club_ru": "Виннипег Джетс",
+   "first_name": "CONNOR",
+   "last_name": "HELLEBUYCK",
+   "number": 37,
+   "position": "G",
+   "base_ovr": 79,
+   "stats": {
+    "SKT": 79,
+    "SHT": 79,
+    "PAS": 79,
+    "HND": 79,
+    "DEF": 79,
+    "PHY": 79
+   },
+   "has_photo": true,
+   "photo_key": "NHL_WINNIPEG_37_HELLEBUYCK",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
   }
  ]
 }

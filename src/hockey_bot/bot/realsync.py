@@ -128,6 +128,12 @@ class RealSync:
         for user_id, text in finished:
             await self.notify(user_id, f"{realsources.tg_emoji('event', '🚩')} {text}")
         async with self.sf() as session, session.begin():
+            from hockey_bot.game import halloween
+
+            hw_notes = await halloween.finish(session, now)
+        for user_id, text in hw_notes:
+            await self.notify(user_id, f"{realsources.tg_emoji('event', '🎃')} {text}")
+        async with self.sf() as session, session.begin():
             from hockey_bot.game import trophies
 
             resets = await trophies.season_reset(session, now)

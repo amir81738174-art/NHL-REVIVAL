@@ -348,6 +348,25 @@ class EventPoints(Base):
     created_at: Mapped[datetime] = _now()
 
 
+class EventDamage(Base):
+    """Boss damage of event acts (Halloween): one row per match and player, idempotent."""
+
+    __tablename__ = "event_damage"
+    __table_args__ = (
+        UniqueConstraint("event_code", "user_id", "source_key", name="uq_event_damage_source"),
+        Index("ix_event_damage_act", "event_code", "act"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    event_code: Mapped[str] = mapped_column(ForeignKey("game_events.code"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    act: Mapped[int] = mapped_column(SmallInteger)
+    damage: Mapped[int] = mapped_column(Integer)
+    final: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    source_key: Mapped[str] = mapped_column(String(160))
+    created_at: Mapped[datetime] = _now()
+
+
 class EventTaskProgress(Base):
     __tablename__ = "event_task_progress"
 
