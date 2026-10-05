@@ -72,8 +72,37 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("История", MenuCb(action="history"), "history"),
             _btn("Правила", MenuCb(action="help"), "help"),
         ],
+        [
+            _btn("Поддержка", MenuCb(action="support"), "help"),
+            _btn("Цены и документы", MenuCb(action="docs"), "pass"),
+        ],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+DOC_TITLES = {"terms": "Соглашение", "privacy": "Конфиденциальность", "prices": "Цены"}
+DOC_PAGES = {"terms": "agreement", "privacy": "privacy", "prices": "prices"}
+
+
+def documents(public_url: str = "", current: str | None = None) -> InlineKeyboardMarkup:
+    """Documents in the chat, plus web versions when the site address is configured."""
+    rows = [
+        [
+            _btn(title, MenuCb(action=f"doc_{key}"))
+            for key, title in DOC_TITLES.items()
+            if key != current
+        ]
+    ]
+    if public_url:
+        base = public_url.rstrip("/")
+        page = DOC_PAGES.get(current or "", "")
+        rows.append([InlineKeyboardButton(text="Открыть на сайте", url=f"{base}/{page}")])
+    rows.append([_btn("Поддержка", MenuCb(action="support")), _btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def support_cancel() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[_btn("Отмена", MenuCb(action="support_cancel"))]])
 
 
 def ui_emoji(name: str | None) -> str | None:

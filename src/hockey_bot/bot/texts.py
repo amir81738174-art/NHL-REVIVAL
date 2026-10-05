@@ -481,11 +481,21 @@ def _date(value) -> str:
     return (value + timedelta(hours=3)).strftime("%d.%m")
 
 
+DOCS_TEXT = (
+    "<b>Цены и документы FACEOFF</b>\n\n"
+    "• Цены — что платное и сколько стоит\n"
+    "• Пользовательское соглашение — правила, оплата и возвраты\n"
+    "• Политика конфиденциальности — какие данные мы храним\n\n"
+    "Вопросы и проблемы с оплатой — /support"
+)
+
+
 def plus_text(until) -> str:
     status = (
         f"Активна до {_date(until)}"
         if until
-        else f"{economy.PLUS_PRICE_RUB} ₽ в месяц · Доступно позже"
+        else f"{economy.PLUS_PRICE_RUB} ₽ за {economy.PLUS_DAYS} дней, без автопродления · "
+        "Доступно позже"
     )
     lines = [icon("plus", "🌟") + "<b>FACEOFF+</b>", status, "", "Что даёт подписка:"]
     lines += [f"• {perk}" for perk in PLUS_PERKS]

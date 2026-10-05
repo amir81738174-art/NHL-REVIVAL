@@ -11,7 +11,16 @@ from aiogram.types import BotCommand, CallbackQuery, ErrorEvent, Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards
-from hockey_bot.bot.handlers import admin, collection, common, play, predict, shop, trades
+from hockey_bot.bot.handlers import (
+    admin,
+    collection,
+    common,
+    legal,
+    play,
+    predict,
+    shop,
+    trades,
+)
 from hockey_bot.bot.middlewares import (
     LaunchGate,
     LoggingMiddleware,
@@ -43,6 +52,10 @@ COMMANDS = [
     BotCommand(command="top", description="Таблица лидеров"),
     BotCommand(command="history", description="Последние матчи"),
     BotCommand(command="help", description="Правила"),
+    BotCommand(command="prices", description="Цены"),
+    BotCommand(command="support", description="Поддержка"),
+    BotCommand(command="terms", description="Пользовательское соглашение"),
+    BotCommand(command="privacy", description="Политика конфиденциальности"),
 ]
 
 
@@ -90,6 +103,7 @@ def build_dispatcher(
     dp.callback_query.outer_middleware(ThrottleMiddleware(settings.callback_throttle_seconds))
 
     dp.include_router(admin.build_router(settings.admin_ids))
+    dp.include_router(legal.router.build())
     dp.include_router(common.router.build())
     dp.include_router(collection.router.build())
     dp.include_router(play.router.build())

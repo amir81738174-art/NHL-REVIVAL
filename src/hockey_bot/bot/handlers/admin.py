@@ -22,7 +22,7 @@ from sqlalchemy import select
 
 from hockey_bot.bot.callbacks import AdminCb
 from hockey_bot.db.models import Broadcast, ErrorLog, Match, RealMatch
-from hockey_bot.game import admin, predictions
+from hockey_bot.game import admin, predictions, support
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.matches import export_for_replay, load_segments
 from hockey_bot.sim.engine import replay
@@ -39,6 +39,8 @@ ADMIN_HELP = (
     "/set_balance &lt;tg_id|#id&gt; &lt;баланс&gt;\n"
     "/mm_stop и /mm_start — остановить или запустить подбор\n"
     "/bots_off и /bots_on — выключить или включить ботов-соперников\n"
+    "/tickets — открытые обращения в поддержку\n"
+    "/reply &lt;номер&gt; &lt;текст&gt; — ответить на обращение\n"
     "/cancel_match &lt;id&gt; — отменить зависший матч (без наград)\n"
     "/replay &lt;id&gt; — воспроизвести матч по seed и выгрузить JSON\n"
     "/broadcast &lt;текст&gt; — рассылка (с подтверждением)\n"
@@ -207,6 +209,47 @@ def build_router(admin_ids: frozenset[int]) -> Router:
         await message.answer(
             "Подбор матчей " + ("запущен." if enabled else "остановлен. Идущие матчи доигрываются.")
         )
+
+    @router.message(Command("tickets"))
+    async def cmd_tickets(message: Message, sf) -> None:
+        async with sf() as s:
+            rows = await support.open_tickets(s)
+        if not rows:
+            await message.answer("Открытых обращений нет.")
+            return
+        lines = ["<b>Открытые обращения</b>"]
+        for t, u in rows:
+            lines.append(
+                f"\n<b>№{t.id}</b> · {escape(u.display_name)} · {t.created_at:%d.%m %H:%M} UTC\n"
+                f"{escape(t.text[:300])}"
+            )
+        lines.append("\nОтветить: /reply &lt;номер&gt; &lt;текст&gt;")
+        await message.answer("\n".join(lines)[:4000])
+
+    @router.message(Command("reply"))
+    async def cmd_reply(message: Message, command: CommandObject, sf) -> None:
+        raw = (command.args or "").strip().split(maxsplit=1)
+        if len(raw) < 2 or not raw[0].lstrip("№#").isdigit():
+            await message.answer("Формат: /reply &lt;номер&gt; &lt;текст ответа&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                ticket, user = await support.answer(
+                    s, int(raw[0].lstrip("№#")), raw[1], datetime.now(UTC)
+                )
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        try:
+            await message.bot.send_message(
+                user.tg_id,
+                f"<b>Ответ поддержки FACEOFF · обращение №{ticket.id}</b>\n\n"
+                f"{escape(ticket.answer or '')}\n\nЕщё вопрос — /support",
+            )
+        except TelegramForbiddenError:
+            await message.answer(f"Ответ сохранён, но игрок заблокировал бота (№{ticket.id}).")
+            return
+        await message.answer(f"Ответ на обращение №{ticket.id} отправлен.")
 
     @router.message(Command("bots_off", "bots_on"))
     async def cmd_bots(message: Message, sf) -> None:

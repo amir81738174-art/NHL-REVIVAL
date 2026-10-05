@@ -45,6 +45,7 @@ async def run() -> None:
         await seed_reference_data(session)
 
     bot = create_bot(settings.bot_token)
+    site = None
     runner = None
     realsync = None
     try:
@@ -54,6 +55,10 @@ async def run() -> None:
         await bot.delete_webhook(drop_pending_updates=False)
 
         runner.start()
+        if settings.web_port:
+            from hockey_bot.bot import web
+
+            site = await web.start(settings.web_port)
         realsync = RealSync(sf, settings, bot)
         realsync.start()
         stop = asyncio.Event()
@@ -77,6 +82,8 @@ async def run() -> None:
         if not polling.done():
             await dp.stop_polling()
     finally:
+        if site is not None:
+            await site.cleanup()
         if realsync is not None:
             await realsync.stop()
         if runner is not None:

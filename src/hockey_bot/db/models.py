@@ -64,6 +64,8 @@ class User(Base):
     # trades: the trade whose chat gets this user's next text messages; «Новый обмен» pressed at
     chat_trade_id: Mapped[int | None] = mapped_column(BigInteger)
     trade_prompt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # support: the next text message within a few minutes becomes a ticket
+    support_prompt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 
@@ -519,3 +521,17 @@ class Quest(Base):
     param: Mapped[str | None] = mapped_column(String(96))  # "template_id|Name" for player quests
     progress: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SupportTicket(Base):
+    __tablename__ = "support_tickets"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(8), default="open", server_default="open")
+    answer: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _now()
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
