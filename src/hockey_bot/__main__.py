@@ -47,6 +47,7 @@ async def run() -> None:
     bot = create_bot(settings.bot_token)
     site = None
     runner = None
+    partner_sync = None
     realsync = None
     try:
         me = await bot.get_me()
@@ -58,9 +59,13 @@ async def run() -> None:
         if settings.web_port:
             from hockey_bot.bot import web
 
-            site = await web.start(settings.web_port)
+            site = await web.start(settings.web_port, sf, settings, bot)
         realsync = RealSync(sf, settings, bot)
         realsync.start()
+        from hockey_bot.bot.partner_sync import PartnerSync
+
+        partner_sync = PartnerSync(sf, settings, bot)
+        partner_sync.start()
         stop = asyncio.Event()
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
@@ -84,6 +89,8 @@ async def run() -> None:
     finally:
         if site is not None:
             await site.cleanup()
+        if partner_sync is not None:
+            await partner_sync.stop()
         if realsync is not None:
             await realsync.stop()
         if runner is not None:

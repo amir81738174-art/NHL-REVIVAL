@@ -24,6 +24,7 @@ COLLECTION_TITLES = {
     "prediction_pass": "Prediction Pass",
     "first_ice": "Первый лёд",
     "nhl_make": "FACEOFF Make",
+    "newsmaker": "Newsmaker",
     "cap_hit": "Cap Hit",
 }
 

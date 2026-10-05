@@ -37,6 +37,9 @@ def _btn(text: str, cb, icon: str | None = None, style: str | None = None):
     )
 
 
+PARTNER_EVENT_ON = False  # switched by bot/partner_sync.py
+
+
 def main_menu() -> InlineKeyboardMarkup:
     # Colour only where it guides: the main action (green) and the subscription (blue).
     rows = [
@@ -77,7 +80,22 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Цены и документы", MenuCb(action="docs"), "pass"),
         ],
     ]
+    if PARTNER_EVENT_ON:
+        rows.insert(1, [_btn("FACEOFF & ICE Cards", MenuCb(action="ice"), "event", "primary")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def partner_event(ice_bot: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="Играть в ICE Cards", url=f"https://t.me/{ice_bot}?start=faceoff"
+                )
+            ],
+            [_btn("Обновить", MenuCb(action="ice")), _btn("Меню", MenuCb(action="main"))],
+        ]
+    )
 
 
 DOC_TITLES = {"terms": "Соглашение", "privacy": "Конфиденциальность", "prices": "Цены"}

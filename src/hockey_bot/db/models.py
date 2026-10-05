@@ -535,3 +535,18 @@ class SupportTicket(Base):
     answer: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _now()
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PartnerProgress(Base):
+    """Last known progress of a player in the partner bot during a partner event."""
+
+    __tablename__ = "partner_progress"
+
+    event: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    partner_matches: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    done_sent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    rewarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -12470,6 +12470,33 @@
     "archive": "season_cards",
     "files": []
    }
+  },
+  {
+   "id": "newsmaker:NHL_BOSTON_91_ZADOROV",
+   "collection": "newsmaker",
+   "league": "NHL",
+   "club": "BOSTON",
+   "club_ru": "Бостон Брюинз",
+   "first_name": "NIKITA",
+   "last_name": "ZADOROV",
+   "number": 91,
+   "position": "D",
+   "base_ovr": 72,
+   "stats": {
+    "SKT": 72,
+    "SHT": 65,
+    "PAS": 68,
+    "HND": 64,
+    "DEF": 76,
+    "PHY": 83
+   },
+   "has_photo": true,
+   "photo_key": "ZADOROV",
+   "accent": "#0b0b0c",
+   "images": {
+    "archive": "season_cards",
+    "files": []
+   }
   }
  ]
 }

@@ -187,7 +187,10 @@ def trophy_delta(trophies: int, won: bool, overtime: bool = False) -> int:
 TRADE_MIN_MATCHES = 30
 TRADE_MAX_CARDS = 5  # per side: e.g. five mid cards for one top card
 TRADE_OFFER_HOURS = 24
-TRADE_LOCKED_COLLECTIONS = ("nhl_make",)  # personal rewards: referral pass, contributors
+TRADE_LOCKED_COLLECTIONS = (
+    "nhl_make",
+    "newsmaker",
+)  # personal rewards: referral pass, contributors
 
 # --- Referral pass: rewards for friends who joined by your link and played ------------------
 # A friend counts after REFERRAL_QUALIFY_MATCHES rewarded ranked matches (friendlies do not
@@ -301,3 +304,14 @@ MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
 DAILY_QUEST_COUNT = 3
 WEEKLY_QUEST_COUNT = 5
 PLUS_DAILY_QUEST_COUNT = 4  # FACEOFF+: one more daily quest
+
+
+# --- partner event FACEOFF x ICE Cards -----------------------------------------------------------
+# Started by an admin with /ice_on (off by default). Progress is exchanged by Telegram ID.
+PARTNER_EVENT_CODE = "faceoff-ice-1"
+PARTNER_EVENT_TITLE = "FACEOFF & ICE Cards"
+PARTNER_EVENT_START = "2026-10-12T21:00:00+00:00"  # 13.10 00:00 MSK (to be confirmed)
+PARTNER_EVENT_END = "2026-10-26T21:00:00+00:00"  # 27.10 00:00 MSK
+PARTNER_EVENT_MATCHES = 10  # in each bot
+PARTNER_EVENT_CARD = "newsmaker:NHL_BOSTON_91_ZADOROV"
+PARTNER_EVENT_PARTNER_CARD = "Никита Задоров · 95 · ICE Cards"
