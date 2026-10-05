@@ -310,7 +310,7 @@ PLUS_DAILY_QUEST_COUNT = 4  # FACEOFF+: one more daily quest
 # Started by an admin with /ice_on (off by default). Progress is exchanged by Telegram ID.
 PARTNER_EVENT_CODE = "faceoff-ice-1"
 PARTNER_EVENT_TITLE = "FACEOFF & ICE Cards"
-PARTNER_EVENT_START = "2026-10-12T21:00:00+00:00"  # 13.10 00:00 MSK (to be confirmed)
+PARTNER_EVENT_START = "2026-10-05T14:00:00+00:00"  # 05.10 17:00 MSK
 PARTNER_EVENT_END = "2026-10-26T21:00:00+00:00"  # 27.10 00:00 MSK
 PARTNER_EVENT_MATCHES = 10  # in each bot
 PARTNER_EVENT_CARD = "newsmaker:NHL_BOSTON_91_ZADOROV"
