@@ -68,9 +68,10 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Обмены", MenuCb(action="trades"), "cards"),
             _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
         ],
+        [_btn("Путь в Зал славы", MenuCb(action="career"), "trophy", "primary")],
         [
             _btn("Профиль", MenuCb(action="profile"), "profile"),
-            _btn("Рейтинг", MenuCb(action="top"), "top"),
+            _btn("Рейтинги", MenuCb(action="top"), "top"),
         ],
         [
             _btn("История", MenuCb(action="history"), "history"),
@@ -356,6 +357,7 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
     if card.collection == "default" and not in_lineup:
         price = economy.quick_sell_price(card.base_ovr, card.level)
         kb.row(_btn(f"Продать за {price} монет", CardCb(card_id=card.id, action="sell")))
+    kb.row(_btn("Топ по этой карте", CardCb(card_id=card.id, action="top"), "top"))
     kb.row(_btn("К коллекции", CardsCb(page=0)), _btn("Состав", MenuCb(action="lineup")))
     return kb.as_markup()
 
@@ -567,5 +569,28 @@ def trade_share(link: str) -> InlineKeyboardMarkup:
         inline_keyboard=[
             [InlineKeyboardButton(text="Отправить другу", url=share)],
             [_btn("К обменам", MenuCb(action="trades")), _btn("Меню", MenuCb(action="main"))],
+        ]
+    )
+
+
+def tops(active: str) -> InlineKeyboardMarkup:
+    tabs = [("top", "Очки карт"), ("top_career", "Карьера")]
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn(("• " if a == active else "") + t, MenuCb(action=a)) for a, t in tabs],
+            [_btn("Путь в Зал славы", MenuCb(action="career"), "trophy")],
+            [_btn("Меню", MenuCb(action="main"))],
+        ]
+    )
+
+
+def career() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn("Рейтинг карьеры", MenuCb(action="top_career"), "top")],
+            [
+                _btn("Состав", MenuCb(action="lineup"), "lineup"),
+                _btn("Меню", MenuCb(action="main")),
+            ],
         ]
     )

@@ -366,7 +366,8 @@ def render_top(text: str) -> bytes:
     footer = _find(lines, r"^Ваше место: #(\d+) · очки (\d+)")
     row_h = 104
     image, draw = canvas(250 + len(rows) * row_h + (110 if footer else 0) + 40)
-    y = header(image, "Рейтинг", "Таблица лидеров")
+    title = clean(lines[0]) if lines else "Таблица лидеров"
+    y = header(image, title, "Рейтинги")
     for m in rows:
         rank, name, side, rating, wins, you = m.groups()
         if you:
@@ -1149,6 +1150,8 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
         return _render_lineup(text, cards)
     if kind == "partner":
         return _render_partner(text, cards)
+    if kind == "career":
+        return _render_career(text, cards)
     if not cards:
         return render_list(text + "\nКарточек пока нет.")
     if kind == "card":
@@ -1443,6 +1446,92 @@ def render_hw_boss(text: str) -> bytes:
         anchor="mm",
     )
     return encode(image)
+
+
+# --- «Путь в Зал славы» -----------------------------------------------------------------------------
+
+PLAT = "#cfe3f1"
+PLAT_DIM = "#3a5568"
+
+
+def _render_career(text: str, cards: list) -> bytes:
+    lines = _lines(text)
+    pts = _find(lines, r"^Карьерные очки: ([\d ]+)")
+    rank = _find(lines, r"^Ранг: (.+?)(?: · место #(\d+))?$")
+    steps = _find(lines, r"^Шаги: (\d+) из (\d+)")
+    nxt = _find(lines, r"^Следующий шаг: ([\d ]+) — (.+)$")
+    prev = _find(lines, r"^Прошлый шаг: ([\d ]+)")
+    got = [ln for ln in lines if ln.startswith("Путь в Зал славы · ")]
+    reached = [
+        ln.startswith("Получено · ") for ln in lines if re.match(r"^(Получено · |— )[\d ]+:", ln)
+    ]
+    points = int(re.sub(r"\D", "", pts.group(1))) if pts else 0
+    tile_w, gap = 288, 24
+    tile_h = round(tile_w * 1.4)
+    rows = (len(cards) + 2) // 3 if cards else 0
+    image, draw = canvas(760 + rows * (tile_h + 60) + len(got) * 44 + 80)
+    for y in range(0, 420, 3):  # platinum glow on top
+        k = 1 - y / 420
+        draw.line((0, y, WIDTH, y), fill=(int(11 + 30 * k), int(11 + 44 * k), int(12 + 56 * k)))
+    eyebrow(draw, (PAD, 64), "Путь в Зал славы", color=PLAT)
+    number(draw, (PAD, 100), f"{points:,}".replace(",", " "), 96, INK)
+    label(draw, (PAD, 220), "карьерных очков", 30, SECONDARY)
+    if rank:
+        r = rank.group(1)
+        w = int(font(30, weight="semibold").getlength(r)) + 56
+        draw.rounded_rectangle((WIDTH - PAD - w, 110, WIDTH - PAD, 168), 29, outline=PLAT, width=3)
+        label(draw, (WIDTH - PAD - w // 2, 139), r, 30, PLAT, weight="semibold", anchor="mm")
+        if rank.group(2):
+            label(draw, (WIDTH - PAD, 196), f"место #{rank.group(2)}", 26, SECONDARY, anchor="ra")
+    y = 290
+    if nxt:
+        need = int(re.sub(r"\D", "", nxt.group(1)))
+        low = int(re.sub(r"\D", "", prev.group(1))) if prev else 0
+        eyebrow(draw, (PAD, y), f"Следующий шаг · {nxt.group(1)}", color=SECONDARY)
+        label(draw, (WIDTH - PAD, y - 8), nxt.group(2), 28, INK, weight="semibold", anchor="ra")
+        draw.rounded_rectangle((PAD, y + 34, WIDTH - PAD, y + 64), 15, fill=PLAT_DIM)
+        frac = (points - low) / max(1, need - low)
+        x1 = PAD + max(30, round((WIDTH - 2 * PAD) * min(1, max(0, frac))))
+        draw.rounded_rectangle((PAD, y + 34, x1, y + 64), 15, fill=PLAT)
+    else:
+        label(draw, (PAD, y + 20), "Путь пройден — вы в Зале славы", 36, PLAT, weight="bold")
+    if steps:
+        label(
+            draw,
+            (PAD, y + 90),
+            f"Шагов пройдено: {steps.group(1)} из {steps.group(2)}",
+            26,
+            SECONDARY,
+        )
+    y += 150
+    for line in got:
+        label(draw, (PAD, y), clean(line.replace("Путь в Зал славы · ", "")), 26, PLAT)
+        y += 44
+    if cards:
+        eyebrow(draw, (PAD, y + 10), "Эксклюзивы Зала славы · не обмениваются")
+        y += 50
+        for i, card in enumerate(cards):
+            x = PAD - 12 + (i % 3) * (tile_w + gap)
+            ty = y + (i // 3) * (tile_h + 60)
+            with card_tile(card, tile_w, tile_h) as tile:
+                if i < len(reached) and not reached[i]:
+                    tile = Image.blend(tile.convert("RGB"), Image.new("RGB", tile.size, BG), 0.55)
+                image.paste(tile, (x, ty))
+            step = [ln for ln in lines if re.match(r"^(Получено · |— )[\d ]+:", ln)]
+            if i < len(step):
+                need_txt = re.match(r"^(?:Получено · |— )([\d ]+):", step[i]).group(1)
+                done = i < len(reached) and reached[i]
+                label(
+                    draw,
+                    (x + tile_w // 2, ty + tile_h + 26),
+                    ("получено · " if done else "") + need_txt,
+                    24,
+                    PLAT if done else SECONDARY,
+                    weight="semibold",
+                    anchor="mm",
+                )
+        y += rows * (tile_h + 60)
+    return encode(image.crop((0, 0, WIDTH, y + 30)))
 
 
 SCREENS = {

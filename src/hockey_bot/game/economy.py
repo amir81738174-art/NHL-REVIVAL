@@ -193,6 +193,7 @@ TRADE_OFFER_HOURS = 24
 TRADE_LOCKED_COLLECTIONS = (
     "nhl_make",
     "newsmaker",
+    "career",
 )  # personal rewards: referral pass, contributors
 # Event collections that cannot be traded while their event runs (UTC end; tradable after it).
 HALLOWEEN_EVENT_END = "2026-11-01T21:00:00+00:00"  # 02.11 00:00 MSK
@@ -385,3 +386,49 @@ HW_FINAL_TOP_LEGEND = 10  # Hellebuyck 79
 HW_FINAL_TOP_CARD = 100  # places 11–100: a Haunted Ice card
 HW_FINAL_WIN_COINS = 300  # everyone who beat the Fog King at least once
 HW_LEGEND_TEMPLATE = "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK"
+
+
+# --- «Путь в Зал славы»: career points = every card point ever won (never lost) --------------
+CAREER_RANKS: tuple[tuple[int, str], ...] = (
+    (0, "Дворовый лёд"),
+    (2_000, "Юниор"),
+    (5_000, "Фарм-клуб"),
+    (15_000, "Основа"),
+    (30_000, "Капитан"),
+    (50_000, "Звезда"),
+    (80_000, "Легенда"),
+    (100_000, "Зал славы"),
+)
+# (career points, kind, value): coins | singles (cards one by one) | pack (3-card packs) |
+# totw | exclusive (career card template id, untradable)
+CAREER_STEPS: tuple[tuple[int, str, object], ...] = (
+    (500, "coins", 100),
+    (1_000, "singles", 1),
+    (1_500, "coins", 150),
+    (2_000, "singles", 1),
+    (3_000, "coins", 200),
+    (4_000, "pack", 1),
+    (5_000, "exclusive", "career:KHL_METALLURG_22_ISKHAKOV"),
+    (6_000, "coins", 250),
+    (7_500, "singles", 2),
+    (9_000, "coins", 300),
+    (10_000, "pack", 1),
+    (12_500, "totw", 1),
+    (15_000, "exclusive", "career:NHL_TAMPA_BAY_38_HAGEL"),
+    (17_500, "coins", 400),
+    (20_000, "singles", 3),
+    (22_500, "coins", 500),
+    (25_000, "pack", 1),
+    (30_000, "exclusive", "career:KHL_CSKA_89_NESTEROV"),
+    (35_000, "coins", 600),
+    (40_000, "totw", 1),
+    (45_000, "pack", 1),
+    (50_000, "exclusive", "career:NHL_COLUMBUS_43_NICHUSHKIN"),
+    (57_500, "coins", 800),
+    (65_000, "singles", 5),
+    (72_500, "pack", 2),
+    (80_000, "exclusive", "career:KHL_SKA_1_IVANOV"),
+    (87_500, "coins", 1000),
+    (95_000, "totw", 1),
+    (100_000, "exclusive", "career:NHL_WASHINGTON_8_OVECHKIN"),
+)

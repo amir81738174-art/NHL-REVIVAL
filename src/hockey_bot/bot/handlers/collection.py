@@ -152,6 +152,25 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
+    if action == "top":
+        from hockey_bot.game import career
+
+        await query.answer()
+        async with sf() as session:
+            rows = await career.card_leaderboard(session, card.template_id, 10)
+            me = await session.get(User, user.id)
+        await show(
+            query,
+            texts.card_top_text(f"{card.name} · {card.ovr}", rows, me),
+            keyboards.InlineKeyboardMarkup(
+                inline_keyboard=[
+                    [keyboards._btn("К карточке", CardCb(card_id=card.id, action="view"))],
+                    [keyboards._btn("Рейтинги", MenuCb(action="top"), "top")],
+                ]
+            ),
+            visual="top",
+        )
+        return
     if action == "sell":
         await query.answer()
         async with sf() as session:

@@ -28,6 +28,7 @@ COLLECTION_TITLES = {
     "cap_hit": "Cap Hit",
     "haunted_ice": "Haunted Ice",
     "haunted_ice_legend": "Haunted Ice · Легенда",
+    "career": "Зал славы",
 }
 
 

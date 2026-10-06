@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- «Путь в Зал славы»: career points (every card point ever won, never lost; backfilled from match history, migration 0018), 29 steps to 100 000 with ranks Дворовый лёд → Зал славы, 6 exclusive untradable Platinum Ice cards (73–79), steps passed before the road are paid on the first claim. Leaderboards: card points / career / per card (button on the card). Haunted Ice OVR −2 (72–75, legend 77).
 - Trades: «Ссылка для обмена» (t.me/...?start=tr_<id>) opens the room for both at once, no Telegram ID needed; step-by-step «Как обменяться» on the trades tab. Halloween menu button only from the event start (18.10).
 - Halloween event «Haunted Ice: Туман над ареной» (18.10–02.11): 3 acts with a server-wide boss (illustrated: ghost goalie, witch trio, headless rider; final night Fog King), boss fights vs a boss team (no rating, candles x2, 10/day), candles track, daily chest, act rewards as single cards, 31.10 damage leaderboard (top 10 — Hellebuyck 79). Collection Haunted Ice (6 NHL + 6 KHL players, one per position in each league) + legend Hellebuyck; no duplicates, no trading until 02.11. Migration 0017 (event_damage). Menu button «Хэллоуин» replaces NHL vs KHL from 16.10.
 - Event collections: TRADE_LOCKED_UNTIL (no trading until the event ends, e.g. Haunted Ice until 02.11) and NO_DUPLICATE_COLLECTIONS (card rewards never repeat an owned card; fully collected → 3-card pack).

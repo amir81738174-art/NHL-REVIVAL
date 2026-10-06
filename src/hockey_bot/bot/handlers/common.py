@@ -235,13 +235,54 @@ async def _top_text(sf, user: User) -> str:
 
 @router.message(Command("top"))
 async def cmd_top(message: Message, sf, user: User) -> None:
-    await show(message, await _top_text(sf, user), keyboards.back_to_menu(), visual="top")
+    await show(message, await _top_text(sf, user), keyboards.tops("top"), visual="top")
 
 
 @router.callback_query(MenuCb.filter(F.action == "top"))
 async def on_top(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
-    await show(query, await _top_text(sf, user), keyboards.back_to_menu(), visual="top")
+    await show(query, await _top_text(sf, user), keyboards.tops("top"), visual="top")
+
+
+async def _career_top_text(sf, user: User) -> str:
+    from hockey_bot.game import career
+
+    async with sf() as session:
+        fresh = await session.get(User, user.id)
+        rows = await career.leaderboard(session, 10)
+        place = await career.place(session, fresh)
+    return texts.career_top_text(rows, fresh, place)
+
+
+@router.callback_query(MenuCb.filter(F.action == "top_career"))
+async def on_top_career(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer()
+    await show(query, await _career_top_text(sf, user), keyboards.tops("top_career"), visual="top")
+
+
+async def _career(target, sf, user: User) -> None:
+    from hockey_bot.game import career
+
+    async with sf() as session, session.begin():
+        fresh = await session.get(User, user.id)
+        got = await career.claim(session, fresh)  # also pays steps passed before the road
+        view = await career.view(session, fresh)
+        tiles = await career.exclusive_cards(session)
+    if isinstance(target, CallbackQuery):
+        await target.answer()
+    await show(
+        target, texts.career_text(view, got), keyboards.career(), visual="career", cards=tiles
+    )
+
+
+@router.message(Command("career"))
+async def cmd_career(message: Message, sf, user: User) -> None:
+    await _career(message, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action == "career"))
+async def on_career(query: CallbackQuery, sf, user: User) -> None:
+    await _career(query, sf, user)
 
 
 async def _history_text(sf, user: User) -> str:

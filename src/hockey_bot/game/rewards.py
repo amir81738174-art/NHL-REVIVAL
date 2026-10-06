@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from hockey_bot.config import Settings
 from hockey_bot.db.models import Match, RewardGrant, User, UserCard
 from hockey_bot.game import (
+    career,
     economy,
     halloween,
     loot,
@@ -296,6 +297,7 @@ async def finalize_match(
                     won,
                     overtime=not won and state.decided_in in ("OT", "SO"),
                 )
+                info["career"] = career.add_points(user, [c.delta for c in changes])
                 info["trophies"] = {
                     "delta": sum(c.delta for c in changes),
                     "total": await trophies.total(session, user.id),
@@ -369,6 +371,8 @@ async def finalize_match(
                 info["event_rewards"] = await claim_milestones(session, user, event)
             if info.get("halloween"):
                 info["halloween_rewards"] = await halloween.claim_track(session, user)
+            if info.get("career"):
+                info["career_rewards"] = await career.claim(session, user)
             if not friendly and not boss:
                 bonus_text = await referrals.on_ranked_match(session, user, now)
                 if bonus_text:

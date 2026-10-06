@@ -8,6 +8,7 @@ from html import escape
 from hockey_bot.db.models import Match, User
 from hockey_bot.game import economy
 from hockey_bot.game.cards import OwnedCard
+from hockey_bot.game.career import rank_of as career_rank
 from hockey_bot.game.events import FINAL_REWARD_TEXT, EventView
 from hockey_bot.game.stats import HistoryRow
 from hockey_bot.game.users import SIDE_NAMES
@@ -144,6 +145,7 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int, cups: int
             f"Сторона: <b>{side}</b>",
             f"Telegram ID: <code>{user.tg_id}</code>",
             f"Очки карт: <b>{cups}</b>" + (f" · место #{rank}" if rank else ""),
+            f"Путь в Зал славы: <b>{_n(user.career_points or 0)}</b> · {career_rank(user.career_points or 0)}",
             f"Матчи: {user.matches_played} · В: {user.wins} · ПОТ: {user.ot_losses} · П: {user.losses}",
             f"Шайбы: {user.goals_for} – {user.goals_against}",
             f"Монеты: <b>{user.coins}</b>",
@@ -153,12 +155,16 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int, cups: int
 
 
 def leaderboard_text(
-    rows: list[tuple[User, int]], me: User, my_rank: int | None, my_cups: int = 0
+    rows: list[tuple[User, int]],
+    me: User,
+    my_rank: int | None,
+    my_cups: int = 0,
+    title: str = "Таблица лидеров",
 ) -> str:
     if not rows:
-        return icon("top", "🏆") + "<b>Рейтинг</b>\n\nПока никто не сыграл ни одного матча. "
+        return icon("top", "🏆") + f"<b>{title}</b>\n\nПока здесь никого нет."
     medals = {}
-    lines = [icon("top", "🏆") + "<b>Таблица лидеров</b>", ""]
+    lines = [icon("top", "🏆") + f"<b>{title}</b>", ""]
     for i, (u, cups) in enumerate(rows, 1):
         side = SIDE_NAMES.get(u.side or "", "")
         you = " ← вы" if u.id == me.id else ""
@@ -383,6 +389,8 @@ def _final_block(match: Match, me: Side) -> list[str]:
         rewards.append(f"+{info['xp']} опыта карточкам звена")
     if rewards:
         lines.append(icon("coin", "🪙") + "Награда: " + ", ".join(rewards))
+    if info.get("career"):
+        lines.append(f"Путь в Зал славы: +{info['career']} карьерных очков")
     if cups and cups.get("cards"):
         lines.append(
             icon("trophy", "🏆")
@@ -420,6 +428,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
         *info.get("quests", []),
         *info.get("event_rewards", []),
         *info.get("halloween_rewards", []),
+        *info.get("career_rewards", []),
     ]:
         lines.append(escape(text))
     if info.get("final_card"):
@@ -719,3 +728,57 @@ def hw_boss_text(name: str, ovr: int) -> str:
         icon("event", "🎃") + f"<b>Бой с боссом</b>\nБосс: {name} · команда OVR {ovr}\n"
         "Свечи ×2, каждый гол — урон боссу. Табло матча появится ниже."
     )
+
+
+# --- «Путь в Зал славы» -----------------------------------------------------------------------------
+
+
+def career_text(view, new_rewards: list[str] | None = None) -> str:
+    lines = [icon("trophy", "🏆") + "<b>Путь в Зал славы</b>", ""]
+    if new_rewards:
+        lines += ["<b>Получено:</b>"] + [escape(t) for t in new_rewards] + [""]
+    lines.append(f"Карьерные очки: {_n(view.points)}")
+    lines.append(f"Ранг: {view.rank}" + (f" · место #{view.place}" if view.place else ""))
+    lines.append(f"Шаги: {view.passed} из {view.total}")
+    if view.next_need:
+        lines.append(f"Следующий шаг: {_n(view.next_need)} — {view.next_reward}")
+        lines.append(f"Прошлый шаг: {_n(view.prev_need)}")
+    else:
+        lines.append("Путь пройден полностью — вы в Зале славы!")
+    lines += ["", "<b>Эксклюзивные карты (не обмениваются)</b>"]
+    for need, card_name, reached in view.exclusives:
+        lines.append(("Получено · " if reached else "— ") + f"{_n(need)}: {escape(card_name)}")
+    lines += [
+        "",
+        "Карьерные очки — все очки, которые ваши карты выиграли в рейтинговых матчах. "
+        "Поражения и сезонный срез их не отнимают.",
+        "Совет: новая карта получает +10 за победу, прокачанная до 900 — только +3. "
+        "Меняйте карты в составе — путь пойдёт в 3 раза быстрее.",
+    ]
+    return "\n".join(lines)
+
+
+def card_top_text(card_name: str, rows, me: User) -> str:
+    lines = [icon("top", "🏆") + f"<b>Топ по карте: {escape(card_name)}</b>", ""]
+    if not rows:
+        lines.append("Пока ни у кого нет очков на этой карте.")
+    for i, (u, pts) in enumerate(rows, 1):
+        side = SIDE_NAMES.get(u.side or "", "")
+        you = " ← вы" if u.id == me.id else ""
+        lines.append(f"{i}. {name(u)} ({side}) — <b>{pts}</b> · {u.wins} побед{you}")
+    return "\n".join(lines)
+
+
+def career_top_text(users, me: User, my_place: int | None) -> str:
+    lines = [icon("top", "🏆") + "<b>Рейтинг карьеры</b>", ""]
+    if not users:
+        lines.append("Пока здесь никого нет.")
+    for i, u in enumerate(users, 1):
+        you = " ← вы" if u.id == me.id else ""
+        lines.append(
+            f"{i}. {name(u)} ({career_rank(u.career_points)}) — <b>{u.career_points}</b> · "
+            f"{u.wins} побед{you}"
+        )
+    if my_place and my_place > len(users):
+        lines += ["", f"Ваше место: #{my_place} · очки {me.career_points}"]
+    return "\n".join(lines)

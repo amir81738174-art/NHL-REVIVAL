@@ -52,6 +52,8 @@ class User(Base):
     goals_against: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     active_match_id: Mapped[int | None] = mapped_column(BigInteger)
     is_banned: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # «Путь в Зал славы»: every card point ever won; never decreases
+    career_points: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     is_bot: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     premium_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     referrer_id: Mapped[int | None] = mapped_column(
