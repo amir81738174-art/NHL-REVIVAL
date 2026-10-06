@@ -97,3 +97,13 @@ async def test_backfill_sql_matches_live_points(session_factory):
         await s.execute(text(mod.BACKFILL_SQL))
     async with sf() as s:
         assert (await s.get(User, uid)).career_points == live
+
+
+def test_hidden_before_release(monkeypatch):
+    from hockey_bot.bot import keyboards
+    from hockey_bot.game import career, economy
+
+    monkeypatch.setattr(economy, "CAREER_START", "2999-01-01T00:00:00+00:00")
+    assert not career.is_open()
+    assert "Путь в Зал славы" not in str(keyboards.main_menu())
+    assert "top_career" not in str(keyboards.tops("top"))

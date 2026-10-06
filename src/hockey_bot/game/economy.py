@@ -389,6 +389,8 @@ HW_LEGEND_TEMPLATE = "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK"
 
 
 # --- «Путь в Зал славы»: career points = every card point ever won (never lost) --------------
+# Hidden until the release (06.10 14:30 МСК); points keep counting before it, rewards wait.
+CAREER_START = "2026-10-06T11:30:00+00:00"
 CAREER_RANKS: tuple[tuple[int, str], ...] = (
     (0, "Дворовый лёд"),
     (2_000, "Юниор"),

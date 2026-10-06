@@ -96,6 +96,10 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Цены и документы", MenuCb(action="docs"), "pass"),
         ],
     ]
+    from hockey_bot.game import career
+
+    if not career.is_open(now):
+        rows.pop(3)  # the road row stays hidden until the release
     if PARTNER_EVENT_ON:
         rows.insert(1, [_btn("FACEOFF & ICE Cards", MenuCb(action="ice"), "event", "primary")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -358,11 +362,12 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
     if card.collection == "default" and not in_lineup:
         price = economy.quick_sell_price(card.base_ovr, card.level)
         kb.row(_btn(f"Продать за {price} монет", CardCb(card_id=card.id, action="sell")))
-    kb.row(
-        _btn("Топ по карте", CardCb(card_id=card.id, action="top"), "top"),
-        _btn("Коллекция", CardsCb(page=0)),
-        _btn("Состав", MenuCb(action="lineup")),
-    )
+    from hockey_bot.game import career
+
+    bottom = [_btn("Коллекция", CardsCb(page=0)), _btn("Состав", MenuCb(action="lineup"))]
+    if career.is_open():
+        bottom.insert(0, _btn("Топ по карте", CardCb(card_id=card.id, action="top"), "top"))
+    kb.row(*bottom)
     return kb.as_markup()
 
 
@@ -578,6 +583,10 @@ def trade_share(link: str) -> InlineKeyboardMarkup:
 
 
 def tops(active: str) -> InlineKeyboardMarkup:
+    from hockey_bot.game import career
+
+    if not career.is_open():
+        return back_to_menu()
     tabs = [("top", "Очки карт"), ("top_career", "Карьера")]
     return InlineKeyboardMarkup(
         inline_keyboard=[

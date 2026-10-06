@@ -8,6 +8,7 @@ from html import escape
 from hockey_bot.db.models import Match, User
 from hockey_bot.game import economy
 from hockey_bot.game.cards import OwnedCard
+from hockey_bot.game.career import is_open as career_open
 from hockey_bot.game.career import rank_of as career_rank
 from hockey_bot.game.events import FINAL_REWARD_TEXT, EventView
 from hockey_bot.game.stats import HistoryRow
@@ -145,7 +146,14 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int, cups: int
             f"Сторона: <b>{side}</b>",
             f"Telegram ID: <code>{user.tg_id}</code>",
             f"Очки карт: <b>{cups}</b>" + (f" · место #{rank}" if rank else ""),
-            f"Путь в Зал славы: <b>{_n(user.career_points or 0)}</b> · {career_rank(user.career_points or 0)}",
+            *(
+                [
+                    f"Путь в Зал славы: <b>{_n(user.career_points or 0)}</b> · "
+                    f"{career_rank(user.career_points or 0)}"
+                ]
+                if career_open()
+                else []
+            ),
             f"Матчи: {user.matches_played} · В: {user.wins} · ПОТ: {user.ot_losses} · П: {user.losses}",
             f"Шайбы: {user.goals_for} – {user.goals_against}",
             f"Монеты: <b>{user.coins}</b>",
@@ -389,7 +397,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
         rewards.append(f"+{info['xp']} опыта карточкам звена")
     if rewards:
         lines.append(icon("coin", "🪙") + "Награда: " + ", ".join(rewards))
-    if info.get("career"):
+    if info.get("career") and career_open():
         lines.append(f"Путь в Зал славы: +{info['career']} карьерных очков")
     if cups and cups.get("cards"):
         lines.append(

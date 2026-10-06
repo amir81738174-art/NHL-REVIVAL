@@ -11,6 +11,7 @@ steps they already passed on the first claim.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from hockey_bot.db.models import CardTemplate, User, UserCard
 from hockey_bot.game import economy, loot
 from hockey_bot.game.ledger import grant_once
+
+
+def is_open(now: datetime | None = None) -> bool:
+    """The road, its leaderboards and rewards are visible only after the release."""
+    return (now or datetime.now(UTC)) >= datetime.fromisoformat(economy.CAREER_START)
 
 
 def rank_of(points: int) -> str:
@@ -72,6 +78,8 @@ async def _grant(session: AsyncSession, user: User, kind: str, value, key: str) 
 
 async def claim(session: AsyncSession, user: User) -> list[str]:
     """Pay every reached step that was not paid yet (also the ones passed before the road)."""
+    if not is_open():
+        return []
     texts = []
     for need, kind, value in economy.CAREER_STEPS:
         if user.career_points < need:

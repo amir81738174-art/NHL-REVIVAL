@@ -110,3 +110,11 @@ async def session_factory(engine):
         await conn.execute(text("DELETE FROM app_settings WHERE key LIKE 'hw\\_%'"))
         await conn.execute(text("UPDATE app_settings SET value = '{\"enabled\": true}'"))
     return create_session_factory(engine)
+
+
+@pytest.fixture(autouse=True)
+def _career_open(monkeypatch):
+    """Tests run with «Путь в Зал славы» released; test_career checks the hidden state itself."""
+    from hockey_bot.game import economy
+
+    monkeypatch.setattr(economy, "CAREER_START", "2000-01-01T00:00:00+00:00")

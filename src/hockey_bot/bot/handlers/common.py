@@ -256,6 +256,11 @@ async def _career_top_text(sf, user: User) -> str:
 
 @router.callback_query(MenuCb.filter(F.action == "top_career"))
 async def on_top_career(query: CallbackQuery, sf, user: User) -> None:
+    from hockey_bot.game import career
+
+    if not career.is_open():
+        await query.answer("Скоро!", show_alert=True)
+        return
     await query.answer()
     await show(query, await _career_top_text(sf, user), keyboards.tops("top_career"), visual="top")
 
@@ -263,6 +268,12 @@ async def on_top_career(query: CallbackQuery, sf, user: User) -> None:
 async def _career(target, sf, user: User) -> None:
     from hockey_bot.game import career
 
+    if not career.is_open():
+        if isinstance(target, CallbackQuery):
+            await target.answer("Скоро!", show_alert=True)
+        else:
+            await target.answer("Скоро!")
+        return
     async with sf() as session, session.begin():
         fresh = await session.get(User, user.id)
         got = await career.claim(session, fresh)  # also pays steps passed before the road

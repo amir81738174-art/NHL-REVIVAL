@@ -155,6 +155,9 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
     if action == "top":
         from hockey_bot.game import career
 
+        if not career.is_open():
+            await query.answer("Скоро!", show_alert=True)
+            return
         await query.answer()
         async with sf() as session:
             rows = await career.card_leaderboard(session, card.template_id, 10)
