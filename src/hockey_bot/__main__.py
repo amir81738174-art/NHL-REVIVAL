@@ -49,6 +49,7 @@ async def run() -> None:
     runner = None
     partner_sync = None
     social_sync = None
+    chat_top = None
     realsync = None
     try:
         me = await bot.get_me()
@@ -71,6 +72,10 @@ async def run() -> None:
 
         social_sync = SocialSync(sf, bot)
         social_sync.start()
+        from hockey_bot.bot.chattop import ChatTopSync
+
+        chat_top = ChatTopSync(sf, bot, settings.admin_ids)
+        chat_top.start()
         stop = asyncio.Event()
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
@@ -98,6 +103,8 @@ async def run() -> None:
             await partner_sync.stop()
         if social_sync is not None:
             await social_sync.stop()
+        if chat_top is not None:
+            await chat_top.stop()
         if realsync is not None:
             await realsync.stop()
         if runner is not None:

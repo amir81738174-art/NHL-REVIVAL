@@ -1,0 +1,132 @@
+"""Our chat: count messages (outer middleware, before the private-only user middleware), answer
+/chattop there, and after each Moscow day pay the top-3 and post the results."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from datetime import UTC, datetime, timedelta
+from html import escape
+from typing import Any
+
+from aiogram import BaseMiddleware
+from aiogram.types import Message, TelegramObject
+
+from hockey_bot.game import chattop, economy, social
+
+log = logging.getLogger(__name__)
+PERIOD_SECONDS = 300
+
+
+def chat_username() -> str:
+    return economy.SOCIAL_CARDS.get("chat", ("", "", ""))[1].lstrip("@").lower()
+
+
+def top_text(day, top, final: bool) -> str:
+    head = "🏆 <b>Топ чата за " + day.strftime("%d.%m") + ("</b>" if final else "</b> (пока)")
+    if not top:
+        return (
+            head
+            + f"\n\nНикто не набрал {economy.CHAT_TOP_MIN_MESSAGES} сообщений. "
+            + "Награды: 1-е место — пак из 3 + 300 монет, 2-е — карточка + 200, 3-е — карточка + 100."
+        )
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    lines = [head, ""]
+    for p in top:
+        lines.append(
+            f"{medals[p.place]} {escape(p.name)} — {p.messages} сообщ. · {chattop.reward_text(p.place)}"
+        )
+    lines += [
+        "",
+        "Награды получают только игроки @nhlplay_bot"
+        + (" — уже в коллекции." if final else ". Итоги в 00:00 МСК."),
+    ]
+    return "\n".join(lines)
+
+
+class ChatCounter(BaseMiddleware):
+    """Counts messages in our chat and stops them (the game itself works only in private)."""
+
+    def __init__(self, sf, admin_ids) -> None:
+        self.sf, self.admins = sf, set(admin_ids)
+        self.last: dict[int, float] = {}
+
+    async def __call__(self, handler, event: TelegramObject, data: dict[str, Any]) -> Any:
+        if not isinstance(event, Message) or event.chat.type == "private":
+            return await handler(event, data)
+        if (event.chat.username or "").lower() != chat_username() or not event.from_user:
+            return None
+        u = event.from_user
+        if (event.text or "").split("@")[0].strip() == "/chattop":
+            day = chattop.day_of(datetime.now(UTC))
+            async with self.sf() as session:
+                top = await chattop.standings(session, day, self.admins)
+            await event.reply(top_text(day, top, final=False))
+            return None
+        if u.is_bot:
+            return None
+        has_media = bool(
+            event.photo or event.video or event.sticker or event.animation or event.voice
+        )
+        now = time.monotonic()
+        if not chattop.counts(event.text or event.caption, has_media):
+            return None
+        if now - self.last.get(u.id, -1e9) < economy.CHAT_TOP_GAP_SECONDS:
+            return None
+        self.last[u.id] = now
+        name = u.full_name or u.username or str(u.id)
+        try:
+            async with self.sf() as session, session.begin():
+                await chattop.record(session, u.id, name, chattop.day_of(datetime.now(UTC)))
+        except Exception:
+            log.warning("chat count failed", exc_info=True)
+        return None
+
+
+class ChatTopSync:
+    def __init__(self, sf, bot, admin_ids) -> None:
+        self.sf, self.bot, self.admins = sf, bot, set(admin_ids)
+        self._task: asyncio.Task | None = None
+
+    def start(self) -> None:
+        self._task = asyncio.create_task(self.run(), name="chattop")
+
+    async def stop(self) -> None:
+        if self._task:
+            self._task.cancel()
+
+    async def step(self) -> None:
+        if not social.active().get("chat"):
+            return
+        yesterday = chattop.day_of(datetime.now(UTC)) - timedelta(days=1)
+        async with self.sf() as session, session.begin():
+            top = await chattop.finish(session, yesterday, self.admins)
+        if top is None:
+            return
+        chat = economy.SOCIAL_CARDS["chat"][1]
+        try:
+            await self.bot.send_message(chat, top_text(yesterday, top, final=True))
+        except Exception:
+            log.warning("chat top post failed", exc_info=True)
+        for p in top:
+            try:
+                await self.bot.send_message(
+                    p.user.tg_id,
+                    f"🏆 {p.place}-е место в чате FACEOFF за {yesterday:%d.%m}! "
+                    f"Награда: {chattop.reward_text(p.place)} — уже у вас.",
+                )
+            except Exception:
+                pass
+        log.info(f"chat top {yesterday}: {[(p.place, p.user.id, p.messages) for p in top]}")
+
+    async def run(self) -> None:
+        await asyncio.sleep(20)
+        while True:
+            try:
+                await self.step()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("chat top failed")
+            await asyncio.sleep(PERIOD_SECONDS)

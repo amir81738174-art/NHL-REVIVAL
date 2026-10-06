@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -594,3 +595,14 @@ class HumanCheck(Base):
     created_at: Mapped[datetime] = _now()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     passed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ChatActivity(Base):
+    """Counted messages of a Telegram user in our chat per Moscow day (daily top-3)."""
+
+    __tablename__ = "chat_activity"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    tg_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), default="", server_default="")
+    messages: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

@@ -35,6 +35,7 @@ GAME_TABLES = [
     "reward_grants",
     "event_points",
     "event_damage",
+    "chat_activity",
     "event_task_progress",
     "admin_actions",
     "error_log",

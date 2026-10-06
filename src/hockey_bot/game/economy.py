@@ -226,7 +226,17 @@ SOCIAL_CARDS: dict[str, tuple[str, str, str]] = {
     "channel": ("Канал FACEOFF", "@nexcoreteam", GEEKIE),
     "chat": ("Чат FACEOFF", "@nhl_card", MOROZOV),
 }
-SOCIAL_PING_DAYS = 5  # reminder to players without both cards: first one to everyone
+SOCIAL_PING_DAYS = 5
+# Daily top-3 of our chat by messages (Moscow day). A message counts if it has 3+ characters
+# (or media) and comes CHAT_TOP_GAP_SECONDS after the author's previous counted one.
+CHAT_TOP_MIN_MESSAGES = 10
+CHAT_TOP_GAP_SECONDS = 15
+# place -> rewards (loot kinds)
+CHAT_TOP_REWARDS: dict[int, tuple[tuple[str, object], ...]] = {
+    1: (("pack", "standard"), ("coins", 300)),
+    2: (("pack", "single"), ("coins", 200)),
+    3: (("pack", "single"), ("coins", 100)),
+}  # reminder to players without both cards: first one to everyone
 # (friends, rewards). kinds: coins, pack, card (collection), template ((id, level)), plus (days)
 REFERRAL_LEVELS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
     (1, (("coins", 500),)),

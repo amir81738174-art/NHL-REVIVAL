@@ -101,8 +101,12 @@ def build_dispatcher(
     from hockey_bot.bot.humancheck import CheckGate
 
     check_gate = CheckGate(settings.admin_ids)
+    from hockey_bot.bot.chattop import ChatCounter
+
     for observer in (dp.message, dp.callback_query):
         observer.outer_middleware(LoggingMiddleware())
+        if observer is dp.message:
+            observer.outer_middleware(ChatCounter(session_factory, settings.admin_ids))
         observer.outer_middleware(user_mw)
         observer.outer_middleware(gate)
         observer.outer_middleware(check_gate)
