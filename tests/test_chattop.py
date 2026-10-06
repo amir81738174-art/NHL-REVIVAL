@@ -46,3 +46,26 @@ def test_counts_filter():
     assert not chattop.counts("ок", False)
     assert chattop.counts("привет", False)
     assert chattop.counts(None, True)
+
+
+async def test_board_top20(session_factory):
+    from hockey_bot.bot.chattop import board_text
+
+    day = date(2026, 10, 7)
+    async with session_factory() as s, s.begin():
+        for i in range(25):
+            for _ in range(i + 1):
+                await chattop.record(s, 880_000 + i, f"user{i}", day)
+        rows = await chattop.board(s, day, 20)
+    assert len(rows) == 20 and rows[0][1] == 25 and rows[-1][1] == 6
+    text = board_text(day, rows, [])
+    assert "Топ-20" in text and "user24 — 25" in text
+
+
+def test_position_icons():
+    from hockey_bot.bot import texts
+
+    assert texts.pos_key("G") == "goalie"
+    assert texts.pos_key("LD") == "defense" and texts.pos_key("RD") == "defense"
+    assert texts.pos_key("C") == "forward" and texts.pos_key("RW") == "forward"
+    assert "tg-emoji" in texts.pos_icon("G")

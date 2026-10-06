@@ -44,6 +44,13 @@ def _social_on() -> bool:
     return bool(social.active())
 
 
+def _pos(position: str) -> str:
+    """Icon key of a card position (goalie mask / defence shield / forward)."""
+    from hockey_bot.bot.texts import pos_key
+
+    return pos_key(position)
+
+
 PARTNER_EVENT_ON = False  # switched by bot/partner_sync.py
 
 
@@ -300,7 +307,7 @@ def lineup(lineup_cards: dict[str, OwnedCard]) -> InlineKeyboardMarkup:
     for slot in SLOTS:
         card = lineup_cards.get(slot)
         label = f"{slot}: {card.short_name} {card.ovr}" if card else f"{slot}: — пусто —"
-        kb.row(_btn(f"{label}", SlotCb(slot=slot, page=0)))
+        kb.row(_btn(f"{label}", SlotCb(slot=slot, page=0), _pos(slot)))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
@@ -315,6 +322,7 @@ def slot_candidates(
             _btn(
                 f"{mark}{card.short_name} · {card.position} · {card.ovr} · {card.collection_name}",
                 PickCb(slot=slot, card_id=card.id),
+                _pos(card.position),
             )
         )
     nav = []
@@ -337,6 +345,7 @@ def cards_page(
             _btn(
                 f"{card.position} {card.short_name} · {card.ovr} · {card.collection_name}",
                 CardCb(card_id=card.id, action="view"),
+                _pos(card.position),
             )
         )
     nav = []
@@ -537,6 +546,7 @@ def trade_room(
             _btn(
                 f"{mark}{card.short_name} · {card.position} · OVR {card.ovr}",
                 TradeCb(action="give", trade_id=trade_id, card_id=card.id),
+                _pos(card.position),
             )
         )
     kb.row(

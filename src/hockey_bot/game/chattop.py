@@ -97,3 +97,16 @@ async def finish(
                 session, p.user, kind, value, f"chattop:{day.isoformat()}:{p.place}:{i}"
             )
     return top
+
+
+async def board(session: AsyncSession, day: date, limit: int = 20) -> list[tuple[str, int, int]]:
+    """Everyone who wrote today (players or not): (name, messages, tg_id), most active first."""
+    rows = (
+        await session.scalars(
+            select(ChatActivity)
+            .where(ChatActivity.day == day)
+            .order_by(ChatActivity.messages.desc(), ChatActivity.tg_id)
+            .limit(limit)
+        )
+    ).all()
+    return [(r.name, r.messages, r.tg_id) for r in rows]

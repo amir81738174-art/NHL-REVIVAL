@@ -52,12 +52,31 @@ def top_text(day, top, final: bool) -> str:
     return "\n".join(lines)
 
 
+def board_text(day, rows, prize) -> str:
+    """Top-20 of today's chat; prize places are marked."""
+    places = {p.user.tg_id: p.place for p in prize}
+    lines = [icon("top", "🏆") + f"<b>Топ-20 чата за {day:%d.%m}</b>", ""]
+    if not rows:
+        lines.append("Сегодня ещё никто не писал — будьте первым!")
+    for i, (name, n, tg_id) in enumerate(rows, 1):
+        mark = (" · " + icon("packs", "🎁") + f"{places[tg_id]}-е место") if tg_id in places else ""
+        lines.append(f"{i}. {escape(name)} — {n}{mark}")
+    lines += [
+        "",
+        f"Призы в 00:00 МСК трём самым активным игрокам @nhlplay_bot "
+        f"(от {economy.CHAT_TOP_MIN_MESSAGES} сообщений): пак из 3 + 300, карточка + 200, "
+        "карточка + 100. Засчитывается не чаще одного сообщения в 15 с.",
+    ]
+    return "\n".join(lines)
+
+
 class ChatCounter(BaseMiddleware):
     """Counts messages in our chat and stops them (the game itself works only in private)."""
 
     def __init__(self, sf, admin_ids) -> None:
         self.sf, self.admins = sf, set(admin_ids)
         self.last: dict[int, float] = {}
+        self.last_board = -1e9
 
     async def __call__(self, handler, event: TelegramObject, data: dict[str, Any]) -> Any:
         if not isinstance(event, Message) or event.chat.type == "private":
@@ -65,11 +84,17 @@ class ChatCounter(BaseMiddleware):
         if (event.chat.username or "").lower() != chat_username() or not event.from_user:
             return None
         u = event.from_user
-        if (event.text or "").split("@")[0].strip() == "/chattop":
+        cmd = (event.text or "").split("@")[0].strip().lower()
+        if cmd in ("/chattop", "топ", "/top"):
+            now_m = time.monotonic()
+            if now_m - self.last_board < 20:  # one board per 20 s, no spam
+                return None
+            self.last_board = now_m
             day = chattop.day_of(datetime.now(UTC))
             async with self.sf() as session:
-                top = await chattop.standings(session, day, self.admins)
-            await event.reply(top_text(day, top, final=False))
+                rows = await chattop.board(session, day, 20)
+                prize = await chattop.standings(session, day, self.admins)
+            await event.reply(board_text(day, rows, prize))
             return None
         if u.is_bot:
             return None

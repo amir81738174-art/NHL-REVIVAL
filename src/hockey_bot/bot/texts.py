@@ -87,9 +87,23 @@ def bar(value: float, length: int = 5) -> str:
     return "▰" * filled + "▱" * (length - filled)
 
 
+def pos_key(position: str) -> str:
+    """Premium emoji of a position: goalie mask, defence shield, forward stick and puck."""
+    if position == "G":
+        return "goalie"
+    if position in ("LD", "RD", "D"):
+        return "defense"
+    return "forward"
+
+
+def pos_icon(position: str) -> str:
+    fallback = {"goalie": "🥅", "defense": "🛡", "forward": "🏒"}[pos_key(position)]
+    return icon(pos_key(position), fallback)
+
+
 def card_line(card: OwnedCard) -> str:
     level = f" +{card.level}" if card.level else ""
-    return (
+    return pos_icon(card.position) + (
         f"<b>{escape(card.short_name)}</b> · {card.position} · OVR <b>{card.ovr}</b>{level} · "
         f"{escape(card.club_ru)}"
     )
@@ -100,7 +114,8 @@ def card_details(card: OwnedCard, in_lineup: bool, trade_note: str | None = None
     lines = [
         f"🃏 <b>{escape(card.name)}</b>",
         f"{card.collection_name} · {SIDE_NAMES.get(card.league, card.league)} · {escape(card.club_ru)}",
-        f"Позиция: {card.position} · OVR <b>{card.ovr}</b> · уровень +{card.level} из +5",
+        pos_icon(card.position)
+        + f"Позиция: {card.position} · OVR <b>{card.ovr}</b> · уровень +{card.level} из +5",
         stats,
     ]
     win, loss = economy.trophy_band(card.trophies)
