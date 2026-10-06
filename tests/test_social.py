@@ -50,3 +50,34 @@ async def test_reminders_every_5_days(session_factory):
         await social.claim(s, user, "channel")
         await social.claim(s, user, "chat")
         assert uid not in {u for u, _ in await social.due(s, now + timedelta(days=30))}
+
+
+async def test_prediction_points_never_negative(session_factory):
+    from datetime import UTC, datetime, timedelta
+
+    from hockey_bot.db.models import Prediction, RealMatch
+    from hockey_bot.game import predictions
+
+    uid = await new_player(session_factory, 7601)
+    now = datetime.now(UTC)
+    async with session_factory() as s, s.begin():
+        season = await predictions.current_season(s, now)
+        for i, pts in enumerate([-3, -3, 2, -3, 2, 2]):
+            m = RealMatch(
+                league="NHL",
+                source="t",
+                external_id=f"neg{i}",
+                starts_at=season.starts_at + timedelta(hours=i + 1),
+                home_code="A",
+                away_code="B",
+                home_name="A",
+                away_name="B",
+                status="finished",
+            )
+            s.add(m)
+            await s.flush()
+            s.add(Prediction(user_id=uid, real_match_id=m.id, pick="home", points=pts))
+        await s.flush()
+        points, settled, correct = await predictions.season_points(s, uid, season)
+    # 0 -> 0 -> 0 -> 2 -> 0 -> 2 -> 4
+    assert (points, settled, correct) == (4, 6, 3)

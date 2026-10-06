@@ -108,22 +108,25 @@ def reward_title(kind: str, value: object) -> str:
 async def season_points(
     session: AsyncSession, user_id: int, season: Season
 ) -> tuple[int, int, int]:
-    row = (
-        await session.execute(
-            select(
-                func.coalesce(func.sum(Prediction.points), 0),
-                func.count(Prediction.points),
-                func.count().filter(Prediction.points > 0),
-            )
+    """(points, settled, correct). Points never drop below zero: a mistake at 0 costs nothing,
+    so a bad streak cannot dig a hole that later correct picks must climb out of."""
+    rows = (
+        await session.scalars(
+            select(Prediction.points)
             .join(RealMatch, RealMatch.id == Prediction.real_match_id)
             .where(
                 Prediction.user_id == user_id,
+                Prediction.points.is_not(None),
                 RealMatch.starts_at >= season.starts_at,
                 RealMatch.starts_at < season.ends_at,
             )
+            .order_by(RealMatch.starts_at, Prediction.id)
         )
-    ).one()
-    return int(row[0]), int(row[1]), int(row[2])
+    ).all()
+    points = 0
+    for p in rows:
+        points = max(0, points + int(p))
+    return points, len(rows), sum(1 for p in rows if p > 0)
 
 
 async def pass_view(session: AsyncSession, user_id: int, now: datetime) -> PassView:

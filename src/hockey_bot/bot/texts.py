@@ -505,32 +505,44 @@ def pack_opened(cards: list[OwnedCard], guaranteed_id: int | None = None) -> str
 def predict_text(view, rows, page: int, pages: int) -> str:
     from datetime import timedelta
 
+    days = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
     season_end = (view.season.ends_at + timedelta(hours=3)).strftime("%d.%m")
     lines = [
-        icon("predict", "🔮") + "<b>Прогнозы</b>",
-        f"Prediction Pass до {season_end} · очки {view.points} · уровень {view.level}/"
-        f"{len(view.levels)}",
-        f"Верно {view.correct} из {view.settled} · ждут результата: {view.pending}",
+        icon("predict", "🔮") + f"<b>Прогнозы</b> · Prediction Pass до {season_end}",
+        "",
+        f"Очки: <b>{view.points}</b> · уровень {view.level}/{len(view.levels)}",
+        f"Верно {view.correct} из {view.settled} · ждут результата {view.pending}",
     ]
     if view.next_points is not None:
         reward = next(t for need, t in view.levels if need == view.next_points)
         lines.append(f"Следующий уровень: {view.next_points} очков — {reward}")
-    lines.append(
-        f"Угадали победителя: +{economy.PREDICTION_CORRECT}, ошиблись: "
-        f"{economy.PREDICTION_WRONG}. Учитываются овертайм и буллиты."
-    )
-    lines.append("")
+    lines += [
+        "",
+        f"Угадал победителя +{economy.PREDICTION_CORRECT}, ошибся "
+        f"−{abs(economy.PREDICTION_WRONG)}, пропуск — 0. Овертайм и буллиты считаются.",
+    ]
     if not rows:
-        lines.append("Ближайших матчей пока нет. Расписание обновляется каждые 10 минут.")
+        lines += [
+            "",
+            "Ближайших матчей пока нет. Расписание и результаты обновляются каждые 5 минут.",
+        ]
+    day = None
     for match, pick in rows:
-        when = (match.starts_at + timedelta(hours=3)).strftime("%d.%m %H:%M")
-        mark = {"home": match.home_name, "away": match.away_name}.get(pick or "", "—")
-        lines.append(
-            f"{match.league} {when} МСК · {escape(match.home_name)} — "
-            f"{escape(match.away_name)} · ваш выбор: {escape(mark)}"
-        )
+        local = match.starts_at + timedelta(hours=3)
+        if local.date() != day:
+            day = local.date()
+            lines += ["", f"<b>{days[local.weekday()]}, {local:%d.%m}</b>"]
+        home, away = escape(match.home_name), escape(match.away_name)
+        if pick == "home":
+            home = f"<b>{home}</b>"
+        elif pick == "away":
+            away = f"<b>{away}</b>"
+        mark = "✅" if pick else "▫️"
+        lines.append(f"{mark} {local:%H:%M} {match.league} · {home} — {away}")
     if pages > 1:
-        lines.append(f"Стр. {page + 1}/{pages}")
+        lines += ["", f"Стр. {page + 1}/{pages} · выбор — кнопками ниже"]
+    else:
+        lines += ["", "Выбор — кнопками ниже"]
     return "\n".join(lines)
 
 

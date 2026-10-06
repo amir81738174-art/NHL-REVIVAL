@@ -76,7 +76,7 @@ class Settings:
     feature_premium: bool = False
     feature_totw: bool = True
     feature_prediction_pass: bool = True
-    real_sync_minutes: float = 10.0  # NHL/KHL schedule and results for predictions
+    real_sync_minutes: float = 5.0  # NHL/KHL schedule and results for predictions
 
     @property
     def is_production(self) -> bool:
@@ -129,5 +129,5 @@ def load_settings() -> Settings:
         feature_premium=_bool("FEATURE_PREMIUM"),
         feature_totw=_bool("FEATURE_TOTW", True),
         feature_prediction_pass=_bool("FEATURE_PREDICTION_PASS", True),
-        real_sync_minutes=_float("REAL_SYNC_MINUTES", 10.0),
+        real_sync_minutes=_float("REAL_SYNC_MINUTES", 5.0),
     )
