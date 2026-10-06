@@ -193,11 +193,14 @@ def predictions(rows, page: int, pages: int) -> InlineKeyboardMarkup:
         ):
             buttons.append(
                 InlineKeyboardButton(
-                    text=("✓ " if pick == side else "") + name,
+                    text=name,
                     callback_data=PredCb(
                         action="pick", match_id=match.id, pick=side, page=page
                     ).pack(),
-                    icon_custom_emoji_id=club_emoji(match.league, code),
+                    # the picked team shows our premium check instead of its logo
+                    icon_custom_emoji_id=(
+                        ui_emoji("check") if pick == side else club_emoji(match.league, code)
+                    ),
                 )
             )
         vs = InlineKeyboardButton(

@@ -502,6 +502,14 @@ def pack_opened(cards: list[OwnedCard], guaranteed_id: int | None = None) -> str
     return "\n".join(lines)
 
 
+def _club_icon(league: str, code: str) -> str:
+    """Club logo as a premium emoji in text (nothing if the club has no logo emoji)."""
+    from hockey_bot.game.realsources import club_emoji_id
+
+    emoji_id = club_emoji_id(league, code)
+    return f'<tg-emoji emoji-id="{emoji_id}">🏒</tg-emoji> ' if emoji_id else ""
+
+
 def predict_text(view, rows, page: int, pages: int) -> str:
     from datetime import timedelta
 
@@ -537,8 +545,10 @@ def predict_text(view, rows, page: int, pages: int) -> str:
             home = f"<b>{home}</b>"
         elif pick == "away":
             away = f"<b>{away}</b>"
-        mark = "✅" if pick else "▫️"
-        lines.append(f"{mark} {local:%H:%M} {match.league} · {home} — {away}")
+        home = _club_icon(match.league, match.home_code) + home
+        away = _club_icon(match.league, match.away_code) + away
+        mark = icon("check", "✅") if pick else icon("dot", "⚪")
+        lines.append(f"{mark}{local:%H:%M} {match.league} · {home} — {away}")
     if pages > 1:
         lines += ["", f"Стр. {page + 1}/{pages} · выбор — кнопками ниже"]
     else:
