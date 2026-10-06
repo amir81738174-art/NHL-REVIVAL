@@ -14,7 +14,7 @@ from aiogram import BaseMiddleware
 from aiogram.types import Message, TelegramObject
 
 from hockey_bot.bot.texts import icon
-from hockey_bot.game import chattop, economy, social
+from hockey_bot.game import chattop, community, economy, social
 
 log = logging.getLogger(__name__)
 PERIOD_SECONDS = 300
@@ -102,13 +102,41 @@ def board_text(day, rows, prize) -> str:
     return "\n".join(lines)
 
 
-class ChatCounter(BaseMiddleware):
+class _CommunityMixin:
+    """Relaxed counting for the community event (2+ characters, 3 s apart, no repeats)."""
+
+    async def _community(self, event: Message, u) -> None:
+        now = datetime.now(UTC)
+        if not community.is_active(now):
+            return
+        has_media = bool(
+            event.photo or event.video or event.sticker or event.animation or event.voice
+        )
+        text = (event.text or event.caption or "").strip()
+        if not community.counts(text, has_media):
+            return
+        t = time.monotonic()
+        prev_t, prev_text = self.c_last.get(u.id, (-1e9, None))
+        if t - prev_t < economy.COMMUNITY_GAP_SECONDS or (text and text == prev_text):
+            return
+        self.c_last[u.id] = (t, text)
+        try:
+            async with self.sf() as session, session.begin():
+                await community.record(
+                    session, u.id, u.full_name or u.username or str(u.id), chattop.day_of(now)
+                )
+        except Exception:
+            log.warning("community count failed", exc_info=True)
+
+
+class ChatCounter(_CommunityMixin, BaseMiddleware):
     """Counts messages in our chat and stops them (the game itself works only in private)."""
 
     def __init__(self, sf, admin_ids) -> None:
         self.sf, self.admins = sf, set(admin_ids)
         self.last: dict[int, float] = {}
         self.last_board = -1e9
+        self.c_last: dict[int, tuple[float, str | None]] = {}
 
     async def __call__(self, handler, event: TelegramObject, data: dict[str, Any]) -> Any:
         if not isinstance(event, Message) or event.chat.type == "private":
@@ -117,6 +145,17 @@ class ChatCounter(BaseMiddleware):
             return None
         u = event.from_user
         cmd = (event.text or "").split("@")[0].strip().lower()
+        if cmd in ("прогресс", "/progress") and community.is_active(datetime.now(UTC)):
+            now_m = time.monotonic()
+            if now_m - self.last_board < 20:
+                return None
+            self.last_board = now_m
+            async with self.sf() as session:
+                total = await community.total(session)
+            from hockey_bot.bot.community_sync import pin_text
+
+            await event.reply(pin_text(total, community.reached(total), True))
+            return None
         if cmd in ("/chattop", "топ", "/top"):
             now_m = time.monotonic()
             if now_m - self.last_board < 20:  # one board per 20 s, no spam
@@ -130,6 +169,7 @@ class ChatCounter(BaseMiddleware):
             return None
         if u.is_bot:
             return None
+        await self._community(event, u)
         has_media = bool(
             event.photo or event.video or event.sticker or event.animation or event.voice
         )

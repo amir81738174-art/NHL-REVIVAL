@@ -429,3 +429,35 @@ async def on_social_check(query: CallbackQuery, sf, user: User) -> None:
         await query.answer("Всё уже получено.")
     note = ("Получено: " + "; ".join(got)) if got else ""
     await _social(query, sf, user, note)
+
+
+async def _community(target, sf, user: User) -> None:
+    from hockey_bot.game import community, economy
+
+    now = datetime.now(UTC)
+    if not community.is_visible(now):
+        if isinstance(target, CallbackQuery):
+            await target.answer("Ивент чата начнётся 2 ноября!", show_alert=True)
+        else:
+            await target.answer("Ивент чата начнётся 2 ноября!")
+        return
+    async with sf() as session:
+        view = await community.view(session, user.tg_id, now)
+    if isinstance(target, CallbackQuery):
+        await target.answer()
+    await show(
+        target,
+        texts.community_text(view, economy.SOCIAL_CARDS["chat"][1]),
+        keyboards.community(),
+        visual=None,
+    )
+
+
+@router.message(Command("community"))
+async def cmd_community(message: Message, sf, user: User) -> None:
+    await _community(message, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action == "community"))
+async def on_community(query: CallbackQuery, sf, user: User) -> None:
+    await _community(query, sf, user)

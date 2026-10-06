@@ -227,6 +227,21 @@ SOCIAL_CARDS: dict[str, tuple[str, str, str]] = {
     "chat": ("Чат FACEOFF", "@nhl_card", MOROZOV),
 }
 SOCIAL_PING_DAYS = 5
+# --- Community event: the whole chat writes 100 000 messages in 14 days, every player of the
+# bot gets each reached step (also players who join later). 02.11 00:00 - 16.11 00:00 MSK.
+COMMUNITY_START = "2026-11-01T21:00:00+00:00"
+COMMUNITY_END = "2026-11-15T21:00:00+00:00"
+COMMUNITY_GRACE_DAYS = 7  # new players still get the reached steps for a week after the end
+COMMUNITY_GAP_SECONDS = 3
+COMMUNITY_CARD: str | None = None  # exclusive card of the last step (set once designed)
+# (messages, rewards)
+COMMUNITY_STEPS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
+    (10_000, (("coins", 1000),)),
+    (25_000, (("pack", "standard"),)),
+    (50_000, (("card", "first_line"), ("coins", 1000))),
+    (75_000, (("card", "totw"), ("pack", "standard"))),
+    (100_000, (("community_card", None), ("coins", 2000), ("plus", 7))),
+)
 # Daily top-3 of our chat by messages (Moscow day). A message counts if it has 3+ characters
 # (or media) and comes CHAT_TOP_GAP_SECONDS after the author's previous counted one.
 CHAT_TOP_MIN_MESSAGES = 10

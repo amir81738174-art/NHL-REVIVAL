@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html import escape
 
 from hockey_bot.db.models import Match, User
@@ -990,4 +990,46 @@ def social_text(done: set[str], note: str = "", reminder: bool = False) -> str:
         lines += ["", "В канале — новости и анонсы, в чате — обмены и общение с игроками."]
     if note:
         lines += ["", escape(note)]
+    return "\n".join(lines)
+
+
+def _progress_bar(value: int, goal: int, width: int = 12) -> str:
+    filled = min(width, int(width * value / goal)) if goal else width
+    return "▰" * filled + "▱" * (width - filled)
+
+
+def community_lines(total: int, reached_idx: list[int]) -> list[str]:
+    from hockey_bot.game import community
+
+    goal = community.GOAL
+    lines = [
+        f"<b>{total:,} / {goal:,}</b> сообщений".replace(",", " "),
+        _progress_bar(total, goal) + f" {min(100, total * 100 // goal)}%",
+        "",
+    ]
+    for i, (need, rewards) in enumerate(economy.COMMUNITY_STEPS):
+        mark = icon("check", "✅") if i in reached_idx else icon("dot", "⚪")
+        lines.append(
+            f"{mark}<b>{need:,}</b>".replace(",", " ") + f" — {community.reward_text(rewards)}"
+        )
+    return lines
+
+
+def community_text(view, chat: str) -> str:
+    left = view.ends_at + timedelta(hours=3)
+    lines = [
+        icon("challenge", "🔥") + "<b>Ивент чата</b>",
+        "",
+        f"Весь чат {escape(chat)} вместе набирает {economy.COMMUNITY_STEPS[-1][0]:,} сообщений "
+        "за 14 дней. Каждая ступень — награда <b>всем игрокам бота</b>.".replace(",", " "),
+        "",
+        *community_lines(view.total, view.reached),
+        "",
+        f"Ваш вклад: {view.mine} сообщений",
+        f"До {left:%d.%m %H:%M} МСК"
+        if view.active
+        else "Ивент завершён — награды открытых ступеней в коллекции.",
+        "",
+        "Засчитывается каждое сообщение от 2 символов (не чаще раза в 3 с, без повторов).",
+    ]
     return "\n".join(lines)

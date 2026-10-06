@@ -606,3 +606,5 @@ class ChatActivity(Base):
     tg_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     name: Mapped[str] = mapped_column(String(128), default="", server_default="")
     messages: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # community event: every message of 2+ characters, 3 s apart, no repeats
+    raw: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

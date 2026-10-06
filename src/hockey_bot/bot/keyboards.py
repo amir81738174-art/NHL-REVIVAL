@@ -64,7 +64,16 @@ def main_menu() -> InlineKeyboardMarkup:
     from hockey_bot.game import halloween
 
     now = datetime.now(UTC)
-    if halloween.START <= now < halloween.END + timedelta(days=3):
+    from hockey_bot.game import community
+
+    if community.is_visible(now):
+        event = _btn(
+            "Ивент чата",
+            MenuCb(action="community"),
+            "challenge",
+            "success" if community.is_active(now) else None,
+        )
+    elif halloween.START <= now < halloween.END + timedelta(days=3):
         # the NHL vs KHL button gives way to the Halloween event
         event = _btn(
             "Хэллоуин",
@@ -675,5 +684,20 @@ def achievements_back() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [_btn("Ачивки", MenuCb(action="ach"), "trophy"), _btn("Меню", MenuCb(action="main"))]
+        ]
+    )
+
+
+def community() -> InlineKeyboardMarkup:
+    from hockey_bot.game import economy
+
+    url = "https://t.me/" + economy.SOCIAL_CARDS["chat"][1].lstrip("@")
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Зайти в чат", url=url)],
+            [
+                _btn("Ивент чата", MenuCb(action="community"), "challenge"),
+                _btn("Меню", MenuCb(action="main")),
+            ],
         ]
     )
