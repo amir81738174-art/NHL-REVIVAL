@@ -69,3 +69,14 @@ def test_position_icons():
     assert texts.pos_key("LD") == "defense" and texts.pos_key("RD") == "defense"
     assert texts.pos_key("C") == "forward" and texts.pos_key("RW") == "forward"
     assert "tg-emoji" in texts.pos_icon("G")
+
+
+def test_awards_post():
+    from types import SimpleNamespace as N
+
+    from hockey_bot.bot.chattop import awards_text
+
+    top = [N(place=1, user=N(tg_id=5), name="Анна <b>", messages=21)]
+    text = awards_text(date(2026, 10, 6), top)
+    assert "Награды за 06.10 выданы" in text and "tg://user?id=5" in text
+    assert "21 сообщение" in text and "&lt;b&gt;" in text

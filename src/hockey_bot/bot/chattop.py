@@ -52,6 +52,38 @@ def top_text(day, top, final: bool) -> str:
     return "\n".join(lines)
 
 
+def _msgs(n: int) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return "сообщение"
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return "сообщения"
+    return "сообщений"
+
+
+def awards_text(day, top) -> str:
+    """Post in our chat when the day's prizes are paid: who, for what, what they got."""
+    medals = {1: icon("top", "🥇"), 2: icon("cards", "🥈"), 3: icon("packs", "🥉")}
+    titles = {1: "Голос чата", 2: "Душа компании", 3: "Всегда на связи"}
+    lines = [
+        icon("trophy", "🏆") + f"<b>Награды за {day:%d.%m} выданы!</b>",
+        "",
+        "Самые активные в чате за вчера — и их призы уже в коллекции:",
+        "",
+    ]
+    for p in top:
+        mention = f'<a href="tg://user?id={p.user.tg_id}">{escape(p.name)}</a>'
+        lines.append(
+            f"{medals[p.place]}<b>{p.place}. {mention}</b> — «{titles[p.place]}»\n"
+            f"    {p.messages} {_msgs(p.messages)} · {chattop.reward_text(p.place)}"
+        )
+    lines += [
+        "",
+        "Сегодня гонка началась заново — пишите, общайтесь, ищите обмены. "
+        "Текущий топ: напишите «топ». Итоги в 00:00 МСК.",
+    ]
+    return "\n".join(lines)
+
+
 def board_text(day, rows, prize) -> str:
     """Top-20 of today's chat; prize places are marked."""
     places = {p.user.tg_id: p.place for p in prize}
@@ -138,7 +170,8 @@ class ChatTopSync:
             return
         chat = economy.SOCIAL_CARDS["chat"][1]
         try:
-            await self.bot.send_message(chat, top_text(yesterday, top, final=True))
+            if top:  # an empty day is not announced
+                await self.bot.send_message(chat, awards_text(yesterday, top))
         except Exception:
             log.warning("chat top post failed", exc_info=True)
         for p in top:
