@@ -42,39 +42,53 @@ PARTNER_EVENT_ON = False  # switched by bot/partner_sync.py
 
 
 def main_menu() -> InlineKeyboardMarkup:
-    # Colour only where it guides: the main action (green) and the subscription (blue).
+    """Rows of 1, 2 and 3 buttons in a rhythm: wide rows for the key actions, short labels in 3s.
+
+    Colour only where it guides: play (green), the road and the subscription (blue).
+    """
+    from datetime import UTC, datetime
+
+    from hockey_bot.game import halloween
+
+    now = datetime.now(UTC)
+    if halloween.START <= now < halloween.END + timedelta(days=3):
+        # the NHL vs KHL button gives way to the Halloween event
+        event = _btn(
+            "Хэллоуин",
+            MenuCb(action="hw"),
+            "event",
+            "success" if halloween.is_active(now) else None,
+        )
+    else:
+        event = _btn("NHL vs KHL", MenuCb(action="event"), "event")
     rows = [
-        [
-            _btn("Найти соперника", MenuCb(action="play"), "play", "success"),
-            _btn("Вызвать друга", MenuCb(action="challenge"), "challenge"),
-        ],
+        [_btn("Найти соперника", MenuCb(action="play"), "play", "success")],
         [
             _btn("Состав", MenuCb(action="lineup"), "lineup"),
             _btn("Коллекция", CardsCb(page=0), "cards"),
         ],
         [
             _btn("Паки", MenuCb(action="packs"), "packs"),
+            _btn("Квесты", MenuCb(action="quests"), "trophy"),
+            _btn("Обмены", MenuCb(action="trades"), "cards"),
+        ],
+        [_btn("Путь в Зал славы", MenuCb(action="career"), "trophy", "primary")],
+        [
+            _btn("Вызвать друга", MenuCb(action="challenge"), "challenge"),
             _btn("Прогнозы", MenuCb(action="predict"), "predict"),
         ],
+        [event],
         [
             _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),
             _btn("FACEOFF+", MenuCb(action="plus"), "plus", "primary"),
         ],
         [
-            _btn("Квесты", MenuCb(action="quests"), "trophy"),
-            _btn("NHL vs KHL", MenuCb(action="event"), "event"),
-        ],
-        [
-            _btn("Обмены", MenuCb(action="trades"), "cards"),
-            _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
-        ],
-        [_btn("Путь в Зал славы", MenuCb(action="career"), "trophy", "primary")],
-        [
             _btn("Профиль", MenuCb(action="profile"), "profile"),
             _btn("Рейтинги", MenuCb(action="top"), "top"),
+            _btn("История", MenuCb(action="history"), "history"),
         ],
         [
-            _btn("История", MenuCb(action="history"), "history"),
+            _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
             _btn("Правила", MenuCb(action="help"), "help"),
         ],
         [
@@ -84,19 +98,6 @@ def main_menu() -> InlineKeyboardMarkup:
     ]
     if PARTNER_EVENT_ON:
         rows.insert(1, [_btn("FACEOFF & ICE Cards", MenuCb(action="ice"), "event", "primary")])
-    from datetime import UTC, datetime
-
-    from hockey_bot.game import halloween
-
-    now = datetime.now(UTC)
-    if halloween.START <= now < halloween.END + timedelta(days=3):
-        # the NHL vs KHL button gives way to the Halloween event
-        rows[5 if PARTNER_EVENT_ON else 4][1] = _btn(
-            "Хэллоуин",
-            MenuCb(action="hw"),
-            "event",
-            "success" if halloween.is_active(now) else None,
-        )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -357,8 +358,11 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
     if card.collection == "default" and not in_lineup:
         price = economy.quick_sell_price(card.base_ovr, card.level)
         kb.row(_btn(f"Продать за {price} монет", CardCb(card_id=card.id, action="sell")))
-    kb.row(_btn("Топ по этой карте", CardCb(card_id=card.id, action="top"), "top"))
-    kb.row(_btn("К коллекции", CardsCb(page=0)), _btn("Состав", MenuCb(action="lineup")))
+    kb.row(
+        _btn("Топ по карте", CardCb(card_id=card.id, action="top"), "top"),
+        _btn("Коллекция", CardsCb(page=0)),
+        _btn("Состав", MenuCb(action="lineup")),
+    )
     return kb.as_markup()
 
 
