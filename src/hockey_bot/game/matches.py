@@ -12,7 +12,6 @@ runner loop, after a restart, and from several processes at once.
 
 from __future__ import annotations
 
-import math
 import random
 import secrets
 from dataclasses import dataclass
@@ -48,6 +47,12 @@ class Timing:
             playback_tick_seconds=settings.playback_tick_seconds,
             min_playback_seconds=settings.min_playback_seconds,
         )
+
+
+# Events that players see (one message each); penalty_end only changes the state.
+SHOWN_EVENTS = frozenset(
+    {"goal", "penalty", "save", "goalie_pulled", "shootout_goal", "shootout_miss"}
+)
 
 
 def _secs(value: float) -> timedelta:
@@ -329,7 +334,11 @@ async def _resolve_segment(
             state_after=result.state.to_dict(),
         )
     )
-    slot_end = max(match.slot_ends_at or now, now + _secs(timing.min_playback_seconds))
+    # Live playback: one visible event every playback tick, then a short beat; no waiting
+    # for the rest of the 30-second slot (players found that boring).
+    shown = sum(1 for e in events if e["kind"] in SHOWN_EVENTS)
+    duration = timing.playback_tick_seconds * (shown + 1) if shown else timing.min_playback_seconds
+    slot_end = now + _secs(duration)
     match.playback = {
         "segment_index": index,
         "events": events,
@@ -356,15 +365,16 @@ async def _playback_step(
     session: AsyncSession, match: Match, timing: Timing, now: datetime, settings: Settings
 ) -> AdvanceResult:
     pb = dict(match.playback)
-    started = datetime.fromisoformat(pb["started_at"])
     ends = datetime.fromisoformat(pb["ends_at"])
     total = len(pb["events"])
     if now >= ends:
         pb["revealed"] = total
-    else:
-        span = max(1e-6, (ends - started).total_seconds())
-        frac = (now - started).total_seconds() / span
-        pb["revealed"] = max(pb["revealed"], min(total, math.floor(frac * total + 0.5)))
+    else:  # reveal up to and including the next shown event
+        nxt = next(
+            (i for i in range(pb["revealed"], total) if pb["events"][i]["kind"] in SHOWN_EVENTS),
+            None,
+        )
+        pb["revealed"] = total if nxt is None else nxt + 1
     match.playback = pb
     if now < ends:
         match.phase_deadline = min(ends, now + _secs(timing.playback_tick_seconds))

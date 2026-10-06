@@ -129,7 +129,7 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
         t0 = time.monotonic()
         finals = await play_until_finished(tg, [anna, boris], timeout=60, skip_prob=0.2, seed=3)
         elapsed = time.monotonic() - t0
-        assert elapsed >= settings.segment_seconds * 3  # segments really take their time
+        assert elapsed >= settings.playback_tick_seconds * 4  # live events take their time
 
         # stale button from segment 1 is rejected
         answer = await anna.press(first_board, first_stage_button)
@@ -150,9 +150,17 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
             assert {d.source for d in decisions} <= {"player", "timeout"}
         for text in finals.values():
             assert "Награда:" in text and "монет" in text
-        # the board was edited in place (one message, many versions)
-        assert len(tg.board(111).history) >= 8
-        assert any("Тактики:" in version for version in tg.board(111).history)
+        # every event is its own live message, and the final board comes after them
+        chat = tg.chat(111)
+        live = [
+            m
+            for m in chat
+            if not m.text.startswith("Матч #")
+            and ("Гол" in m.text or "Удаление" in m.text or "Буллит" in m.text or "Сейв" in m.text)
+        ]
+        assert live
+        boards = [i for i, m in enumerate(chat) if m.text.startswith("Матч #")]
+        assert boards[-1] > chat.index(live[-1])
 
         # profile, leaderboard, history, event
         for cmd, marker in [

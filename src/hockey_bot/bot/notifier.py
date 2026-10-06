@@ -1,4 +1,7 @@
-"""Telegram side of the match runner: one board message per player, edited in place."""
+"""Telegram side of the match runner.
+
+Every shown event (goal, penalty, save...) is its own short message, sent live. The board with
+the tactic buttons is sent anew at each of the pauses, so it is always the last message."""
 
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.rendering import render, rich_caption
 from hockey_bot.db.models import Match, User
-from hockey_bot.game.matches import decisions_for, visible_events
+from hockey_bot.game.matches import SHOWN_EVENTS, decisions_for, visible_events
 from hockey_bot.sim.types import Side
 
 log = logging.getLogger(__name__)
@@ -31,6 +34,8 @@ class TelegramNotifier:
         self.bot = bot
         self.session_factory = session_factory
         self._locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self._sent: dict[tuple[int, str], int] = {}  # (match, side) -> shown events sent
+        self._board_stage: dict[tuple[int, str], int] = {}  # board re-sent at each pause
 
     async def match_started(self, match_id: int) -> None:
         await self.match_updated(match_id)
@@ -60,9 +65,32 @@ class TelegramNotifier:
                 )
             events = visible_events(match)
             now = datetime.now(UTC)
+            shown = [e for e in events if e.kind in SHOWN_EVENTS]
+            names = {s: texts.name(users[s]) for s in Side}
             for side in Side:
                 if users[side] is not None and users[side].is_bot:
                     continue
+                chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
+                key = (match.id, side.value)
+                # after a restart old events are not repeated
+                start = self._sent.get(key, 0 if match.stage == 0 else len(shown))
+                for e in shown[start:]:
+                    await self._safe_send(chat_id, texts.live_event(e, side, names), None)
+                self._sent[key] = len(shown)
+                if (
+                    match.status == "active"
+                    and match.phase == "playback"
+                    and match.playback.get("revealed", 0) > 0
+                ):
+                    continue  # during playback only the event messages
+                # the board goes under the events at every pause and at the final whistle
+                marker = match.stage if match.status == "active" else -1
+                moved = self._board_stage.get(key)
+                if (
+                    match.phase == "decide" and match.stage > 0 or marker == -1
+                ) and moved != marker:
+                    await self._move_board_down(match, side)
+                self._board_stage[key] = marker
                 text = texts.match_board(
                     match,
                     side,
@@ -81,6 +109,24 @@ class TelegramNotifier:
                 await self._render(match, side, text, markup)
             if match.status != "active":
                 self._locks.pop(match_id, None)
+                for side in Side:
+                    self._sent.pop((match.id, side.value), None)
+                    self._board_stage.pop((match.id, side.value), None)
+
+    async def _move_board_down(self, match: Match, side: Side) -> None:
+        """Delete the old board so the new one (with buttons) comes after the events."""
+        chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
+        message_id = match.home_message_id if side is Side.HOME else match.away_message_id
+        if message_id is None:
+            return
+        try:
+            await self.bot.delete_message(chat_id, message_id)
+        except Exception:
+            pass
+        column = "home_message_id" if side is Side.HOME else "away_message_id"
+        setattr(match, column, None)
+        async with self.session_factory() as session, session.begin():
+            await session.execute(update(Match).where(Match.id == match.id).values({column: None}))
 
     async def _render(self, match: Match, side: Side, text: str, markup) -> None:
         chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id

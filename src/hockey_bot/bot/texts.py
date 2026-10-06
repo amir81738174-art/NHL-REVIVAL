@@ -296,6 +296,34 @@ def event_line(e: SimEvent, me: Side, names: dict[Side, str]) -> str:
     return ""
 
 
+def live_event(e: SimEvent, me: Side, names: dict[Side, str]) -> str:
+    """One live match message per event, from the player's point of view."""
+    mine = e.side is me
+    if e.kind == "goal":
+        tag = {
+            "PP": " в большинстве",
+            "SH": " в меньшинстве",
+            "EN": " в пустые ворота",
+            "3x3": " в овертайме",
+            "6x5": " 6 на 5",
+        }.get(e.strength or "", "")
+        assists = f" ({escape(', '.join(e.assists))})" if e.assists else ""
+        score = ""
+        if e.score:
+            a, b = (e.score[0], e.score[1]) if me is Side.HOME else (e.score[1], e.score[0])
+            score = f" · <b>{a}:{b}</b>"
+        head = "<b>ГОЛ!</b>" if mine else "Гол соперника"
+        return (
+            icon("play", "🏒")
+            + f"{head}{tag} · {_clock(e.minute)} · {escape(e.player or '')}{assists}{score}"
+        )
+    if e.kind == "penalty":
+        return icon("history", "⏱") + event_line(e, me, names)
+    if e.kind == "shootout_goal":
+        return icon("play", "🏒") + event_line(e, me, names)
+    return event_line(e, me, names)
+
+
 def _segment_title(index: int) -> str:
     if index < REGULATION_SEGMENTS:
         start = index * SEGMENT_MINUTES
