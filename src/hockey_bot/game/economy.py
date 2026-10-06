@@ -194,6 +194,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "nhl_make",
     "newsmaker",
     "career",
+    "achievements",
 )  # personal rewards: referral pass, contributors
 # Event collections that cannot be traded while their event runs (UTC end; tradable after it).
 HALLOWEEN_EVENT_END = "2026-11-01T21:00:00+00:00"  # 02.11 00:00 MSK

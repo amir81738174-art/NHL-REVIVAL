@@ -437,6 +437,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
         *info.get("event_rewards", []),
         *info.get("halloween_rewards", []),
         *info.get("career_rewards", []),
+        *_ach_summary(info.get("achievements", [])),
     ]:
         lines.append(escape(text))
     if info.get("final_card"):
@@ -790,3 +791,61 @@ def career_top_text(users, me: User, my_place: int | None) -> str:
     if my_place and my_place > len(users):
         lines += ["", f"Ваше место: #{my_place} · очки {me.career_points}"]
     return "\n".join(lines)
+
+
+def achievements_text(rows, new: list[str] | None = None) -> str:
+    from hockey_bot.game.achievements import CATEGORIES
+
+    done = [r for r in rows if r.done]
+    lines = [
+        "Ачивки",
+        f"Получено: <b>{len(done)}</b> из {len(rows)}",
+        "",
+    ]
+    for cat, title in CATEGORIES.items():
+        got = sum(1 for r in done if r.ach.cat == cat)
+        total = sum(1 for r in rows if r.ach.cat == cat)
+        lines.append(f"{title}: {got}/{total}")
+    lines += [
+        "",
+        "12 самых трудных ачивок дают необменную карту Stardust.",
+        "За 10, 20 и 30 ачивок категории и за 30…180 всего — монеты и паки.",
+        "Всё, что вы уже сделали раньше, засчитывается сразу.",
+    ]
+    if new:
+        lines += ["", "Новое:", *(escape(t) for t in new)]
+    return "\n".join(lines)
+
+
+def achievements_cat_text(rows, cat: str) -> str:
+    from hockey_bot.game.achievements import CATEGORIES, TIER_ICON, reward_text
+
+    mine = [r for r in rows if r.ach.cat == cat]
+    lines = [f"<b>{CATEGORIES[cat]}</b> · {sum(r.done for r in mine)}/{len(mine)}", ""]
+    for r in mine:
+        a = r.ach
+        icon_ = TIER_ICON.get(a.tier, "")
+        if a.hidden and not r.done:
+            lines.append(f"{icon_} ??? — скрытая ачивка")
+            continue
+        mark = "✅" if r.done else f"{r.value}/{a.need}"
+        star = " ⭐ карта Stardust" if a.card else ""
+        lines.append(f"{icon_} <b>{escape(a.name)}</b> — {escape(a.cond)} · {mark}{star}")
+        if not r.done:
+            lines.append(f"    награда: {reward_text(a)}")
+    return "\n".join(lines)
+
+
+def _ach_summary(lines: list[str]) -> list[str]:
+    """Match result: one short line, the full list lives on the achievements screen."""
+    import re
+
+    names = [m.group(1) for t in lines if (m := re.search(r"«([^»]+)»", t)) and "Ачивка" in t]
+    marks = sum(1 for t in lines if t.startswith("🏅"))
+    if not names and not marks:
+        return []
+    shown = ", ".join(names[:3]) + (f" и ещё {len(names) - 3}" if len(names) > 3 else "")
+    text = f"Новые ачивки: {shown}" if names else "Новая веха ачивок"
+    if names and marks:
+        text += " + веха"
+    return [text + " — награды в «Ачивках»"]

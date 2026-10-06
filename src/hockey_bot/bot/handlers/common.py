@@ -332,3 +332,50 @@ async def cmd_event(message: Message, sf, user: User) -> None:
 async def on_event(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
     await show(query, await _event_text(sf, user), keyboards.back_to_menu(), visual="event")
+
+
+async def _ach(target, sf, user: User, cat: str | None = None) -> None:
+    from hockey_bot.game import achievements
+
+    if not achievements.is_open():
+        if isinstance(target, CallbackQuery):
+            await target.answer("Скоро!", show_alert=True)
+        else:
+            await target.answer("Скоро!")
+        return
+    async with sf() as session, session.begin():
+        fresh = await session.get(User, user.id)
+        new = await achievements.check(session, fresh)
+        rows, _ = await achievements.view(session, user.id)
+    if isinstance(target, CallbackQuery):
+        await target.answer()
+    if cat:
+        await show(
+            target,
+            texts.achievements_cat_text(rows, cat),
+            keyboards.achievements_back(),
+            visual=None,
+        )
+    else:
+        await show(target, texts.achievements_text(rows, new), keyboards.achievements())
+
+
+@router.message(Command("ach"))
+async def cmd_ach(message: Message, sf, user: User) -> None:
+    await _ach(message, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action == "ach"))
+async def on_ach(query: CallbackQuery, sf, user: User) -> None:
+    await _ach(query, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("ach_")))
+async def on_ach_cat(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    cat = callback_data.action[4:]
+    from hockey_bot.game.achievements import CATEGORIES
+
+    if cat not in CATEGORIES:
+        await query.answer()
+        return
+    await _ach(query, sf, user, cat)

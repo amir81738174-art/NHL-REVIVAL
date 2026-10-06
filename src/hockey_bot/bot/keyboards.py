@@ -84,15 +84,16 @@ def main_menu() -> InlineKeyboardMarkup:
         ],
         [
             _btn("Профиль", MenuCb(action="profile"), "profile"),
+            _btn("Ачивки", MenuCb(action="ach"), "trophy"),
             _btn("Рейтинги", MenuCb(action="top"), "top"),
+        ],
+        [
             _btn("История", MenuCb(action="history"), "history"),
+            _btn("Правила", MenuCb(action="help"), "help"),
+            _btn("Поддержка", MenuCb(action="support"), "help"),
         ],
         [
             _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
-            _btn("Правила", MenuCb(action="help"), "help"),
-        ],
-        [
-            _btn("Поддержка", MenuCb(action="support"), "help"),
             _btn("Цены и документы", MenuCb(action="docs"), "pass"),
         ],
     ]
@@ -100,6 +101,7 @@ def main_menu() -> InlineKeyboardMarkup:
 
     if not career.is_open(now):
         rows.pop(3)  # the road row stays hidden until the release
+        rows[-3] = [b for b in rows[-3] if b.text != "Ачивки"]
     if PARTNER_EVENT_ON:
         rows.insert(1, [_btn("FACEOFF & ICE Cards", MenuCb(action="ice"), "event", "primary")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -605,5 +607,27 @@ def career() -> InlineKeyboardMarkup:
                 _btn("Состав", MenuCb(action="lineup"), "lineup"),
                 _btn("Меню", MenuCb(action="main")),
             ],
+        ]
+    )
+
+
+def achievements() -> InlineKeyboardMarkup:
+    from hockey_bot.game.achievements import CATEGORIES
+
+    items = [_btn(t, MenuCb(action=f"ach_{c}")) for c, t in CATEGORIES.items()]
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            items[0:2],
+            items[2:4],
+            items[4:6],
+            [_btn("Меню", MenuCb(action="main"))],
+        ]
+    )
+
+
+def achievements_back() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn("Ачивки", MenuCb(action="ach"), "trophy"), _btn("Меню", MenuCb(action="main"))]
         ]
     )
