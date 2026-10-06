@@ -223,9 +223,10 @@ MOROZOV = "nhl_make:KHL_SPARTAK_0_MOROZOV"
 # kind -> (title, @username or -100id, card). Empty chat = this reward is hidden.
 # The bot must be an admin of the channel and a member of the chat to check membership.
 SOCIAL_CARDS: dict[str, tuple[str, str, str]] = {
-    "channel": ("Подписка на канал FACEOFF", "", GEEKIE),
-    "chat": ("Вступление в чат FACEOFF", "", MOROZOV),
+    "channel": ("Канал FACEOFF", "@nexcoreteam", GEEKIE),
+    "chat": ("Чат FACEOFF", "@nhl_card", MOROZOV),
 }
+SOCIAL_PING_DAYS = 5  # reminder to players without both cards: first one to everyone
 # (friends, rewards). kinds: coins, pack, card (collection), template ((id, level)), plus (days)
 REFERRAL_LEVELS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
     (1, (("coins", 500),)),

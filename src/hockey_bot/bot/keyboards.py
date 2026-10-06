@@ -100,14 +100,15 @@ def main_menu() -> InlineKeyboardMarkup:
         ],
         [
             _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
-            _btn("Цены и документы", MenuCb(action="docs"), "pass"),
+            _btn("Наши соцсети", MenuCb(action="social"), "cards"),
         ],
+        [_btn("Цены и документы", MenuCb(action="docs"), "pass")],
     ]
     from hockey_bot.game import career
 
     if not career.is_open(now):
         rows.pop(3)  # the road row stays hidden until the release
-        rows[-3] = [b for b in rows[-3] if b.text != "Ачивки"]
+        rows = [[b for b in r if b.text != "Ачивки"] for r in rows]
     if PARTNER_EVENT_ON:
         rows.insert(1, [_btn("FACEOFF & ICE Cards", MenuCb(action="ice"), "event", "primary")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -427,21 +428,19 @@ def packs(
     return kb.as_markup()
 
 
-def social(done: set[str]) -> InlineKeyboardMarkup:
+def social(done: set[str], menu: bool = True) -> InlineKeyboardMarkup:
+    """Links to our channel and chat + «Я подписался» (checks both and gives the cards)."""
     from hockey_bot.game import social as soc
 
-    rows = []
-    for kind, (title, chat, _card) in soc.active().items():
-        if kind in done:
-            rows.append([_btn(f"✓ {title}", MenuCb(action="social"))])
-            continue
-        rows.append(
-            [
-                InlineKeyboardButton(text=title, url=soc.link(chat)),
-                _btn("Проверить", MenuCb(action=f"social_{kind}"), style="success"),
-            ]
-        )
-    rows.append([_btn("Меню", MenuCb(action="main"))])
+    links = [
+        InlineKeyboardButton(text=("✓ " if kind in done else "") + title, url=soc.link(chat))
+        for kind, (title, chat, _card) in soc.active().items()
+    ]
+    rows = [links]
+    if len(done) < len(soc.active()):
+        rows.append([_btn("Я подписался", MenuCb(action="social_check"), "cards", "success")])
+    if menu:
+        rows.append([_btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -456,7 +455,7 @@ def friends(link: str) -> InlineKeyboardMarkup:
         inline_keyboard=[
             [InlineKeyboardButton(text="Отправить приглашение", url=share)],
             *(
-                [[_btn("Карты за подписку", MenuCb(action="social"), "cards", "primary")]]
+                [[_btn("Наши соцсети", MenuCb(action="social"), "challenge")]]
                 if _social_on()
                 else []
             ),

@@ -849,3 +849,24 @@ def _ach_summary(lines: list[str]) -> list[str]:
     if names and marks:
         text += " + веха"
     return [text + " — награды в «Ачивках»"]
+
+
+def social_text(done: set[str], note: str = "", reminder: bool = False) -> str:
+    from hockey_bot.game import social
+
+    names = {"channel": "Морган Гики", "chat": "Иван Морозов"}
+    lines = [
+        icon("cards", "🎁") + "<b>Наши соцсети</b>",
+        "",
+        "Подпишитесь и заберите эксклюзивные карты FACEOFF Make "
+        "(OVR 73, MADE BY EPSTEIN, необменные):",
+    ]
+    for kind, (title, _chat, _card) in social.active().items():
+        mark = "✅" if kind in done else "▫️"
+        lines.append(f"{mark} {title} → {names.get(kind, 'карта')}")
+    lines += ["", "Подпишитесь по кнопкам и нажмите «Я подписался»."]
+    if reminder:
+        lines += ["", "В канале — новости и анонсы, в чате — обмены и общение с игроками."]
+    if note:
+        lines += ["", escape(note)]
+    return "\n".join(lines)
