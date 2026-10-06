@@ -46,10 +46,13 @@ class PlayerCard:
     stats: Mapping[str, int]
     club: str = ""
     league: str = ""
+    gear: str = ""  # event equipment "code:tier" (team-wide effect), "" for none
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["stats"] = dict(self.stats)
+        if not self.gear:
+            data.pop("gear")  # old matches and gear-free lines keep their stored shape
         return data
 
     @classmethod
@@ -63,6 +66,7 @@ class PlayerCard:
             stats={key: int(data["stats"][key]) for key in STAT_KEYS},
             club=str(data.get("club", "")),
             league=str(data.get("league", "")),
+            gear=str(data.get("gear", "")),
         )
 
 
@@ -92,6 +96,16 @@ class Lineup:
     @property
     def skaters(self) -> tuple[PlayerCard, ...]:
         return tuple(p for p in self.players if p.slot != "G")
+
+    @property
+    def gear(self) -> dict[str, int]:
+        """Worn equipment of the line: code -> tier (1..3)."""
+        out: dict[str, int] = {}
+        for p in self.players:
+            if p.gear and ":" in p.gear:
+                code, tier = p.gear.split(":", 1)
+                out[code] = max(out.get(code, 0), int(tier))
+        return out
 
     @property
     def average_ovr(self) -> float:

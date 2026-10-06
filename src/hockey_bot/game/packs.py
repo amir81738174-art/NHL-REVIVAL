@@ -16,7 +16,12 @@ from hockey_bot.game.cards import OwnedCard, add_card, get_lineup
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
 from hockey_bot.game.ledger import change_coins
 
-PACK_NAMES = {"standard": "Стандартный пак", "single": "Одна карточка", "cap_hit": "Пак Cap Hit"}
+PACK_NAMES = {
+    "standard": "Стандартный пак",
+    "single": "Одна карточка",
+    "cap_hit": "Пак Cap Hit",
+    "steampunk": "Стимпанк-пак",
+}
 PACK_PRODUCTS = {"standard": "pack_standard_coins", "single": "pack_single_coins"}
 SLOTS = ("LW", "C", "RW", "LD", "RD", "G")
 
@@ -111,6 +116,7 @@ class OpenedPack:
     pack_type: str
     cards: list[OwnedCard]
     guaranteed_id: int | None = None
+    extras: tuple[str, ...] = ()  # Steampunk pack: what slot 1 gave (blueprint, equipment)
 
 
 async def cards_opened_before(session: AsyncSession, user_id: int) -> int:
@@ -173,6 +179,20 @@ async def open_pack(
         pack.contents = [c.template_id for c in cards]
         await session.flush()
         return OpenedPack(pack.id, pack.pack_type, cards, guaranteed_id)
+    if pack.pack_type == "steampunk":
+        from hockey_bot.game import steampunk
+
+        now = datetime.now(UTC)
+        if now < steampunk.start():
+            raise GameError("Стимпанк-пак открывается с начала ивента, 16.11.")
+        extra = await steampunk.open_slot(session, user_id, rng, now)
+        tpl = await steampunk.pick_card(session, rng, templates, _pick_template)
+        cards.append(await add_card(session, user_id, tpl.id, source=f"pack:{pack.id}"))
+        pack.status = "opened"
+        pack.opened_at = now
+        pack.contents = [c.template_id for c in cards]
+        await session.flush()
+        return OpenedPack(pack.id, pack.pack_type, cards, None, (extra,))
     before = await cards_opened_before(session, user_id)
     totw_pool = list(
         (

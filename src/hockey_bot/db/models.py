@@ -608,3 +608,33 @@ class ChatActivity(Base):
     messages: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # community event: every message of 2+ characters, 3 s apart, no repeats
     raw: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class SteamWallet(Base):
+    """Steampunk event: gears and blueprints of a player (they burn when the event ends)."""
+
+    __tablename__ = "steam_wallet"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    gears: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    blueprints: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    day: Mapped[date | None] = mapped_column(Date, nullable=True)  # Moscow day of day_matches
+    day_matches: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class SteamGear(Base):
+    """A piece of Steampunk equipment; one per code and player, worn on a card or not."""
+
+    __tablename__ = "steam_gear"
+    __table_args__ = (UniqueConstraint("user_id", "code", name="uq_steam_gear"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(32))
+    tier: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    user_card_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_cards.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = _now()

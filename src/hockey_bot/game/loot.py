@@ -30,6 +30,8 @@ COLLECTION_TITLES = {
     "haunted_ice_legend": "Haunted Ice · Легенда",
     "career": "Зал славы",
     "achievements": "Stardust · Ачивки",
+    "steampunk": "Steampunk",
+    "steampunk_craft": "Steampunk · Крафт",
 }
 
 

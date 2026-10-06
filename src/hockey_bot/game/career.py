@@ -4,8 +4,8 @@ Career points are every card point the player's cards ever won (losses and the s
 take them away), so the road never goes back. Fresh cards win +10 per victory and old ones only
 +3, which is why playing many different cards climbs the road much faster.
 
-Every step is paid once through grant_once; players who farmed before the road appeared get all
-steps they already passed on the first claim.
+A passed step only sends a notice; the player takes it with «Забрать» on the road screen. Every
+step is paid once through grant_once; steps passed before the road appeared wait there too.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import CardTemplate, User, UserCard
+from hockey_bot.db.models import CardTemplate, RewardGrant, User, UserCard
 from hockey_bot.game import economy, loot
 from hockey_bot.game.ledger import grant_once
 
@@ -76,8 +76,38 @@ async def _grant(session: AsyncSession, user: User, kind: str, value, key: str) 
     return [got.text] if got else []
 
 
+async def pending(session: AsyncSession, user: User) -> list[int]:
+    """Passed steps (their point needs) whose rewards were not taken yet."""
+    if not is_open():
+        return []
+    taken = set(
+        (
+            await session.scalars(
+                select(RewardGrant.source_key).where(
+                    RewardGrant.user_id == user.id, RewardGrant.source_key.like("career:%")
+                )
+            )
+        ).all()
+    )
+    pts = user.career_points or 0
+    return [n for n, _, _ in economy.CAREER_STEPS if n <= pts and f"career:{n}" not in taken]
+
+
+def notices(before: int, after: int) -> list[str]:
+    """Steps passed by going from `before` to `after` career points."""
+    if not is_open():
+        return []
+    return [
+        f"Путь в Зал славы · шаг {need:,} пройден: награда ждёт, заберите её на «Пути»".replace(
+            ",", " "
+        )
+        for need, kind, value in economy.CAREER_STEPS
+        if before < need <= after
+    ]
+
+
 async def claim(session: AsyncSession, user: User) -> list[str]:
-    """Pay every reached step that was not paid yet (also the ones passed before the road)."""
+    """Pay every reached step that was not paid yet (the «Забрать» button)."""
     if not is_open():
         return []
     texts = []
@@ -161,6 +191,7 @@ class View:
     passed: int
     total: int
     exclusives: list[tuple[int, str, bool]]  # (need, card name, reached)
+    pending: int = 0  # passed steps waiting for «Забрать»
 
 
 async def view(session: AsyncSession, user: User) -> View:
@@ -186,6 +217,7 @@ async def view(session: AsyncSession, user: User) -> View:
         passed=sum(1 for n, _, _ in economy.CAREER_STEPS if n <= pts),
         total=len(economy.CAREER_STEPS),
         exclusives=[(n, names[n], pts >= n) for n in names],
+        pending=len(await pending(session, user)),
     )
 
 

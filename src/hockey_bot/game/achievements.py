@@ -2,7 +2,9 @@
 
 Progress is computed from history (matches, predictions, cards, quests, trades...), so players
 who played before the release get every achievement they already earned on the first check.
-Each unlock is paid once through grant_once("ach:<ID>"); its RewardGrant row is the unlock record.
+An unlock is recorded once through grant_once("ach:<ID>", {"claim": True}) and only sends a notice;
+the player takes the reward with «Забрать» (grant "achpay:<ID>"). Unlock rows from before the claim
+button have no "claim" flag: those were paid on unlock. Milestones work the same (achm / achmpay).
 12 hard achievements give an untradable Stardust card (collection "achievements").
 """
 
@@ -513,7 +515,7 @@ def reward_text(a: Ach) -> str:
 
 
 async def check(session: AsyncSession, user: User) -> list[str]:
-    """Unlock and pay everything reached (also retroactively). Returns notification lines."""
+    """Unlock everything reached (also retroactively). Returns notices; rewards wait for claim."""
     if not is_open():
         return []
     m = await metrics(session, user.id)
@@ -523,9 +525,64 @@ async def check(session: AsyncSession, user: User) -> list[str]:
         if a.id in have or m.get(a.metric, 0) < a.need:
             continue
         key = f"ach:{a.id}"
-        if not await grant_once(session, user.id, key, {"value": m.get(a.metric, 0)}):
+        if not await grant_once(
+            session, user.id, key, {"value": m.get(a.metric, 0), "claim": True}
+        ):
             continue
         have[a.id] = datetime.now(UTC)
+        out.append(f"{TIER_ICON.get(a.tier, '')} Ачивка «{a.name}»: {reward_text(a)}")
+    by_cat = Counter(a.cat for a in all_achievements() if a.id in have)
+    for cat, need, coins, _packs in MILESTONES:
+        got = len(have) if cat == "ALL" else by_cat[cat]
+        if got < need:
+            continue
+        if not await grant_once(session, user.id, f"achm:{cat}:{need}", {"claim": True}):
+            continue
+        out.append(f"🏅 Веха: {need} ачивок {_where(cat)} — {_prize(coins)}")
+    return out
+
+
+def _where(cat: str) -> str:
+    return "всех" if cat == "ALL" else f"«{CATEGORIES[cat]}»"
+
+
+def _prize(coins: int) -> str:
+    return f"{coins} монет" if coins else "пак из 3 карточек"
+
+
+async def pending(session: AsyncSession, uid: int) -> tuple[list[str], list[str]]:
+    """Unlocked achievement ids and milestone keys ("cat:need") whose rewards were not taken."""
+    rows = (
+        await session.execute(
+            select(RewardGrant.source_key, RewardGrant.payload).where(
+                RewardGrant.user_id == uid, RewardGrant.source_key.like("ach%")
+            )
+        )
+    ).all()
+    keys = {k for k, _ in rows}
+    achs = [
+        k[4:]
+        for k, p in rows
+        if k.startswith("ach:") and (p or {}).get("claim") and f"achpay:{k[4:]}" not in keys
+    ]
+    marks = [
+        k[5:]
+        for k, p in rows
+        if k.startswith("achm:") and (p or {}).get("claim") and f"achmpay:{k[5:]}" not in keys
+    ]
+    return achs, marks
+
+
+async def claim(session: AsyncSession, user: User) -> list[str]:
+    """The «Забрать» button: pay every unlocked achievement and milestone not paid yet."""
+    achs, marks = await pending(session, user.id)
+    by_id = {a.id: a for a in all_achievements()}
+    out: list[str] = []
+    for ach_id in achs:
+        a = by_id.get(ach_id)
+        key = f"achpay:{ach_id}"
+        if a is None or not await grant_once(session, user.id, key):
+            continue
         if a.coins:
             await loot.grant(session, user, "coins", a.coins, key)
         for i in range(a.singles):
@@ -534,22 +591,19 @@ async def check(session: AsyncSession, user: User) -> list[str]:
             await loot.grant(session, user, "pack", "standard", f"{key}:p{i}")
         if a.card:
             await loot.grant(session, user, "template", (a.card, 0), f"{key}:card")
-        out.append(f"{TIER_ICON.get(a.tier, '')} Ачивка «{a.name}»: {reward_text(a)}")
-    by_cat = Counter(a.cat for a in all_achievements() if a.id in have)
-    for cat, need, coins, packs in MILESTONES:
-        got = len(have) if cat == "ALL" else by_cat[cat]
-        if got < need:
+        out.append(f"{TIER_ICON.get(a.tier, '')} «{a.name}»: {reward_text(a)}")
+    rules = {f"{cat}:{need}": (cat, need, coins, packs) for cat, need, coins, packs in MILESTONES}
+    for mark in marks:
+        rule = rules.get(mark)
+        key = f"achmpay:{mark}"
+        if rule is None or not await grant_once(session, user.id, key):
             continue
-        key = f"achm:{cat}:{need}"
-        if not await grant_once(session, user.id, key):
-            continue
+        cat, need, coins, packs = rule
         if coins:
             await loot.grant(session, user, "coins", coins, key)
         if packs:
             await loot.grant(session, user, "pack", "standard", key)
-        where = "всех" if cat == "ALL" else f"«{CATEGORIES[cat]}»"
-        prize = f"{coins} монет" if coins else "пак из 3 карточек"
-        out.append(f"🏅 Веха: {need} ачивок {where} — {prize}")
+        out.append(f"🏅 Веха {need} ачивок {_where(cat)}: {_prize(coins)}")
     return out
 
 

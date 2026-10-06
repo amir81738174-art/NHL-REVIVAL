@@ -527,6 +527,13 @@ def _final_block(match: Match, me: Side) -> list[str]:
             f"<b>{trophy['title']}</b>: "
             f"{escape(trophy['text'])}"
         )
+    sp = info.get("steampunk")
+    if sp is not None:
+        lines.append(
+            f"Стимпанк: +{sp['gears']} шестерёнок · осталось матчей с шестерёнками {sp['left']}"
+            if sp["gears"]
+            else "Стимпанк: лимит 25 матчей с шестерёнками на сегодня исчерпан"
+        )
     pass_info = info.get("pass") or {}
     if pass_info.get("xp"):
         lines.append(f"FACEOFF Pass: +{pass_info['xp']} опыта")
@@ -550,8 +557,11 @@ def _final_block(match: Match, me: Side) -> list[str]:
     return lines
 
 
-def pack_opened(cards: list[OwnedCard], guaranteed_id: int | None = None) -> str:
+def pack_opened(
+    cards: list[OwnedCard], guaranteed_id: int | None = None, extras: tuple[str, ...] = ()
+) -> str:
     lines = [icon("packs", "📦") + "<b>Пак открыт</b>", ""]
+    lines += [escape(t) for t in extras]
     for card in sorted(cards, key=lambda c: -c.ovr):
         lines.append(card_line(card) + (" · гарантия" if card.id == guaranteed_id else ""))
     lines += ["", "Карточки добавлены в коллекцию."]
@@ -692,7 +702,31 @@ def plus_text(until) -> str:
     return "\n".join(lines)
 
 
-def pass_text(view) -> str:
+CLAIM_PLACES = {
+    "pass": "FACEOFF Pass: новый уровень",
+    "career": "Путь в Зал славы: новый шаг",
+    "ach": "Ачивки: новые достижения",
+}
+
+
+def claims_notice(claims) -> str:
+    """Short message after a match: what was reached and where to take it."""
+    lines = [icon("packs", "🎁") + "<b>Награды ждут</b>", ""]
+    lines += [CLAIM_PLACES[c] for c in claims if c in CLAIM_PLACES]
+    lines += ["", "Зайдите по кнопке ниже и нажмите «Забрать награды»."]
+    return "\n".join(lines)
+
+
+def _claim_lines(got: list[str] | None, pending: int) -> list[str]:
+    out: list[str] = []
+    if got:
+        out += ["<b>Получено:</b>", *(escape(t) for t in got), ""]
+    if pending:
+        out += [f"<b>Награды ждут: {pending}.</b> Нажмите «Забрать награды».", ""]
+    return out
+
+
+def pass_text(view, got: list[str] | None = None) -> str:
     if view.season is None:
         return icon("pass", "🎟") + "<b>FACEOFF Pass</b>\n\nНовый сезон скоро начнётся."
     s = view.season
@@ -706,6 +740,7 @@ def pass_text(view) -> str:
             else "FACEOFF Pass+ открывается с подпиской FACEOFF+"
         ),
         "",
+        *_claim_lines(got, view.pending),
         "Следующие уровни · бесплатно | FACEOFF Pass+:",
     ]
     for level, free, plus in view.upcoming:
@@ -865,8 +900,7 @@ def hw_boss_text(name: str, ovr: int) -> str:
 
 def career_text(view, new_rewards: list[str] | None = None) -> str:
     lines = [icon("trophy", "🏆") + "<b>Путь в Зал славы</b>", ""]
-    if new_rewards:
-        lines += ["<b>Получено:</b>"] + [escape(t) for t in new_rewards] + [""]
+    lines += _claim_lines(new_rewards, view.pending)
     lines.append(f"Карьерные очки: {_n(view.points)}")
     lines.append(f"Ранг: {view.rank}" + (f" · место #{view.place}" if view.place else ""))
     lines.append(f"Шаги: {view.passed} из {view.total}")
@@ -914,7 +948,9 @@ def career_top_text(users, me: User, my_place: int | None) -> str:
     return "\n".join(lines)
 
 
-def achievements_text(rows, new: list[str] | None = None) -> str:
+def achievements_text(
+    rows, new: list[str] | None = None, pending: int = 0, taken: list[str] | None = None
+) -> str:
     from hockey_bot.game.achievements import CATEGORIES
 
     done = [r for r in rows if r.done]
@@ -935,6 +971,9 @@ def achievements_text(rows, new: list[str] | None = None) -> str:
     ]
     if new:
         lines += ["", "Новое:", *(escape(t) for t in new)]
+    claim = _claim_lines(taken, pending)
+    if claim:
+        lines += ["", *claim[:-1]]
     return "\n".join(lines)
 
 
@@ -969,7 +1008,7 @@ def _ach_summary(lines: list[str]) -> list[str]:
     text = f"Новые ачивки: {shown}" if names else "Новая веха ачивок"
     if names and marks:
         text += " + веха"
-    return [text + " — награды в «Ачивках»"]
+    return [text + " — награды ждут в «Ачивках»"]
 
 
 def social_text(done: set[str], note: str = "", reminder: bool = False) -> str:
@@ -1031,4 +1070,102 @@ def community_text(view, chat: str) -> str:
         "",
         "Считается сообщение от двух символов, фото или стикер, не чаще раза в 3 секунды.",
     ]
+    return "\n".join(lines)
+
+
+# --- Steampunk ------------------------------------------------------------------------------
+def _sp_date(value: str) -> str:
+    return (datetime.fromisoformat(value) + timedelta(hours=3)).strftime("%d.%m")
+
+
+def steampunk_text(view, now) -> str:
+    from hockey_bot.game import steampunk as sp
+
+    end = (sp.end() + timedelta(hours=3) - timedelta(seconds=1)).strftime("%d.%m")
+    lines = [icon("event", "⚙") + f"<b>Стимпанк</b> · до {end}", ""]
+    if not view.active:
+        lines += [
+            f"Ивент начнётся {_sp_date(economy.SP_START)}.",
+            "Сейчас открыт ранний доступ: 3 стимпанк-карты сразу и 2 стимпанк-пака.",
+        ]
+        return "\n".join(lines)
+    worn = sum(1 for _, _, card in view.items if card)
+    lines += [
+        f"Шестерёнки: <b>{view.gears}</b> · Чертежи: <b>{view.blueprints}</b>",
+        f"Матчи с шестерёнками сегодня: {view.today}/{economy.SP_GEAR_MATCHES_PER_DAY}",
+        f"Победа +{economy.SP_GEARS_WIN}, поражение +{economy.SP_GEARS_LOSS}.",
+        "",
+        f"Снаряжение: {len(view.items)} из {len(economy.SP_GEAR)} · надето {worn} из "
+        f"{economy.SP_GEAR_SLOTS}",
+        f"Крафт: {len(view.crafted)} из {len(economy.SP_CRAFT)}",
+        "",
+        f"Стимпанк-пак стоит {economy.SP_PACK_PRICE} шестерёнок. В нём чертёж или снаряжение "
+        "и одна карточка. Стимпанк-карта выпадает с шансом 20%, гарантии нет.",
+        "Чертежи дают только пак и мифический трофей дня.",
+        "В конце ивента шестерёнки, чертежи и снаряжение сгорают. Собранные карты остаются.",
+    ]
+    return "\n".join(lines)
+
+
+def steampunk_gear_text(view) -> str:
+    from hockey_bot.game import steampunk as sp
+
+    lines = [icon("event", "⚙") + "<b>Снаряжение</b>", ""]
+    owned = {code: (tier, card) for code, tier, card in view.items}
+    for code in sp.GEAR_ORDER:
+        if code in owned:
+            tier, card = owned[code]
+            where = f" · надето: {escape(card)}" if card else ""
+            lines.append(f"<b>{sp.gear_title(code, tier)}</b>: {sp.gear_effect(code, tier)}{where}")
+        else:
+            lines.append(f"{sp.gear_name(code)}: нет")
+    lines += [
+        "",
+        f"Надевается на карточку состава, работает на всё звено. Не больше "
+        f"{economy.SP_GEAR_SLOTS} сразу, на одной карточке одно.",
+        f"Улучшение: сталь → латунь {economy.SP_UPGRADE_COST[1]}, латунь → золото "
+        f"{economy.SP_UPGRADE_COST[2]} шестерёнок. Повтор из пака даёт "
+        f"{economy.SP_DUPLICATE_GEARS} шестерёнок.",
+    ]
+    return "\n".join(lines)
+
+
+def steampunk_item_text(code: str, tier: int, card: str | None) -> str:
+    from hockey_bot.game import steampunk as sp
+
+    lines = [icon("event", "⚙") + f"<b>{sp.gear_title(code, tier)}</b>", ""]
+    lines.append(f"Эффект: {sp.gear_effect(code, tier)}")
+    if tier < 3:
+        lines.append(f"Следующий уровень: {sp.gear_effect(code, tier + 1)}")
+    lines.append(f"Надето: {escape(card)}" if card else "Не надето")
+    return "\n".join(lines)
+
+
+def steampunk_craft_text(view) -> str:
+    lines = [icon("event", "⚙") + "<b>Крафт</b>", ""]
+    lines.append(f"У вас: чертежи {view.blueprints} · шестерёнки {view.gears}")
+    lines.append("")
+    for tid, bp, gears, name in economy.SP_CRAFT:
+        done = " · собрана" if tid in view.crafted else ""
+        lines.append(f"<b>{name}</b>: {bp} чертежей + {gears} шестерёнок{done}")
+    lines += [
+        "",
+        "Каждую карту можно собрать один раз. Карты остаются после ивента и не обмениваются.",
+    ]
+    return "\n".join(lines)
+
+
+def steampunk_bundle_text(state: str) -> str:
+    lines = [
+        icon("packs", "🎁") + "<b>Ранний доступ</b>",
+        "",
+        f"{economy.SP_BUNDLE_CARDS} разные стимпанк-карты сразу и {economy.SP_BUNDLE_PACKS} "
+        "стимпанк-пака. Паки открываются с начала ивента.",
+        "В паках стимпанк-карта не гарантирована.",
+        f"Цена: {economy.SP_BUNDLE_PRICE_RUB} ₽",
+    ]
+    if state == "soon":
+        lines.append(f"В продаже с {_sp_date(economy.SP_BUNDLE_SALE[0])}.")
+    elif state == "over":
+        lines.append("Продажа закончилась.")
     return "\n".join(lines)

@@ -49,6 +49,8 @@ ADMIN_HELP = (
     "/broadcast &lt;текст&gt; — рассылка (с подтверждением)\n"
     "/errors — последние ошибки\n"
     "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать FACEOFF+ для теста\n"
+    "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
+    "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;cap_hit|standard|single&gt; — выдать пак для теста\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
     "/real_result &lt;id&gt; &lt;хозяева&gt; &lt;гости&gt; — вписать итоговый счёт (с ОТ/буллитами)"
@@ -132,6 +134,28 @@ def build_router(admin_ids: frozenset[int]) -> Router:
                     s, message.from_user.id, parts[0], int(parts[1]), datetime.now(UTC)
                 )
             return f"FACEOFF+ игроку #{user.id} до {until:%d.%m.%Y %H:%M} UTC"
+
+        await run(message, do)
+
+    @router.message(Command("sp_bundle"))
+    async def cmd_sp_bundle(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, got = await admin.give_sp_bundle(s, message.from_user.id, parts[0])
+            return f"Ранний доступ игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
+
+        await run(message, do)
+
+    @router.message(Command("give_sp"))
+    async def cmd_give_sp(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 3)
+            async with sf() as s, s.begin():
+                user = await admin.give_sp(
+                    s, message.from_user.id, parts[0], int(parts[1]), int(parts[2])
+                )
+            return f"Стимпанк игроку #{user.id}: +{parts[1]} шестерёнок, +{parts[2]} чертежей"
 
         await run(message, do)
 

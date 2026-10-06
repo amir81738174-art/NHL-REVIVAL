@@ -62,6 +62,15 @@ XG_MATRIX: dict[Tactic, dict[Tactic, float]] = {
 FATIGUE_MULT = {P: 1.25, B: 1.0, D: 0.85}
 PENALTY_MULT = {P: 1.05, B: 1.0, D: 1.15}
 
+# Steampunk equipment (event): code -> effect per tier 1..3. A line without gear plays exactly
+# as before, so replays of older matches do not change.
+GEAR_PP_GOAL = {1: 0.03, 2: 0.05, 3: 0.07}  # steam_shot: own power-play goal chance
+GEAR_PK_GOAL = {1: 0.03, 2: 0.05, 3: 0.07}  # brass_pads: opponent power-play goal chance
+GEAR_PRESSURE_FATIGUE = {1: 0.15, 2: 0.25, 3: 0.35}  # pressure_valve
+GEAR_LATE_SKATING = {1: 2, 2: 3, 3: 4}  # clockwork: skating points in segments 3 and 4
+GEAR_OT_GOALIE = {1: 2, 2: 3, 3: 4}  # boiler_mask: goalie rating in overtime and shootout
+SKATING_POINT = 0.006  # +1 skating ~ +0.6 % to attack and defense
+
 
 def derive_seed(seed: int, *parts: object) -> int:
     raw = ":".join([ENGINE_VERSION, str(seed), *map(str, parts)]).encode()
@@ -126,6 +135,8 @@ class _SegmentSim:
         self.ratings: dict[Side, TeamRatings] = {s: team_ratings(lineups[s]) for s in Side}
         self.events: list[SimEvent] = []
         self.highlight_saves = {Side.HOME: 0, Side.AWAY: 0}
+        self.gear = {s: lineups[s].gear for s in Side}
+        self.late = False  # segments 3 and 4 (clockwork)
 
     # --- helpers -----------------------------------------------------------------------------
     def score(self) -> tuple[int, int]:
@@ -139,11 +150,23 @@ class _SegmentSim:
             on_ice += 1
         return max(3, on_ice)
 
-    def eff(self, side: Side, value: float) -> float:
-        return value * (1 - FATIGUE_IMPACT * self.state.team(side).fatigue)
+    def eff(self, side: Side, value: float, skating: bool = True) -> float:
+        value = value * (1 - FATIGUE_IMPACT * self.state.team(side).fatigue)
+        tier = self.gear[side].get("clockwork")
+        if skating and self.late and tier:
+            value *= 1 + GEAR_LATE_SKATING[tier] * SKATING_POINT
+        return value
+
+    def goalie(self, side: Side, overtime: bool) -> float:
+        value = self.ratings[side].goalie
+        tier = self.gear[side].get("boiler_mask")
+        if overtime and tier:
+            value += GEAR_OT_GOALIE[tier]
+        return value
 
     # --- main loop ---------------------------------------------------------------------------
     def run_regulation(self, segment_index: int) -> None:
+        self.late = segment_index >= 2
         start = segment_index * SEGMENT_MINUTES
         for tick in range(SEGMENT_MINUTES):
             minute = start + tick
@@ -207,7 +230,7 @@ class _SegmentSim:
                 p_goal = EMPTY_NET_GOAL_PROB
                 strength = "EN"
             else:
-                goalie = self.eff(opp, opp_r.goalie)
+                goalie = self.eff(opp, self.goalie(opp, overtime), skating=False)
                 p_goal = (
                     BASE_GOAL_PROB
                     * mult**0.4
@@ -216,8 +239,11 @@ class _SegmentSim:
                     * (75 / goalie) ** 1.8
                     * strength_quality
                 )
-                p_goal = min(0.45, max(0.01, p_goal))
                 strength = self.strength_label(side, overtime)
+                if strength == "PP":
+                    p_goal *= 1 + GEAR_PP_GOAL.get(self.gear[side].get("steam_shot", 0), 0)
+                    p_goal *= 1 - GEAR_PK_GOAL.get(self.gear[opp].get("brass_pads", 0), 0)
+                p_goal = min(0.45, max(0.01, p_goal))
             roll = self.rng.random()
             if roll < p_goal:
                 self.goal(side, shooter, minute, strength, overtime)
@@ -323,6 +349,9 @@ class _SegmentSim:
                 fatigue *= 1.3  # killing a penalty is exhausting
             if overtime:
                 fatigue *= 1.3
+            valve = self.gear[side].get("pressure_valve")
+            if valve and tactic is Tactic.PRESSURE:
+                fatigue *= 1 - GEAR_PRESSURE_FATIGUE[valve]
             team.fatigue = min(0.95, team.fatigue + fatigue)
             now = minute + 1.0
             for end in [p for p in team.penalties if p <= now]:
@@ -406,7 +435,11 @@ def _shootout(state: MatchState, home: Lineup, away: Lineup, rng: random.Random)
     shooters = {
         side: sorted(lineups[side].skaters, key=shootout_skill, reverse=True)[:3] for side in Side
     }
-    goalies = {side: team_ratings(lineups[side]).goalie for side in Side}
+    goalies = {
+        side: team_ratings(lineups[side]).goalie
+        + GEAR_OT_GOALIE.get(lineups[side].gear.get("boiler_mask", 0), 0)
+        for side in Side
+    }
     order = [Side.HOME, Side.AWAY] if rng.random() < 0.5 else [Side.AWAY, Side.HOME]
     goals = {Side.HOME: 0, Side.AWAY: 0}
     minute = REGULATION_SEGMENTS * SEGMENT_MINUTES + OT_MINUTES

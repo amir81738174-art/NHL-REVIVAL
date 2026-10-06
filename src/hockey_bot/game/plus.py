@@ -37,7 +37,7 @@ async def is_plus(session: AsyncSession, user_id: int, now: datetime) -> bool:
 async def grant(
     session: AsyncSession, user: User, days: int, now: datetime, source_key: str
 ) -> datetime:
-    """Start or extend FACEOFF+; monthly coins once per period; Pass+ rewards catch up."""
+    """Start or extend FACEOFF+; monthly coins once per period; Pass+ levels become claimable."""
     current = await active_until(session, user.id, now)
     start = current or now
     sub = Subscription(
@@ -46,9 +46,6 @@ async def grant(
     session.add(sub)
     await session.flush()
     await change_coins(session, user.id, economy.PLUS_MONTHLY_COINS, "nhl_plus", source_key)
-    from hockey_bot.game import nhlpass
-
-    await nhlpass.claim(session, user, now)
     return sub.expires_at
 
 

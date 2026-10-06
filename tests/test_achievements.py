@@ -69,6 +69,18 @@ async def test_stardust_card_and_milestone(session_factory, monkeypatch):
         got = await achievements.check(s, user)
         assert sum("Ачивка" in t for t in got) == 180
         assert any("Веха: 180" in t for t in got)
+        achs, marks = await achievements.pending(s, uid)
+        assert len(achs) == 180 and marks  # unlocked, nothing paid yet
+        no_card = await s.scalar(
+            select(func.count())
+            .select_from(UserCard)
+            .where(UserCard.user_id == uid, UserCard.template_id == target.card)
+        )
+        assert no_card == 0
+        paid = await achievements.claim(s, user)
+        assert len(paid) == 180 + len(marks)
+        assert await achievements.claim(s, user) == []  # once
+        assert await achievements.pending(s, uid) == ([], [])
         owned = await s.scalar(
             select(func.count())
             .select_from(UserCard)

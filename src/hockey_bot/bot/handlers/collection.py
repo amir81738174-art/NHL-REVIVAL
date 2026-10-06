@@ -282,7 +282,7 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
     await query.answer("Пак открыт")
     await show(
         query,
-        texts.pack_opened(opened.cards, opened.guaranteed_id),
+        texts.pack_opened(opened.cards, opened.guaranteed_id, opened.extras),
         keyboards.packs([], can_buy=False),
         visual="pack",
         cards=sorted(opened.cards, key=lambda c: -c.ovr),

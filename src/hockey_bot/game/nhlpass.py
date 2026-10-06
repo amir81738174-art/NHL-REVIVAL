@@ -1,7 +1,8 @@
 """FACEOFF Pass: a 30-level reward track per season; FACEOFF Pass+ is the second track of FACEOFF+.
 
-Pass XP comes from matches, wins, daily trophies and correct predictions. Levels are claimed
-automatically and idempotently (one reward grant per season, track and level).
+Pass XP comes from matches, wins, daily trophies and correct predictions. A reached level only
+sends a notice; the player takes the rewards with «Забрать» on the pass screen (claim), paid
+idempotently (one reward grant per season, track and level).
 """
 
 from __future__ import annotations
@@ -52,10 +53,11 @@ async def get_xp(session: AsyncSession, user_id: int, season: PassSeason) -> int
 async def add_xp(
     session: AsyncSession, user: User, amount: int, now: datetime, is_plus: bool | None = None
 ) -> tuple[int, list[str]]:
-    """Add pass XP (x1.2 for FACEOFF+) and claim new levels. Returns (xp added, reward texts)."""
+    """Add pass XP (x1.2 for FACEOFF+). Returns (xp added, notices about newly reached levels)."""
     season = season_at(now)
     if season is None or amount <= 0:
         return 0, []
+    before = level_of(await get_xp(session, user.id, season))
     if is_plus is None:
         is_plus = await plus.is_plus(session, user.id, now)
     if is_plus:
@@ -67,7 +69,39 @@ async def add_xp(
             set_={"xp": PassProgress.xp + amount, "updated_at": now},
         )
     )
-    return amount, await claim(session, user, now, is_plus)
+    after = level_of(await get_xp(session, user.id, season))
+    if after <= before:
+        return amount, []
+    return amount, [f"FACEOFF Pass · уровень {after}: награда ждёт, заберите её в «Пассе»"]
+
+
+async def pending(
+    session: AsyncSession, user_id: int, now: datetime, is_plus: bool | None = None
+) -> list[tuple[int, str]]:
+    """Reached levels whose rewards were not taken yet: (level, track)."""
+    season = season_at(now)
+    if season is None:
+        return []
+    if is_plus is None:
+        is_plus = await plus.is_plus(session, user_id, now)
+    level = level_of(await get_xp(session, user_id, season))
+    taken = set(
+        (
+            await session.scalars(
+                select(RewardGrant.source_key).where(
+                    RewardGrant.user_id == user_id,
+                    RewardGrant.source_key.like(f"npass:{season.code}:%"),
+                )
+            )
+        ).all()
+    )
+    tracks = ("free", "plus") if is_plus else ("free",)
+    return [
+        (lvl, track)
+        for lvl in range(1, level + 1)
+        for track in tracks
+        if f"npass:{season.code}:{track}:{lvl}" not in taken
+    ]
 
 
 async def _give(
@@ -134,6 +168,7 @@ class PassView:
     is_plus: bool
     plus_until: datetime | None
     upcoming: list[tuple[int, str, str]]  # level, free reward, plus reward
+    pending: int = 0  # reached levels × tracks waiting for «Забрать»
 
 
 async def view(session: AsyncSession, user_id: int, now: datetime) -> PassView:
@@ -153,7 +188,8 @@ async def view(session: AsyncSession, user_id: int, now: datetime) -> PassView:
         for lvl in range(max(1, start), max(1, start) + 5)
     ]
     in_level = xp - level * economy.PASS_LEVEL_XP if level < economy.PASS_MAX_LEVEL else 0
-    return PassView(season, xp, level, in_level, until is not None, until, upcoming)
+    waiting = len(await pending(session, user_id, now, until is not None))
+    return PassView(season, xp, level, in_level, until is not None, until, upcoming, waiting)
 
 
 async def claimed_plus_levels(session: AsyncSession, user_id: int, season: PassSeason) -> int:

@@ -60,7 +60,9 @@ async def test_random_daily_weekly_and_mega_quests(session_factory):
         }
         texts = await quests.track(s, user, IN_SEASON, big)
         plain = [q for q in [*view.daily, *view.weekly, *view.mega] if q.param is None]
-        assert len(texts) == len(plain)  # player quests need their own player metrics
+        done = [t for t in texts if t.startswith("Квест выполнен")]
+        assert len(done) == len(plain)  # player quests need their own player metrics
+        assert all(t.startswith(("Квест выполнен", "FACEOFF Pass ·")) for t in texts)
         assert await quests.track(s, user, IN_SEASON, big) == []  # paid once
     async with sf() as s, s.begin():
         tomorrow = await quests.view(s, uid, IN_SEASON + timedelta(days=1))

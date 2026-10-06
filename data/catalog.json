@@ -13390,6 +13390,411 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "steampunk:NHL_NEW_JERSEY_13_HISCHIER",
+      "collection": "steampunk",
+      "league": "NHL",
+      "club": "NEW JERSEY",
+      "club_ru": "Нью-Джерси Девилз",
+      "first_name": "NICO",
+      "last_name": "HISCHIER",
+      "number": 13,
+      "position": "C",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 77,
+        "SHT": 77,
+        "PAS": 79,
+        "HND": 78,
+        "DEF": 73,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "HISCHIER",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:NHL_NASHVILLE_9_FORSBERG",
+      "collection": "steampunk",
+      "league": "NHL",
+      "club": "NASHVILLE",
+      "club_ru": "Нэшвилл Предаторз",
+      "first_name": "FILIP",
+      "last_name": "FORSBERG",
+      "number": 9,
+      "position": "LW",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 76,
+        "SHT": 77,
+        "PAS": 75,
+        "HND": 76,
+        "DEF": 71,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "FORSBERG",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:NHL_NEW_JERSEY_28_MEIER",
+      "collection": "steampunk",
+      "league": "NHL",
+      "club": "NEW JERSEY",
+      "club_ru": "Нью-Джерси Девилз",
+      "first_name": "TIMO",
+      "last_name": "MEIER",
+      "number": 28,
+      "position": "RW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 75,
+        "SHT": 76,
+        "PAS": 74,
+        "HND": 75,
+        "DEF": 70,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "MEIER",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:NHL_OTTAWA_72_CHABOT",
+      "collection": "steampunk",
+      "league": "NHL",
+      "club": "OTTAWA",
+      "club_ru": "Оттава Сенаторз",
+      "first_name": "THOMAS",
+      "last_name": "CHABOT",
+      "number": 72,
+      "position": "LD",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 75,
+        "SHT": 73,
+        "PAS": 76,
+        "HND": 74,
+        "DEF": 79,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "CHABOT",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:NHL_PITTSBURGH_58_LETANG",
+      "collection": "steampunk",
+      "league": "NHL",
+      "club": "PITTSBURGH",
+      "club_ru": "Питтсбург Пингвинз",
+      "first_name": "KRIS",
+      "last_name": "LETANG",
+      "number": 58,
+      "position": "RD",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 74,
+        "SHT": 72,
+        "PAS": 75,
+        "HND": 73,
+        "DEF": 78,
+        "PHY": 76
+      },
+      "has_photo": true,
+      "photo_key": "LETANG",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:NHL_NY_ISLANDERS_40_VARLAMOV",
+      "collection": "steampunk",
+      "league": "NHL",
+      "club": "NY ISLANDERS",
+      "club_ru": "Нью-Йорк Айлендерс",
+      "first_name": "SEMYON",
+      "last_name": "VARLAMOV",
+      "number": 40,
+      "position": "G",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 69,
+        "SHT": 63,
+        "PAS": 67,
+        "HND": 68,
+        "DEF": 81,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "VARLAMOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:KHL_DINAMO_MOSCOW_16_SHEN",
+      "collection": "steampunk",
+      "league": "KHL",
+      "club": "DINAMO MOSCOW",
+      "club_ru": "Динамо Москва",
+      "first_name": "PAVEL",
+      "last_name": "SHEN",
+      "number": 16,
+      "position": "C",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 76,
+        "SHT": 76,
+        "PAS": 78,
+        "HND": 77,
+        "DEF": 72,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "SHEN",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:KHL_CSKA_10_KOSTIN",
+      "collection": "steampunk",
+      "league": "KHL",
+      "club": "CSKA",
+      "club_ru": "ЦСКА",
+      "first_name": "KLIM",
+      "last_name": "KOSTIN",
+      "number": 10,
+      "position": "LW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 75,
+        "SHT": 76,
+        "PAS": 74,
+        "HND": 75,
+        "DEF": 70,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "KOSTIN",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:KHL_DINAMO_MOSCOW_87_RIMASHEVSKY",
+      "collection": "steampunk",
+      "league": "KHL",
+      "club": "DINAMO MOSCOW",
+      "club_ru": "Динамо Москва",
+      "first_name": "EGOR",
+      "last_name": "RIMASHEVSKY",
+      "number": 87,
+      "position": "RW",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 74,
+        "SHT": 75,
+        "PAS": 73,
+        "HND": 74,
+        "DEF": 69,
+        "PHY": 72
+      },
+      "has_photo": true,
+      "photo_key": "RIMASHEVSKY",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:KHL_DINAMO_MOSCOW_22_PROFACA",
+      "collection": "steampunk",
+      "league": "KHL",
+      "club": "DINAMO MOSCOW",
+      "club_ru": "Динамо Москва",
+      "first_name": "LUKA",
+      "last_name": "PROFACA",
+      "number": 22,
+      "position": "LD",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 73,
+        "SHT": 71,
+        "PAS": 74,
+        "HND": 72,
+        "DEF": 77,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "PROFACA",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:KHL_DINAMO_MOSCOW_5_ZBOROVSKY",
+      "collection": "steampunk",
+      "league": "KHL",
+      "club": "DINAMO MOSCOW",
+      "club_ru": "Динамо Москва",
+      "first_name": "SERGEI",
+      "last_name": "ZBOROVSKY",
+      "number": 5,
+      "position": "RD",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 74,
+        "SHT": 72,
+        "PAS": 75,
+        "HND": 73,
+        "DEF": 78,
+        "PHY": 76
+      },
+      "has_photo": true,
+      "photo_key": "ZBOROVSKY",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk:KHL_CSKA_31_SAMONOV",
+      "collection": "steampunk",
+      "league": "KHL",
+      "club": "CSKA",
+      "club_ru": "ЦСКА",
+      "first_name": "ALEXANDER",
+      "last_name": "SAMONOV",
+      "number": 31,
+      "position": "G",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 71,
+        "SHT": 65,
+        "PAS": 69,
+        "HND": 70,
+        "DEF": 83,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "SAMONOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk_craft:NHL_BOSTON_73_MCAVOY",
+      "collection": "steampunk_craft",
+      "league": "NHL",
+      "club": "BOSTON",
+      "club_ru": "Бостон Брюинз",
+      "first_name": "CHARLIE",
+      "last_name": "MCAVOY",
+      "number": 73,
+      "position": "RD",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 77,
+        "SHT": 75,
+        "PAS": 78,
+        "HND": 76,
+        "DEF": 81,
+        "PHY": 79
+      },
+      "has_photo": true,
+      "photo_key": "MCAVOY",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk_craft:KHL_CSKA_34_GURYANOV",
+      "collection": "steampunk_craft",
+      "league": "KHL",
+      "club": "CSKA",
+      "club_ru": "ЦСКА",
+      "first_name": "DENIS",
+      "last_name": "GURYANOV",
+      "number": 34,
+      "position": "RW",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 79,
+        "SHT": 80,
+        "PAS": 78,
+        "HND": 79,
+        "DEF": 74,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "GURYANOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk_craft:NHL_FLORIDA_19_TKACHUK",
+      "collection": "steampunk_craft",
+      "league": "NHL",
+      "club": "FLORIDA",
+      "club_ru": "Флорида Пантерз",
+      "first_name": "MATTHEW",
+      "last_name": "TKACHUK",
+      "number": 19,
+      "position": "LW",
+      "base_ovr": 80,
+      "stats": {
+        "SKT": 80,
+        "SHT": 82,
+        "PAS": 82,
+        "HND": 81,
+        "DEF": 77,
+        "PHY": 83
+      },
+      "has_photo": true,
+      "photo_key": "TKACHUK",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

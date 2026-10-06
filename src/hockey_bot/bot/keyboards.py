@@ -54,6 +54,16 @@ def _pos(position: str) -> str:
 PARTNER_EVENT_ON = False  # switched by bot/partner_sync.py
 
 
+def _steampunk_btn(now) -> list:
+    from hockey_bot.game import steampunk as sp
+
+    if not sp.is_visible(now):
+        return []
+    return [
+        _btn("Стимпанк", MenuCb(action="sp"), "event", "success" if sp.is_active(now) else None)
+    ]
+
+
 def main_menu() -> InlineKeyboardMarkup:
     """Rows of 1, 2 and 3 buttons in a rhythm: wide rows for the key actions, short labels in 3s.
 
@@ -99,7 +109,7 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Вызвать друга", MenuCb(action="challenge"), "challenge"),
             _btn("Прогнозы", MenuCb(action="predict"), "predict"),
         ],
-        [event],
+        [event, *_steampunk_btn(now)],
         [
             _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),
             _btn("FACEOFF+", MenuCb(action="plus"), "plus", "primary"),
@@ -229,8 +239,9 @@ def predictions(rows, page: int, pages: int) -> InlineKeyboardMarkup:
     return kb.as_markup()
 
 
-def nhl_pass(is_plus: bool) -> InlineKeyboardMarkup:
-    rows = (
+def nhl_pass(is_plus: bool, pending: int = 0) -> InlineKeyboardMarkup:
+    rows = _claim_btn(pending, "pass_claim") if pending else []
+    rows += (
         []
         if is_plus
         else [
@@ -285,12 +296,35 @@ def searching() -> InlineKeyboardMarkup:
     )
 
 
-def after_match() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [_btn("Ещё матч", MenuCb(action="play")), _btn("Меню", MenuCb(action="main"))]
-        ]
-    )
+CLAIM_BUTTONS = {
+    "pass": ("Забрать: Пасс", "pass"),
+    "career": ("Забрать: Путь", "career"),
+    "ach": ("Забрать: Ачивки", "ach"),
+}
+
+
+def claim_row(claims) -> list:
+    """Green buttons to the screens where rewards wait for «Забрать»."""
+    return [
+        _btn(CLAIM_BUTTONS[c][0], MenuCb(action=CLAIM_BUTTONS[c][1]), "packs", "success")
+        for c in claims
+        if c in CLAIM_BUTTONS
+    ]
+
+
+def after_match(claims=()) -> InlineKeyboardMarkup:
+    rows = [[_btn("Ещё матч", MenuCb(action="play")), _btn("Меню", MenuCb(action="main"))]]
+    if claim_row(claims):
+        rows.insert(0, claim_row(claims))
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def claims_notice(claims) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[claim_row(claims)])
+
+
+def _claim_btn(count: int, action: str) -> list:
+    return [[_btn(f"Забрать награды · {count}", MenuCb(action=action), "packs", "success")]]
 
 
 def tactics(match_id: int, stage: int, side: str = "") -> InlineKeyboardMarkup:
@@ -654,9 +688,10 @@ def tops(active: str) -> InlineKeyboardMarkup:
     )
 
 
-def career() -> InlineKeyboardMarkup:
+def career(pending: int = 0) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
+            *(_claim_btn(pending, "career_claim") if pending else []),
             [_btn("Рейтинг карьеры", MenuCb(action="top_career"), "top")],
             [
                 _btn("Состав", MenuCb(action="lineup"), "lineup"),
@@ -666,12 +701,13 @@ def career() -> InlineKeyboardMarkup:
     )
 
 
-def achievements() -> InlineKeyboardMarkup:
+def achievements(pending: int = 0) -> InlineKeyboardMarkup:
     from hockey_bot.game.achievements import CATEGORIES
 
     items = [_btn(t, MenuCb(action=f"ach_{c}")) for c, t in CATEGORIES.items()]
     return InlineKeyboardMarkup(
         inline_keyboard=[
+            *(_claim_btn(pending, "achclaim") if pending else []),
             items[0:2],
             items[2:4],
             items[4:6],
@@ -699,5 +735,105 @@ def community() -> InlineKeyboardMarkup:
                 _btn("Ивент чата", MenuCb(action="community"), "challenge"),
                 _btn("Меню", MenuCb(action="main")),
             ],
+        ]
+    )
+
+
+# --- Steampunk ------------------------------------------------------------------------------
+def steampunk(active: bool, bundle: str) -> InlineKeyboardMarkup:
+    rows = []
+    if active:
+        rows += [
+            [
+                _btn(
+                    f"Купить пак · {economy.SP_PACK_PRICE} шестерёнок",
+                    MenuCb(action="sp_pack"),
+                    "packs",
+                    "success",
+                )
+            ],
+            [
+                _btn("Снаряжение", MenuCb(action="sp_gear"), "lineup"),
+                _btn("Крафт", MenuCb(action="sp_craft"), "cards"),
+            ],
+        ]
+    if bundle == "on":
+        rows.append(
+            [
+                _btn(
+                    f"Ранний доступ · {economy.SP_BUNDLE_PRICE_RUB} ₽",
+                    MenuCb(action="sp_bundle"),
+                    "plus",
+                    "primary",
+                )
+            ]
+        )
+    rows.append([_btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def steampunk_gear(items) -> InlineKeyboardMarkup:
+    from hockey_bot.game import steampunk as sp
+
+    buttons = [
+        _btn(sp.gear_title(code, tier), MenuCb(action=f"sp_g_{code}")) for code, tier, _ in items
+    ]
+    rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+    rows.append([_btn("Назад", MenuCb(action="sp")), _btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def steampunk_item(code: str, tier: int, worn: bool) -> InlineKeyboardMarkup:
+    rows = [[_btn("Надеть на карточку", MenuCb(action=f"sp_on_{code}"), "lineup", "success")]]
+    if worn:
+        rows[0].append(_btn("Снять", MenuCb(action=f"sp_off_{code}")))
+    if tier < 3:
+        rows.append(
+            [
+                _btn(
+                    f"Улучшить · {economy.SP_UPGRADE_COST[tier]} шестерёнок",
+                    MenuCb(action=f"sp_up_{code}"),
+                    "xp",
+                    "primary",
+                )
+            ]
+        )
+    rows.append([_btn("Назад", MenuCb(action="sp_gear"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def steampunk_cards(code: str, lineup: dict) -> InlineKeyboardMarkup:
+    """Choose the card of the line that wears the piece."""
+    buttons = [
+        _btn(f"{slot} · {card.short_name}", MenuCb(action=f"sp_w_{code}_{card.id}"))
+        for slot, card in lineup.items()
+    ]
+    rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+    rows.append([_btn("Назад", MenuCb(action=f"sp_g_{code}"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def steampunk_craft(crafted: set[str]) -> InlineKeyboardMarkup:
+    rows = [
+        [_btn(f"Собрать: {name}", MenuCb(action=f"sp_c_{i}"), "cards", "success")]
+        for i, (tid, _, _, name) in enumerate(economy.SP_CRAFT)
+        if tid not in crafted
+    ]
+    rows.append([_btn("Назад", MenuCb(action="sp")), _btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def steampunk_bundle() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    f"Купить за {economy.SP_BUNDLE_PRICE_RUB} ₽ · доступно позже",
+                    MenuCb(action="sp_buy"),
+                    "plus",
+                    "primary",
+                )
+            ],
+            [_btn("Назад", MenuCb(action="sp"))],
         ]
     )

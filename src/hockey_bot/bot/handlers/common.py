@@ -265,7 +265,7 @@ async def on_top_career(query: CallbackQuery, sf, user: User) -> None:
     await show(query, await _career_top_text(sf, user), keyboards.tops("top_career"), visual="top")
 
 
-async def _career(target, sf, user: User) -> None:
+async def _career(target, sf, user: User, claim: bool = False) -> None:
     from hockey_bot.game import career
 
     if not career.is_open():
@@ -275,14 +275,18 @@ async def _career(target, sf, user: User) -> None:
             await target.answer("Скоро!")
         return
     async with sf() as session, session.begin():
-        fresh = await session.get(User, user.id)
-        got = await career.claim(session, fresh)  # also pays steps passed before the road
+        fresh = await session.get(User, user.id, with_for_update=claim)
+        got = await career.claim(session, fresh) if claim else []
         view = await career.view(session, fresh)
         tiles = await career.exclusive_cards(session)
     if isinstance(target, CallbackQuery):
-        await target.answer()
+        await target.answer(("Награды получены" if got else "Нечего забирать") if claim else None)
     await show(
-        target, texts.career_text(view, got), keyboards.career(), visual="career", cards=tiles
+        target,
+        texts.career_text(view, got),
+        keyboards.career(view.pending),
+        visual="career",
+        cards=tiles,
     )
 
 
@@ -294,6 +298,11 @@ async def cmd_career(message: Message, sf, user: User) -> None:
 @router.callback_query(MenuCb.filter(F.action == "career"))
 async def on_career(query: CallbackQuery, sf, user: User) -> None:
     await _career(query, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action == "career_claim"))
+async def on_career_claim(query: CallbackQuery, sf, user: User) -> None:
+    await _career(query, sf, user, claim=True)
 
 
 async def _history_text(sf, user: User) -> str:
@@ -334,7 +343,7 @@ async def on_event(query: CallbackQuery, sf, user: User) -> None:
     await show(query, await _event_text(sf, user), keyboards.back_to_menu(), visual="event")
 
 
-async def _ach(target, sf, user: User, cat: str | None = None) -> None:
+async def _ach(target, sf, user: User, cat: str | None = None, claim: bool = False) -> None:
     from hockey_bot.game import achievements
 
     if not achievements.is_open():
@@ -344,11 +353,13 @@ async def _ach(target, sf, user: User, cat: str | None = None) -> None:
             await target.answer("Скоро!")
         return
     async with sf() as session, session.begin():
-        fresh = await session.get(User, user.id)
+        fresh = await session.get(User, user.id, with_for_update=claim)
         new = await achievements.check(session, fresh)
+        got = await achievements.claim(session, fresh) if claim else []
         rows, _ = await achievements.view(session, user.id)
+        waiting = sum(map(len, await achievements.pending(session, user.id)))
     if isinstance(target, CallbackQuery):
-        await target.answer()
+        await target.answer(("Награды получены" if got else "Нечего забирать") if claim else None)
     if cat:
         await show(
             target,
@@ -357,7 +368,11 @@ async def _ach(target, sf, user: User, cat: str | None = None) -> None:
             visual=None,
         )
     else:
-        await show(target, texts.achievements_text(rows, new), keyboards.achievements())
+        await show(
+            target,
+            texts.achievements_text(rows, new, waiting, got),
+            keyboards.achievements(waiting),
+        )
 
 
 @router.message(Command("ach"))
@@ -368,6 +383,11 @@ async def cmd_ach(message: Message, sf, user: User) -> None:
 @router.callback_query(MenuCb.filter(F.action == "ach"))
 async def on_ach(query: CallbackQuery, sf, user: User) -> None:
     await _ach(query, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action == "achclaim"))
+async def on_ach_claim(query: CallbackQuery, sf, user: User) -> None:
+    await _ach(query, sf, user, claim=True)
 
 
 @router.callback_query(MenuCb.filter(F.action.startswith("ach_")))

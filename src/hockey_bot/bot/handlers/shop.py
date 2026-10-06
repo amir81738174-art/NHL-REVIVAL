@@ -18,10 +18,15 @@ from hockey_bot.game import nhlpass, plus
 router = RouteTable("shop")
 
 
-async def _pass(sf, user: User):
-    async with sf() as session:
-        view = await nhlpass.view(session, user.id, datetime.now(UTC))
-    return texts.pass_text(view), keyboards.nhl_pass(view.is_plus)
+async def _pass(sf, user: User, claim: bool = False):
+    now = datetime.now(UTC)
+    got: list[str] = []
+    async with sf() as session, session.begin():
+        if claim:
+            fresh = await session.get(User, user.id, with_for_update=True)
+            got = await nhlpass.claim(session, fresh, now)
+        view = await nhlpass.view(session, user.id, now)
+    return texts.pass_text(view, got), keyboards.nhl_pass(view.is_plus, view.pending)
 
 
 async def _plus(sf, user: User):
@@ -47,6 +52,13 @@ async def cmd_plus(message: Message, sf, user: User) -> None:
 async def on_pass(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
     text, markup = await _pass(sf, user)
+    await show(query, text, markup, visual="pass")
+
+
+@router.callback_query(MenuCb.filter(F.action == "pass_claim"))
+async def on_pass_claim(query: CallbackQuery, sf, user: User) -> None:
+    text, markup = await _pass(sf, user, claim=True)
+    await query.answer("Награды получены" if "Получено" in text else "Нечего забирать")
     await show(query, text, markup, visual="pass")
 
 

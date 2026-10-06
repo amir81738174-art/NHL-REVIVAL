@@ -10,7 +10,7 @@ from collections import OrderedDict
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message
 
-from hockey_bot.bot.rendering import render, rich_caption
+from hockey_bot.bot.rendering import render, rich_caption, theme
 
 log = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ _FILE_IDS_MAX = 4000
 
 def screen_key(text: str, visual: str, cards) -> str:
     """Same caption + screen + cards -> same picture, so Telegram's file_id can be reused."""
-    parts = [visual, text]
+    parts = [visual, text, theme() or ""]
     for item in cards or ():
         card = item[1] if isinstance(item, tuple) else item
         slot = item[0] if isinstance(item, tuple) else ""

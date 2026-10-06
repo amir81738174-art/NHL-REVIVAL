@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 
 from sqlalchemy import delete, func, select
@@ -23,6 +24,8 @@ COLLECTION_NAMES = {
     "nhl_make": "FACEOFF Make",
     "newsmaker": "Newsmaker",
     "cap_hit": "Cap Hit",
+    "steampunk": "Steampunk",
+    "steampunk_craft": "Steampunk",
 }
 
 
@@ -45,6 +48,7 @@ class OwnedCard:
     xp: int = 0
     trophies: int = 0
     acquired_matches: int = 0
+    gear: str = ""  # Steampunk equipment worn during the event: "code:tier"
 
     @property
     def ovr(self) -> int:
@@ -83,6 +87,7 @@ class OwnedCard:
             stats=self.stats,
             club=self.club,
             league=self.league,
+            gear=self.gear,
         )
 
 
@@ -187,7 +192,22 @@ async def get_lineup(session: AsyncSession, user_id: int) -> dict[str, OwnedCard
             .where(LineupSlot.user_id == user_id)
         )
     ).all()
-    return {slot: _owned(card, tpl) for slot, card, tpl in rows}
+    lineup = {slot: _owned(card, tpl) for slot, card, tpl in rows}
+    return await with_gear(session, user_id, lineup)
+
+
+async def with_gear(
+    session: AsyncSession, user_id: int, cards: dict[str, OwnedCard]
+) -> dict[str, OwnedCard]:
+    """Attach worn Steampunk equipment while the event runs (it burns at the end)."""
+    from hockey_bot.game import steampunk
+
+    if not cards or not steampunk.is_active():
+        return cards
+    worn = await steampunk.worn(session, user_id)
+    return {
+        k: dataclasses.replace(c, gear=worn[c.id]) if c.id in worn else c for k, c in cards.items()
+    }
 
 
 def to_sim_lineup(lineup: dict[str, OwnedCard]) -> Lineup:

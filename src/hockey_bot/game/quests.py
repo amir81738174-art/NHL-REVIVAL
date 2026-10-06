@@ -268,12 +268,13 @@ async def track(
         if not await grant_once(session, user.id, key, {"code": quest.code}):
             continue
         t = _templates(quest.kind)[quest.code]
-        await nhlpass.add_xp(session, user, t[4], now, is_plus)
+        _, notes = await nhlpass.add_xp(session, user, t[4], now, is_plus)
         if quest.kind == "mega":
             await loot.grant(session, user, t[5], t[6], key)
         elif t[5]:
             await change_coins(session, user.id, t[5], "quest", key)
         texts.append(f"Квест выполнен: {title(quest)} — {reward_text(quest)}")
+        texts += notes
     await session.flush()
     return texts
 

@@ -28,11 +28,15 @@ async def test_free_track_then_plus_catches_up(session_factory):
         user = await s.get(User, uid)
         added, texts = await nhlpass.add_xp(s, user, economy.PASS_LEVEL_XP * 10, IN_SEASON)
         assert added == economy.PASS_LEVEL_XP * 10
-        assert len(texts) == 10 and all(t.startswith("FACEOFF Pass ·") for t in texts)
-        again = await nhlpass.claim(s, user, IN_SEASON)
-        assert again == []  # idempotent
+        assert texts == ["FACEOFF Pass · уровень 10: награда ждёт, заберите её в «Пассе»"]
+        assert len(await nhlpass.pending(s, uid, IN_SEASON)) == 10  # nothing paid by itself
+        got = await nhlpass.claim(s, user, IN_SEASON)
+        assert len(got) == 10 and all(t.startswith("FACEOFF Pass ·") for t in got)
+        assert await nhlpass.claim(s, user, IN_SEASON) == []  # idempotent
         until = await plus.grant(s, user, 30, IN_SEASON, "test:plus")
         assert until == IN_SEASON + timedelta(days=30)
+        assert len(await nhlpass.pending(s, uid, IN_SEASON)) == 10  # Pass+ levels wait
+        assert len(await nhlpass.claim(s, user, IN_SEASON)) == 10
         season_cards = (
             await s.scalars(
                 select(UserCard).where(

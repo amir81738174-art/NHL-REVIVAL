@@ -21,6 +21,7 @@ from hockey_bot.bot.handlers import (
     play,
     predict,
     shop,
+    steampunk,
     trades,
 )
 from hockey_bot.bot.middlewares import (
@@ -116,6 +117,7 @@ def build_dispatcher(
     dp.include_router(legal.router.build())
     dp.include_router(partner.router.build())
     dp.include_router(halloween.router.build())
+    dp.include_router(steampunk.router.build())
     dp.include_router(common.router.build())
     dp.include_router(collection.router.build())
     dp.include_router(play.router.build())

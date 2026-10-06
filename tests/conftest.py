@@ -119,3 +119,9 @@ def _career_open(monkeypatch):
     from hockey_bot.game import economy
 
     monkeypatch.setattr(economy, "CAREER_START", "2000-01-01T00:00:00+00:00")
+
+
+# Seasonal dressing changes screen sizes; tests see the plain screens unless they ask.
+from hockey_bot.bot import rendering as _rendering  # noqa: E402
+
+_rendering.THEME_OVERRIDE = ""

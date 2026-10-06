@@ -38,7 +38,7 @@ ELO_K = 32
 START_RATING = 1000
 
 # Packs
-PACK_SIZES = {"standard": 3, "single": 1, "cap_hit": 5}
+PACK_SIZES = {"standard": 3, "single": 1, "cap_hit": 5, "steampunk": 1}
 STANDARD_PACK_SIZE = PACK_SIZES["standard"]
 STANDARD_PACK_PRICE = 1000
 SINGLE_PACK_PRICE = 380
@@ -192,6 +192,7 @@ TRADE_MAX_CARDS = 5  # per side: e.g. five mid cards for one top card
 TRADE_OFFER_HOURS = 24
 TRADE_LOCKED_COLLECTIONS = (
     "nhl_make",
+    "steampunk_craft",
     "newsmaker",
     "career",
     "achievements",
@@ -470,3 +471,38 @@ CAREER_STEPS: tuple[tuple[int, str, object], ...] = (
     (95_000, "totw", 1),
     (100_000, "exclusive", "career:NHL_WASHINGTON_8_OVECHKIN"),
 )
+
+
+# --- Event «Steampunk» 16.11–30.11: gears, blueprints, equipment, craft --------------------------
+SP_START = "2026-11-15T21:00:00+00:00"  # 16.11 00:00 MSK
+SP_END = "2026-11-30T21:00:00+00:00"  # 01.12 00:00 MSK: gears, blueprints and equipment burn
+SP_GEARS_WIN, SP_GEARS_LOSS = 5, 2
+SP_GEAR_MATCHES_PER_DAY = 25  # only the first 25 rewarded matches of a Moscow day give gears
+SP_PACK_PRICE = 25  # gears
+SP_PACK_BLUEPRINT_CHANCE = 0.60  # slot 1: blueprint, else a piece of equipment
+SP_PACK_CARD_ODDS: tuple[tuple[str, int], ...] = (("steampunk", 20), ("totw", 3), ("default", 77))
+SP_GEAR_TIER_ODDS: tuple[tuple[int, int], ...] = ((1, 80), (2, 17), (3, 3))  # dropped tier
+SP_UPGRADE_COST = {1: 40, 2: 80}  # gears: steel → brass → gold
+SP_DUPLICATE_GEARS = 10  # a duplicate piece (same or lower tier) becomes gears
+SP_GEAR_SLOTS = 2  # pieces worn at once, each on its own card of the line
+SP_MYTHIC_BLUEPRINTS = 1  # extra blueprint with a mythic daily trophy during the event
+SP_TIER_NAMES = {1: "Сталь", 2: "Латунь", 3: "Золото"}
+# code: (name, effect text, values per tier)
+SP_GEAR: dict[str, tuple[str, str, tuple[float, float, float]]] = {
+    "steam_shot": ("Паровой бросок", "гол в большинстве +{}%", (3, 5, 7)),
+    "brass_pads": ("Латунные щитки", "пропущенные в меньшинстве −{}%", (3, 5, 7)),
+    "pressure_valve": ("Клапан давления", "усталость при прессинге −{}%", (15, 25, 35)),
+    "clockwork": ("Часовой механизм", "катание +{} в 3 и 4 отрезке", (2, 3, 4)),
+    "boiler_mask": ("Маска-котёл", "вратарь +{} в овертайме и буллитах", (2, 3, 4)),
+    "lucky_gear": ("Шестерня удачи", "шестерёнки за матч +{}%", (10, 15, 25)),
+}
+SP_CRAFT: tuple[tuple[str, int, int, str], ...] = (  # template, blueprints, gears, name
+    ("steampunk_craft:NHL_BOSTON_73_MCAVOY", 5, 100, "Чарли Макэвой · 77"),
+    ("steampunk_craft:KHL_CSKA_34_GURYANOV", 7, 160, "Денис Гурьянов · 78"),
+    ("steampunk_craft:NHL_FLORIDA_19_TKACHUK", 10, 250, "Мэттью Ткачук · 80"),
+)
+# «Ранний доступ»: 3 different Steampunk pack cards + 2 Steampunk packs (no guaranteed card).
+SP_BUNDLE_PRICE_RUB = 800
+SP_BUNDLE_SALE = ("2026-11-12T21:00:00+00:00", SP_END)  # 13.11 00:00 MSK – end of the event
+SP_BUNDLE_CARDS = 3
+SP_BUNDLE_PACKS = 2

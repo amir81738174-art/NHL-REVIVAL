@@ -167,3 +167,25 @@ async def give_plus(
     action = await audit(session, admin_tg_id, "give_plus", user.id, {"days": days})
     until = await plus.grant(session, user, days, now, f"admin:{action.id}")
     return user, until
+
+
+async def give_sp_bundle(
+    session: AsyncSession, admin_tg_id: int, ref: str
+) -> tuple[User, list[str]]:
+    """«Ранний доступ» (Steampunk) by hand while payments are not connected."""
+    from hockey_bot.game import steampunk
+
+    user = await find_user(session, ref)
+    action = await audit(session, admin_tg_id, "give_sp_bundle", user.id, {})
+    return user, await steampunk.grant_bundle(session, user, f"admin:{action.id}")
+
+
+async def give_sp(session: AsyncSession, admin_tg_id: int, ref: str, gears: int, blueprints: int):
+    """Steampunk gears and blueprints for tests."""
+    from hockey_bot.game import steampunk
+
+    user = await find_user(session, ref)
+    await audit(session, admin_tg_id, "give_sp", user.id, {"gears": gears, "bp": blueprints})
+    await steampunk.wallet(session, user.id)
+    await steampunk._add(session, user.id, gears=gears, blueprints=blueprints)
+    return user

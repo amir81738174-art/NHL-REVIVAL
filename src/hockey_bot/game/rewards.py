@@ -114,7 +114,14 @@ async def daily_trophy(
     reward = await loot.grant(session, user, kind, value, key, rng)
     if reward is None:
         return None
-    return {"rarity": code, "title": title, "text": reward.text, "number": wins, "of": limit}
+    text = reward.text
+    if code == "mythic":
+        from hockey_bot.game import steampunk
+
+        extra = await steampunk.on_mythic_trophy(session, user, key, now)
+        if extra:
+            text += f" + {extra}"
+    return {"rarity": code, "title": title, "text": text, "number": wins, "of": limit}
 
 
 async def _player_metrics(
@@ -372,10 +379,25 @@ async def finalize_match(
                 info["event_rewards"] = await claim_milestones(session, user, event)
             if info.get("halloween"):
                 info["halloween_rewards"] = await halloween.claim_track(session, user)
+            from hockey_bot.game import steampunk
+
+            sp = await steampunk.on_match(session, user, match.id, won, now)
+            if sp is not None:
+                info["steampunk"] = sp
             if info.get("career"):
-                info["career_rewards"] = await career.claim(session, user)
+                after = user.career_points or 0
+                info["career_rewards"] = career.notices(after - info["career"], after)
             if not boss and not user.is_bot:
                 info["achievements"] = await achievements.check(session, user)
+            info["claim"] = [
+                name
+                for name, new in (
+                    ("pass", any(t.startswith("FACEOFF Pass ·") for t in texts + info["quests"])),
+                    ("career", bool(info.get("career_rewards"))),
+                    ("ach", bool(info.get("achievements"))),
+                )
+                if new
+            ]
             if not friendly and not boss:
                 bonus_text = await referrals.on_ranked_match(session, user, now)
                 if bonus_text:

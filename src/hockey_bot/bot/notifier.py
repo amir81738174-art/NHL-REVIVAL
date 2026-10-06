@@ -90,6 +90,7 @@ class TelegramNotifier:
                 # the board goes under the events at every pause and at the final whistle
                 marker = match.stage if match.status == "active" else -1
                 moved = self._board_stage.get(key)
+                first_final = marker == -1 and moved != marker
                 if (
                     match.phase == "decide" and match.stage > 0 or marker == -1
                 ) and moved != marker:
@@ -104,13 +105,18 @@ class TelegramNotifier:
                     side.other in decisions,
                     now,
                 )
+                claims = ((match.rewards or {}).get(side.value) or {}).get("claim") or []
                 if match.status != "active":
-                    markup = keyboards.after_match()
+                    markup = keyboards.after_match(claims)
                 elif match.phase == "decide" and side not in decisions:
                     markup = keyboards.tactics(match.id, match.stage, side.value)
                 else:
                     markup = None
                 await self._render(match, side, text, markup)
+                if first_final and claims and match.status == "finished":
+                    await self._safe_send(
+                        chat_id, texts.claims_notice(claims), keyboards.claims_notice(claims)
+                    )
             if match.status != "active":
                 self._locks.pop(match_id, None)
                 for side in Side:
