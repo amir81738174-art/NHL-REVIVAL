@@ -13,6 +13,7 @@ from typing import Any
 from aiogram import BaseMiddleware
 from aiogram.types import Message, TelegramObject
 
+from hockey_bot.bot.texts import icon
 from hockey_bot.game import chattop, economy, social
 
 log = logging.getLogger(__name__)
@@ -24,18 +25,24 @@ def chat_username() -> str:
 
 
 def top_text(day, top, final: bool) -> str:
-    head = "🏆 <b>Топ чата за " + day.strftime("%d.%m") + ("</b>" if final else "</b> (пока)")
+    head = (
+        icon("trophy", "🏆")
+        + "<b>Топ чата за "
+        + day.strftime("%d.%m")
+        + ("</b>" if final else "</b> (пока)")
+    )
     if not top:
         return (
             head
             + f"\n\nНикто не набрал {economy.CHAT_TOP_MIN_MESSAGES} сообщений. "
             + "Награды: 1-е место — пак из 3 + 300 монет, 2-е — карточка + 200, 3-е — карточка + 100."
         )
-    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    medals = {1: icon("top", "🥇"), 2: icon("cards", "🥈"), 3: icon("packs", "🥉")}
     lines = [head, ""]
     for p in top:
         lines.append(
-            f"{medals[p.place]} {escape(p.name)} — {p.messages} сообщ. · {chattop.reward_text(p.place)}"
+            f"{medals[p.place]}<b>{p.place}.</b> {escape(p.name)} — {p.messages} сообщ. · "
+            f"{chattop.reward_text(p.place)}"
         )
     lines += [
         "",
@@ -113,7 +120,8 @@ class ChatTopSync:
             try:
                 await self.bot.send_message(
                     p.user.tg_id,
-                    f"🏆 {p.place}-е место в чате FACEOFF за {yesterday:%d.%m}! "
+                    icon("trophy", "🏆")
+                    + f"{p.place}-е место в чате FACEOFF за {yesterday:%d.%m}! "
                     f"Награда: {chattop.reward_text(p.place)} — уже у вас.",
                 )
             except Exception:

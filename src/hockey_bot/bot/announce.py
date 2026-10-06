@@ -16,21 +16,32 @@ from hockey_bot.paths import project_root
 
 log = logging.getLogger(__name__)
 
-CHAT_TOP_TEXT = (
-    "🏆 <b>Топ чата — призы каждый день</b>\n\n"
-    "Общайтесь в нашем чате @nhl_card: бот сам считает сообщения и в 00:00 МСК "
-    "награждает трёх самых активных игроков:\n"
-    "🥇 пак из 3 карточек + 300 монет\n"
-    "🥈 карточка + 200 монет\n"
-    "🥉 карточка + 100 монет\n\n"
-    "Засчитываются сообщения от 3 символов, фото и стикеры — не чаще раза в 15 секунд, "
-    "минимум 10 за день. Текущий топ — команда /chattop прямо в чате.\n\n"
-    "А за вступление в чат — эксклюзивная карта Ивана Морозова (MADE BY EPSTEIN): "
-    "меню → «Наши соцсети»."
-)
-# (code, image under data/, caption, button text, button url)
-POSTS: tuple[tuple[str, str, str, str, str], ...] = (
-    ("chattop1", "announce/chat_top.jpg", CHAT_TOP_TEXT, "Зайти в чат", "https://t.me/nhl_card"),
+
+def chat_top_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Топ чата — призы каждый день</b>\n\n"
+        + "Общайтесь в нашем чате @nhl_card: бот сам считает сообщения и в 00:00 МСК "
+        + "награждает трёх самых активных игроков:\n"
+        + icon("top", "🥇")
+        + "<b>1.</b> пак из 3 карточек + 300 монет\n"
+        + icon("cards", "🥈")
+        + "<b>2.</b> карточка + 200 монет\n"
+        + icon("packs", "🥉")
+        + "<b>3.</b> карточка + 100 монет\n\n"
+        + "Засчитываются сообщения от 3 символов, фото и стикеры — не чаще раза в 15 секунд, "
+        + "минимум 10 за день. Текущий топ — команда /chattop прямо в чате.\n\n"
+        + icon("challenge", "🎁")
+        + "А за вступление в чат — эксклюзивная карта Ивана Морозова (MADE BY EPSTEIN): "
+        + "меню → «Наши соцсети»."
+    )
+
+
+# (code, image under data/, caption or a function returning it, button text, button url)
+POSTS: tuple[tuple[str, str, object, str, str], ...] = (
+    ("chattop1", "announce/chat_top.jpg", chat_top_text, "Зайти в чат", "https://t.me/nhl_card"),
 )
 
 
@@ -47,6 +58,7 @@ async def _pending(sf, code: str) -> list[tuple[int, int]]:
 
 async def send_post(bot, sf, post) -> tuple[int, int]:
     code, image, text, button, url = post
+    text = text() if callable(text) else text
     markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=button, url=url)]])
     photo: object = FSInputFile(project_root() / "data" / image)
     sent = failed = 0
