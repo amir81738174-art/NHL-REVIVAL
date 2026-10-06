@@ -51,7 +51,19 @@ class Timing:
 
 # Events that players see (one message each); penalty_end only changes the state.
 SHOWN_EVENTS = frozenset(
-    {"goal", "penalty", "save", "goalie_pulled", "shootout_goal", "shootout_miss"}
+    {
+        "goal",
+        "penalty",
+        "save",
+        "goalie_pulled",
+        "shootout_goal",
+        "shootout_miss",
+        # broadcast lines (game/commentary.py)
+        "c_faceoff",
+        "c_shot",
+        "c_hit",
+        "c_chance",
+    }
 )
 
 
@@ -334,8 +346,24 @@ async def _resolve_segment(
             state_after=result.state.to_dict(),
         )
     )
-    # Live playback: one visible event every playback tick, then a short beat; no waiting
-    # for the rest of the 30-second slot (players found that boring).
+    # Live broadcast: real events plus commentary lines (shots, saves, hits...), one every
+    # playback tick, then a short beat; no waiting for the rest of the 30-second slot.
+    from hockey_bot.game import commentary  # local import: keeps the engine import light
+
+    lines = commentary.build(
+        match.seed,
+        index,
+        {
+            Side.HOME: Lineup.from_list(match.home_lineup),
+            Side.AWAY: Lineup.from_list(match.away_lineup),
+        },
+        {
+            Side.HOME: result.state.home.shots - state.home.shots,
+            Side.AWAY: result.state.away.shots - state.away.shots,
+        },
+        events,
+    )
+    events = commentary.merge(events, lines)
     shown = sum(1 for e in events if e["kind"] in SHOWN_EVENTS)
     duration = timing.playback_tick_seconds * (shown + 1) if shown else timing.min_playback_seconds
     slot_end = now + _secs(duration)

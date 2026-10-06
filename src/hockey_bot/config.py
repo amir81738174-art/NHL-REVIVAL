@@ -51,7 +51,7 @@ class Settings:
     # live events one by one every playback_tick_seconds (~4 events per segment).
     segment_seconds: float = 30.0
     decision_seconds: float = 15.0
-    playback_tick_seconds: float = 2.0
+    playback_tick_seconds: float = 1.5
     min_playback_seconds: float = 3.0
     runner_poll_seconds: float = 0.5
     callback_throttle_seconds: float = 0.4
@@ -110,7 +110,7 @@ def load_settings() -> Settings:
         admin_ids=admin_ids,
         segment_seconds=_float("MATCH_SEGMENT_SECONDS", 30.0),
         decision_seconds=_float("MATCH_DECISION_SECONDS", 15.0),
-        playback_tick_seconds=_float("MATCH_PLAYBACK_TICK_SECONDS", 2.0),
+        playback_tick_seconds=_float("MATCH_PLAYBACK_TICK_SECONDS", 1.5),
         min_playback_seconds=_float("MATCH_MIN_PLAYBACK_SECONDS", 3.0),
         runner_poll_seconds=_float("RUNNER_POLL_SECONDS", 0.5),
         callback_throttle_seconds=_float("CALLBACK_THROTTLE_SECONDS", 0.4),

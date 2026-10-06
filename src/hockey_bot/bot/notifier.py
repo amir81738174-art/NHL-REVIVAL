@@ -75,7 +75,11 @@ class TelegramNotifier:
                 # after a restart old events are not repeated
                 start = self._sent.get(key, 0 if match.stage == 0 else len(shown))
                 for e in shown[start:]:
-                    await self._safe_send(chat_id, texts.live_event(e, side, names), None)
+                    line = texts.live_event(e, side, names)
+                    if line:  # broadcast lines are silent, goals and penalties ring
+                        await self._safe_send(
+                            chat_id, line, None, silent=e.kind.startswith("c_") or e.kind == "save"
+                        )
                 self._sent[key] = len(shown)
                 if (
                     match.status == "active"
@@ -202,10 +206,12 @@ class TelegramNotifier:
                 upload.data = b""
             data = None
 
-    async def _safe_send(self, chat_id: int, text: str, markup):
+    async def _safe_send(self, chat_id: int, text: str, markup, silent: bool = False):
         try:
             return await self._call(
-                lambda: self.bot.send_message(chat_id, text, reply_markup=markup)
+                lambda: self.bot.send_message(
+                    chat_id, text, reply_markup=markup, disable_notification=silent
+                )
             )
         except TelegramForbiddenError:
             log.info("user blocked the bot")

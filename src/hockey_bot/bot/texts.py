@@ -311,6 +311,60 @@ def event_line(e: SimEvent, me: Side, names: dict[Side, str]) -> str:
     return ""
 
 
+_SAVE = (
+    "{g} на месте, шайба в ловушке",
+    "{g} отбивает щитком!",
+    "{g} накрывает шайбу",
+    "сейв! {g} спасает",
+    "{g} ловит без проблем",
+)
+_MISS = ("мимо ворот", "выше перекладины", "шайба уходит за борт", "прошла в сантиметрах от штанги")
+_BLOCK = ("бросок заблокирован", "защитник ложится под шайбу", "шайба попадает в ноги")
+_HIT = (
+    "{p} ({t}) впечатывает {x} в борт",
+    "жёсткий силовой: {p} ({t}) сносит {x}",
+    "{p} ({t}) отбирает шайбу у {x} в углу",
+)
+_CHANCE = (
+    "Опасный момент {w}! {p} чуть-чуть не дотянулся",
+    "Суматоха {w}! {p} не успевает добить",
+    "{p} выходит один на один {w}… и теряет шайбу!",
+)
+_FACEOFF = (
+    "Вбрасывание выигрывает {p} ({t}), игра пошла!",
+    "{p} ({t}) выигрывает вбрасывание, атака!",
+)
+
+
+def _pick(options: tuple[str, ...], e: SimEvent) -> str:
+    return options[int(e.minute * 1000) % len(options)]
+
+
+def _broadcast_line(e: SimEvent, me: Side) -> str:
+    """Commentary between the real events, from the player's point of view."""
+    who = escape(e.player or "")
+    ours = e.side is me
+    team = "вы" if ours else "соперник"
+    t = _clock(e.minute)
+    if e.kind == "c_faceoff":
+        return f"{t} " + _pick(_FACEOFF, e).format(p=who, t=team)
+    if e.kind == "c_shot":
+        goalie = escape(e.assists[0]) if e.assists else "вратарь"
+        if e.strength == "post":
+            tail = "ШТАНГА! Звон на всю арену"
+        else:
+            options = {"save": _SAVE, "miss": _MISS, "block": _BLOCK}.get(e.strength or "", _MISS)
+            tail = _pick(options, e).format(g=goalie)
+        return f"{t} Бросок {who} ({team}) — {tail}"
+    if e.kind == "c_hit":
+        target = escape(e.assists[0]) if e.assists else "соперника"
+        return f"{t} " + _pick(_HIT, e).format(p=who, t=team, x=target)
+    if e.kind == "c_chance":
+        where = "у ворот соперника" if ours else "у ваших ворот"
+        return f"{t} " + _pick(_CHANCE, e).format(p=who, w=where)
+    return ""
+
+
 def live_event(e: SimEvent, me: Side, names: dict[Side, str]) -> str:
     """One live match message per event, from the player's point of view."""
     mine = e.side is me
@@ -334,6 +388,8 @@ def live_event(e: SimEvent, me: Side, names: dict[Side, str]) -> str:
         )
     if e.kind == "penalty":
         return icon("history", "⏱") + event_line(e, me, names)
+    if e.kind.startswith("c_"):
+        return _broadcast_line(e, me)
     if e.kind == "shootout_goal":
         return icon("play", "🏒") + event_line(e, me, names)
     return event_line(e, me, names)
