@@ -13,7 +13,6 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import cache
-from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select, update
@@ -39,8 +38,8 @@ from hockey_bot.db.models import (
 )
 from hockey_bot.game import economy, loot
 from hockey_bot.game.ledger import grant_once
+from hockey_bot.paths import project_root
 
-DATA = Path(__file__).resolve().parents[3] / "data" / "achievements.json"
 CATEGORIES = {
     "A": "Путь игрока",
     "B": "Голы и мастерство",
@@ -83,7 +82,8 @@ class Ach:
 
 @cache
 def all_achievements() -> tuple[Ach, ...]:
-    return tuple(Ach(**row) for row in json.loads(DATA.read_text(encoding="utf-8")))
+    data = project_root() / "data" / "achievements.json"
+    return tuple(Ach(**row) for row in json.loads(data.read_text(encoding="utf-8")))
 
 
 def is_open(now: datetime | None = None) -> bool:
