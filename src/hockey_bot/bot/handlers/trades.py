@@ -10,6 +10,7 @@ from html import escape
 from aiogram import F
 from aiogram.filters import Command, CommandObject, Filter
 from aiogram.types import CallbackQuery, Message
+from sqlalchemy import select
 
 from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import MenuCb, TradeCb
@@ -73,9 +74,13 @@ def _tab_text(rows) -> str:
         lines.append(f"• {escape(r.partner)}: ваши {r.mine} ↔ его {r.theirs} — {labels[r.state]}")
     lines += [
         "",
-        "«Новый обмен» → Telegram ID игрока (он есть в профиле) → игрок принимает → вы оба "
-        "добавляете карточки, обсуждаете в чате и подтверждаете. Обмен проходит, когда "
-        "подтвердили оба.",
+        "<b>Как обменяться</b>",
+        "1. Нажмите «Ссылка для обмена» и отправьте её другу. Он открывает ссылку — "
+        "обмен сразу открыт у вас обоих.",
+        "   (Или «Новый обмен» → Telegram ID друга из его профиля.)",
+        "2. Каждый отмечает кнопками свои карточки, которые отдаёт.",
+        "3. Договоритесь в чате обмена (кнопка «Чат»).",
+        "4. Оба нажимают «Подтвердить» — карточки меняются сразу.",
         "",
         _rules(),
     ]
@@ -108,7 +113,8 @@ async def on_new(query: CallbackQuery, sf, user: User) -> None:
         query,
         texts.icon(*ICON)
         + "<b>Новый обмен</b>\n\nПришлите сообщением <b>Telegram ID</b> игрока, с которым "
-        "хотите поменяться — он есть у него в профиле. Например: <code>123456789</code>",
+        "хотите поменяться — он есть у него в профиле. Например: <code>123456789</code>\n\n"
+        "Проще: вернитесь в «Обмены» и нажмите «Ссылка для обмена» — другу не нужно искать ID.",
         keyboards.trade_back(),
         visual=None,
     )
@@ -380,3 +386,53 @@ async def on_close(query: CallbackQuery, callback_data: TradeCb, sf, user: User)
     await query.answer("Обмен закрыт")
     await _tab(query, sf, user)
     await _notify(query.bot, r.other, f"{texts.name(r.me)} закрыл обмен.", keyboards.trade_back())
+
+
+# --- invite link ------------------------------------------------------------------------------
+
+
+def trade_link(bot_username: str, tg_id: int) -> str:
+    return f"https://t.me/{bot_username}?start=tr_{tg_id}"
+
+
+@router.callback_query(TradeCb.filter(F.action == "link"))
+async def on_link(query: CallbackQuery, user: User, bot_username: str) -> None:
+    link = trade_link(bot_username, user.tg_id)
+    await query.answer()
+    await show(
+        query,
+        texts.icon(*ICON) + "<b>Ссылка для обмена</b>\n\n"
+        f"{link}\n\n"
+        "Отправьте её другу. Когда он откроет ссылку, обмен с вами откроется сразу — "
+        "останется отметить карточки и подтвердить. Ссылка постоянная, её можно "
+        "кидать в чаты.",
+        keyboards.trade_share(link),
+        visual=None,
+    )
+
+
+async def open_by_link(message: Message, sf, user: User, raw: str) -> None:
+    """A player opened someone's trade link: open the room right away for both."""
+    if not raw.isdigit():
+        await message.answer("Ссылка для обмена повреждена.")
+        return
+    now = datetime.now(UTC)
+    try:
+        async with sf() as session, session.begin():
+            inviter = await session.scalar(select(User).where(User.tg_id == int(raw)))
+            if inviter is None:
+                raise GameError("Этот игрок ещё не запускал бота.")
+            trade, _, created = await trades.invite(session, inviter.id, user.tg_id, now)
+            if trade.status == "invited":  # the link itself is the inviter's consent
+                await trades.respond(session, trade.to_user_id, trade.id, True, now)
+            me = await session.get(User, user.id)
+    except GameError as exc:
+        await message.answer(exc.message, reply_markup=keyboards.trade_back())
+        return
+    await _room_screen(message, sf, user, trade.id)
+    await _notify(
+        message.bot,
+        inviter,
+        f"<b>{texts.name(me)} открыл вашу ссылку — обмен начат.</b> Отметьте свои карточки.",
+        _open_kb(trade.id),
+    )

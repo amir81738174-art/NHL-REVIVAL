@@ -88,7 +88,7 @@ def main_menu() -> InlineKeyboardMarkup:
     from hockey_bot.game import halloween
 
     now = datetime.now(UTC)
-    if halloween.START - timedelta(days=2) <= now < halloween.END + timedelta(days=3):
+    if halloween.START <= now < halloween.END + timedelta(days=3):
         # the NHL vs KHL button gives way to the Halloween event
         rows[5 if PARTNER_EVENT_ON else 4][1] = _btn(
             "Хэллоуин",
@@ -431,7 +431,8 @@ def trades_list(rows: list) -> InlineKeyboardMarkup:
         "waiting": "ждём ответа",
     }
     kb = InlineKeyboardBuilder()
-    kb.row(_btn("Новый обмен", TradeCb(action="new"), "cards", "success"))
+    kb.row(_btn("Ссылка для обмена", TradeCb(action="link"), "challenge", "success"))
+    kb.row(_btn("Новый обмен по ID", TradeCb(action="new"), "cards"))
     for r in rows[:8]:
         kb.row(
             _btn(
@@ -551,5 +552,20 @@ def accept_challenge(token: str) -> InlineKeyboardMarkup:
         inline_keyboard=[
             [_btn("Принять вызов", ChallengeCb(token=token), "challenge", "success")],
             [_btn("Меню", MenuCb(action="main"))],
+        ]
+    )
+
+
+def trade_share(link: str) -> InlineKeyboardMarkup:
+    share = (
+        "https://t.me/share/url?url="
+        + quote(link)
+        + "&text="
+        + quote("Давай поменяемся карточками в FACEOFF!")
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Отправить другу", url=share)],
+            [_btn("К обменам", MenuCb(action="trades")), _btn("Меню", MenuCb(action="main"))],
         ]
     )

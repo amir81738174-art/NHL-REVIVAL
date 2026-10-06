@@ -319,6 +319,25 @@ async def test_trade_through_bot(session_factory):
         await runner.stop()
 
 
+async def test_trade_by_link(session_factory):
+    tg, bot, dp, runner, settings = await make_world(session_factory)
+    try:
+        anna = await onboard(tg, dp, bot, 631, "Анна", "Играть за НХЛ")
+        boris = await onboard(tg, dp, bot, 642, "Борис", "Играть за КХЛ")
+        await anna.send("/trades")
+        assert "Как обменяться" in tg.last(631).text
+        await anna.press_button("tr:link")
+        link = tg.last(631).text
+        assert "start=tr_631" in link
+        await boris.send("/start tr_631")
+        assert "Обмен с" in tg.last(642).text  # the room is open at once, no acceptance step
+        assert "открыл вашу ссылку" in tg.last(631).text
+        await boris.send("/start tr_642")
+        assert "самим собой" in tg.last(642).text
+    finally:
+        await runner.stop()
+
+
 async def test_launch_countdown_and_announcement(session_factory):
     from datetime import UTC, datetime, timedelta
 

@@ -68,10 +68,17 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
         welcome = texts.WELCOME
         if invited_by:
             welcome += texts.invited_line(invited_by)
+        if payload.startswith("tr_"):
+            welcome += "\n\nЧтобы открыть обмен, выберите сторону и откройте ссылку друга ещё раз."
         await show(message, welcome, keyboards.choose_side(token), visual="welcome")
         return
     if token:
         await challenge_prompt(message, sf, token)
+        return
+    if payload.startswith("tr_"):
+        from hockey_bot.bot.handlers.trades import open_by_link
+
+        await open_by_link(message, sf, user, payload[3:])
         return
     await show(message, await _menu_text(sf, user), keyboards.main_menu(), visual="menu")
 
