@@ -47,3 +47,11 @@ def test_texts():
     assert "Ивент чата" in pin_text(12_345, [0], True)
     assert "10 000" in step_text(0)
     assert community.counts("ок", False) and not community.counts("к", False)
+
+
+def test_render_picture():
+    from hockey_bot.bot.community_sync import picture, targets
+
+    assert picture(0, None)[:2] == b"\xff\xd8"
+    assert picture(60_000, 2)[:2] == b"\xff\xd8"
+    assert set(targets()) == {"@nhl_card", "@nexcoreteam"}

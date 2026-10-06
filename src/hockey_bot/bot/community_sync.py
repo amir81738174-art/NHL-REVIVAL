@@ -25,6 +25,28 @@ def chat() -> str:
     return economy.SOCIAL_CARDS["chat"][1]
 
 
+def targets() -> list[str]:
+    """Where event posts go: our chat and our channel."""
+    return [economy.SOCIAL_CARDS[k][1] for k in ("chat", "channel") if economy.SOCIAL_CARDS[k][1]]
+
+
+def picture(total: int, index: int | None) -> bytes | None:
+    from hockey_bot.bot.community_render import render
+
+    try:
+        if index is None:
+            return render(
+                total, "Ивент чата стартовал!", "14 дней · 100 000 сообщений · награды всем"
+            )
+        need = economy.COMMUNITY_STEPS[index][0]
+        return render(
+            total, f"Чат набрал {need:,}!".replace(",", " "), "Награда уже у всех игроков"
+        )
+    except Exception:
+        log.warning("community render failed", exc_info=True)
+        return None
+
+
 async def once(session, key: str) -> bool:
     row = await session.execute(
         insert(AppSetting)
@@ -83,9 +105,32 @@ class CommunitySync:
         if self._task:
             self._task.cancel()
 
-    async def _dm(self, tg_id: int, text: str, markup=None) -> None:
+    async def _send(self, chat_id, text: str, image: bytes | None, markup=None):
+        if image:
+            from aiogram.types import BufferedInputFile
+
+            from hockey_bot.bot.rendering import rich_caption
+
+            cap, mode = rich_caption(text)
+            return await self.bot.send_photo(
+                chat_id,
+                BufferedInputFile(image, "event.jpg"),
+                caption=cap,
+                parse_mode=mode,
+                reply_markup=markup,
+            )
+        return await self.bot.send_message(chat_id, text, reply_markup=markup)
+
+    async def _post(self, text: str, image: bytes | None) -> None:
+        for target in targets():
+            try:
+                await self._send(target, text, image)
+            except Exception:
+                log.warning("community post failed", exc_info=True)
+
+    async def _dm(self, tg_id: int, text: str, markup=None, image: bytes | None = None) -> None:
         try:
-            await self.bot.send_message(tg_id, text, reply_markup=markup)
+            await self._send(tg_id, text, image, markup)
         except TelegramRetryAfter as exc:
             await asyncio.sleep(exc.retry_after)
         except TelegramForbiddenError:
@@ -95,24 +140,29 @@ class CommunitySync:
         await asyncio.sleep(0.05)
 
     async def _start_notice(self) -> None:
+        from hockey_bot.db.models import RewardGrant
+
         async with self.sf() as session, session.begin():
             first = await once(session, "community:start_post")
-        if first:
-            try:
-                await self.bot.send_message(chat(), START_TEXT)
-            except Exception:
-                log.warning("community start post failed", exc_info=True)
         async with self.sf() as session:
+            done = select(RewardGrant.user_id).where(RewardGrant.source_key == "community:start")
             users = (
                 await session.scalars(
-                    select(User).where(User.is_bot.is_(False), User.is_banned.is_(False))
+                    select(User).where(
+                        User.is_bot.is_(False), User.is_banned.is_(False), User.id.not_in(done)
+                    )
                 )
             ).all()
+        if not first and not users:
+            return
+        image = picture(0, None)
+        if first:
+            await self._post(START_TEXT, image)
         for user in users:
             async with self.sf() as session, session.begin():
                 fresh = await grant_once(session, user.id, "community:start")
             if fresh:
-                await self._dm(user.tg_id, START_TEXT, keyboards.community())
+                await self._dm(user.tg_id, START_TEXT, keyboards.community(), image)
 
     async def _pin(self, total: int, reached: list[int], active: bool) -> None:
         async with self.sf() as session:
@@ -156,19 +206,19 @@ class CommunitySync:
         for index in reached:
             async with self.sf() as session, session.begin():
                 first = await once(session, f"community:post:{index}")
-            if first:
-                try:
-                    await self.bot.send_message(chat(), step_text(index))
-                except Exception:
-                    log.warning("community step post failed", exc_info=True)
             async with self.sf() as session:
                 users = await community.pending_users(session, index)
+            if not first and not users:
+                continue
+            image = picture(total, index)
+            if first:
+                await self._post(step_text(index), image)
             for user in users:
                 async with self.sf() as session, session.begin():
                     fresh = await session.get(User, user.id)
                     given = await community.grant(session, fresh, index)
                 if given:
-                    await self._dm(user.tg_id, step_text(index), keyboards.community())
+                    await self._dm(user.tg_id, step_text(index), keyboards.community(), image)
 
     async def run(self) -> None:
         await asyncio.sleep(25)
