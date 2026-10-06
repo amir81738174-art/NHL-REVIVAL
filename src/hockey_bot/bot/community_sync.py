@@ -31,17 +31,16 @@ def targets() -> list[str]:
 
 
 def picture(total: int, index: int | None) -> bytes | None:
-    from hockey_bot.bot.community_render import render
+    from datetime import timedelta
 
+    from hockey_bot.bot.rendering import render_community
+
+    until = (community.end() + timedelta(hours=3) - timedelta(minutes=1)).strftime("%d.%m")
     try:
         if index is None:
-            return render(
-                total, "Ивент чата стартовал!", "14 дней · 100 000 сообщений · награды всем"
-            )
+            return render_community(total, "Старт: 100 000 сообщений", until)
         need = economy.COMMUNITY_STEPS[index][0]
-        return render(
-            total, f"Чат набрал {need:,}!".replace(",", " "), "Награда уже у всех игроков"
-        )
+        return render_community(total, f"Ступень {need:,} открыта".replace(",", " "), until)
     except Exception:
         log.warning("community render failed", exc_info=True)
         return None
@@ -58,36 +57,44 @@ async def once(session, key: str) -> bool:
 
 
 def pin_text(total: int, reached: list[int], active: bool) -> str:
-    head = icon("challenge", "🔥") + "<b>Ивент чата</b> — пишем вместе, награды всем игрокам"
+    head = icon("challenge", "🔥") + "<b>Ивент чата</b>"
     tail = (
-        "Награды выдаются автоматически в @nhlplay_bot · обновляется каждые 10 минут"
+        "Награды игроки получают в @nhlplay_bot сами, ничего нажимать не нужно. "
+        "Счётчик обновляется раз в 10 минут."
         if active
-        else "Ивент завершён. Спасибо всем!"
+        else "Ивент закончился, открытые награды уже у игроков."
     )
     return "\n".join([head, "", *texts.community_lines(total, reached), "", tail])
 
 
 def step_text(index: int) -> str:
     need, rewards = economy.COMMUNITY_STEPS[index]
-    return (
-        icon("trophy", "🏆")
-        + f"<b>Чат набрал {need:,} сообщений!</b>".replace(",", " ")
-        + f"\n\nВсе игроки получают: {community.reward_text(rewards)}.\n"
-        + (
-            "Следующая ступень уже ждёт — пишем дальше!"
-            if index + 1 < len(economy.COMMUNITY_STEPS)
-            else "Это была последняя ступень. Вы легенды!"
+    lines = [
+        icon("trophy", "🏆") + f"<b>В чате {need:,} сообщений</b>".replace(",", " "),
+        "",
+        f"Всем игрокам бота начислено: {community.prose(rewards)}.",
+    ]
+    if index + 1 < len(economy.COMMUNITY_STEPS):
+        nxt, nxt_rewards = economy.COMMUNITY_STEPS[index + 1]
+        lines.append(
+            f"Следующая награда на {nxt:,}: {community.prose(nxt_rewards)}.".replace(",", " ")
         )
-    )
+    else:
+        lines.append("Это была последняя ступень ивента.")
+    return "\n".join(lines)
 
 
 START_TEXT = (
-    icon("challenge", "🔥") + "<b>Ивент чата стартовал!</b>\n\n"
-    "14 дней весь чат @nhl_card вместе набирает 100 000 сообщений. Каждая из 5 ступеней — "
-    "награда <b>всем игрокам бота</b>, даже тем, кто не пишет:\n"
-    "10 000 — 1000 монет\n25 000 — пак из 3 карточек\n50 000 — First Line + 1000 монет\n"
-    "75 000 — Team of the Week + пак из 3\n100 000 — эксклюзивная карта + 2000 монет + "
-    "FACEOFF+ на 7 дней\n\nЗаходите в чат и общайтесь — каждое сообщение двигает шкалу."
+    icon("challenge", "🔥") + "<b>Ивент чата: 100 000 сообщений за 14 дней</b>\n\n"
+    "Со 2 по 15 ноября считаем все сообщения в @nhl_card. На 10, 25, 50, 75 и 100 тысячах "
+    "открываются награды, и получают их все игроки бота, даже те, кто в чате не пишет.\n\n"
+    "10 000: 1000 монет\n"
+    "25 000: пак из 3 карточек\n"
+    "50 000: карта First Line и 1000 монет\n"
+    "75 000: карта Team of the Week и пак из 3 карточек\n"
+    "100 000: эксклюзивная карта, 2000 монет и FACEOFF+ на 7 дней\n\n"
+    "Засчитывается сообщение от двух символов, фото или стикер, не чаще одного раза в 3 секунды. "
+    "Прогресс закреплён в чате, в боте он в меню, кнопка «Ивент чата»."
 )
 
 

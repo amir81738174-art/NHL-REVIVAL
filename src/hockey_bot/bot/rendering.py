@@ -619,17 +619,49 @@ def render_packs(text: str) -> bytes:
     return encode(image)
 
 
+def render_community(total: int, headline: str, until: str) -> bytes:
+    """Community event card in the same kit as every other screen (no accent colour)."""
+    from hockey_bot.game import community, economy
+
+    goal = community.GOAL
+    reached = community.reached(total)
+    steps = economy.COMMUNITY_STEPS
+    image, draw = canvas(620 + len(steps) * 96 + 40)
+    faceoff(draw, WIDTH - 90, 150, 230)
+    eyebrow(draw, (PAD, 64), f"Ивент чата · по {until}")
+    label(draw, (PAD, 104), headline, 60, weight="bold")
+    number(draw, (PAD, 210), f"{min(total, goal):,}".replace(",", " "), 120)
+    label(draw, (PAD, 350), f"из {goal:,} сообщений в @nhl_card".replace(",", " "), 30, SECONDARY)
+    hairline(draw, 420)
+    eyebrow(draw, (PAD, 456), "Шкала")
+    x0, x1 = PAD, WIDTH - PAD
+    draw.rounded_rectangle((x0, 506, x1, 516), 5, fill=LINE)
+    frac = min(1.0, total / goal) if goal else 1.0
+    if frac > 0:
+        draw.rounded_rectangle((x0, 506, x0 + max(10, (x1 - x0) * frac), 516), 5, fill=INK)
+    for need, _ in steps[:-1]:
+        tx = x0 + (x1 - x0) * need / goal
+        draw.rectangle((tx - 2, 500, tx + 2, 522), fill=BG)
+    y = 560
+    for i, (need, rewards) in enumerate(steps):
+        hairline(draw, y)
+        done = i in reached
+        _check(draw, PAD, y + 26, done)
+        color = INK if done else SECONDARY
+        label(draw, (PAD + 64, y + 14), f"{need:,}".replace(",", " "), 32, color, weight="bold")
+        label(draw, (PAD + 64, y + 56), community.reward_text(rewards), 24, color)
+        y += 96
+    return encode(image)
+
+
 def render_predict(text: str) -> bytes:
     lines = _lines(text)
-    head = _find(lines, r"до (\d\d\.\d\d) · очки (-?\d+) · уровень (\d)/(\d)")
-    acc = _find(lines, r"^Верно (\d+) из (\d+) · ждут результата: (\d+)")
+    until = _find(lines, r"до (\d\d\.\d\d)")
+    head = _find(lines, r"Очки: (-?\d+) · уровень (\d+)/(\d+)")
+    acc = _find(lines, r"^Верно (\d+) из (\d+) · ждут результата:? (\d+)")
     nxt = _find(lines, r"^Следующий уровень: (\d+) очков — (.+)$")
-    end, points, level, total = (
-        head.group(1),
-        int(head.group(2)),
-        int(head.group(3)),
-        int(head.group(4)),
-    )
+    end = until.group(1) if until else ""
+    points, level, total = int(head.group(1)), int(head.group(2)), int(head.group(3))
     image, draw = canvas(760)
     faceoff(draw, WIDTH - 90, 150, 230)
     eyebrow(draw, (PAD, 64), f"Prediction Pass · до {end}")

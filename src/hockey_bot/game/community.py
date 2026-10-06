@@ -102,6 +102,12 @@ def reward_text(rewards) -> str:
     return " + ".join(parts)
 
 
+def prose(rewards) -> str:
+    """Rewards for a sentence: «a, b и c»."""
+    parts = reward_text(rewards).split(" + ")
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " и " + parts[-1]
+
+
 async def _grant_step(session: AsyncSession, user: User, index: int) -> bool:
     need, rewards = economy.COMMUNITY_STEPS[index]
     key = f"community:{need}"

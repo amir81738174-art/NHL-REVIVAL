@@ -1009,9 +1009,7 @@ def community_lines(total: int, reached_idx: list[int]) -> list[str]:
     ]
     for i, (need, rewards) in enumerate(economy.COMMUNITY_STEPS):
         mark = icon("check", "✅") if i in reached_idx else icon("dot", "⚪")
-        lines.append(
-            f"{mark}<b>{need:,}</b>".replace(",", " ") + f" — {community.reward_text(rewards)}"
-        )
+        lines.append(f"{mark}<b>{need:,}</b>".replace(",", " ") + f": {community.prose(rewards)}")
     return lines
 
 
@@ -1020,16 +1018,17 @@ def community_text(view, chat: str) -> str:
     lines = [
         icon("challenge", "🔥") + "<b>Ивент чата</b>",
         "",
-        f"Весь чат {escape(chat)} вместе набирает {economy.COMMUNITY_STEPS[-1][0]:,} сообщений "
-        "за 14 дней. Каждая ступень — награда <b>всем игрокам бота</b>.".replace(",", " "),
+        f"Чат {escape(chat)} за 14 дней набирает "
+        f"{economy.COMMUNITY_STEPS[-1][0]:,} сообщений. ".replace(",", " ")
+        + "Награду каждой ступени получают все игроки бота.",
         "",
         *community_lines(view.total, view.reached),
         "",
-        f"Ваш вклад: {view.mine} сообщений",
-        f"До {left:%d.%m %H:%M} МСК"
+        f"Ваших сообщений в счёте: {view.mine}",
+        f"Идёт до {left:%d.%m %H:%M} МСК"
         if view.active
-        else "Ивент завершён — награды открытых ступеней в коллекции.",
+        else "Ивент закончился, открытые награды уже в коллекции.",
         "",
-        "Засчитывается каждое сообщение от 2 символов (не чаще раза в 3 с, без повторов).",
+        "Считается сообщение от двух символов, фото или стикер, не чаще раза в 3 секунды.",
     ]
     return "\n".join(lines)
