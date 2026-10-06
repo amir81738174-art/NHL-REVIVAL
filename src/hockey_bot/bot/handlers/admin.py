@@ -41,6 +41,7 @@ ADMIN_HELP = (
     "/bots_off и /bots_on — выключить или включить ботов-соперников\n"
     "/tickets — открытые обращения в поддержку\n"
     "/suspects — подозрения в автокликере; /check_user и /uncheck &lt;tg_id&gt;\n"
+    "/unblock &lt;tg_id&gt; — снять бан, блок матчей и проваленные проверки\n"
     "/ice_on, /ice_off, /ice_status — ивент FACEOFF &amp; ICE Cards\n"
     "/reply &lt;номер&gt; &lt;текст&gt; — ответить на обращение\n"
     "/cancel_match &lt;id&gt; — отменить зависший матч (без наград)\n"
@@ -285,6 +286,40 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             else:
                 user.check_passed_at = now
         await message.answer("Проверка назначена." if force else "Проверка снята.")
+
+    @router.message(Command("unblock"))
+    async def cmd_unblock(message: Message, command: CommandObject, sf) -> None:
+        """Full release: ban, 7-day match block, failed checks and a pending human check."""
+        from sqlalchemy import select as sel
+
+        from hockey_bot.db.models import User
+
+        raw = (command.args or "").strip()
+        if not raw.isdigit():
+            await message.answer("Формат: /unblock &lt;tg_id&gt;")
+            return
+        now = datetime.now(UTC)
+        async with sf() as s, s.begin():
+            user = await s.scalar(sel(User).where(User.tg_id == int(raw)))
+            if user is None:
+                await message.answer("Игрок не найден.")
+                return
+            was = []
+            if user.is_banned:
+                was.append("бан")
+            if user.match_block_until and user.match_block_until > now:
+                was.append(f"блок матчей до {user.match_block_until:%d.%m %H:%M} UTC")
+            if user.check_fails:
+                was.append(f"проваленных проверок {user.check_fails}")
+            user.is_banned = False
+            user.match_block_until = None
+            user.check_fails = 0
+            user.check_passed_at = now
+        await message.answer(
+            f"Игрок {escape(user.display_name)} разблокирован: "
+            + (", ".join(was) if was else "ограничений не было")
+            + ". Матчи и рейтинг снова доступны."
+        )
 
     @router.message(Command("tickets"))
     async def cmd_tickets(message: Message, sf) -> None:

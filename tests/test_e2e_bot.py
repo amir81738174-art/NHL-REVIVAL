@@ -219,6 +219,17 @@ async def test_challenge_free_pack_and_admin(session_factory, monkeypatch):
         assert "#" in tg.last(ADMIN_TG).text and "монеты" in tg.last(ADMIN_TG).text
         await admin.send("/give_coins 311 500")
         assert "Баланс игрока #" in tg.last(ADMIN_TG).text
+        async with session_factory() as s, s.begin():
+            from datetime import UTC, datetime, timedelta
+
+            ua = await s.scalar(select(User).where(User.tg_id == 311))
+            ua.match_block_until = datetime.now(UTC) + timedelta(days=7)
+            ua.check_fails = 20
+        await admin.send("/unblock 311")
+        assert "разблокирован" in tg.last(ADMIN_TG).text
+        async with session_factory() as s:
+            ua = await s.scalar(select(User).where(User.tg_id == 311))
+            assert ua.match_block_until is None and ua.check_fails == 0
         await admin.send("/mm_stop")
         await anna.send("/play")
         assert "остановлен" in tg.last(311).text
