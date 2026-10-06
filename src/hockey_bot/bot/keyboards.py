@@ -200,7 +200,12 @@ def predictions(rows, page: int, pages: int) -> InlineKeyboardMarkup:
                     icon_custom_emoji_id=club_emoji(match.league, code),
                 )
             )
-        kb.row(*buttons)
+        vs = InlineKeyboardButton(
+            text="\u200b" if ui_emoji("vs") else "VS",  # icon-only: premium «VS»
+            callback_data=PredCb(action="vs", match_id=match.id, page=page).pack(),
+            icon_custom_emoji_id=ui_emoji("vs"),
+        )
+        kb.row(buttons[0], vs, buttons[1])
     nav = []
     if page > 0:
         nav.append(_btn("Назад", PredCb(action="page", page=page - 1)))

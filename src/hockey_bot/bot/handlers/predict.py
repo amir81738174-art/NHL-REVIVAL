@@ -46,6 +46,9 @@ async def on_predict(query: CallbackQuery, sf, user: User) -> None:
 
 @router.callback_query(PredCb.filter())
 async def on_pred(query: CallbackQuery, callback_data: PredCb, sf, user: User) -> None:
+    if callback_data.action == "vs":
+        await query.answer("Нажмите на команду, которая, по-вашему, победит.")
+        return
     if callback_data.action == "pick":
         try:
             async with sf() as session, session.begin():

@@ -63,7 +63,7 @@ class AdminCb(CallbackData, prefix="adm"):
 
 
 class PredCb(CallbackData, prefix="pr"):
-    action: str  # pick | page
+    action: str  # pick | page | vs
     match_id: int = 0
     pick: str = ""
     page: int = 0
