@@ -38,6 +38,12 @@ def _btn(text: str, cb, icon: str | None = None, style: str | None = None):
     )
 
 
+def _social_on() -> bool:
+    from hockey_bot.game import social
+
+    return bool(social.active())
+
+
 PARTNER_EVENT_ON = False  # switched by bot/partner_sync.py
 
 
@@ -421,6 +427,24 @@ def packs(
     return kb.as_markup()
 
 
+def social(done: set[str]) -> InlineKeyboardMarkup:
+    from hockey_bot.game import social as soc
+
+    rows = []
+    for kind, (title, chat, _card) in soc.active().items():
+        if kind in done:
+            rows.append([_btn(f"✓ {title}", MenuCb(action="social"))])
+            continue
+        rows.append(
+            [
+                InlineKeyboardButton(text=title, url=soc.link(chat)),
+                _btn("Проверить", MenuCb(action=f"social_{kind}"), style="success"),
+            ]
+        )
+    rows.append([_btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 def friends(link: str) -> InlineKeyboardMarkup:
     share = (
         "https://t.me/share/url?url="
@@ -431,6 +455,11 @@ def friends(link: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="Отправить приглашение", url=share)],
+            *(
+                [[_btn("Карты за подписку", MenuCb(action="social"), "cards", "primary")]]
+                if _social_on()
+                else []
+            ),
             [_btn("Меню", MenuCb(action="main"))],
         ]
     )

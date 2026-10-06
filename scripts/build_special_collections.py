@@ -28,6 +28,8 @@ MAKERS = {
     "MCKENNA": "MADE BY FUCKPHYSICS",
     "MAGGIO": "MADE BY FUCKPHYSICS",
     "AHO": "MADE BY TOLCHI37",
+    "GEEKIE": "MADE BY EPSTEIN",
+    "MOROZOV": "MADE BY EPSTEIN",
 }
 # collection, league, club, club_ru, first, last, number, position, ovr, photo key
 PLAYERS = [
@@ -67,6 +69,8 @@ PLAYERS = [
         75,
         "AHO",
     ),
+    ("nhl_make", "NHL", "BOSTON", "Бостон Брюинз", "MORGAN", "GEEKIE", 39, "C", 73, "GEEKIE"),
+    ("nhl_make", "KHL", "SPARTAK", "Спартак", "IVAN", "MOROZOV", None, "C", 73, "MOROZOV"),
     (
         "cap_hit",
         "NHL",

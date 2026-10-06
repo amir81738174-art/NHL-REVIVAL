@@ -13334,6 +13334,62 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "nhl_make:NHL_BOSTON_39_GEEKIE",
+      "collection": "nhl_make",
+      "league": "NHL",
+      "club": "BOSTON",
+      "club_ru": "Бостон Брюинз",
+      "first_name": "MORGAN",
+      "last_name": "GEEKIE",
+      "number": 39,
+      "position": "C",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 74,
+        "SHT": 74,
+        "PAS": 76,
+        "HND": 75,
+        "DEF": 70,
+        "PHY": 71
+      },
+      "has_photo": true,
+      "photo_key": "GEEKIE",
+      "accent": "#0b0b0c",
+      "maker": "MADE BY EPSTEIN",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "nhl_make:KHL_SPARTAK_0_MOROZOV",
+      "collection": "nhl_make",
+      "league": "KHL",
+      "club": "SPARTAK",
+      "club_ru": "Спартак",
+      "first_name": "IVAN",
+      "last_name": "MOROZOV",
+      "number": null,
+      "position": "C",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 74,
+        "SHT": 74,
+        "PAS": 76,
+        "HND": 75,
+        "DEF": 70,
+        "PHY": 71
+      },
+      "has_photo": true,
+      "photo_key": "MOROZOV",
+      "accent": "#0b0b0c",
+      "maker": "MADE BY EPSTEIN",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

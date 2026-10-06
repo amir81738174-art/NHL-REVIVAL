@@ -379,3 +379,59 @@ async def on_ach_cat(query: CallbackQuery, callback_data: MenuCb, sf, user: User
         await query.answer()
         return
     await _ach(query, sf, user, cat)
+
+
+async def _social(target, sf, user: User, note: str = "") -> None:
+    from hockey_bot.game import social
+
+    async with sf() as session:
+        done = await social.claimed(session, user.id)
+    lines = [
+        texts.icon("cards", "🎁") + "<b>Карты за подписку</b>",
+        "",
+        "Эксклюзивные карты FACEOFF Make (OVR 73, MADE BY EPSTEIN), по одной на игрока:",
+    ]
+    names = {"channel": "Морган Гики", "chat": "Иван Морозов"}
+    for kind, (title, _chat, _card) in social.active().items():
+        mark = "✅" if kind in done else "▫️"
+        lines.append(f"{mark} {title} → {names.get(kind, 'карта')}")
+    lines += ["", "Подпишитесь по кнопке и нажмите «Проверить»."]
+    if note:
+        lines += ["", note]
+    await show(target, "\n".join(lines), keyboards.social(done), visual=None)
+
+
+@router.message(Command("bonus"))
+async def cmd_social(message: Message, sf, user: User) -> None:
+    await _social(message, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action == "social"))
+async def on_social(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer()
+    await _social(query, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("social_")))
+async def on_social_check(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    from hockey_bot.game import social
+
+    kind = callback_data.action[len("social_") :]
+    conf = social.active().get(kind)
+    if conf is None:
+        await query.answer()
+        return
+    try:
+        member = await query.bot.get_chat_member(conf[1], user.tg_id)
+        ok = member.status in social.MEMBER_STATUSES or getattr(member, "is_member", False)
+    except Exception:
+        ok = False
+    if not ok:
+        await query.answer("Не вижу подписки. Подпишитесь и нажмите ещё раз.", show_alert=True)
+        return
+    async with sf() as session, session.begin():
+        fresh = await session.get(User, user.id)
+        card = await social.claim(session, fresh, kind)
+    await query.answer("Карта в коллекции!" if card else "Уже получено.")
+    note = f"Получено: {texts.card_line(card)}" if card else ""
+    await _social(query, sf, user, note)

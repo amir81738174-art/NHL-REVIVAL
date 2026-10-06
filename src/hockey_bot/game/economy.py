@@ -217,6 +217,15 @@ AHO = "nhl_make:NHL_CAROLINA_20_AHO"
 # Cards for helping develop the bot: Telegram id of the giver -> the card he hands out
 # (level 0, once per recipient). Nobody else can obtain these cards.
 CONTRIBUTOR_CARD_GIVERS: dict[int, str] = {8621326081: AHO}
+# FACEOFF Make cards by EPSTEIN for joining our Telegram channel / chat (once per player).
+GEEKIE = "nhl_make:NHL_BOSTON_39_GEEKIE"
+MOROZOV = "nhl_make:KHL_SPARTAK_0_MOROZOV"
+# kind -> (title, @username or -100id, card). Empty chat = this reward is hidden.
+# The bot must be an admin of the channel and a member of the chat to check membership.
+SOCIAL_CARDS: dict[str, tuple[str, str, str]] = {
+    "channel": ("Подписка на канал FACEOFF", "", GEEKIE),
+    "chat": ("Вступление в чат FACEOFF", "", MOROZOV),
+}
 # (friends, rewards). kinds: coins, pack, card (collection), template ((id, level)), plus (days)
 REFERRAL_LEVELS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
     (1, (("coins", 500),)),
