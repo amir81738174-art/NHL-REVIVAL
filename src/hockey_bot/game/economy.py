@@ -52,7 +52,7 @@ STANDARD_PACK_ODDS: tuple[tuple[int, int, int], ...] = (
 )
 # Chance for each card of a coin pack (single / standard / free) to be a Team of the Week card.
 # The guaranteed card is never replaced. Cap Hit packs use CAP_HIT_PACK_ODDS instead.
-TOTW_PACK_CHANCE = 0.03
+TOTW_PACK_CHANCE = 0.01
 # Every N-th card from packs is a guaranteed card of GUARANTEE_MIN_OVR+ for the weakest slot.
 GUARANTEE_EVERY_CARDS = 9
 GUARANTEE_MIN_OVR = 70

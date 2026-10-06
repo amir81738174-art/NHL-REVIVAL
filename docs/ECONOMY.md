@@ -38,7 +38,7 @@ Guarantee: every 9th card from packs (single cards count too, free packs as well
 for the weakest or empty slot of the line. This removes most of the luck from the timeline.
 
 Team of the Week in packs: every non-guaranteed card of a coin pack (single, 3-card, free) has a
-3 % chance (`TOTW_PACK_CHANCE`) to be a TOTW card (OVR 75–77) instead: ~8.7 % per 3-card pack.
+1 % chance (`TOTW_PACK_CHANCE`) to be a TOTW card (OVR 75–77) instead: ~3 % per 3-card pack.
 
 ## Daily trophies (like Starr Drops)
 
