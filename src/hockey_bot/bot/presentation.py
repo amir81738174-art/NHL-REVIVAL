@@ -65,16 +65,16 @@ async def show(target, text, markup=None, *, visual="screen", cards=None):
                         reply_markup=markup,
                     )
                     _remember(key, sent)
-                    return
+                    return sent if isinstance(sent, Message) else message
                 except TelegramBadRequest as exc:
                     if "not modified" in str(exc):
-                        return
+                        return message
             try:
                 sent = await message.answer_photo(
                     media, caption=cap, parse_mode=mode, reply_markup=markup
                 )
                 _remember(key, sent)
-                return
+                return sent
             except TelegramBadRequest:
                 _FILE_IDS.pop(key or "", None)
                 log.warning("photo rejected; using text screen")
@@ -86,16 +86,17 @@ async def show(target, text, markup=None, *, visual="screen", cards=None):
                     await message.edit_reply_markup(reply_markup=None)
                 else:
                     await message.edit_text(text, reply_markup=markup)
-                    return
+                    return message
             except TelegramBadRequest as exc:
                 if "not modified" in str(exc):
-                    return
-        await message.answer(text, reply_markup=markup)
+                    return message
+        sent = await message.answer(text, reply_markup=markup)
         if edit and message.photo:
             try:
                 await message.delete()
             except TelegramBadRequest:
                 pass  # an old/removed message does not prevent navigation
+        return sent
     finally:
         # Only Telegram file ids are cached (strings); image bytes are released right away.
         if isinstance(media, BufferedInputFile):
@@ -110,3 +111,30 @@ async def show(target, text, markup=None, *, visual="screen", cards=None):
                 "send_ms": round((done - rendered) * 1000),
             },
         )
+
+
+async def edit_screen(bot, chat_id: int, message_id: int, text, markup=None, *, visual, cards=None):
+    """Redraw a screen the player has open in another chat message (e.g. a trade room the
+    partner just changed). Returns False when that message cannot be edited any more."""
+    key = screen_key(text, visual, cards)
+    media = _FILE_IDS.get(key)
+    if media is None:
+        data = await render(text, visual, cards)
+        if not data:
+            return False
+        media = BufferedInputFile(data, filename="nhl-revival.jpg")
+    cap, mode = rich_caption(text)
+    try:
+        sent = await bot.edit_message_media(
+            InputMediaPhoto(media=media, caption=cap, parse_mode=mode),
+            chat_id=chat_id,
+            message_id=message_id,
+            reply_markup=markup,
+        )
+        _remember(key, sent)
+        return True
+    except TelegramBadRequest as exc:
+        return "not modified" in str(exc)
+    finally:
+        if isinstance(media, BufferedInputFile):
+            media.data = b""

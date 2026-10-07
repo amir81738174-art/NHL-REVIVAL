@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import zlib
 from datetime import UTC, datetime
 from html import escape
 
@@ -14,7 +15,7 @@ from sqlalchemy import select
 
 from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import MenuCb, TradeCb
-from hockey_bot.bot.presentation import show
+from hockey_bot.bot.presentation import edit_screen, show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
 from hockey_bot.game import economy, trades
@@ -32,6 +33,20 @@ def _rules() -> str:
         "не из состава; FACEOFF Make не обмениваются. Уровень и опыт переходят вместе с "
         "карточкой, очки карты обнуляются."
     )
+
+
+# the room message each player has open: (trade, user) -> (chat, message); a change by one
+# side redraws the other side's screen, so nobody confirms a trade they no longer see
+ROOMS: dict[tuple[int, int], tuple[int, int]] = {}
+_PINGED: set[tuple[int, int]] = set()
+
+
+def version(r) -> int:
+    """Checksum of every card in the trade: «confirm» works only for the trade on the screen."""
+    mine = ",".join(str(c.id) for c in sorted(r.mine, key=lambda c: c.id))
+    theirs = ",".join(str(c.id) for c in sorted(r.theirs, key=lambda c: c.id))
+    ids = sorted([mine, theirs])
+    return zlib.crc32("|".join(ids).encode()) or 1
 
 
 def _list(cards: list) -> str:
@@ -123,7 +138,9 @@ async def on_new(query: CallbackQuery, sf, user: User) -> None:
 # --- room -------------------------------------------------------------------------------------
 
 
-async def _room_screen(target, sf, user: User, trade_id: int) -> None:
+async def _room_content(target, sf, user: User, trade_id: int):
+    """(text, keyboard, cards) of an open room; other states are shown here (target) and
+    give None. Without a target (a redraw for the partner) they just give None."""
     async with sf() as session:
         r = await trades.room(session, trade_id, user.id)
         mine_all = await trades.tradable_cards(session, r.me)
@@ -135,19 +152,22 @@ async def _room_screen(target, sf, user: User, trade_id: int) -> None:
             + f"<b>Обмен с {name}</b>\n\nПриглашение отправлено — ждём, когда {name} примет "
             "его. После этого вы оба сможете добавлять карточки."
         )
-        await show(target, text, keyboards.trade_waiting(t.id), visual=None)
-        return
+        if target is not None:
+            await show(target, text, keyboards.trade_waiting(t.id), visual=None)
+        return None
     if t.status == "invited":
         text = (
             texts.icon(*ICON) + f"<b>{name} приглашает вас обменяться карточками</b>\n\n"
             "Примите приглашение — откроется обмен: вы оба добавите карточки, сможете "
             "обсудить всё в чате и подтвердить.\n\n" + _rules()
         )
-        await show(target, text, keyboards.trade_invite(t.id), visual=None)
-        return
+        if target is not None:
+            await show(target, text, keyboards.trade_invite(t.id), visual=None)
+        return None
     if t.status not in trades.ACTIVE:
-        await _tab(target, sf, user)
-        return
+        if target is not None:
+            await _tab(target, sf, user)
+        return None
     async with sf() as session:
         chatting = (await session.get(User, user.id)).chat_trade_id == t.id
     lines = [
@@ -173,13 +193,39 @@ async def _room_screen(target, sf, user: User, trade_id: int) -> None:
         lines.append("Вы в чате обмена: просто пишите сообщения, они уйдут партнёру.")
     chosen = {c.id for c in r.mine}
     cards = list({c.id: c for c in mine_all + r.mine}.values())
-    await show(
-        target,
+    return (
         "\n".join(lines),
-        keyboards.trade_room(t.id, cards, chosen, r.my_ready, chatting),
-        visual="trade",
-        cards=(r.mine + r.theirs)[:10],
+        keyboards.trade_room(t.id, cards, chosen, r.my_ready, chatting, version(r)),
+        (r.mine + r.theirs)[:10],
     )
+
+
+async def _room_screen(target, sf, user: User, trade_id: int) -> None:
+    content = await _room_content(target, sf, user, trade_id)
+    if content is None:
+        return
+    text, markup, cards = content
+    sent = await show(target, text, markup, visual="trade", cards=cards)
+    if isinstance(sent, Message):
+        ROOMS[(trade_id, user.id)] = (sent.chat.id, sent.message_id)
+        _PINGED.discard((trade_id, user.id))
+
+
+async def refresh_partner(bot, sf, other: User, trade_id: int, note: str) -> None:
+    """Redraw the partner's open room; without one, ping them once with a button."""
+    where = ROOMS.get((trade_id, other.id))
+    if where is not None:
+        content = await _room_content(None, sf, other, trade_id)
+        if content is not None:
+            text, markup, cards = content
+            if await edit_screen(
+                bot, where[0], where[1], text, markup, visual="trade", cards=cards
+            ):
+                return
+        ROOMS.pop((trade_id, other.id), None)
+    if (trade_id, other.id) not in _PINGED:
+        _PINGED.add((trade_id, other.id))
+        await _notify(bot, other, note, _open_kb(trade_id))
 
 
 async def _invite(message: Message, sf, user: User, raw: str) -> None:
@@ -303,9 +349,16 @@ async def on_give(query: CallbackQuery, callback_data: TradeCb, sf, user: User) 
         await _notify(
             query.bot,
             before.other,
-            f"{texts.name(before.me)} изменил карточки — подтверждения сняты.",
+            f"{texts.name(before.me)} изменил карточки, подтверждения сняты.",
             _open_kb(callback_data.trade_id),
         )
+    await refresh_partner(
+        query.bot,
+        sf,
+        before.other,
+        callback_data.trade_id,
+        f"{texts.name(before.me)} изменил карточки в обмене.",
+    )
 
 
 @router.callback_query(TradeCb.filter(F.action.in_({"ready", "unready"})))
@@ -314,6 +367,13 @@ async def on_ready(query: CallbackQuery, callback_data: TradeCb, sf, user: User)
     try:
         async with sf() as session:
             r = await trades.room(session, callback_data.trade_id, user.id)
+        if ready and callback_data.card_id != version(r):
+            await query.answer(
+                "Карточки в обмене изменились. Проверьте их и подтвердите ещё раз.",
+                show_alert=True,
+            )
+            await _room_screen(query, sf, user, callback_data.trade_id)
+            return
         async with sf() as session, session.begin():
             trade = await trades.set_ready(
                 session, user.id, callback_data.trade_id, ready, datetime.now(UTC)
@@ -339,6 +399,13 @@ async def on_ready(query: CallbackQuery, callback_data: TradeCb, sf, user: User)
         return
     await query.answer("Подтверждено" if ready else "Подтверждение снято")
     await _room_screen(query, sf, user, trade.id)
+    await refresh_partner(
+        query.bot,
+        sf,
+        r.other,
+        trade.id,
+        f"{texts.name(r.me)} {'подтвердил' if ready else 'снял подтверждение'} в обмене.",
+    )
     if ready:
         await _notify(
             query.bot,

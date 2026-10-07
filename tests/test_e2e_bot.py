@@ -400,3 +400,47 @@ async def test_launch_countdown_and_announcement(session_factory):
         assert await sync.announce_launch(launch + timedelta(minutes=5)) == 0
     finally:
         await runner.stop()
+
+
+async def test_trade_partner_screen_follows_changes(session_factory):
+    """Both sides see the same cards; «confirm» on an outdated screen is refused."""
+    from sqlalchemy import update
+
+    from hockey_bot.db.models import CardTemplate
+    from hockey_bot.game import cards
+
+    tg, bot, dp, runner, settings = await make_world(session_factory)
+    try:
+        anna = await onboard(tg, dp, bot, 711, "Анна", "Играть за НХЛ")
+        boris = await onboard(tg, dp, bot, 722, "Борис", "Играть за КХЛ")
+        async with session_factory() as s, s.begin():
+            tpls = (
+                await s.scalars(
+                    select(CardTemplate).where(CardTemplate.collection == "default").limit(2)
+                )
+            ).all()
+            for tg_id, tpl in ((711, tpls[0]), (722, tpls[1])):
+                uid = await s.scalar(select(User.id).where(User.tg_id == tg_id))
+                await cards.add_card(s, uid, tpl.id, source="test")
+                await s.execute(update(User).where(User.id == uid).values(matches_played=30))
+        await anna.send("/trades")
+        await anna.press_button("tr:new")
+        await anna.send("722")
+        await boris.press_button("tr:accept", tg.last(722))
+        boris_room = tg.last(722)
+        await anna.press_button("tr:open", tg.last(711))
+        anna_room = tg.last(711)
+        await anna.press_button("tr:give", anna_room)  # Anna adds a card
+        # Boris's open screen was redrawn with Anna's card, without him touching it
+        assert "Анна отдаёт (1/5)" in tg.messages[(722, boris_room.message_id)].text
+        stale = tg.messages[(722, boris_room.message_id)]
+        await boris.press_button("tr:give", stale)  # Boris adds his card
+        assert "Борис отдаёт (1/5)" in tg.messages[(711, anna_room.message_id)].text
+        # Anna confirms on her redrawn screen; Boris removes his card meanwhile
+        old_anna = tg.messages[(711, anna_room.message_id)]
+        ready_data = old_anna.find_button("tr:ready")
+        await boris.press_button("tr:give", tg.messages[(722, boris_room.message_id)])
+        answer = await anna.press(old_anna, ready_data)
+        assert answer and "изменились" in answer
+    finally:
+        await runner.stop()
