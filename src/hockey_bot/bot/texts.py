@@ -880,7 +880,7 @@ def halloween_text(view) -> str:
             "Ночь Мёртвых: свечи ×2, рейд на Короля Тумана"
             + (f" · вы {view.final_place}-й" if view.final_place else "")
         )
-    lines.append(f"Свечи: {_n(view.candles)}")
+    lines.append(icon("candles", "🕯") + f"Свечи: {_n(view.candles)}")
     if view.next_need:
         lines.append(f"Следующая награда: {_n(view.next_need)} свечей — {view.next_reward}")
     else:
@@ -1108,7 +1108,7 @@ def steampunk_text(view, now) -> str:
         return "\n".join(lines)
     worn = sum(1 for _, _, card in view.items if card)
     lines += [
-        f"Шестерёнки: <b>{view.gears}</b> · Чертежи: <b>{view.blueprints}</b>",
+        icon("gears", "⚙") + f"Шестерёнки: <b>{view.gears}</b> · Чертежи: <b>{view.blueprints}</b>",
         f"Матчи с шестерёнками сегодня: {view.today}/{economy.SP_GEAR_MATCHES_PER_DAY}",
         f"Победа +{economy.SP_GEARS_WIN}, поражение +{economy.SP_GEARS_LOSS}.",
         "",
@@ -1159,7 +1159,9 @@ def steampunk_item_text(code: str, tier: int, card: str | None) -> str:
 
 def steampunk_craft_text(view) -> str:
     lines = [icon("event", "⚙") + "<b>Крафт</b>", ""]
-    lines.append(f"У вас: чертежи {view.blueprints} · шестерёнки {view.gears}")
+    lines.append(
+        icon("blueprints", "📘") + f"У вас: чертежи {view.blueprints} · шестерёнки {view.gears}"
+    )
     lines.append("")
     for tid, bp, gears, name in economy.SP_CRAFT:
         done = " · собрана" if tid in view.crafted else ""
@@ -1237,10 +1239,10 @@ def shop_text(view, waiting: int, now) -> str:
     from hockey_bot.game import credits
 
     lines = [
-        icon("packs", "🛒") + "<b>Магазин</b> · обновится через " + _left_time(view.reset_at),
+        icon("shop", "🛒") + "<b>Магазин</b> · обновится через " + _left_time(view.reset_at),
         "",
         icon("coin", "🪙") + f"Баланс: <b>{view.coins}</b> {coins_word(view.coins)}",
-        icon("packs", "🎁")
+        icon("gift", "🎁")
         + "Подарок дня: "
         + ("готов, заберите кнопкой ниже" if view.gift_ready else "забран, новый в 00:00 МСК"),
     ]
@@ -1286,9 +1288,9 @@ def credits_text(view) -> str:
     from hockey_bot.game import credits, economy
 
     lines = [
-        icon("trophy", "🏆") + "<b>Кредиты</b>",
+        icon("credits", "💜") + "<b>Кредиты</b>",
         "",
-        f"Кредиты: {view.credits}",
+        icon("credits", "💜") + f"Кредиты: <b>{view.credits}</b>",
     ]
     if view.target is not None:
         t = view.target.template
