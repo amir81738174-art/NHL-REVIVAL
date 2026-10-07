@@ -651,42 +651,6 @@ def _date(value) -> str:
     return (value + timedelta(hours=3)).strftime("%d.%m")
 
 
-def partner_event_text(view, need: int) -> str:
-    from hockey_bot.game import economy
-
-    def mark(n: int) -> str:
-        return f"{min(n, need)}/{need}" + (" ✅" if n >= need else "")
-
-    lines = [
-        icon("event", "❄️") + "<b>FACEOFF &amp; ICE Cards</b>",
-        f"Коллаб двух хоккейных ботов · {_date(view.starts)}–{_date(view.ends)}",
-        "",
-        f"Сыграй {need} матчей здесь и {need} в ICE Cards — забери две карты Задорова.",
-        "",
-        f"FACEOFF: {mark(view.own)}",
-        f"ICE Cards: {mark(view.partner)}",
-        "",
-        "Награды:",
-        "• здесь — Никита Задоров · Newsmaker · 72 (не обменивается)",
-        f"• в ICE Cards — {escape(economy.PARTNER_EVENT_PARTNER_CARD)}",
-        "",
-        "Засчитываются рейтинговые матчи за время ивента. Прогресс ICE Cards обновляется "
-        "раз в пару минут.",
-    ]
-    if view.rewarded:
-        lines[3] = "✅ Ивент выполнен — карта Задорова уже в коллекции."
-    elif not view.active:
-        lines[3] = "Ивент ещё не начался — следите за новостями."
-    return "\n".join(lines)
-
-
-def partner_reward_text(card) -> str:
-    return (
-        icon("event", "❄️") + "<b>FACEOFF &amp; ICE Cards — выполнено!</b>\n\n"
-        f"{card_line(card)}\nКарта уже в коллекции. Не забудь забрать свою награду в ICE Cards."
-    )
-
-
 DOCS_TEXT = (
     "<b>Цены и документы FACEOFF</b>\n\n"
     "• Цены — что платное и сколько стоит\n"

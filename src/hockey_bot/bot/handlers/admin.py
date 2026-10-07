@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from html import escape
 
 from aiogram import Bot, F, Router
@@ -42,7 +42,6 @@ ADMIN_HELP = (
     "/tickets — открытые обращения в поддержку\n"
     "/suspects — подозрения в автокликере; /check_user и /uncheck &lt;tg_id&gt;\n"
     "/unblock &lt;tg_id&gt; — снять бан, блок матчей и проваленные проверки\n"
-    "/ice_on, /ice_off, /ice_status — ивент FACEOFF &amp; ICE Cards\n"
     "/reply &lt;номер&gt; &lt;текст&gt; — ответить на обращение\n"
     "/cancel_match &lt;id&gt; — отменить зависший матч (без наград)\n"
     "/replay &lt;id&gt; — воспроизвести матч по seed и выгрузить JSON\n"
@@ -248,37 +247,6 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             await admin.toggle_matchmaking(s, message.from_user.id, enabled)
         await message.answer(
             "Подбор матчей " + ("запущен." if enabled else "остановлен. Идущие матчи доигрываются.")
-        )
-
-    @router.message(Command("ice_on", "ice_off", "ice_status"))
-    async def cmd_ice_admin(message: Message, sf, settings) -> None:
-        from hockey_bot.bot import keyboards, partner_client
-        from hockey_bot.game import partner
-
-        cmd = message.text.split()[0].lstrip("/").split("@")[0]
-        now = datetime.now(UTC)
-        async with sf() as s, s.begin():
-            if cmd != "ice_status":
-                await partner.set_enabled(s, cmd == "ice_on")
-                await admin.audit(s, message.from_user.id, cmd, None, {})
-            active = await partner.is_active(s, now)
-            enabled = await partner.is_enabled(s)
-            done = len(await partner.candidates(s, 1000))
-            given, first = await partner.reward_stats(s)
-        keyboards.PARTNER_EVENT_ON = active
-        await message.answer(
-            "<b>FACEOFF &amp; ICE Cards</b>\n"
-            f"Включён: {'да' if enabled else 'нет'} · идёт сейчас: {'да' if active else 'нет'}\n"
-            f"Даты: {partner.START:%d.%m %H:%M} – {partner.END:%d.%m %H:%M} UTC\n"
-            f"API партнёра: {await partner_client.probe(settings, message.from_user.id)}\n"
-            f"Наш ключ для партнёра задан: {'да' if settings.partner_api_key else 'нет'}\n"
-            f"Сыграли {partner.NEED}+ у нас и ждут награду: {done}\n"
-            f"Получили Задорова: {given}"
-            + "".join(
-                f"\n{i + 1}. {escape(n)} · <code>{t}</code> · "
-                f"{(at + timedelta(hours=3)):%d.%m %H:%M:%S} МСК"
-                for i, (n, t, at) in enumerate(first)
-            )
         )
 
     @router.message(Command("suspects"))

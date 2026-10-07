@@ -51,9 +51,6 @@ def _pos(position: str) -> str:
     return pos_key(position)
 
 
-PARTNER_EVENT_ON = False  # switched by bot/partner_sync.py
-
-
 def _steampunk_btn(now) -> list:
     from hockey_bot.game import steampunk as sp
 
@@ -136,8 +133,6 @@ def main_menu() -> InlineKeyboardMarkup:
     if not career.is_open(now):
         rows.pop(3)  # the road row stays hidden until the release
         rows = [[b for b in r if b.text != "Ачивки"] for r in rows]
-    if PARTNER_EVENT_ON:
-        rows.insert(1, [_btn("FACEOFF & ICE Cards", MenuCb(action="ice"), "event", "primary")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -161,19 +156,6 @@ def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKe
         rows.append([_btn("Рейтинг урона", MenuCb(action="hw_top"), "top")])
     rows.append([_btn("Обновить", MenuCb(action="hw")), _btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
-
-
-def partner_event(ice_bot: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="Играть в ICE Cards", url=f"https://t.me/{ice_bot}?start=faceoff"
-                )
-            ],
-            [_btn("Обновить", MenuCb(action="ice")), _btn("Меню", MenuCb(action="main"))],
-        ]
-    )
 
 
 DOC_TITLES = {"terms": "Соглашение", "privacy": "Конфиденциальность", "prices": "Цены"}

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hmac
 import logging
 from datetime import UTC, datetime
 
@@ -22,66 +21,7 @@ ROUTES = {
 }
 
 
-def _authorized(request: web.Request, settings) -> bool:
-    key = getattr(settings, "partner_api_key", "") if settings else ""
-    given = request.headers.get("X-Partner-Key", "")
-    return bool(key) and hmac.compare_digest(given.encode(), key.encode())
-
-
-def _partner_routes(app: web.Application, sf, settings, bot) -> None:
-    from sqlalchemy import select
-
-    from hockey_bot.db.models import User
-    from hockey_bot.game import economy, partner
-
-    async def progress(request: web.Request) -> web.Response:
-        if not _authorized(request, settings):
-            return web.json_response({"error": "unauthorized"}, status=401)
-        raw = request.query.get("tg_id", "")
-        if not raw.isdigit():
-            return web.json_response({"error": "tg_id"}, status=400)
-        tg_id = int(raw)
-        async with sf() as session:
-            matches = await partner.matches_by_tg(session, tg_id)
-            active = await partner.is_active(session, datetime.now(UTC))
-        return web.json_response(
-            {
-                "event": economy.PARTNER_EVENT_CODE,
-                "tg_id": tg_id,
-                "matches": matches,
-                "need": economy.PARTNER_EVENT_MATCHES,
-                "active": active,
-            }
-        )
-
-    async def done(request: web.Request) -> web.Response:
-        """The partner says the player has finished his games there."""
-        if not _authorized(request, settings):
-            return web.json_response({"error": "unauthorized"}, status=401)
-        try:
-            data = await request.json()
-            tg_id = int(data["tg_id"])
-        except (ValueError, KeyError, TypeError):
-            return web.json_response({"error": "body"}, status=400)
-        if data.get("event") != economy.PARTNER_EVENT_CODE:
-            return web.json_response({"error": "event"}, status=400)
-        now = datetime.now(UTC)
-        async with sf() as session, session.begin():
-            if not await partner.is_active(session, now):
-                return web.json_response({"ok": False, "reason": "inactive"})
-            user_id = await session.scalar(
-                select(User.id).where(User.tg_id == tg_id, User.is_bot.is_(False))
-            )
-            if user_id is None:
-                return web.json_response({"ok": False, "reason": "unknown user"})
-            await partner.save_partner_count(session, user_id, economy.PARTNER_EVENT_MATCHES, now)
-        given = False
-        if bot is not None:
-            from hockey_bot.bot.partner_sync import reward_and_notify
-
-            given = await reward_and_notify(bot, sf, user_id, tg_id)
-        return web.json_response({"ok": True, "rewarded": given})
-
+def _routes(app: web.Application, sf, settings, bot) -> None:
     async def check_page(request: web.Request) -> web.Response:
         from hockey_bot.bot import check_page as cp
         from hockey_bot.db.models import HumanCheck
@@ -126,8 +66,6 @@ def _partner_routes(app: web.Application, sf, settings, bot) -> None:
 
     app.router.add_get("/check", check_page)
     app.router.add_post("/api/check", check_api)
-    app.router.add_get("/api/partner/v1/progress", progress)
-    app.router.add_post("/api/partner/v1/done", done)
 
 
 def build_app(sf=None, settings=None, bot=None) -> web.Application:
@@ -148,7 +86,7 @@ def build_app(sf=None, settings=None, bot=None) -> web.Application:
         app.router.add_get(path, page)
         app.router.add_get(path + ".html", page)
     if sf is not None:
-        _partner_routes(app, sf, settings, bot)
+        _routes(app, sf, settings, bot)
     return app
 
 

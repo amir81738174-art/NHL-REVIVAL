@@ -1335,8 +1335,6 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
         return _render_referral(text, cards)
     if kind == "lineup":
         return _render_lineup(text, cards)
-    if kind == "partner":
-        return _render_partner(text, cards)
     if kind == "career":
         return _render_career(text, cards)
     if kind == "shop":
@@ -1436,113 +1434,6 @@ def _render_sp_craft(text: str, cards: list) -> bytes:
                 draw, (cx, top + tile_h + 120), "Собрана", 26, BRASS, weight="semibold", anchor="mm"
             )
     return encode(image.crop((0, 0, WIDTH, top + tile_h + 160)))
-
-
-# --- partner event FACEOFF & ICE Cards --------------------------------------------------------
-
-ICE = "#8fd3ff"
-ICE_DIM = "#1d3a52"
-
-
-def _ice_background(image: Image.Image) -> None:
-    """Dark FACEOFF side on the left, frosty ICE Cards side on the right, diagonal split."""
-    w, h = image.size
-    ice = Image.new("RGB", (w, h), "#0d1c2a")
-    shade = ImageDraw.Draw(ice)
-    for i in range(0, h, 4):  # vertical frost gradient
-        k = i / h
-        shade.line(
-            (0, i, w, i),
-            fill=(int(13 + 14 * (1 - k)), int(28 + 30 * (1 - k)), int(42 + 44 * (1 - k))),
-        )
-    for x0, y0, x1, y1 in ((700, 0, 1080, 380), (820, 260, 1080, 560), (640, 520, 1000, 900)):
-        shade.line((x0, y0, x1, y1), fill="#24445f", width=3)  # crystal facets
-    mask = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(mask).polygon([(int(w * 0.62), 0), (w, 0), (w, h), (int(w * 0.38), h)], fill=255)
-    image.paste(ice, (0, 0), mask)
-    draw = ImageDraw.Draw(image)
-    draw.line((int(w * 0.62), 0, int(w * 0.38), h), fill=ICE, width=3)
-    faceoff(draw, 150, h - 150, 230)
-
-
-def _snowflake(draw, cx, cy, r, color=ICE, width=4):
-    import math
-
-    for k in range(6):
-        a = math.pi / 3 * k
-        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
-        draw.line((cx, cy, x, y), fill=color, width=width)
-        for t in (0.55,):
-            bx, by = cx + r * t * math.cos(a), cy + r * t * math.sin(a)
-            for d in (-0.6, 0.6):
-                draw.line(
-                    (bx, by, bx + r * 0.3 * math.cos(a + d), by + r * 0.3 * math.sin(a + d)),
-                    fill=color,
-                    width=width,
-                )
-
-
-def _progress(draw, x, y, w, done, need, color, title):
-    eyebrow(draw, (x, y), title, color=color if done >= need else SECONDARY)
-    number(draw, (x + w, y - 14), f"{min(done, need)}/{need}", 40, INK, anchor="ra")
-    gap = 8
-    seg = (w - gap * (need - 1)) / need
-    for i in range(need):
-        sx = x + i * (seg + gap)
-        filled = i < done
-        draw.rounded_rectangle(
-            (sx, y + 44, sx + seg, y + 62), 6, fill=color if filled else STRONG_LINE
-        )
-
-
-def _render_partner(text: str, cards: list) -> bytes:
-    lines = _lines(text)
-    own = _find(lines, r"^FACEOFF: (\d+)/(\d+)")
-    par = _find(lines, r"^ICE Cards: (\d+)/(\d+)")
-    dates = _find(lines, r"· (\d\d\.\d\d–\d\d\.\d\d)")
-    done = any("Ивент выполнен" in line for line in lines)
-    soon = any("Ивент ещё не начался" in line for line in lines)
-    a, need = (int(own.group(1)), int(own.group(2))) if own else (0, 10)
-    b = int(par.group(1)) if par else 0
-    image, draw = canvas(1500)
-    _ice_background(image)
-    draw = ImageDraw.Draw(image)
-    eyebrow(draw, (PAD, 64), "Партнёрский ивент" + (f" · {dates.group(1)}" if dates else ""))
-    label(draw, (PAD, 100), "FACEOFF", 72, weight="bold")
-    label(draw, (PAD, 184), "× ICE Cards", 72, ICE, weight="bold")
-    _snowflake(draw, WIDTH - PAD - 70, 160, 62)
-    # rewards: our card on the dark side, the partner card on the ice side (as it is)
-    top, tile_h = 330, 600
-    if cards:
-        with card_tile(cards[0], round(tile_h / 1.4), tile_h) as tile:
-            turned = tile.convert("RGBA").rotate(4, expand=True, resample=Image.BICUBIC)
-            image.paste(turned, (PAD - 20, top), turned)
-    try:
-        path = project_root() / "data" / "partner" / "partner_ice_zadorov.png"
-        with Image.open(path) as src:
-            theirs = ImageOps.contain(src.convert("RGB"), (round(tile_h / 1.5), tile_h))
-            rotated = theirs.convert("RGBA").rotate(-4, expand=True, resample=Image.BICUBIC)
-            image.paste(rotated, (WIDTH - PAD - rotated.width + 20, top), rotated)
-    except OSError:
-        pass
-    eyebrow(draw, (PAD + 190, top + tile_h + 46), "в FACEOFF", anchor="m")
-    eyebrow(draw, (WIDTH - PAD - 200, top + tile_h + 46), "в ICE Cards", color=ICE, anchor="m")
-    y = top + tile_h + 120
-    _progress(draw, PAD, y, WIDTH - 2 * PAD, a, need, INK, "Матчи в FACEOFF")
-    _progress(draw, PAD, y + 130, WIDTH - 2 * PAD, b, need, ICE, "Игры в ICE Cards")
-    y += 280
-    if done:
-        status = "Выполнено — карта Задорова в коллекции"
-    elif soon:
-        status = "Ивент скоро начнётся"
-    else:
-        left = max(0, need - a) + max(0, need - b)
-        status = f"Осталось {left}: {max(0, need - a)} здесь и {max(0, need - b)} в ICE Cards"
-    draw.rounded_rectangle((PAD - 12, y, WIDTH - PAD + 12, y + 92), 24, fill=SURFACE)
-    label(
-        draw, (WIDTH // 2, y + 46), status, 32, ICE if done else INK, weight="semibold", anchor="mm"
-    )
-    return encode(image)
 
 
 # --- Halloween «Haunted Ice» ----------------------------------------------------------------------

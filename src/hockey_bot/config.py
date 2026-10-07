@@ -59,11 +59,6 @@ class Settings:
     matchmaking_timeout_seconds: float = 90.0
     public_url: str = ""  # site with documents, e.g. https://faceoff.up.railway.app
     web_port: int = 0  # 0 = no web server
-    # partner event: their API (we call it) and our key (they call us with it)
-    ice_bot_username: str = "IceCardsKHLbot"
-    ice_api_url: str = ""
-    ice_api_key: str = field(default="", repr=False)
-    partner_api_key: str = field(default="", repr=False)
     bot_after_seconds: float = 20.0  # a bot opponent joins after 20–32 s; 0 = off
     challenge_ttl_minutes: int = 30
 
@@ -118,10 +113,6 @@ def load_settings() -> Settings:
         bot_after_seconds=_float("BOT_AFTER_SECONDS", 20.0),
         public_url=getenv("PUBLIC_URL", "").strip(),
         web_port=_int("PORT", 0),
-        ice_bot_username=getenv("ICE_BOT_USERNAME", "IceCardsKHLbot").strip().lstrip("@"),
-        ice_api_url=getenv("ICE_API_URL", "").strip(),
-        ice_api_key=getenv("ICE_API_KEY", "").strip(),
-        partner_api_key=getenv("PARTNER_API_KEY", "").strip(),
         challenge_ttl_minutes=_int("CHALLENGE_TTL_MINUTES", 30),
         daily_rewarded_matches=_int("DAILY_REWARDED_MATCHES", 0),
         same_opponent_daily_rewarded=_int("SAME_OPPONENT_DAILY_REWARDED", 3),

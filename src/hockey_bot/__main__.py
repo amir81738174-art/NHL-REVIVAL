@@ -47,7 +47,6 @@ async def run() -> None:
     bot = create_bot(settings.bot_token)
     site = None
     runner = None
-    partner_sync = None
     social_sync = None
     chat_top = None
     community_sync = None
@@ -66,10 +65,6 @@ async def run() -> None:
             site = await web.start(settings.web_port, sf, settings, bot)
         realsync = RealSync(sf, settings, bot)
         realsync.start()
-        from hockey_bot.bot.partner_sync import PartnerSync
-
-        partner_sync = PartnerSync(sf, settings, bot)
-        partner_sync.start()
         from hockey_bot.bot.social_sync import SocialSync
 
         social_sync = SocialSync(sf, bot)
@@ -108,8 +103,6 @@ async def run() -> None:
     finally:
         if site is not None:
             await site.cleanup()
-        if partner_sync is not None:
-            await partner_sync.stop()
         if social_sync is not None:
             await social_sync.stop()
         if chat_top is not None:
