@@ -71,3 +71,30 @@ def test_render_picture():
     assert picture(0, None)[:2] == b"\xff\xd8"
     assert picture(6_000, 2)[:2] == b"\xff\xd8"
     assert set(targets()) == {"@nhl_card", "@nexcoreteam"}
+
+
+async def test_progress_pinned_in_chat_and_channel(session_factory):
+    from hockey_bot.bot.community_sync import CommunitySync
+
+    calls = []
+
+    class Bot:
+        n = 100
+
+        async def send_message(self, chat_id, text, **kw):
+            calls.append(("send", chat_id))
+            Bot.n += 1
+            return type("M", (), {"message_id": Bot.n})()
+
+        async def pin_chat_message(self, chat_id, message_id, **kw):
+            calls.append(("pin", chat_id))
+
+        async def edit_message_text(self, text, chat_id, message_id, **kw):
+            calls.append(("edit", chat_id))
+
+    sync = CommunitySync(session_factory, Bot(), "https://example.org")
+    await sync._pin(10, [], True)
+    await sync._pin(20, [], True)
+    places = {c for _, c in calls}
+    assert places == {"@nhl_card", "@nexcoreteam"}
+    assert [k for k, _ in calls].count("send") == 2 and [k for k, _ in calls].count("edit") == 2

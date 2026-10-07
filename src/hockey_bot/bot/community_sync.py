@@ -17,8 +17,7 @@ from hockey_bot.game import community, economy
 from hockey_bot.game.ledger import grant_once
 
 log = logging.getLogger(__name__)
-PERIOD_SECONDS = 120
-PIN_EVERY = 5  # update the pinned progress every 5 periods (10 min)
+PERIOD_SECONDS = 60  # the pinned progress in the chat and the channel updates every minute
 
 
 def chat() -> str:
@@ -61,7 +60,7 @@ def pin_text(total: int, reached: list[int], active: bool) -> str:
     head = icon("challenge", "🔥") + f"<b>Ивент чата · {community.title()}</b>"
     tail = (
         "Награды игроки получают в @nhlplay_bot сами, ничего нажимать не нужно. "
-        "Счётчик обновляется раз в 10 минут."
+        "Счётчик обновляется раз в минуту."
         if active
         else "Ивент закончился, открытые награды уже у игроков."
     )
@@ -129,8 +128,8 @@ class CommunitySync:
     def __init__(self, sf, bot, site: str = "") -> None:
         self.sf, self.bot, self.site = sf, bot, site.rstrip("/")
         self._task: asyncio.Task | None = None
-        self._ticks = 0
         self._last_total = -1
+        self._final_done = False
 
     def start(self) -> None:
         self._task = asyncio.create_task(self.run(), name="community")
@@ -202,25 +201,35 @@ class CommunitySync:
                     user.tg_id, start_text(self.site), keyboards.community(self.site), image
                 )
 
+    def _pin_places(self) -> list[tuple[str, str]]:
+        """(chat, setting key) of every progress message: our chat and our channel."""
+        out = [(chat(), community.key("pin"))]
+        channel = economy.SOCIAL_CARDS["channel"][1]
+        if channel:
+            out.append((channel, community.key("pin:channel")))
+        return out
+
     async def _pin(self, total: int, reached: list[int], active: bool) -> None:
-        async with self.sf() as session:
-            row = await session.get(AppSetting, community.key("pin"))
         text = pin_text(total, reached, active)
+        for where, key in self._pin_places():
+            await self._pin_one(where, key, text)
+
+    async def _pin_one(self, where: str, key: str, text: str) -> None:
+        async with self.sf() as session:
+            row = await session.get(AppSetting, key)
         try:
             if row and row.value.get("message_id"):
                 await self.bot.edit_message_text(
-                    text, chat_id=chat(), message_id=row.value["message_id"]
+                    text, chat_id=where, message_id=row.value["message_id"]
                 )
                 return
-            sent = await self.bot.send_message(chat(), text)
+            sent = await self.bot.send_message(where, text)
             try:
-                await self.bot.pin_chat_message(chat(), sent.message_id, disable_notification=True)
+                await self.bot.pin_chat_message(where, sent.message_id, disable_notification=True)
             except Exception:
                 log.warning("community pin failed", exc_info=True)
             async with self.sf() as session, session.begin():
-                await session.merge(
-                    AppSetting(key=community.key("pin"), value={"message_id": sent.message_id})
-                )
+                await session.merge(AppSetting(key=key, value={"message_id": sent.message_id}))
         except Exception as exc:
             if "not modified" not in str(exc):
                 log.warning("community pin update failed", exc_info=True)
@@ -235,11 +244,9 @@ class CommunitySync:
         async with self.sf() as session:
             total = await community.total(session)
         reached = community.reached(total)
-        self._ticks += 1
-        if (active and total != self._last_total and self._ticks % PIN_EVERY == 1) or (
-            not active and self._last_total == -1
-        ):
-            await self._pin(total, reached, active)
+        if (active and total != self._last_total) or (not active and not self._final_done):
+            await self._pin(total, reached, active)  # once more when the event is over
+            self._final_done = not active
         self._last_total = total
         for index in reached:
             async with self.sf() as session, session.begin():
