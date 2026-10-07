@@ -21,6 +21,7 @@ PACK_NAMES = {
     "single": "Одна карточка",
     "cap_hit": "Пак Cap Hit",
     "steampunk": "Стимпанк-пак",
+    "haunted": "Туманный пак",
 }
 PACK_PRODUCTS = {"standard": "pack_standard_coins", "single": "pack_single_coins"}
 SLOTS = ("LW", "C", "RW", "LD", "RD", "G")
@@ -179,6 +180,21 @@ async def open_pack(
         pack.contents = [c.template_id for c in cards]
         await session.flush()
         return OpenedPack(pack.id, pack.pack_type, cards, guaranteed_id)
+    if pack.pack_type == "haunted":
+        from hockey_bot.game import halloween
+
+        now = datetime.now(UTC)
+        if now < halloween.START:
+            raise GameError("Туманный пак открывается с начала Хэллоуина, 18.10.")
+        extras = await halloween.open_fog_pack(session, user_id, pack.id, now)
+        for _ in range(economy.PACK_SIZES["haunted"]):
+            tpl = await halloween.pick_card(session, rng, templates, _pick_template)
+            cards.append(await add_card(session, user_id, tpl.id, source=f"pack:{pack.id}"))
+        pack.status = "opened"
+        pack.opened_at = now
+        pack.contents = [c.template_id for c in cards]
+        await session.flush()
+        return OpenedPack(pack.id, pack.pack_type, cards, None, extras)
     if pack.pack_type == "steampunk":
         from hockey_bot.game import steampunk
 

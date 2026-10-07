@@ -190,6 +190,15 @@ def prices() -> tuple[str, str, list[tuple[str, str]]]:
                 f"остальные случайные ({_cap_hit_odds()}). В продаже {_sale_dates()}.",
             ),
             (
+                f"Хэллоуин: ранний доступ — {_rub(economy.HW_BUNDLE_PRICE_RUB)}",
+                f"{economy.HW_BUNDLE_CARDS} разные карточки Haunted Ice сразу и "
+                f"{economy.HW_BUNDLE_PACKS} туманных пака (есть только в этом наборе). В каждом "
+                f"паке {economy.PACK_SIZES['haunted']} карточки (каждая: Haunted Ice 20%, Team of "
+                f"the Week 3%, обычная 77%) и {economy.HW_PACK_CANDLES} свечей. Карточка Haunted "
+                "Ice в паке не гарантирована. В продаже с 11.10 (за неделю до старта) до конца "
+                "ивента 01.11; паки открываются с 18.10.",
+            ),
+            (
                 f"Стимпанк: ранний доступ — {_rub(economy.SP_BUNDLE_PRICE_RUB)}",
                 f"{economy.SP_BUNDLE_CARDS} разные карточки Steampunk сразу и "
                 f"{economy.SP_BUNDLE_PACKS} стимпанк-пака. В каждом паке: чертёж (60%) или "

@@ -33,7 +33,7 @@ async def _screen(target, sf, user: User, note: str | None = None) -> None:
     await show(
         target,
         text,
-        keyboards.halloween(view.state == "active", view.chest_ready),
+        keyboards.halloween(view.state == "active", view.chest_ready, halloween.bundle_state(now)),
         visual="halloween",
     )
 
@@ -107,3 +107,19 @@ async def on_fight(query: CallbackQuery, sf, settings, runner, notifier, user: U
     await show(query, texts.hw_boss_text(name, ovr), None, visual="hw_boss")
     await notifier.match_started(match.id)
     runner.wake()
+
+
+@router.callback_query(MenuCb.filter(F.action == "hw_bundle"))
+async def on_bundle(query: CallbackQuery) -> None:
+    await query.answer()
+    await show(
+        query,
+        texts.halloween_bundle_text(halloween.bundle_state()),
+        keyboards.halloween_bundle(),
+        visual="screen",
+    )
+
+
+@router.callback_query(MenuCb.filter(F.action == "hw_buy"))
+async def on_buy(query: CallbackQuery) -> None:
+    await query.answer("Оплата будет доступна позже.", show_alert=True)

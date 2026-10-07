@@ -189,3 +189,14 @@ async def give_sp(session: AsyncSession, admin_tg_id: int, ref: str, gears: int,
     await steampunk.wallet(session, user.id)
     await steampunk._add(session, user.id, gears=gears, blueprints=blueprints)
     return user
+
+
+async def give_hw_bundle(
+    session: AsyncSession, admin_tg_id: int, ref: str
+) -> tuple[User, list[str]]:
+    """«Ранний доступ» (Halloween) by hand while payments are not connected."""
+    from hockey_bot.game import halloween
+
+    user = await find_user(session, ref)
+    action = await audit(session, admin_tg_id, "give_hw_bundle", user.id, {})
+    return user, await halloween.grant_bundle(session, user, f"admin:{action.id}")

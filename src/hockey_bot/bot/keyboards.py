@@ -83,7 +83,7 @@ def main_menu() -> InlineKeyboardMarkup:
             "challenge",
             "success" if community.is_active(now) else None,
         )
-    elif halloween.START <= now < halloween.END + timedelta(days=3):
+    elif halloween.bundle_state(now) != "soon" and now < halloween.END + timedelta(days=3):
         # the NHL vs KHL button gives way to the Halloween event
         event = _btn(
             "Хэллоуин",
@@ -140,8 +140,19 @@ def main_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def halloween(active: bool, chest_ready: bool) -> InlineKeyboardMarkup:
+def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKeyboardMarkup:
     rows = []
+    if bundle == "on":
+        rows.append(
+            [
+                _btn(
+                    f"Ранний доступ · {economy.HW_BUNDLE_PRICE_RUB} ₽",
+                    MenuCb(action="hw_bundle"),
+                    "plus",
+                    "primary",
+                )
+            ]
+        )
     if active:
         rows.append([_btn("Бой с боссом", MenuCb(action="hw_fight"), "play", "success")])
         if chest_ready:
@@ -835,5 +846,21 @@ def steampunk_bundle() -> InlineKeyboardMarkup:
                 )
             ],
             [_btn("Назад", MenuCb(action="sp"))],
+        ]
+    )
+
+
+def halloween_bundle() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    f"Купить за {economy.HW_BUNDLE_PRICE_RUB} ₽ · доступно позже",
+                    MenuCb(action="hw_buy"),
+                    "plus",
+                    "primary",
+                )
+            ],
+            [_btn("Назад", MenuCb(action="hw"))],
         ]
     )

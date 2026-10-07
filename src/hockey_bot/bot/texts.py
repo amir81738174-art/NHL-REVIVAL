@@ -846,6 +846,8 @@ def halloween_text(view) -> str:
     if view.state == "soon":
         start = (halloween.START + timedelta(hours=3)).strftime("%d.%m %H:%M")
         lines += ["", f"Ивент начнётся {start} МСК — сразу после NHL vs KHL."]
+        if halloween.bundle_state() == "on":
+            lines.append("Уже открыт ранний доступ: 3 карты Haunted Ice сразу и 2 туманных пака.")
     elif view.state == "over":
         lines += ["", "Ивент завершён. Карты Haunted Ice теперь можно обменивать."]
     if view.act is not None:
@@ -1166,6 +1168,24 @@ def steampunk_bundle_text(state: str) -> str:
     ]
     if state == "soon":
         lines.append(f"В продаже с {_sp_date(economy.SP_BUNDLE_SALE[0])}.")
+    elif state == "over":
+        lines.append("Продажа закончилась.")
+    return "\n".join(lines)
+
+
+def halloween_bundle_text(state: str) -> str:
+    lines = [
+        icon("packs", "🎁") + "<b>Хэллоуин · Ранний доступ</b>",
+        "",
+        f"{economy.HW_BUNDLE_CARDS} разные карты Haunted Ice сразу, которых у вас ещё нет.",
+        f"{economy.HW_BUNDLE_PACKS} туманных пака: их можно получить только здесь. В каждом "
+        f"{economy.PACK_SIZES['haunted']} карточки и {economy.HW_PACK_CANDLES} свечей.",
+        "Карта Haunted Ice в паке выпадает с шансом 20%, гарантии нет. Паки открываются "
+        "с начала ивента, 18.10.",
+        f"Цена: {economy.HW_BUNDLE_PRICE_RUB} ₽",
+    ]
+    if state == "soon":
+        lines.append(f"В продаже с {_sp_date(economy.HW_BUNDLE_SALE[0])}.")
     elif state == "over":
         lines.append("Продажа закончилась.")
     return "\n".join(lines)

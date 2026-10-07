@@ -38,7 +38,7 @@ ELO_K = 32
 START_RATING = 1000
 
 # Packs
-PACK_SIZES = {"standard": 3, "single": 1, "cap_hit": 5, "steampunk": 1}
+PACK_SIZES = {"standard": 3, "single": 1, "cap_hit": 5, "steampunk": 1, "haunted": 3}
 STANDARD_PACK_SIZE = PACK_SIZES["standard"]
 STANDARD_PACK_PRICE = 1000
 SINGLE_PACK_PRICE = 380
@@ -423,6 +423,15 @@ HW_FINAL_TOP_LEGEND = 10  # Hellebuyck 79
 HW_FINAL_TOP_CARD = 100  # places 11–100: a Haunted Ice card
 HW_FINAL_WIN_COINS = 300  # everyone who beat the Fog King at least once
 HW_LEGEND_TEMPLATE = "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK"
+# Halloween early access: 3 different Haunted Ice cards + 2 Fog packs, on sale a week early.
+# The Fog pack exists only in this bundle: 3 cards (each Haunted Ice / TOTW / usual, no guarantee)
+# and candles; it opens when the event starts.
+HW_BUNDLE_PRICE_RUB = 800
+HW_BUNDLE_SALE = ("2026-10-10T21:00:00+00:00", HALLOWEEN_EVENT_END)  # 11.10 00:00 MSK – 02.11
+HW_BUNDLE_CARDS = 3
+HW_BUNDLE_PACKS = 2
+HW_PACK_ODDS: tuple[tuple[str, int], ...] = (("haunted_ice", 20), ("totw", 3), ("default", 77))
+HW_PACK_CANDLES = 150
 
 
 # --- «Путь в Зал славы»: career points = every card point ever won (never lost) --------------

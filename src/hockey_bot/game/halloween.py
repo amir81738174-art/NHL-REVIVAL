@@ -518,3 +518,84 @@ def reward_name(kind: str, value) -> str:
     if kind == "pack":
         return "карточка" if value == "single" else "пак из 3 карточек"
     return "карта Haunted Ice"
+
+
+# --- «Ранний доступ»: 3 Haunted Ice cards + 2 Fog packs (only in this bundle) ------------------
+def bundle_state(now: datetime | None = None) -> str:
+    """soon | on | over for the early access bundle."""
+    now = now or datetime.now(UTC)
+    a, b = (_t(x) for x in economy.HW_BUNDLE_SALE)
+    return "soon" if now < a else ("on" if now < b else "over")
+
+
+async def grant_bundle(
+    session: AsyncSession, user: User, key: str, rng: random.Random | None = None
+) -> list[str]:
+    """Paid once per key: 3 different Haunted Ice cards the player does not have + 2 Fog packs."""
+    from hockey_bot.db.models import CardTemplate, UserCard
+    from hockey_bot.game.packs import grant_pack
+
+    if not await grant_once(session, user.id, f"hw:bundle:{key}"):
+        return []
+    rng = rng or random.SystemRandom()
+    owned = select(UserCard.template_id).where(UserCard.user_id == user.id)
+    pool = list(
+        (
+            await session.scalars(
+                select(CardTemplate.id)
+                .where(
+                    CardTemplate.collection == "haunted_ice",
+                    CardTemplate.enabled.is_(True),
+                    CardTemplate.id.not_in(owned),
+                )
+                .order_by(CardTemplate.id)
+            )
+        ).all()
+    )
+    out = []
+    for i, tid in enumerate(rng.sample(pool, min(economy.HW_BUNDLE_CARDS, len(pool)))):
+        got = await loot.grant(session, user, "template", (tid, 0), f"hw:bundle:{key}:c{i}")
+        if got:
+            out.append(got.text)
+    for i in range(economy.HW_BUNDLE_PACKS):
+        await grant_pack(session, user.id, "haunted", f"hw:bundle:{key}:p{i}")
+    out.append(f"{economy.HW_BUNDLE_PACKS} туманных пака — откройте в «Паки» с 18.10")
+    return out
+
+
+async def open_fog_pack(
+    session: AsyncSession, user_id: int, pack_id: int, now: datetime
+) -> tuple[str, ...]:
+    """Candles of a Fog pack (they count for the personal track while the event runs)."""
+    user = await session.get(User, user_id)
+    if user is None or now >= END:
+        return ()
+    if await _add_candles(session, user, economy.HW_PACK_CANDLES, f"fogpack:{pack_id}"):
+        return (f"+{economy.HW_PACK_CANDLES} свечей",)
+    return ()
+
+
+async def pick_card(session: AsyncSession, rng: random.Random, pack_templates, pick_default):
+    """One card of a Fog pack: Haunted Ice or TOTW only with a chance, otherwise a usual card."""
+    from hockey_bot.db.models import CardTemplate
+
+    roll = rng.random() * sum(w for _, w in economy.HW_PACK_ODDS)
+    col = economy.HW_PACK_ODDS[-1][0]
+    for name, weight in economy.HW_PACK_ODDS:
+        if roll < weight:
+            col = name
+            break
+        roll -= weight
+    if col != "default":
+        pool = list(
+            (
+                await session.scalars(
+                    select(CardTemplate)
+                    .where(CardTemplate.collection == col, CardTemplate.enabled.is_(True))
+                    .order_by(CardTemplate.id)
+                )
+            ).all()
+        )
+        if pool:
+            return rng.choice(pool)
+    return pick_default(rng, pack_templates)

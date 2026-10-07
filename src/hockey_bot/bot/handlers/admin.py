@@ -50,6 +50,7 @@ ADMIN_HELP = (
     "/errors — последние ошибки\n"
     "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать FACEOFF+ для теста\n"
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
+    "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;cap_hit|standard|single&gt; — выдать пак для теста\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
@@ -144,6 +145,18 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             async with sf() as s, s.begin():
                 user, got = await admin.give_sp_bundle(s, message.from_user.id, parts[0])
             return f"Ранний доступ игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
+
+        await run(message, do)
+
+    @router.message(Command("hw_bundle"))
+    async def cmd_hw_bundle(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, got = await admin.give_hw_bundle(s, message.from_user.id, parts[0])
+            return f"Ранний доступ (Хэллоуин) игроку #{user.id}: " + escape(
+                "; ".join(got) or "уже выдан"
+            )
 
         await run(message, do)
 

@@ -185,3 +185,48 @@ async def test_haunted_ice_cards_in_catalog(session_factory):
 
 def test_unused_now_import():
     assert isinstance(ACT1, datetime)
+
+
+async def test_early_access_bundle_and_fog_packs(session_factory, monkeypatch):
+    sf = session_factory
+    uid = await new_player(sf, 7311)
+    monkeypatch.setattr(halloween, "START", datetime.now(UTC) + timedelta(days=3))
+    async with sf() as s, s.begin():
+        user = await s.get(User, uid)
+        got = await halloween.grant_bundle(s, user, "pay:1", random.Random(5))
+        assert len(got) == economy.HW_BUNDLE_CARDS + 1
+        assert await halloween.grant_bundle(s, user, "pay:1") == []
+        cards = (
+            await s.scalars(
+                select(UserCard.template_id).where(
+                    UserCard.user_id == uid, UserCard.template_id.like("haunted_ice:%")
+                )
+            )
+        ).all()
+        assert len(set(cards)) == economy.HW_BUNDLE_CARDS
+        fog = (
+            await s.scalars(select(Pack).where(Pack.user_id == uid, Pack.pack_type == "haunted"))
+        ).all()
+        assert len(fog) == economy.HW_BUNDLE_PACKS
+        from hockey_bot.game import packs
+        from hockey_bot.game.errors import GameError
+
+        with pytest.raises(GameError):
+            await packs.open_pack(s, uid, fog[0].id)  # before the event
+    monkeypatch.setattr(halloween, "START", datetime.now(UTC) - timedelta(days=1))
+    monkeypatch.setattr(halloween, "END", datetime.now(UTC) + timedelta(days=5))
+    async with sf() as s, s.begin():
+        from hockey_bot.game import packs
+
+        before = await halloween.candles(s, uid)
+        opened = await packs.open_pack(s, uid, fog[0].id, random.Random(1))
+        assert len(opened.cards) == economy.PACK_SIZES["haunted"]
+        assert opened.extras == (f"+{economy.HW_PACK_CANDLES} свечей",)
+        assert await halloween.candles(s, uid) == before + economy.HW_PACK_CANDLES
+
+
+def test_bundle_sale_window():
+    assert halloween.bundle_state(datetime(2026, 10, 10, 12, tzinfo=UTC)) == "soon"
+    assert halloween.bundle_state(datetime(2026, 10, 11, 12, tzinfo=UTC)) == "on"
+    assert halloween.bundle_state(datetime(2026, 11, 3, tzinfo=UTC)) == "over"
+    assert "800" in texts.halloween_bundle_text("on")
