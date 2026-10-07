@@ -57,7 +57,7 @@ async def test_road_target_and_claim(session_factory):
         user = await s.get(User, uid)
         road = await credits.road(s, uid)
         assert [c.template.id for c in road] == list(economy.CREDIT_ROAD)
-        assert len(road) == 50 and len({c.template.last_name for c in road}) == 50
+        assert len(road) == 30 and len({c.template.last_name for c in road}) == 30
         assert sum(c.template.collection == "tots" for c in road) == 6
         assert [c.price for c in road] == sorted(c.price for c in road)  # cheap to dear
         assert not {c.template.collection for c in road} & {"cap_hit", "career", "pass_plus"}
@@ -94,10 +94,10 @@ async def test_screen_renders(session_factory):
         first = await credits.view(s, user, 0)
         tpls = [c.template for _, c in view.shown]
     text = texts.credits_text(view)
-    assert "700/2000" in text and "страница 9/9" in text
+    assert "700/2000" in text and "страница 5/5" in text
     assert len(texts.credits_text(first)) < 1024  # fits a photo caption
     cards = [_owned(UserCard(id=0, template_id=t.id, level=0, source=""), t) for t in tpls]
     assert rendering.render_cards(text, cards[::-1], "credits")[:2] == b"\xff\xd8"
-    assert "cr_p_7" in str(keyboards.credits(view))
+    assert "cr_p_3" in str(keyboards.credits(view))
     assert "Кредиты" in str(keyboards.main_menu())
     assert "Цель: McDavid" in str(keyboards.credits(view))
