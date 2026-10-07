@@ -9,6 +9,9 @@ from hockey_bot.bot.rendering import asset_name
 from hockey_bot.paths import project_root
 
 
+SKIP_DATA = {"season_cards_new"}  # work in progress, not used by the bot
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("destination", type=Path, help="New directory for this release")
@@ -27,20 +30,22 @@ def main():
     args.destination.mkdir(parents=True, exist_ok=False)
     for name in ["pyproject.toml", "README.md", "Dockerfile", "railway.json", "alembic.ini"]:
         shutil.copyfile(root / name, args.destination / name)
-    for name in [
-        "src/hockey_bot",
-        "migrations",
-        "data/render_cards",
-        "data/season_cards",
-        "data/halloween",
-    ]:
+    for name in ["src/hockey_bot", "migrations"]:
         shutil.copytree(
             root / name,
             args.destination / name,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
-    for name in ("catalog.json", "clubs.json", "club_emoji.json", "ui_emoji.json"):
-        shutil.copyfile(root / "data" / name, args.destination / "data" / name)
+    # every data folder and file the bot reads (achievements.json, announce, partner, ...);
+    # a missing one broke match results in production, so nothing is listed by hand any more
+    (args.destination / "data").mkdir(exist_ok=True)
+    for item in sorted((root / "data").iterdir()):
+        if item.name in SKIP_DATA or item.name.startswith("."):
+            continue
+        if item.is_dir():
+            shutil.copytree(item, args.destination / "data" / item.name)
+        else:
+            shutil.copyfile(item, args.destination / "data" / item.name)
     print(f"Release ready: {args.destination}; {len(expected)} card assets")
 
 
