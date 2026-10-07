@@ -32,7 +32,14 @@ hockey-sim = "hockey_bot.sim.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-hockey_bot = ["py.typed", "bot/assets/*.ttf", "bot/assets/*.otf", "bot/assets/*.txt"]
+hockey_bot = [
+    "py.typed",
+    "bot/assets/*.ttf",
+    "bot/assets/*.otf",
+    "bot/assets/*.txt",
+    "bot/assets/*/*.png",
+    "bot/assets/*/*.jpg",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
