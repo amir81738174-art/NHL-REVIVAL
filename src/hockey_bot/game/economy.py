@@ -247,7 +247,7 @@ SOCIAL_PING_DAYS = 5
 # --- Community events: the whole chat collects messages, every player of the bot gets each
 # reached step (also players who join later, during the grace days). One event at a time.
 # `key` prefixes every grant and setting of an event, so steps of two events never collide.
-COMMUNITY_GAP_SECONDS = 3
+COMMUNITY_GAP_SECONDS = 0  # no cooldown: every message counts, only exact repeats do not
 COMMUNITY_EVENTS: tuple[dict, ...] = (
     {
         # Bye Bye Packs: the last packs of the old kind, 07.10 00:00 - 08.10 00:00 MSK
