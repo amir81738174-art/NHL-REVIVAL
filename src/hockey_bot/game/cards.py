@@ -26,6 +26,10 @@ COLLECTION_NAMES = {
     "cap_hit": "Cap Hit",
     "steampunk": "Steampunk",
     "steampunk_craft": "Steampunk",
+    "haunted_ice_exclusive": "Haunted Ice · Эксклюзив",
+    "steampunk_exclusive": "Steampunk · Эксклюзив",
+    "pass_plus": "FACEOFF Pass+",
+    "tots": "TOTS Rebirth",
 }
 
 
@@ -289,6 +293,9 @@ async def upgrade_card(
     assert row is not None
     row.level = card.level + 1
     await session.flush()
+    from hockey_bot.game import credits
+
+    await credits.on_upgrade(session, user_id, card_id, row.level)
     return await get_card(session, user_id, card_id)
 
 

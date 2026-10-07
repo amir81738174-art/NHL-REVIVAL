@@ -88,7 +88,7 @@ async def onboard(tg, dp, bot, tg_id: int, name: str, side_button: str) -> FakeP
         "/history",
         "/event",
         "/help",
-        "/predict",
+        "/themes",
     ):
         await p.send(command)
         assert tg.last(tg_id).photo, command
@@ -178,10 +178,8 @@ async def test_full_scenario_new_user_to_rewards(session_factory):
 async def test_challenge_free_pack_and_admin(session_factory, monkeypatch):
     from hockey_bot.game import loot
 
-    # daily trophies are random; keep packs deterministic in this scenario
-    monkeypatch.setattr(
-        loot, "roll_trophy", lambda rng, plus=False: ("rare", "Редкий", "coins", (60, 100))
-    )
+    # keep trophies to coins in this scenario: the only card choice is the free one
+    monkeypatch.setattr(loot, "trophy", lambda n: ("rare", "Редкий", "coins", 70))
     tg, bot, dp, runner, settings = await make_world(
         session_factory, admin_ids=frozenset({ADMIN_TG})
     )
@@ -209,17 +207,28 @@ async def test_challenge_free_pack_and_admin(session_factory, monkeypatch):
         async with session_factory() as s:
             ua = await s.scalar(select(User).where(User.tg_id == 311))
             packs = (await s.scalars(select(Pack).where(Pack.user_id == ua.id))).all()
-            assert [p.source_key for p in packs] == ["free_pack_first3"]
+            free = next(p for p in packs if p.source_key == "free_pack_first3")
+            assert {p.source_key for p in packs} <= {
+                "free_pack_first3",
+                "event:first_line_launch:final",
+            }
             assert ua.rating == 1000  # friendly matches do not change rating
 
         await anna.send("/packs")
         screen = tg.last(311)
-        assert "Неоткрытых паков: 1" in screen.text
-        open_data = screen.find_button("pack:open")
-        await anna.press(screen, open_data)
-        assert "Пак открыт" in tg.last(311).text
-        answer = await anna.press(screen, open_data)  # double press on the old button
-        assert answer == "Этот пак уже открыт."
+        assert "Карт к выбору" in screen.text
+        await anna.press(screen, screen.find_button(f"cp:list:{free.id}:"))
+        for _ in range(3):  # three cards to choose: look at the first one, take it
+            listing = tg.last(311)
+            assert "Осталось взять" in listing.text and listing.photo
+            await anna.press(listing, listing.find_button("cp:view"))
+            card = tg.last(311)
+            assert "Взять эту карту?" in card.text
+            take = card.find_button("cp:take")
+            await anna.press(card, take)
+        assert "В коллекции" in tg.last(311).text
+        answer = await anna.press(card, take)  # double press on the old button
+        assert answer == "Все карты из этого выбора уже взяты."
 
         # admin commands
         admin = FakePlayer(tg, dp, bot, ADMIN_TG, "Admin")

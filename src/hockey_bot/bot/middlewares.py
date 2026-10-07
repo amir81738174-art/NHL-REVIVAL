@@ -55,6 +55,9 @@ class UserMiddleware(BaseMiddleware):
                 await event.answer("Доступ ограничен.", show_alert=True)
             return None
         data["user"] = user
+        from hockey_bot.bot.rendering import CURRENT_THEME
+
+        CURRENT_THEME.set(user.theme)
         data["user_created"] = created
         return await handler(event, data)
 

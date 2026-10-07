@@ -80,7 +80,7 @@ async def run() -> None:
         chat_top.start()
         from hockey_bot.bot.community_sync import CommunitySync
 
-        community_sync = CommunitySync(sf, bot)
+        community_sync = CommunitySync(sf, bot, settings.public_url)
         community_sync.start()
         from hockey_bot.bot import announce
 

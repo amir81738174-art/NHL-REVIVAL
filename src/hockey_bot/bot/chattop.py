@@ -35,7 +35,7 @@ def top_text(day, top, final: bool) -> str:
         return (
             head
             + f"\n\nНикто не набрал {economy.CHAT_TOP_MIN_MESSAGES} сообщений. "
-            + "Награды: 1-е место — пак из 3 + 300 монет, 2-е — карточка + 200, 3-е — карточка + 100."
+            + "Награды: 1-е место — 3 карты на выбор + 300 монет, 2-е — карточка + 200, 3-е — карточка + 100."
         )
     medals = {1: icon("top", "🥇"), 2: icon("cards", "🥈"), 3: icon("packs", "🥉")}
     lines = [head, ""]
@@ -96,7 +96,7 @@ def board_text(day, rows, prize) -> str:
     lines += [
         "",
         f"Призы в 00:00 МСК трём самым активным игрокам @nhlplay_bot "
-        f"(от {economy.CHAT_TOP_MIN_MESSAGES} сообщений): пак из 3 + 300, карточка + 200, "
+        f"(от {economy.CHAT_TOP_MIN_MESSAGES} сообщений): 3 карты на выбор + 300, карточка + 200, "
         "карточка + 100. Засчитывается не чаще одного сообщения в 15 с.",
     ]
     return "\n".join(lines)

@@ -101,7 +101,7 @@ def reward_title(kind: str, value: object) -> str:
     if kind == "coins":
         return f"{value} монет"
     if kind == "pack":
-        return "Одна карточка" if value == "single" else "Пак из 3 карточек"
+        return "Карта на выбор" if value == "single" else "3 карты на выбор"
     return "Карточка Prediction Pass"
 
 

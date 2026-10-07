@@ -1,4 +1,4 @@
-"""Achievements: 180 goals in 6 categories (data/achievements.json) + milestones.
+"""Achievements: 150 goals in 5 categories (data/achievements.json) + milestones.
 
 Progress is computed from history (matches, predictions, cards, quests, trades...), so players
 who played before the release get every achievement they already earned on the first check.
@@ -47,7 +47,6 @@ CATEGORIES = {
     "B": "Голы и мастерство",
     "C": "Рейтинг и очки карт",
     "D": "Коллекция и карты",
-    "E": "Прогнозы",
     "F": "Сообщество и ивенты",
 }
 TIER_ICON = {"Бронза": "🥉", "Серебро": "🥈", "Золото": "🥇", "Платина": "💎"}
@@ -58,8 +57,7 @@ MILESTONES: tuple[tuple[str, int, int, int], ...] = (
     ("ALL", 60, 200, 0),
     ("ALL", 90, 400, 0),
     ("ALL", 120, 0, 1),
-    ("ALL", 150, 1500, 0),
-    ("ALL", 180, 2000, 0),
+    ("ALL", 150, 2000, 0),
 )
 START_RATING = economy.START_RATING
 MSK = timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)
@@ -85,7 +83,9 @@ class Ach:
 @cache
 def all_achievements() -> tuple[Ach, ...]:
     data = project_root() / "data" / "achievements.json"
-    return tuple(Ach(**row) for row in json.loads(data.read_text(encoding="utf-8")))
+    rows = json.loads(data.read_text(encoding="utf-8"))
+    # category E (predictions on real games) is closed together with predictions
+    return tuple(Ach(**row) for row in rows if row["cat"] in CATEGORIES)
 
 
 def is_open(now: datetime | None = None) -> bool:
@@ -508,7 +508,7 @@ def reward_text(a: Ach) -> str:
     if a.singles:
         parts.append("карточка" if a.singles == 1 else f"{a.singles} карточки")
     if a.packs:
-        parts.append("пак из 3 карточек")
+        parts.append("3 карты на выбор")
     if a.card:
         parts.append("карта Stardust")
     return ", ".join(parts)
@@ -547,7 +547,7 @@ def _where(cat: str) -> str:
 
 
 def _prize(coins: int) -> str:
-    return f"{coins} монет" if coins else "пак из 3 карточек"
+    return f"{coins} монет" if coins else "3 карты на выбор"
 
 
 async def pending(session: AsyncSession, uid: int) -> tuple[list[str], list[str]]:

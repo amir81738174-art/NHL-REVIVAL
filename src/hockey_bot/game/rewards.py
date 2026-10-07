@@ -99,7 +99,7 @@ async def daily_trophy(
     rng: random.Random | None = None,
     is_plus: bool = False,
 ) -> dict | None:
-    """A trophy for each of the first TROPHIES_PER_DAY rewarded wins of the day (8 with plus)."""
+    """A fixed trophy for each of the first TROPHIES_PER_DAY rewarded wins (8 with plus)."""
     start = day_start(now)
     wins = await wins_since(session, user.id, start)
     limit = economy.PLUS_TROPHIES_PER_DAY if is_plus else economy.TROPHIES_PER_DAY
@@ -107,15 +107,14 @@ async def daily_trophy(
         return None
     day = (start + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)).date().isoformat()
     key = f"trophy:{day}:{wins}"
-    rng = rng or random.SystemRandom()
-    code, title, kind, value = loot.roll_trophy(rng, is_plus)
+    code, title, kind, value = loot.trophy(wins)
     if not await grant_once(session, user.id, key, {"rarity": code}):
         return None
-    reward = await loot.grant(session, user, kind, value, key, rng)
+    reward = await loot.grant(session, user, kind, value, key)
     if reward is None:
         return None
     text = reward.text
-    if code == "mythic":
+    if wins == economy.TROPHIES_PER_DAY:  # the last trophy of a usual day
         from hockey_bot.game import steampunk
 
         extra = await steampunk.on_mythic_trophy(session, user, key, now)

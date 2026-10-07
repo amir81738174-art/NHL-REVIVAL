@@ -105,7 +105,7 @@ async def grant_starter_line(
         pool = sorted((t for t in templates if t.position == slot), key=lambda t: t.id)
         if not pool:
             raise GameError(f"В каталоге нет карточек для позиции {slot}.")
-        tpl = rng.choice(pool)
+        tpl = pool[user_id % len(pool)]  # a fixed rule, not chance
         card = UserCard(user_id=user_id, template_id=tpl.id, level=0, source="starter")
         session.add(card)
         await session.flush()

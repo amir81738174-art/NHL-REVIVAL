@@ -13,7 +13,7 @@ from hockey_bot.bot.callbacks import MenuCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import CardTemplate, User, UserCard
-from hockey_bot.game import economy, packs, quests
+from hockey_bot.game import economy
 from hockey_bot.game import steampunk as sp
 from hockey_bot.game.cards import _owned, get_lineup
 from hockey_bot.game.errors import GameError
@@ -57,26 +57,47 @@ async def on_sp(query: CallbackQuery, sf, user: User) -> None:
     await _main(query, sf, user)
 
 
-@router.callback_query(MenuCb.filter(F.action == "sp_pack"))
-async def on_pack(query: CallbackQuery, sf, user: User) -> None:
-    now = datetime.now(UTC)
+@router.callback_query(MenuCb.filter(F.action == "sp_bp"))
+async def on_blueprint(query: CallbackQuery, sf, user: User) -> None:
     try:
         async with sf() as session, session.begin():
-            fresh = await session.get(User, user.id)
-            pack_id = await sp.buy_pack(session, fresh, now)
-            opened = await packs.open_pack(session, user.id, pack_id)
-            await quests.track(session, fresh, now, {"packs": 1})
+            await sp.buy_blueprint(session, await session.get(User, user.id), datetime.now(UTC))
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Пак открыт")
-    await show(
-        query,
-        texts.pack_opened(opened.cards, None, opened.extras),
-        keyboards.steampunk(True, sp.bundle_state(now)),
-        visual="pack",
-        cards=opened.cards,
-    )
+    await query.answer("+1 чертёж")
+    await _main(query, sf, user, "Куплен чертёж.")
+
+
+@router.callback_query(MenuCb.filter(F.action == "sp_card"))
+async def on_card(query: CallbackQuery, sf, user: User) -> None:
+    from hockey_bot.bot.handlers.collection import _choose_screen
+
+    try:
+        async with sf() as session, session.begin():
+            pack_id = await sp.buy_card(
+                session, await session.get(User, user.id), datetime.now(UTC)
+            )
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer("Выберите карту")
+    await _choose_screen(query, sf, user, pack_id, "", 0)
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("sp_buy_")))
+async def on_buy_gear(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    code = callback_data.action[7:]
+    try:
+        async with sf() as session, session.begin():
+            got = await sp.buy_gear(
+                session, await session.get(User, user.id), code, datetime.now(UTC)
+            )
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer("Куплено")
+    await _item(query, sf, user, code, got)
 
 
 async def _gear(query: CallbackQuery, sf, user: User) -> None:

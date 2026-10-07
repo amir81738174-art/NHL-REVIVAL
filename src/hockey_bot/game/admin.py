@@ -72,11 +72,12 @@ async def give_coins(session: AsyncSession, admin_tg_id: int, ref: str, amount: 
 
 
 async def give_pack(session: AsyncSession, admin_tg_id: int, ref: str, pack_type: str) -> User:
-    """Test grant of an unopened pack (cap_hit, standard, single)."""
-    from hockey_bot.game.packs import PACK_NAMES, grant_pack
+    """Test grant of a card choice: single, standard, pick72, pick75 or pick:<collection>."""
+    from hockey_bot.game import economy
+    from hockey_bot.game.packs import grant_pack
 
-    if pack_type not in PACK_NAMES:
-        raise GameError("Тип пака: " + ", ".join(PACK_NAMES))
+    if pack_type not in economy.PICKS and not pack_type.startswith("pick:"):
+        raise GameError("Тип: " + ", ".join(economy.PICKS) + " или pick:<коллекция>")
     user = await find_user(session, ref)
     action = await audit(session, admin_tg_id, "give_pack", user.id, {"pack": pack_type})
     await grant_pack(session, user.id, pack_type, f"admin:{action.id}")

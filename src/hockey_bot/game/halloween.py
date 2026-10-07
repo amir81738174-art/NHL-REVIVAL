@@ -294,13 +294,14 @@ async def start_boss_match(
 # --- daily chest ------------------------------------------------------------------------------
 
 
-def roll_chest(rng: random.Random) -> tuple[str, object]:
-    roll = rng.random() * sum(w for w, _, _ in economy.HW_CHEST)
-    for weight, kind, value in economy.HW_CHEST:
-        if roll < weight:
-            return kind, value
-        roll -= weight
-    return economy.HW_CHEST[0][1], economy.HW_CHEST[0][2]
+def chest_of(now: datetime) -> tuple[str, object]:
+    """Today's chest: the event calendar, the same for every player."""
+    day = (msk_day_date(now) - msk_day_date(START)).days
+    return economy.HW_CHEST[max(0, min(day, len(economy.HW_CHEST) - 1))]
+
+
+def msk_day_date(now: datetime):
+    return (now + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)).date()
 
 
 async def chest_open_today(session: AsyncSession, user_id: int, now: datetime) -> bool:
@@ -323,11 +324,11 @@ async def open_chest(
     key = f"hw:chest:{msk_day(now)}"
     if not await grant_once(session, user.id, key):
         raise AlreadyDone("Сундук уже открыт сегодня. Следующий — с 00:00 МСК.")
-    kind, value = roll_chest(rng or random.SystemRandom())
+    kind, value = chest_of(now)
     if kind == "candles":
         await _add_candles(session, user, int(value), key)
         return f"{value} свечей"
-    reward = await loot.grant(session, user, kind, value, key, rng)
+    reward = await loot.grant(session, user, kind, value, key)
     return reward.text if reward else "ничего"
 
 
@@ -369,7 +370,7 @@ async def finish(session: AsyncSession, now: datetime) -> list[tuple[int, str]]:
                     user_id,
                     f"Акт {act.number} «{act.name}» завершён: {act.boss} {verdict} "
                     f"({total}/{hp}). Ваш урон {dealt}. Награда: {cards} карточек по одной "
-                    "— откройте в «Паки».",
+                    "— выберите в «Магазине».",
                 )
             )
         await _put_once(session, f"hw_done_{act.number}", {"at": now.isoformat(), "killed": killed})
@@ -516,11 +517,11 @@ def reward_name(kind: str, value) -> str:
     if kind == "coins":
         return f"{value} монет"
     if kind == "pack":
-        return "карточка" if value == "single" else "пак из 3 карточек"
+        return "карта на выбор" if value == "single" else "3 карты на выбор"
     return "карта Haunted Ice"
 
 
-# --- «Ранний доступ»: 3 Haunted Ice cards + 2 Fog packs (only in this bundle) ------------------
+# --- «Ранний доступ»: 2 Haunted Ice cards to choose + an exclusive card + the theme + candles ----
 def bundle_state(now: datetime | None = None) -> str:
     """soon | on | over for the early access bundle."""
     now = now or datetime.now(UTC)
@@ -528,74 +529,26 @@ def bundle_state(now: datetime | None = None) -> str:
     return "soon" if now < a else ("on" if now < b else "over")
 
 
-async def grant_bundle(
-    session: AsyncSession, user: User, key: str, rng: random.Random | None = None
-) -> list[str]:
-    """Paid once per key: 3 different Haunted Ice cards the player does not have + 2 Fog packs."""
-    from hockey_bot.db.models import CardTemplate, UserCard
+async def grant_bundle(session: AsyncSession, user: User, key: str) -> list[str]:
+    """Paid once per key. Nothing random: the player chooses the two Haunted Ice cards."""
     from hockey_bot.game.packs import grant_pack
 
     if not await grant_once(session, user.id, f"hw:bundle:{key}"):
         return []
-    rng = rng or random.SystemRandom()
-    owned = select(UserCard.template_id).where(UserCard.user_id == user.id)
-    pool = list(
-        (
-            await session.scalars(
-                select(CardTemplate.id)
-                .where(
-                    CardTemplate.collection == "haunted_ice",
-                    CardTemplate.enabled.is_(True),
-                    CardTemplate.id.not_in(owned),
-                )
-                .order_by(CardTemplate.id)
-            )
-        ).all()
-    )
     out = []
-    for i, tid in enumerate(rng.sample(pool, min(economy.HW_BUNDLE_CARDS, len(pool)))):
-        got = await loot.grant(session, user, "template", (tid, 0), f"hw:bundle:{key}:c{i}")
-        if got:
-            out.append(got.text)
-    for i in range(economy.HW_BUNDLE_PACKS):
-        await grant_pack(session, user.id, "haunted", f"hw:bundle:{key}:p{i}")
-    out.append(f"{economy.HW_BUNDLE_PACKS} туманных пака — откройте в «Паки» с 18.10")
-    return out
-
-
-async def open_fog_pack(
-    session: AsyncSession, user_id: int, pack_id: int, now: datetime
-) -> tuple[str, ...]:
-    """Candles of a Fog pack (they count for the personal track while the event runs)."""
-    user = await session.get(User, user_id)
-    if user is None or now >= END:
-        return ()
-    if await _add_candles(session, user, economy.HW_PACK_CANDLES, f"fogpack:{pack_id}"):
-        return (f"+{economy.HW_PACK_CANDLES} свечей",)
-    return ()
-
-
-async def pick_card(session: AsyncSession, rng: random.Random, pack_templates, pick_default):
-    """One card of a Fog pack: Haunted Ice or TOTW only with a chance, otherwise a usual card."""
-    from hockey_bot.db.models import CardTemplate
-
-    roll = rng.random() * sum(w for _, w in economy.HW_PACK_ODDS)
-    col = economy.HW_PACK_ODDS[-1][0]
-    for name, weight in economy.HW_PACK_ODDS:
-        if roll < weight:
-            col = name
-            break
-        roll -= weight
-    if col != "default":
-        pool = list(
-            (
-                await session.scalars(
-                    select(CardTemplate)
-                    .where(CardTemplate.collection == col, CardTemplate.enabled.is_(True))
-                    .order_by(CardTemplate.id)
-                )
-            ).all()
+    for i in range(economy.HW_BUNDLE_PICKS):
+        await grant_pack(session, user.id, "pick:haunted_ice", f"hw:bundle:{key}:p{i}")
+    out.append(f"{economy.HW_BUNDLE_PICKS} карты Haunted Ice на выбор: выберите в «Магазине»")
+    if economy.HW_BUNDLE_EXCLUSIVE:
+        got = await loot.grant(
+            session, user, "template", (economy.HW_BUNDLE_EXCLUSIVE, 0), f"hw:bundle:{key}:x"
         )
-        if pool:
-            return rng.choice(pool)
-    return pick_default(rng, pack_templates)
+        if got:
+            out.append(f"Эксклюзив: {got.text}")
+    if await _add_candles(session, user, economy.HW_BUNDLE_CANDLES, f"hw:bundle:{key}:candles"):
+        out.append(f"{economy.HW_BUNDLE_CANDLES} свечей")
+    from hockey_bot.game import themes
+
+    if await themes.grant(session, user.id, "halloween", f"hw:bundle:{key}"):
+        out.append("Оформление «Хэллоуин»")
+    return out

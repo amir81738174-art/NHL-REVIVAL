@@ -72,7 +72,7 @@ def reward_text(place: int) -> str:
         if kind == "coins":
             parts.append(f"{value} монет")
         elif value == "standard":
-            parts.append("пак из 3 карточек")
+            parts.append("3 карты на выбор")
         else:
             parts.append("карточка")
     return " + ".join(parts)

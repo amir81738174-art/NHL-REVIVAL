@@ -38,8 +38,9 @@ def picture(total: int, index: int | None) -> bytes | None:
     until = (community.end() + timedelta(hours=3) - timedelta(minutes=1)).strftime("%d.%m")
     try:
         if index is None:
-            return render_community(total, "Старт: 100 000 сообщений", until)
-        need = economy.COMMUNITY_STEPS[index][0]
+            head = f"Старт: {community.goal():,} сообщений".replace(",", " ")
+            return render_community(total, head, until)
+        need = community.steps()[index][0]
         return render_community(total, f"Ступень {need:,} открыта".replace(",", " "), until)
     except Exception:
         log.warning("community render failed", exc_info=True)
@@ -57,7 +58,7 @@ async def once(session, key: str) -> bool:
 
 
 def pin_text(total: int, reached: list[int], active: bool) -> str:
-    head = icon("challenge", "🔥") + "<b>Ивент чата</b>"
+    head = icon("challenge", "🔥") + f"<b>Ивент чата · {community.title()}</b>"
     tail = (
         "Награды игроки получают в @nhlplay_bot сами, ничего нажимать не нужно. "
         "Счётчик обновляется раз в 10 минут."
@@ -68,14 +69,15 @@ def pin_text(total: int, reached: list[int], active: bool) -> str:
 
 
 def step_text(index: int) -> str:
-    need, rewards = economy.COMMUNITY_STEPS[index]
+    steps = community.steps()
+    need, rewards = steps[index]
     lines = [
         icon("trophy", "🏆") + f"<b>В чате {need:,} сообщений</b>".replace(",", " "),
         "",
         f"Всем игрокам бота начислено: {community.prose(rewards)}.",
     ]
-    if index + 1 < len(economy.COMMUNITY_STEPS):
-        nxt, nxt_rewards = economy.COMMUNITY_STEPS[index + 1]
+    if index + 1 < len(steps):
+        nxt, nxt_rewards = steps[index + 1]
         lines.append(
             f"Следующая награда на {nxt:,}: {community.prose(nxt_rewards)}.".replace(",", " ")
         )
@@ -84,23 +86,48 @@ def step_text(index: int) -> str:
     return "\n".join(lines)
 
 
-START_TEXT = (
-    icon("challenge", "🔥") + "<b>Ивент чата: 100 000 сообщений за 14 дней</b>\n\n"
-    "Со 2 по 15 ноября считаем все сообщения в @nhl_card. На 10, 25, 50, 75 и 100 тысячах "
-    "открываются награды, и получают их все игроки бота, даже те, кто в чате не пишет.\n\n"
-    "10 000: 1000 монет\n"
-    "25 000: пак из 3 карточек\n"
-    "50 000: карта First Line и 1000 монет\n"
-    "75 000: карта Team of the Week и пак из 3 карточек\n"
-    "100 000: эксклюзивная карта, 2000 монет и FACEOFF+ на 7 дней\n\n"
-    "Засчитывается сообщение от двух символов, фото или стикер, не чаще одного раза в 3 секунды. "
-    "Прогресс закреплён в чате, в боте он в меню, кнопка «Ивент чата»."
-)
+STEP_ICONS = {"coins": ("coin", "🪙"), "pack": ("packs", "🎁"), "card": ("cards", "🃏")}
+
+
+def start_text(site: str = "") -> str:
+    from datetime import timedelta
+
+    ev = community.current()
+    a = community.start() + community.MSK
+    b = community.end() + community.MSK - timedelta(minutes=1)
+    when = f"{a:%d.%m}, до {b:%H:%M} МСК" if a.date() == b.date() else f"с {a:%d.%m} по {b:%d.%m}"
+    lines = [
+        icon("challenge", "🔥")
+        + f"<b>Ивент чата · {ev['title']}: {community.goal():,} сообщений</b>".replace(",", " "),
+        "",
+        f"Считаем все сообщения в @nhl_card {when}. На каждой ступени открываются награды, "
+        "и получают их все игроки бота, даже те, кто в чате не пишет.",
+        "",
+    ]
+    for need, rewards in community.steps():
+        name, fallback = STEP_ICONS.get(rewards[-1][0], ("trophy", "🏆"))
+        lines.append(
+            icon(name, fallback) + f"<b>{need:,}</b>: {community.prose(rewards)}".replace(",", " ")
+        )
+    if ev["key"] == "community:bye":
+        lines += [
+            "",
+            icon("packs", "🎁") + "<b>Bye Bye Pack в последний раз.</b> Дальше паков с картами "
+            "в боте не будет: только карты, которые вы выбираете сами, магазин дня и кредиты.",
+        ]
+    lines += [
+        "",
+        "Засчитывается сообщение от двух символов, фото или стикер, не чаще одного раза в 3 "
+        "секунды. Прогресс закреплён в чате, в боте он в меню, кнопка «Ивент чата».",
+    ]
+    if site:
+        lines += ["", icon("help", "ℹ️") + f'Всё о FACEOFF: <a href="{site}">сайт</a>']
+    return "\n".join(lines)
 
 
 class CommunitySync:
-    def __init__(self, sf, bot) -> None:
-        self.sf, self.bot = sf, bot
+    def __init__(self, sf, bot, site: str = "") -> None:
+        self.sf, self.bot, self.site = sf, bot, site.rstrip("/")
         self._task: asyncio.Task | None = None
         self._ticks = 0
         self._last_total = -1
@@ -128,10 +155,10 @@ class CommunitySync:
             )
         return await self.bot.send_message(chat_id, text, reply_markup=markup)
 
-    async def _post(self, text: str, image: bytes | None) -> None:
+    async def _post(self, text: str, image: bytes | None, markup=None) -> None:
         for target in targets():
             try:
-                await self._send(target, text, image)
+                await self._send(target, text, image, markup)
             except Exception:
                 log.warning("community post failed", exc_info=True)
 
@@ -150,9 +177,11 @@ class CommunitySync:
         from hockey_bot.db.models import RewardGrant
 
         async with self.sf() as session, session.begin():
-            first = await once(session, "community:start_post")
+            first = await once(session, community.key("start_post"))
         async with self.sf() as session:
-            done = select(RewardGrant.user_id).where(RewardGrant.source_key == "community:start")
+            done = select(RewardGrant.user_id).where(
+                RewardGrant.source_key == community.key("start")
+            )
             users = (
                 await session.scalars(
                     select(User).where(
@@ -164,16 +193,18 @@ class CommunitySync:
             return
         image = picture(0, None)
         if first:
-            await self._post(START_TEXT, image)
+            await self._post(start_text(self.site), image, keyboards.community_post(self.site))
         for user in users:
             async with self.sf() as session, session.begin():
-                fresh = await grant_once(session, user.id, "community:start")
+                fresh = await grant_once(session, user.id, community.key("start"))
             if fresh:
-                await self._dm(user.tg_id, START_TEXT, keyboards.community(), image)
+                await self._dm(
+                    user.tg_id, start_text(self.site), keyboards.community(self.site), image
+                )
 
     async def _pin(self, total: int, reached: list[int], active: bool) -> None:
         async with self.sf() as session:
-            row = await session.get(AppSetting, "community:pin")
+            row = await session.get(AppSetting, community.key("pin"))
         text = pin_text(total, reached, active)
         try:
             if row and row.value.get("message_id"):
@@ -188,7 +219,7 @@ class CommunitySync:
                 log.warning("community pin failed", exc_info=True)
             async with self.sf() as session, session.begin():
                 await session.merge(
-                    AppSetting(key="community:pin", value={"message_id": sent.message_id})
+                    AppSetting(key=community.key("pin"), value={"message_id": sent.message_id})
                 )
         except Exception as exc:
             if "not modified" not in str(exc):
@@ -212,7 +243,7 @@ class CommunitySync:
         self._last_total = total
         for index in reached:
             async with self.sf() as session, session.begin():
-                first = await once(session, f"community:post:{index}")
+                first = await once(session, community.key(f"post:{index}"))
             async with self.sf() as session:
                 users = await community.pending_users(session, index)
             if not first and not users:
@@ -225,7 +256,9 @@ class CommunitySync:
                     fresh = await session.get(User, user.id)
                     given = await community.grant(session, fresh, index)
                 if given:
-                    await self._dm(user.tg_id, step_text(index), keyboards.community(), image)
+                    await self._dm(
+                        user.tg_id, step_text(index), keyboards.community(self.site), image
+                    )
 
     async def run(self) -> None:
         await asyncio.sleep(25)

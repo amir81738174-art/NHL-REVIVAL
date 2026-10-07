@@ -13795,6 +13795,303 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "haunted_ice_exclusive:NHL_FLORIDA_63_MARCHAND",
+      "collection": "haunted_ice_exclusive",
+      "league": "NHL",
+      "club": "FLORIDA",
+      "club_ru": "Флорида Пантерз",
+      "first_name": "BRAD",
+      "last_name": "MARCHAND",
+      "number": 63,
+      "position": "LW",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 79,
+        "SHT": 81,
+        "PAS": 80,
+        "HND": 80,
+        "DEF": 75,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "MARCHAND",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "steampunk_exclusive:KHL_CSKA_98_MAMIN",
+      "collection": "steampunk_exclusive",
+      "league": "KHL",
+      "club": "CSKA",
+      "club_ru": "ЦСКА",
+      "first_name": "MAXIM",
+      "last_name": "MAMIN",
+      "number": 98,
+      "position": "RW",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 82,
+        "SHT": 84,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 76,
+        "PHY": 80
+      },
+      "has_photo": true,
+      "photo_key": "MAMIN",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "pass_plus:NHL_VANCOUVER_6_BOESER",
+      "collection": "pass_plus",
+      "league": "NHL",
+      "club": "VANCOUVER",
+      "club_ru": "Ванкувер Кэнакс",
+      "first_name": "BROCK",
+      "last_name": "BOESER",
+      "number": 6,
+      "position": "RW",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 77,
+        "SHT": 81,
+        "PAS": 78,
+        "HND": 79,
+        "DEF": 72,
+        "PHY": 76
+      },
+      "has_photo": true,
+      "photo_key": "BOESER",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "pass_plus:NHL_DALLAS_24_HINTZ",
+      "collection": "pass_plus",
+      "league": "NHL",
+      "club": "DALLAS",
+      "club_ru": "Даллас Старз",
+      "first_name": "ROOPE",
+      "last_name": "HINTZ",
+      "number": 24,
+      "position": "C",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 80,
+        "SHT": 80,
+        "PAS": 79,
+        "HND": 79,
+        "DEF": 75,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "HINTZ",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "pass_plus:NHL_TORONTO_91_TAVARES",
+      "collection": "pass_plus",
+      "league": "NHL",
+      "club": "TORONTO",
+      "club_ru": "Торонто Мэйпл Лифс",
+      "first_name": "JOHN",
+      "last_name": "TAVARES",
+      "number": 91,
+      "position": "C",
+      "base_ovr": 80,
+      "stats": {
+        "SKT": 78,
+        "SHT": 83,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 77,
+        "PHY": 80
+      },
+      "has_photo": true,
+      "photo_key": "TAVARES",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "tots:NHL_MINNESOTA_43_HUGHES",
+      "collection": "tots",
+      "league": "NHL",
+      "club": "MINNESOTA",
+      "club_ru": "Миннесота Уайлд",
+      "first_name": "QUINN",
+      "last_name": "HUGHES",
+      "number": 43,
+      "position": "LD",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 80,
+        "SHT": 75,
+        "PAS": 82,
+        "HND": 79,
+        "DEF": 77,
+        "PHY": 72
+      },
+      "has_photo": true,
+      "photo_key": "HUGHES",
+      "accent": "#b44dff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "tots:NHL_COLORADO_8_MAKAR",
+      "collection": "tots",
+      "league": "NHL",
+      "club": "COLORADO",
+      "club_ru": "Колорадо Эвеланш",
+      "first_name": "CALE",
+      "last_name": "MAKAR",
+      "number": 8,
+      "position": "RD",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 82,
+        "SHT": 78,
+        "PAS": 81,
+        "HND": 80,
+        "DEF": 79,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "MAKAR",
+      "accent": "#b44dff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "tots:NHL_TAMPA_BAY_88_VASILEVSKIY",
+      "collection": "tots",
+      "league": "NHL",
+      "club": "TAMPA_BAY",
+      "club_ru": "Тампа-Бэй Лайтнинг",
+      "first_name": "ANDREI",
+      "last_name": "VASILEVSKIY",
+      "number": 88,
+      "position": "G",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 78,
+        "SHT": 79,
+        "PAS": 77,
+        "HND": 78,
+        "DEF": 80,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "VASILEVSKIY",
+      "accent": "#b44dff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "tots:NHL_TAMPA_BAY_86_KUCHEROV",
+      "collection": "tots",
+      "league": "NHL",
+      "club": "TAMPA_BAY",
+      "club_ru": "Тампа-Бэй Лайтнинг",
+      "first_name": "NIKITA",
+      "last_name": "KUCHEROV",
+      "number": 86,
+      "position": "RW",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 78,
+        "SHT": 81,
+        "PAS": 82,
+        "HND": 81,
+        "DEF": 72,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "KUCHEROV",
+      "accent": "#b44dff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "tots:NHL_VEGAS_93_MARNER",
+      "collection": "tots",
+      "league": "NHL",
+      "club": "VEGAS",
+      "club_ru": "Вегас Голден Найтс",
+      "first_name": "MITCH",
+      "last_name": "MARNER",
+      "number": 93,
+      "position": "RW",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 78,
+        "SHT": 77,
+        "PAS": 80,
+        "HND": 79,
+        "DEF": 74,
+        "PHY": 72
+      },
+      "has_photo": true,
+      "photo_key": "MARNER",
+      "accent": "#b44dff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "tots:NHL_EDMONTON_97_MCDAVID",
+      "collection": "tots",
+      "league": "NHL",
+      "club": "EDMONTON",
+      "club_ru": "Эдмонтон Ойлерз",
+      "first_name": "CONNOR",
+      "last_name": "MCDAVID",
+      "number": 97,
+      "position": "C",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 83,
+        "SHT": 79,
+        "PAS": 81,
+        "HND": 82,
+        "DEF": 72,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "MCDAVID",
+      "accent": "#b44dff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

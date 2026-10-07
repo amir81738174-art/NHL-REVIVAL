@@ -10,7 +10,7 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy import select
 
 from hockey_bot.bot import keyboards, texts
-from hockey_bot.bot.callbacks import CardCb, CardsCb, MenuCb, PackCb, PickCb, SlotCb
+from hockey_bot.bot.callbacks import CardCb, CardsCb, ChooseCb, MenuCb, PackCb, PickCb, SlotCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import LineupSlot, User
@@ -206,84 +206,230 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
     )
 
 
-async def _packs_screen(sf, user_id: int):
+async def _shop(sf, user_id: int, note: str = ""):
+    """The shop: gift, FACEOFF+ bonus, offers, daily cards, cards waiting to be chosen."""
+    from hockey_bot.game import shop
+
+    now = datetime.now(UTC)
     async with sf() as session:
-        unopened = await packs.list_unopened(session, user_id)
         user = await session.get(User, user_id)
-    lines = [texts.icon("packs", "📦") + "<b>Паки</b>", ""]
-    if unopened:
-        lines.append(f"Неоткрытых паков: <b>{len(unopened)}</b>")
-    else:
-        lines.append("Неоткрытых паков нет.")
-    lines.append(
-        f"Одна карточка — {economy.SINGLE_PACK_PRICE} монет, пак из 3 карточек — "
-        f"{economy.STANDARD_PACK_PRICE} монет. Баланс: {user.coins} монет"
-    )
-    lines.append(
-        f"Каждая {economy.GUARANTEE_EVERY_CARDS}-я карточка из паков — гарантированно "
-        f"{economy.GUARANTEE_MIN_OVR}+ на самую слабую позицию вашего звена."
-    )
-    state = packs.cap_hit_sale_state(datetime.now(UTC))
-    if state == "on":
-        lines.append(
-            f"\n<b>Пак Cap Hit</b> — {economy.CAP_HIT_PACK_PRICE_RUB} ₽ до 2 ноября: 5 карточек, "
-            "первая — гарантированно Cap Hit, остальные — Team of the Week, обычные "
-            "или ещё Cap Hit."
-        )
-    elif state == "soon":
-        lines.append("\nС 19 октября в магазине — <b>пак Cap Hit</b> с самыми дорогими игроками.")
-    rows = [(p.id, packs.PACK_NAMES.get(p.pack_type, p.pack_type)) for p in unopened[:5]]
-    return "\n".join(lines), keyboards.packs(rows, can_buy=True, cap_hit=state)
+        view = await shop.view(session, user, now)
+        unopened = await packs.list_unopened(session, user_id)
+    tiles = [_tile(t) for t in view.cards]
+    rows = [(p.id, packs.pack_name(p.pack_type)) for p in unopened[:4]]
+    text = texts.shop_text(view, sum(packs.left(p) for p in unopened), now)
+    if note:
+        text = note + "\n\n" + text
+    return text, keyboards.shop(view, rows), tiles
 
 
-@router.message(Command("packs"))
+async def _packs_screen(sf, user_id: int):
+    text, markup, _ = await _shop(sf, user_id)
+    return text, markup
+
+
+async def _show_shop(target, sf, user: User, note: str = "") -> None:
+    text, markup, tiles = await _shop(sf, user.id, note)
+    await show(target, text, markup, visual="shop", cards=tiles)
+
+
+@router.message(Command("packs", "shop"))
 async def cmd_packs(message: Message, sf, user: User) -> None:
-    text, markup = await _packs_screen(sf, user.id)
-    await show(message, text, markup, visual="packs")
+    await _show_shop(message, sf, user)
 
 
 @router.callback_query(MenuCb.filter(F.action == "packs"))
 async def on_packs(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
-    text, markup = await _packs_screen(sf, user.id)
-    await show(query, text, markup, visual="packs")
+    await _show_shop(query, sf, user)
+
+
+@router.callback_query(MenuCb.filter(F.action == "shop_gift"))
+async def on_gift(query: CallbackQuery, sf, user: User) -> None:
+    from hockey_bot.game import shop
+
+    try:
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user.id, with_for_update=True)
+            got = await shop.daily_gift(session, fresh, datetime.now(UTC))
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer(f"Подарок: {got}", show_alert=True)
+    await _show_shop(query, sf, user, f"Подарок дня: {got}")
+
+
+@router.callback_query(MenuCb.filter(F.action == "shop_plus"))
+async def on_plus_bonus(query: CallbackQuery, sf, user: User) -> None:
+    from hockey_bot.game import shop
+
+    try:
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user.id, with_for_update=True)
+            got = await shop.plus_bonus(session, fresh, datetime.now(UTC))
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer("Бонус FACEOFF+ получен")
+    await _show_shop(query, sf, user, "FACEOFF+: " + "; ".join(got))
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("sday_")))
+async def on_daily_card(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    from hockey_bot.game import shop
+
+    try:
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user.id, with_for_update=True)
+            card, price = await shop.buy_daily(
+                session, fresh, int(callback_data.action[5:]), datetime.now(UTC)
+            )
+            await quests.track(session, fresh, datetime.now(UTC), {"packs": 1})
+    except (GameError, ValueError) as exc:
+        await query.answer(getattr(exc, "message", "Не получилось."), show_alert=True)
+        return
+    await query.answer("Карта ваша")
+    await _show_shop(query, sf, user, f"Куплено: {card.name} · OVR {card.ovr} за {price} монет")
+
+
+@router.callback_query(MenuCb.filter(F.action == "shop_tiers"))
+async def on_tiers(query: CallbackQuery, sf, user: User) -> None:
+    async with sf() as session:
+        fresh = await session.get(User, user.id)
+    lines = [texts.icon("cards", "🃏") + "<b>Карты на выбор за монеты</b>", ""]
+    lines.append("Любой игрок до нужного рейтинга: вы сами выбираете его из полного списка.")
+    for kind, price in economy.SHOP_PRICES.items():
+        lines.append(f"{economy.PICKS[kind][0]}: {price} монет")
+    lines.append(f"\nБаланс: {fresh.coins} монет")
+    await query.answer()
+    await show(query, "\n".join(lines), keyboards.shop_tiers(), visual="packs")
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("offer_")))
+async def on_offer(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    code = callback_data.action[6:]
+    await query.answer()
+    await show(query, texts.offer_text(code), keyboards.offer(code), visual="offer")
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("pay_")))
+async def on_pay(query: CallbackQuery) -> None:
+    await query.answer("Оплата будет доступна позже.", show_alert=True)
 
 
 @router.callback_query(PackCb.filter())
 async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -> None:
+    if callback_data.action == "caphit":
+        state = packs.cap_hit_sale_state(datetime.now(UTC))
+        await query.answer(
+            "Карта Cap Hit на выбор появится 19 октября."
+            if state == "soon"
+            else "Оплата будет доступна позже.",
+            show_alert=True,
+        )
+        return
+    if callback_data.action != "buy":
+        await query.answer()
+        return
     try:
-        if callback_data.action == "buy":
-            async with sf() as session, session.begin():
-                pack_id = await packs.buy_pack_with_coins(
-                    session, user.id, callback_data.key, callback_data.kind
-                )
-            async with sf() as session, session.begin():
-                opened = await packs.open_pack(session, user.id, pack_id)
-                await quests.track(session, user, datetime.now(UTC), {"packs": 1})
-        elif callback_data.action == "caphit":
-            state = packs.cap_hit_sale_state(datetime.now(UTC))
-            await query.answer(
-                "Пак Cap Hit появится 19 октября."
-                if state == "soon"
-                else "Покупка пака Cap Hit будет доступна позже.",
-                show_alert=True,
+        async with sf() as session, session.begin():
+            pack_id = await packs.buy_pack_with_coins(
+                session, user.id, callback_data.key, callback_data.kind
             )
-            return
-        elif callback_data.action == "open":
-            async with sf() as session, session.begin():
-                opened = await packs.open_pack(session, user.id, callback_data.pack_id)
-                await quests.track(session, user, datetime.now(UTC), {"packs": 1})
-        else:
-            await query.answer()
-            return
+            await quests.track(session, user, datetime.now(UTC), {"packs": 1})
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Пак открыт")
+    await query.answer("Куплено. Выберите карту")
+    await _choose_screen(query, sf, user, pack_id, "", 0)
+
+
+# --- choosing a card ---------------------------------------------------------------------------
+def _hash(template_id: str) -> str:
+    import hashlib
+
+    return hashlib.sha1(template_id.encode()).hexdigest()[:8]
+
+
+def _tile(tpl):
+    from hockey_bot.db.models import UserCard
+
+    return cards._owned(UserCard(id=0, template_id=tpl.id, level=0, source=""), tpl)
+
+
+async def _choose_screen(
+    query: CallbackQuery, sf, user: User, pack_id, slot, page, note: str = ""
+) -> None:
+    try:
+        async with sf() as session:
+            pack = await packs.get_pack(session, user.id, pack_id)
+            pool = await packs.eligible(session, user.id, pack, slot or None)
+            title, *_ = packs.spec(pack.pack_type)
+            left = packs.left(pack)
+            full = packs.full_list(pack)
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    pages = max(1, (len(pool) + PER_PAGE - 1) // PER_PAGE)
+    page = max(0, min(page, pages - 1))
+    shown = pool[page * PER_PAGE : (page + 1) * PER_PAGE]
+    lines = ([note, ""] if note else []) + [
+        texts.icon("cards", "🃏") + f"<b>{title}</b>",
+        f"Осталось взять: {left}"
+        + (f" · позиция: {slot or 'все'} · стр. {page + 1}/{pages}" if full else ""),
+        "",
+        "Нажмите на игрока, чтобы посмотреть карту и взять её."
+        if full
+        else "Три карты на выбор: возьмите одну.",
+    ]
+    if not shown:
+        lines.append("На этой позиции подходящих карт нет.")
+    rows = [
+        (page * PER_PAGE + i, _hash(t.id), f"{t.base_ovr} · {t.last_name.title()} · {t.position}")
+        for i, t in enumerate(shown)
+    ]
     await show(
         query,
-        texts.pack_opened(opened.cards, opened.guaranteed_id, opened.extras),
-        keyboards.packs([], can_buy=False),
-        visual="pack",
-        cards=sorted(opened.cards, key=lambda c: -c.ovr),
+        "\n".join(lines),
+        keyboards.choose(pack_id, slot, page, pages, rows, full),
+        visual="candidates",
+        cards=[_tile(t) for t in shown],
     )
+
+
+@router.callback_query(ChooseCb.filter())
+async def on_choose(query: CallbackQuery, callback_data: ChooseCb, sf, user: User) -> None:
+    cb = callback_data
+    if cb.action == "list":
+        await query.answer()
+        await _choose_screen(query, sf, user, cb.pid, cb.slot, cb.page)
+        return
+    async with sf() as session, session.begin():
+        try:
+            pack = await packs.get_pack(session, user.id, cb.pid, lock=cb.action == "take")
+            pool = await packs.eligible(session, user.id, pack, cb.slot or None)
+            tpl = pool[cb.idx] if 0 <= cb.idx < len(pool) else None
+            if tpl is None or _hash(tpl.id) != cb.h:
+                raise GameError("Список изменился, откройте его заново.")
+            if cb.action == "take":
+                card, left = await packs.pick(session, user.id, cb.pid, tpl.id)
+        except GameError as exc:
+            await query.answer(exc.message, show_alert=True)
+            return
+    if cb.action == "view":
+        await query.answer()
+        await show(
+            query,
+            texts.icon("cards", "🃏") + f"<b>{tpl.first_name.title()} {tpl.last_name.title()}</b>"
+            f"\nOVR {tpl.base_ovr} · {tpl.position} · {tpl.club_ru}\n\nВзять эту карту?",
+            keyboards.choose_card(cb.pid, cb.slot, cb.page, cb.idx, cb.h),
+            visual="card",
+            cards=[_tile(tpl)],
+        )
+        return
+    await query.answer("Карта ваша")
+    note = f"В коллекции: {card.name} · OVR {card.ovr}"
+    if left > 0:
+        await _choose_screen(query, sf, user, cb.pid, cb.slot, cb.page, note)
+        return
+    await _show_shop(query, sf, user, note)

@@ -121,6 +121,10 @@ async def test_event_result_active_bonus_and_top_totw(session_factory):
         before_cards = {u: await _collections(s, u) for u in (a, b)}
         await events.finish_event(s, event.ends_at + timedelta(minutes=1))
         after = {u: (await s.get(User, u)).coins for u in (a, b)}
+        from .picks import take_all
+
+        for u in (a, b):
+            await take_all(s, u)  # card rewards are choices now
         cards = {u: await _collections(s, u) for u in (a, b)}
     win_coins = dict(economy.EVENT_WIN_SIDE_REWARD)["coins"]
     lose_coins = dict(economy.EVENT_LOSE_SIDE_REWARD)["coins"]

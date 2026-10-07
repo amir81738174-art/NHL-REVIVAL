@@ -100,14 +100,15 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Коллекция", CardsCb(page=0), "cards"),
         ],
         [
-            _btn("Паки", MenuCb(action="packs"), "packs"),
+            _btn("Магазин", MenuCb(action="packs"), "packs"),
             _btn("Квесты", MenuCb(action="quests"), "trophy"),
             _btn("Обмены", MenuCb(action="trades"), "cards"),
         ],
         [_btn("Путь в Зал славы", MenuCb(action="career"), "trophy", "primary")],
         [
             _btn("Вызвать друга", MenuCb(action="challenge"), "challenge"),
-            _btn("Прогнозы", MenuCb(action="predict"), "predict"),
+            _btn("Кредиты", MenuCb(action="credits"), "trophy"),
+            _btn("Оформление", MenuCb(action="themes"), "predict"),
         ],
         [event, *_steampunk_btn(now)],
         [
@@ -142,7 +143,7 @@ def main_menu() -> InlineKeyboardMarkup:
 
 def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKeyboardMarkup:
     rows = []
-    if bundle == "on":
+    if bundle == "on" and economy.PAYMENTS_ON:
         rows.append(
             [
                 _btn(
@@ -465,38 +466,83 @@ def confirm_sell(card: OwnedCard) -> InlineKeyboardMarkup:
 def packs(
     unopened: list[tuple[int, str]], can_buy: bool, cap_hit: str = "over"
 ) -> InlineKeyboardMarkup:
+    """The shop: choices waiting to be used, then cards to choose bought for coins."""
+    from hockey_bot.bot.callbacks import ChooseCb
+
     kb = InlineKeyboardBuilder()
     for pack_id, title in unopened:
-        kb.row(
-            _btn(f"Открыть: {title}", PackCb(action="open", pack_id=pack_id), "packs", "primary")
-        )
+        kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
     if can_buy:
         # one-time keys: a double press never charges twice
-        kb.row(
-            _btn(
-                f"Одна карточка — {economy.SINGLE_PACK_PRICE} монет",
-                PackCb(action="buy", key=secrets.token_hex(6), kind="single"),
+        for kind, price in economy.SHOP_PRICES.items():
+            kb.row(
+                _btn(
+                    f"{economy.PICKS[kind][0]} · {price} монет",
+                    PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
+                )
             )
-        )
-        kb.row(
-            _btn(
-                f"Пак из 3 карточек — {economy.STANDARD_PACK_PRICE} монет",
-                PackCb(action="buy", key=secrets.token_hex(6), kind="standard"),
-            )
-        )
         if cap_hit == "on":
             kb.row(
                 _btn(
-                    f"Пак Cap Hit — {economy.CAP_HIT_PACK_PRICE_RUB} ₽ · доступно позже",
+                    f"Карта Cap Hit на выбор · {economy.CAP_HIT_PACK_PRICE_RUB} ₽ · доступно позже",
                     PackCb(action="caphit"),
                     "plus",
                     "success",
                 )
             )
         elif cap_hit == "soon":
-            kb.row(_btn("Пак Cap Hit — с 19 октября", PackCb(action="caphit"), "plus"))
+            kb.row(_btn("Карта Cap Hit на выбор · с 19 октября", PackCb(action="caphit"), "plus"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
+
+
+def choose(
+    pack_id: int, slot: str, page: int, pages: int, rows, filters_on: bool = True
+) -> InlineKeyboardMarkup:
+    """rows: (index in the filtered list, hash, label). Position filter, cards, pages."""
+    from hockey_bot.bot.callbacks import ChooseCb
+
+    kb = InlineKeyboardBuilder()
+    filters = [("", "Все"), ("LW", "LW"), ("C", "C"), ("RW", "RW"), ("LD", "LD"), ("RD", "RD")]
+    filters.append(("G", "G"))
+    buttons = [
+        _btn(("· " if s == slot else "") + name, ChooseCb(action="list", pid=pack_id, slot=s))
+        for s, name in filters
+    ]
+    if filters_on:
+        kb.row(*buttons[:4])
+        kb.row(*buttons[4:])
+    for idx, h, label in rows:
+        kb.row(
+            _btn(label, ChooseCb(action="view", pid=pack_id, slot=slot, page=page, idx=idx, h=h))
+        )
+    nav = []
+    if page > 0:
+        nav.append(_btn("‹", ChooseCb(action="list", pid=pack_id, slot=slot, page=page - 1)))
+    if page + 1 < pages:
+        nav.append(_btn("›", ChooseCb(action="list", pid=pack_id, slot=slot, page=page + 1)))
+    if nav:
+        kb.row(*nav)
+    kb.row(_btn("Магазин", MenuCb(action="packs"), "packs"))
+    return kb.as_markup()
+
+
+def choose_card(pack_id: int, slot: str, page: int, idx: int, h: str) -> InlineKeyboardMarkup:
+    from hockey_bot.bot.callbacks import ChooseCb
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    "Взять эту карту",
+                    ChooseCb(action="take", pid=pack_id, slot=slot, page=page, idx=idx, h=h),
+                    "cards",
+                    "success",
+                )
+            ],
+            [_btn("Назад", ChooseCb(action="list", pid=pack_id, slot=slot, page=page))],
+        ]
+    )
 
 
 def social(done: set[str], menu: bool = True) -> InlineKeyboardMarkup:
@@ -735,19 +781,30 @@ def achievements_back() -> InlineKeyboardMarkup:
     )
 
 
-def community() -> InlineKeyboardMarkup:
+def community(site: str = "") -> InlineKeyboardMarkup:
     from hockey_bot.game import economy
 
     url = "https://t.me/" + economy.SOCIAL_CARDS["chat"][1].lstrip("@")
+    top = [InlineKeyboardButton(text="Зайти в чат", url=url)]
+    if site:
+        top.append(InlineKeyboardButton(text="Сайт FACEOFF", url=site))
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Зайти в чат", url=url)],
+            top,
             [
                 _btn("Ивент чата", MenuCb(action="community"), "challenge"),
                 _btn("Меню", MenuCb(action="main")),
             ],
         ]
     )
+
+
+def community_post(site: str = "") -> InlineKeyboardMarkup | None:
+    """Under the post in the chat and the channel: links only (callbacks work in private)."""
+    row = [InlineKeyboardButton(text="Играть в @nhlplay_bot", url="https://t.me/nhlplay_bot")]
+    if site:
+        row.append(InlineKeyboardButton(text="Сайт FACEOFF", url=site))
+    return InlineKeyboardMarkup(inline_keyboard=[row])
 
 
 # --- Steampunk ------------------------------------------------------------------------------
@@ -757,9 +814,17 @@ def steampunk(active: bool, bundle: str) -> InlineKeyboardMarkup:
         rows += [
             [
                 _btn(
-                    f"Купить пак · {economy.SP_PACK_PRICE} шестерёнок",
-                    MenuCb(action="sp_pack"),
-                    "packs",
+                    f"Чертёж · {economy.SP_BLUEPRINT_PRICE} шестерёнок",
+                    MenuCb(action="sp_bp"),
+                    "xp",
+                    "success",
+                ),
+            ],
+            [
+                _btn(
+                    f"Стимпанк-карта на выбор · {economy.SP_CARD_PRICE} шестерёнок",
+                    MenuCb(action="sp_card"),
+                    "cards",
                     "success",
                 )
             ],
@@ -768,7 +833,7 @@ def steampunk(active: bool, bundle: str) -> InlineKeyboardMarkup:
                 _btn("Крафт", MenuCb(action="sp_craft"), "cards"),
             ],
         ]
-    if bundle == "on":
+    if bundle == "on" and economy.PAYMENTS_ON:
         rows.append(
             [
                 _btn(
@@ -788,6 +853,15 @@ def steampunk_gear(items) -> InlineKeyboardMarkup:
 
     buttons = [
         _btn(sp.gear_title(code, tier), MenuCb(action=f"sp_g_{code}")) for code, tier, _ in items
+    ]
+    have = {code for code, _, _ in items}
+    buttons += [
+        _btn(
+            f"Купить: {sp.gear_name(code)} · {economy.SP_GEAR_PRICE}",
+            MenuCb(action=f"sp_buy_{code}"),
+        )
+        for code in sp.GEAR_ORDER
+        if code not in have
     ]
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     rows.append([_btn("Назад", MenuCb(action="sp")), _btn("Меню", MenuCb(action="main"))])
@@ -862,5 +936,136 @@ def halloween_bundle() -> InlineKeyboardMarkup:
                 )
             ],
             [_btn("Назад", MenuCb(action="hw"))],
+        ]
+    )
+
+
+# --- themes ---------------------------------------------------------------------------------
+def themes(have: list[str], current: str | None) -> InlineKeyboardMarkup:
+    from hockey_bot.game import themes as th
+
+    rows = []
+    for code, (name, _, _) in th.THEMES.items():
+        row = [_btn(f"Превью: {name}", MenuCb(action=f"theme_see_{code}"), "profile")]
+        if code in have and code != current:
+            row.append(_btn("Включить", MenuCb(action=f"theme_on_{code}"), "check", "success"))
+        rows.append(row)
+    if current:
+        rows.append([_btn("Обычное оформление", MenuCb(action="theme_on_none"))])
+    rows.append([_btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def credits(view) -> InlineKeyboardMarkup:
+    from hockey_bot.game import credits as cr
+
+    kb = InlineKeyboardBuilder()
+    if view.ready:
+        t = view.target.template
+        kb.row(
+            _btn(
+                f"Забрать {cr.name(t.last_name)} {t.base_ovr}",
+                MenuCb(action="cr_claim"),
+                "cards",
+                "success",
+            )
+        )
+    for i, c in view.shown:
+        if c.owned:
+            continue
+        t = c.template
+        on = view.target is not None and view.target.template.id == t.id
+        kb.row(
+            _btn(
+                f"{'Цель: ' if on else ''}{cr.name(t.last_name)} {t.base_ovr} · {c.price}",
+                MenuCb(action=f"cr_t_{i}"),
+                "cards",
+                "primary" if on else None,
+            )
+        )
+    nav = []
+    if view.page > 0:
+        nav.append(_btn("◀", MenuCb(action=f"cr_p_{view.page - 1}")))
+    nav.append(_btn(f"{view.page + 1}/{view.pages}", MenuCb(action=f"cr_p_{view.page}")))
+    if view.page + 1 < view.pages:
+        nav.append(_btn("▶", MenuCb(action=f"cr_p_{view.page + 1}")))
+    kb.row(*nav)
+    kb.row(_btn("Меню", MenuCb(action="main")))
+    return kb.as_markup()
+
+
+def credits_done() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn("Кредиты", MenuCb(action="credits"), "trophy")],
+            [_btn("Коллекция", CardsCb(page=0), "cards"), _btn("Меню", MenuCb(action="main"))],
+        ]
+    )
+
+
+def theme_preview(code: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[_btn("Назад", MenuCb(action="themes"))]])
+
+
+# --- shop -----------------------------------------------------------------------------------
+def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
+    from hockey_bot.bot.callbacks import ChooseCb
+
+    kb = InlineKeyboardBuilder()
+    if view.gift_ready:
+        kb.row(_btn("Подарок дня: забрать", MenuCb(action="shop_gift"), "packs", "success"))
+    if view.plus_ready:
+        kb.row(_btn("Бонус FACEOFF+: забрать", MenuCb(action="shop_plus"), "plus", "primary"))
+    for o in view.offers:
+        kb.row(_btn(f"{o.title} · {o.price_rub} ₽", MenuCb(action=f"offer_{o.code}"), "plus"))
+    for i, (t, price) in enumerate(zip(view.cards, view.prices, strict=False)):
+        if i in view.bought:
+            continue
+        kb.row(
+            _btn(
+                f"{t.last_name.title()} {t.base_ovr} · {price} монет",
+                MenuCb(action=f"sday_{i}"),
+                "cards",
+            )
+        )
+    for pack_id, title in unopened:
+        kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
+    kb.row(_btn("Карты на выбор за монеты", MenuCb(action="shop_tiers"), "cards"))
+    kb.row(_btn("Меню", MenuCb(action="main")))
+    return kb.as_markup()
+
+
+def shop_tiers() -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    for kind, price in economy.SHOP_PRICES.items():
+        kb.row(
+            _btn(
+                f"{economy.PICKS[kind][0]} · {price} монет",
+                PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
+            )
+        )
+    kb.row(_btn("Магазин", MenuCb(action="packs"), "packs"))
+    return kb.as_markup()
+
+
+def offer(code: str) -> InlineKeyboardMarkup:
+    if code == "plus":
+        return nhl_plus(False)
+    price = {
+        "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
+        "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
+        "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
+    }.get(code, 0)
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    f"Купить за {price} ₽ · доступно позже",
+                    MenuCb(action=f"pay_{code}"),
+                    "plus",
+                    "success",
+                )
+            ],
+            [_btn("Магазин", MenuCb(action="packs"), "packs")],
         ]
     )

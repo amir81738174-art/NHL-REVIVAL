@@ -11,13 +11,14 @@ import asyncio
 import hashlib
 import logging
 import re
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from functools import lru_cache
 from html import unescape
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from hockey_bot.paths import project_root
 
@@ -127,6 +128,63 @@ def eyebrow(draw, xy, text, color=SECONDARY, anchor="l"):
         x += face.getlength(char) + tracking
 
 
+# --- currency logos: an icon in front of every amount, with the currency named ---------------
+CURRENCIES = {  # code: (one, few, many)
+    "coins": ("монета", "монеты", "монет"),
+    "credits": ("кредит", "кредита", "кредитов"),
+    "candles": ("свеча", "свечи", "свечей"),
+    "gears": ("шестерёнка", "шестерёнки", "шестерёнок"),
+    "blueprints": ("чертёж", "чертежа", "чертежей"),
+}
+
+
+def plural(n: int, forms: tuple[str, str, str]) -> str:
+    n = abs(int(n))
+    if n % 10 == 1 and n % 100 != 11:
+        return forms[0]
+    return forms[1] if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else forms[2]
+
+
+@lru_cache(maxsize=64)
+def currency_icon(code: str, size: int) -> Image.Image:
+    with Image.open(FONTS / "currency" / f"{code}.png") as im:
+        return im.convert("RGBA").resize((size, size), Image.LANCZOS)
+
+
+def paste_icon(image: Image.Image, code: str, xy: tuple[int, int], size: int) -> None:
+    icon_img = currency_icon(code, size)
+    if image.mode == "RGBA":
+        image.alpha_composite(icon_img, xy)
+    else:
+        image.paste(icon_img, xy, icon_img)
+
+
+def money(
+    image: Image.Image,
+    xy: tuple[float, float],
+    code: str,
+    amount,
+    size: int = 30,
+    color: str = INK,
+    weight: str | None = "semibold",
+    anchor: str = "lm",
+    word: bool = True,
+) -> int:
+    """Logo + «1340 кредитов». anchor lm / rm / mm on the vertical middle. Returns the width."""
+    value = str(amount)
+    digits = re.sub(r"\D", "", value)
+    text = value + (" " + plural(int(digits), CURRENCIES[code]) if word and digits else "")
+    face = font(size, weight=weight)
+    icon_size = round(size * 1.35)
+    gap = round(size * 0.3)
+    width = icon_size + gap + round(face.getlength(text))
+    x, y = xy
+    x0 = x - width if anchor == "rm" else (x - width / 2 if anchor == "mm" else x)
+    paste_icon(image, code, (round(x0), round(y - icon_size / 2)), icon_size)
+    ImageDraw.Draw(image).text((x0 + icon_size + gap, y), text, font=face, fill=color, anchor="lm")
+    return width
+
+
 def faceoff(draw, cx, cy, r):
     """Quiet signature: a centre-ice circle drawn in hairline."""
     draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=LINE, width=3)
@@ -152,30 +210,32 @@ def canvas(height: int) -> tuple[Image.Image, ImageDraw.ImageDraw]:
     return image, ImageDraw.Draw(image)
 
 
-# --- Seasonal dressing: the same screens, with decorations on top while an event runs ----------
-THEME_OVERRIDE: str | None = None  # "" = never, "halloween" = always (previews and tests)
+# --- Themes: the player's chosen decorations over every screen --------------------------------
+THEME_OVERRIDE: str | None = None  # "" = never, a code = always (previews and tests)
+CURRENT_THEME: ContextVar[str | None] = ContextVar("current_theme", default=None)
 
 
 def theme(now: datetime | None = None) -> str | None:
+    """Theme of the player this screen is drawn for (set by the user middleware / notifier)."""
     if THEME_OVERRIDE is not None:
         return THEME_OVERRIDE or None
-    from hockey_bot.game import economy
-
-    now = now or datetime.now(UTC)
-    start = datetime.fromisoformat(economy.HW_START)
-    end = datetime.fromisoformat(economy.HALLOWEEN_EVENT_END)
-    return "halloween" if start <= now < end else None
+    return CURRENT_THEME.get()
 
 
-@lru_cache(maxsize=4)
-def _deco(name: str) -> Image.Image:
-    with Image.open(FONTS / "halloween" / f"hw_{name}.png") as src:
+THEME_ASSETS = {"halloween": ("halloween", "hw", "Хэллоуин в FACEOFF", "#7dff9b")}
+THEME_ASSETS["steampunk"] = ("steampunk_theme", "sp", "Стимпанк в FACEOFF", "#c9a85a")
+
+
+@lru_cache(maxsize=8)
+def _deco(name: str, code: str = "halloween") -> Image.Image:
+    folder, prefix, *_ = THEME_ASSETS[code]
+    with Image.open(FONTS / folder / f"{prefix}_{name}.png") as src:
         return src.convert("RGBA")
 
 
-def dress(image: Image.Image) -> Image.Image:
-    """Cobweb and bats in the top-right corner, fog, graves and pumpkins in a strip below."""
-    ground, web, bats = _deco("ground"), _deco("web"), _deco("bats")
+def dress(image: Image.Image, code: str = "halloween") -> Image.Image:
+    """Corner art (behind the content) in the top-right corner, a themed strip below."""
+    ground, web, bats = _deco("ground", code), _deco("web", code), _deco("bats", code)
     strip = 150
     out = Image.new("RGBA", (image.width, image.height + strip), BG)
     out.paste(image.convert("RGBA"), (0, 0))
@@ -192,14 +252,16 @@ def dress(image: Image.Image) -> Image.Image:
         layer.putalpha(ImageChops.multiply(alpha, hole))
         out.alpha_composite(layer, (x, y))
     draw = ImageDraw.Draw(out)
-    eyebrow(draw, (PAD, out.height - 58), "Хэллоуин в FACEOFF", color="#7dff9b")
+    _, _, caption_text, color = THEME_ASSETS[code]
+    eyebrow(draw, (PAD, out.height - 58), caption_text, color=color)
     image.close()
     return out.convert("RGB")
 
 
 def encode(image: Image.Image, themed: bool = True) -> bytes:
-    if themed and theme() == "halloween":
-        image = dress(image)
+    code = theme() if themed else None
+    if code in THEME_ASSETS:
+        image = dress(image, code)
     try:
         with BytesIO() as stream:
             # 4:2:0 and no optimize pass: ~35 % smaller uploads, 3x faster encode; the
@@ -361,7 +423,7 @@ def render_profile(text: str) -> bytes:
     games = _find(lines, r"^Матчи: (\d+) · В: (\d+) · ПОТ: (\d+) · П: (\d+)")
     goals = _find(lines, r"^Шайбы: (\d+) – (\d+)")
     coins = _find(lines, r"^Монеты: (\d+)")
-    owned = _find(lines, r"^Карточки: (\d+) · Неоткрытые паки: (\d+)")
+    owned = _find(lines, r"^Карточки: (\d+) · Карты к выбору: (\d+)")
     image, draw = canvas(1000)
     faceoff(draw, WIDTH - 90, 150, 230)
     member = any(line.startswith("FACEOFF+: активна") for line in lines)
@@ -377,7 +439,7 @@ def render_profile(text: str) -> bytes:
             f"{games.group(2)} В · {games.group(3)} ПОТ · {games.group(4)} П",
         ),
         ("Шайбы", f"{goals.group(1)}–{goals.group(2)}", "забито – пропущено"),
-        ("Монеты", coins.group(1), "на паки"),
+        ("Монеты", coins.group(1), "на карты"),
     ]
     half = (WIDTH - 2 * PAD) // 2
     top = 330
@@ -396,7 +458,7 @@ def render_profile(text: str) -> bytes:
         label(
             draw,
             (PAD, top + 580),
-            f"Карточки · {owned.group(1)}    Неоткрытые паки · {owned.group(2)}",
+            f"Карточки · {owned.group(1)}    Карты к выбору · {owned.group(2)}",
             28,
             SECONDARY,
         )
@@ -626,57 +688,55 @@ def render_help(text: str) -> bytes:
 
 
 def render_packs(text: str) -> bytes:
+    """The shop: cards waiting to be chosen and the price list. No chance anywhere."""
     lines = _lines(text)
-    count = _find(lines, r"Неоткрытых паков: (\d+)")
+    count = _find(lines, r"Карт к выбору: (\d+)")
     coins = _find(lines, r"Баланс: (\d+)")
-    single = _find(lines, r"Одна карточка — (\d+)")
-    pack = _find(lines, r"пак из 3 карточек — (\d+)")
-    pity = _find(lines, r"Каждая (\d+)-я карточка")
-    unopened = int(count.group(1)) if count else 0
-    image, draw = canvas(700)
-    eyebrow(draw, (PAD, 64), "Паки")
-    # A stack of three card backs.
-    for i in range(3):
-        x, y = PAD + 40 + i * 34, 150 + (2 - i) * 26
-        draw.rounded_rectangle(
-            (x, y, x + 250, y + 350),
-            22,
-            fill=SURFACE,
-            outline=STRONG_LINE if i == 2 else LINE,
-            width=2,
-        )
-    faceoff(draw, PAD + 40 + 68 + 125, 150 + 175, 70)
-    x = PAD + 420
-    number(draw, (x, 150), unopened, 120)
-    label(draw, (x, 300), "неоткрытых паков" if unopened else "неоткрытых паков нет", 32, SECONDARY)
-    hairline(draw, 380, x)
-    offers = []
-    if single:
-        offers.append(("1 карточка", single.group(1)))
-    if pack:
-        offers.append(("3 карточки", pack.group(1)))
-    for i, (name, price) in enumerate(offers or [("Стандартный пак", "")]):
-        label(draw, (x, 410 + i * 52), name, 32, weight="semibold")
-        if price:
-            label(draw, (WIDTH - PAD, 410 + i * 52), f"{price} монет", 28, SECONDARY, anchor="ra")
-    if pity:
-        label(draw, (x, 520), f"каждая {pity.group(1)}-я — гарантия 70+", 24, SECONDARY)
+    offers = [
+        m.groups() for m in (re.match(r"^(.+ на выбор.*): (\d+) монет$", ln) for ln in lines) if m
+    ]
+    waiting = int(count.group(1)) if count else 0
+    image, draw = canvas(1000)
+    eyebrow(draw, (PAD, 64), "Магазин")
+    label(draw, (PAD, 104), "Карты на выбор", 60, weight="bold")
+    number(draw, (PAD, 210), waiting, 110)
+    label(
+        draw,
+        (PAD + font(110, weight="num").getlength(str(waiting)) + 24, 290),
+        "ждут выбора" if waiting else "выбирать нечего",
+        32,
+        SECONDARY,
+    )
+    y = 380
+    for name, price in offers[:4]:
+        hairline(draw, y)
+        label(draw, (PAD, y + 50), name, 30, weight="semibold", anchor="lm")
+        money(image, (WIDTH - PAD, y + 50), "coins", price, 28, SECONDARY, None, "rm")
+        y += 100
+    hairline(draw, y)
+    label(
+        draw,
+        (PAD, y + 40),
+        "Вы сами выбираете игрока и видите карту до того, как взять",
+        26,
+        SECONDARY,
+    )
     if coins:
-        hairline(draw, 560)
-        label(draw, (PAD, 600), f"Баланс · {coins.group(1)} монет", 28, SECONDARY)
-    return encode(image)
+        label(draw, (PAD, y + 90), "Баланс", 28, SECONDARY, anchor="lm")
+        money(image, (PAD + 120, y + 90), "coins", coins.group(1), 28)
+    return encode(image.crop((0, 0, WIDTH, y + 150)))
 
 
 def render_community(total: int, headline: str, until: str) -> bytes:
     """Community event card in the same kit as every other screen (no accent colour)."""
-    from hockey_bot.game import community, economy
+    from hockey_bot.game import community
 
-    goal = community.GOAL
+    goal = community.goal()
     reached = community.reached(total)
-    steps = economy.COMMUNITY_STEPS
+    steps = community.steps()
     image, draw = canvas(620 + len(steps) * 96 + 40)
     faceoff(draw, WIDTH - 90, 150, 230)
-    eyebrow(draw, (PAD, 64), f"Ивент чата · по {until}")
+    eyebrow(draw, (PAD, 64), f"Ивент чата · {community.title()} · по {until}")
     label(draw, (PAD, 104), headline, 60, weight="bold")
     number(draw, (PAD, 210), f"{min(total, goal):,}".replace(",", " "), 120)
     label(draw, (PAD, 350), f"из {goal:,} сообщений в @nhl_card".replace(",", " "), 30, SECONDARY)
@@ -826,7 +886,7 @@ def render_pass(text: str) -> bytes:
     member = any(line.startswith("FACEOFF Pass+ активен") for line in lines)
     rows = [m.groups() for m in (re.match(r"^(\d+) · (.+) \| (.+)$", line) for line in lines) if m]
     end, level, top, have, need = info.groups()
-    image, draw = canvas(1080)
+    image, draw = canvas(1600)
     eyebrow(draw, (PAD, 64), f"FACEOFF Pass · Сезон 1 · до {end}")
     label(draw, (PAD, 104), head.group(1), 60, weight="bold")
     number(draw, (PAD, 200), level, 120)
@@ -850,7 +910,7 @@ def render_pass(text: str) -> bytes:
     eyebrow(draw, (PAD + 90, y), "Бесплатно")
     eyebrow(draw, (col2, y), "FACEOFF Pass+")
     if not member:
-        _lock(draw, col2 + 150, y - 6)
+        _lock(draw, col2 + 250, y - 6)
     y += 44
     for lvl, free, plus in rows[:5]:
         hairline(draw, y)
@@ -859,42 +919,68 @@ def render_pass(text: str) -> bytes:
         label(draw, (col2, y + 50), plus, 28, INK if member else SECONDARY, anchor="lm")
         y += 100
     hairline(draw, y)
-    label(
-        draw,
-        (PAD, y + 40),
-        "Карты «Первый лёд»: 1 бесплатно · 3 в FACEOFF Pass+",
-        28,
-        SECONDARY,
-    )
-    return encode(image)
+    # the exclusives of the paid track, so the player sees what he plays for
+    from hockey_bot.game import economy
+
+    eyebrow(draw, (PAD, y + 34), "Эксклюзивы FACEOFF Pass+ · только на этой дорожке", "#e8c46a")
+    tw, gap = 250, 30
+    x0 = (WIDTH - 3 * tw - 2 * gap) // 2
+    for i, (lvl, tid) in enumerate(sorted(economy.PASS_PLUS_CARDS.items())):
+        card = _card_image(tid, tw)
+        if card is None:
+            continue
+        x = x0 + i * (tw + gap)
+        if not member:
+            veil = Image.new("RGBA", card.size, (11, 11, 12, 110))
+            card.alpha_composite(veil)
+        image.paste(card, (x, y + 80), card)
+        label(
+            draw,
+            (x + tw // 2, y + 80 + card.height + 30),
+            f"уровень {lvl}",
+            26,
+            INK,
+            weight="semibold",
+            anchor="mm",
+        )
+    y += 80 + round(tw * 1.4) + 70
+    return encode(image.crop((0, 0, WIDTH, y + 10)))
 
 
 def render_plus(text: str) -> bytes:
     lines = _lines(text)
     active = _find(lines, r"^Активна до (\d\d\.\d\d)")
-    price = _find(lines, r"^(\d+) ₽ в месяц")
+    price = _find(lines, r"^(\d+) ₽ за (\d+) дней")
+    value = _find(lines, r"больше ([\d ]+) монет в месяц")
     perks = [line[2:] for line in lines if line.startswith("• ")]
-    image, draw = canvas(260 + len(perks) * 64 + 220)
+    rows = [wrap(p, 28, WIDTH - 2 * PAD - 52)[:2] for p in perks]
+    image, draw = canvas(470 + sum(len(r) * 38 + 26 for r in rows) + 200)
     faceoff(draw, WIDTH - 90, 150, 230)
     eyebrow(draw, (PAD, 64), "Подписка")
     number(draw, (PAD, 104), "FACEOFF+", 110)
     sub = (
         f"активна до {active.group(1)}"
         if active
-        else f"{price.group(1)} ₽ в месяц"
-        if price
-        else ""
+        else (f"{price.group(1)} ₽ за {price.group(2)} дней" if price else "")
     )
     label(draw, (PAD, 236), sub, 32, SECONDARY)
-    y = 310
-    for perk in perks:
+    y = 300
+    if value:
+        draw.rounded_rectangle(
+            (PAD, y, WIDTH - PAD, y + 110), 24, fill="#1f1a0c", outline="#ffcf5a", width=2
+        )
+        eyebrow(draw, (PAD + 30, y + 30), "Выгода в месяц", "#ffcf5a")
+        label(draw, (PAD + 30, y + 58), f"больше {value.group(1)} монет", 38, INK, weight="bold")
+        y += 150
+    for row in rows:
         draw.line(
             (PAD, y + 22, PAD + 9, y + 31, PAD + 26, y + 12), fill=INK, width=4, joint="curve"
         )
-        label(draw, (PAD + 52, y + 22), wrap(perk, 28, WIDTH - 2 * PAD - 52)[0], 28, anchor="lm")
-        y += 64
+        for i, part in enumerate(row):
+            label(draw, (PAD + 52, y + 22 + i * 38), part, 28, anchor="lm")
+        y += len(row) * 38 + 26
     if not active:
-        y += 30
+        y += 20
         draw.rounded_rectangle((PAD, y, WIDTH - PAD, y + 76), 38, outline=STRONG_LINE, width=2)
         label(
             draw,
@@ -905,7 +991,8 @@ def render_plus(text: str) -> bytes:
             weight="semibold",
             anchor="mm",
         )
-    return encode(image)
+        y += 76
+    return encode(image.crop((0, 0, WIDTH, y + 50)))
 
 
 # --- match ------------------------------------------------------------------------------------
@@ -1252,6 +1339,10 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
         return _render_partner(text, cards)
     if kind == "career":
         return _render_career(text, cards)
+    if kind == "shop":
+        return render_shop(text, cards)
+    if kind == "credits":
+        return render_credits(text, cards)
     if not cards:
         return render_list(text + "\nКарточек пока нет.")
     if kind == "card":
@@ -1266,7 +1357,7 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
     if kind == "pack":
         n = len(cards)
         word = "карточка" if n == 1 else ("карточки" if 2 <= n <= 4 else "карточек")
-        title, subtitle = "Пак открыт", f"{n} {word} в коллекции"
+        title, subtitle = "Новые карты", f"{n} {word} в коллекции"
     elif kind == "trade":
         title, subtitle = "Обмен", "Карточки"
     elif kind == "collection":
@@ -1326,9 +1417,8 @@ def _render_sp_craft(text: str, cards: list) -> bytes:
     eyebrow(draw, (PAD, 64), "Steampunk · крафт", BRASS)
     label(draw, (PAD, 104), "Крафт", 68, weight="bold")
     if have:
-        label(
-            draw, (PAD, 190), f"Чертежи {have.group(1)} · шестерёнки {have.group(2)}", 30, SECONDARY
-        )
+        w = money(image, (PAD, 205), "blueprints", have.group(1), 30, SECONDARY, None)
+        money(image, (PAD + w + 40, 205), "gears", have.group(2), 30, SECONDARY, None)
     gap, tile_w = 24, (WIDTH - 2 * 60 - 2 * 24) // 3
     tile_h = round(tile_w * 1.4)
     top = 270
@@ -1339,10 +1429,8 @@ def _render_sp_craft(text: str, cards: list) -> bytes:
         tid, bp, gears, name = economy.SP_CRAFT[i]
         ready = name in done
         cx = x + tile_w // 2
-        label(
-            draw, (cx, top + tile_h + 40), f"{bp} чертежей", 28, INK, weight="semibold", anchor="mm"
-        )
-        label(draw, (cx, top + tile_h + 78), f"{gears} шестерёнок", 26, SECONDARY, anchor="mm")
+        money(image, (cx, top + tile_h + 40), "blueprints", bp, 26, anchor="mm")
+        money(image, (cx, top + tile_h + 82), "gears", gears, 24, SECONDARY, None, "mm")
         if ready:
             label(
                 draw, (cx, top + tile_h + 120), "Собрана", 26, BRASS, weight="semibold", anchor="mm"
@@ -1568,7 +1656,13 @@ def render_halloween(text: str) -> bytes:
         x = PAD + i * (tw + 24)
         draw.rounded_rectangle((x, y, x + tw, y + 170), 26, fill=SURFACE)
         eyebrow(draw, (x + 28, y + 40), title)
-        number(draw, (x + 28, y + 76), value.replace(" ", ""), 56, HW_GREEN if i == 0 else INK)
+        shift = 0
+        if i == 0:
+            paste_icon(image, "candles", (x + 20, y + 74), 64)
+            shift = 70
+        number(
+            draw, (x + 28 + shift, y + 76), value.replace(" ", ""), 56, HW_GREEN if i == 0 else INK
+        )
     y += 210
     if nxt and candles:
         need, have = _num(nxt.group(1)), _num(candles.group(1))
@@ -1765,8 +1859,12 @@ def render_steampunk(text: str) -> bytes:
         from hockey_bot.game import economy
 
         tiles = [
-            ("Карты", str(economy.SP_BUNDLE_CARDS), "разные, сразу"),
-            ("Паки", str(economy.SP_BUNDLE_PACKS), "стимпанк, без гарантии"),
+            ("Карты", str(economy.SP_BUNDLE_PICKS + 1), "2 на выбор и эксклюзив"),
+            (
+                "Шестерёнки",
+                str(economy.SP_BUNDLE_GEARS),
+                f"и {economy.SP_BUNDLE_BLUEPRINTS} чертежа",
+            ),
         ]
         half = (WIDTH - 2 * PAD) // 2
         for i, (name, value, note) in enumerate(tiles):
@@ -1780,7 +1878,7 @@ def render_steampunk(text: str) -> bytes:
         number(draw, (PAD, top + 330), price, 76, BRASS)
         width = font(76, weight="num").getlength(price)
         label(draw, (PAD + width + 18, top + 344), "₽", 64, BRASS, weight="bold")
-        note = f"Ивент с {soon.group(1)}" if soon else "Паки открываются с начала ивента"
+        note = (f"Ивент с {soon.group(1)} · " if soon else "") + "оформление «Стимпанк» в наборе"
         label(draw, (PAD, top + 440), note, 28, SECONDARY)
         return encode(image.crop((0, 0, WIDTH, top + 520)))
     wallet = _find(lines, r"^Шестерёнки: (\d+) · Чертежи: (\d+)")
@@ -1789,13 +1887,14 @@ def render_steampunk(text: str) -> bytes:
     craft = _find(lines, r"^Крафт: (\d+) из (\d+)")
     half = (WIDTH - 2 * PAD) // 2
     tiles = [
-        ("Шестерёнки", wallet.group(1) if wallet else "0", "пак, улучшения, крафт"),
-        ("Чертежи", wallet.group(2) if wallet else "0", "из пака и мифического трофея"),
+        ("Шестерёнки", wallet.group(1) if wallet else "0", "магазин, улучшения, крафт"),
+        ("Чертежи", wallet.group(2) if wallet else "0", "магазин и 6-й трофей дня"),
     ]
     for i, (name, value, note) in enumerate(tiles):
         x = PAD + i * (half + 40)
         eyebrow(draw, (x, top + 40), name, BRASS if i == 0 else SECONDARY)
-        number(draw, (x, top + 86), value, 96)
+        paste_icon(image, ("gears", "blueprints")[i], (x, top + 92), 96)
+        number(draw, (x + 112, top + 86), value, 96)
         label(draw, (x, top + 210), note, 26, SECONDARY)
     draw.line((PAD + half, top + 30, PAD + half, top + 250), fill=LINE, width=2)
     y = top + 290
@@ -1889,6 +1988,51 @@ def render_sp_gear(text: str) -> bytes:
     return encode(image.crop((0, 0, WIDTH, y0 + 2 * (size + 150) + 10)))
 
 
+# --- «Оформление» -----------------------------------------------------------------------------
+@lru_cache(maxsize=4)
+def _theme_sample(code: str) -> Image.Image:
+    """A small sample screen in a theme (for the themes screen)."""
+    image, draw = canvas(760)
+    eyebrow(draw, (PAD, 64), "Профиль · НХЛ")
+    label(draw, (PAD, 112), "Ваш профиль", 68, weight="bold")
+    for i, (title, value) in enumerate((("Очки карт", "640"), ("Матчи", "128"))):
+        x = PAD + i * 480
+        hairline(draw, 330)
+        eyebrow(draw, (x, 370), title)
+        number(draw, (x, 416), value, 76)
+    hairline(draw, 560)
+    if code in THEME_ASSETS:
+        image = dress(image, code)
+    w = 450
+    return image.resize((w, round(image.height * w / image.width)), Image.LANCZOS)
+
+
+def render_themes(text: str) -> bytes:
+    from hockey_bot.game import themes as th
+
+    lines = _lines(text)
+    current = _find(lines, r"^Сейчас: (.+)$")
+    image, draw = canvas(1000)
+    eyebrow(draw, (PAD, 64), "Оформление")
+    label(draw, (PAD, 104), "Вид всех экранов", 60, weight="bold")
+    x0, y0 = PAD, 230
+    for i, (code, (name, _, _)) in enumerate(th.THEMES.items()):
+        sample = _theme_sample(code)
+        x = x0 + i * (sample.width + 36)
+        image.paste(sample, (x, y0))
+        draw.rounded_rectangle(
+            (x - 2, y0 - 2, x + sample.width + 2, y0 + sample.height + 2), 18, outline=LINE, width=3
+        )
+        own = any(ln.startswith(name + ":") and "Есть" in ln for ln in lines)
+        on = current is not None and current.group(1) == name
+        label(draw, (x, y0 + sample.height + 30), name, 34, weight="bold")
+        note = "включено" if on else ("есть" if own else "ранний доступ")
+        color = "#30d158" if on else (INK if own else SECONDARY)
+        label(draw, (x, y0 + sample.height + 78), note, 26, color, weight="semibold")
+    bottom = y0 + _theme_sample("halloween").height + 130
+    return encode(image.crop((0, 0, WIDTH, bottom)), themed=False)
+
+
 SCREENS = {
     "match": render_match,
     "menu": render_menu,
@@ -1909,6 +2053,7 @@ SCREENS = {
     "hw_boss": render_hw_boss,
     "steampunk": render_steampunk,
     "sp_gear": render_sp_gear,
+    "themes": render_themes,
 }
 
 
@@ -1922,3 +2067,475 @@ async def render(text: str, kind: str, cards: list | None = None) -> bytes | Non
     except Exception:
         log.exception("render failed", extra={"screen": kind})
         return None
+
+
+# --- shop and offers (Brawl Stars style) -------------------------------------------------------
+OFFER_STYLE = {
+    "hw_bundle": ("#06140c", "#0f3a22", "#ff8a1f", "#7dff9b", "Хэллоуин", "halloween"),
+    "sp_bundle": ("#06122a", "#103567", "#ffcf5a", "#c9a85a", "Стимпанк", "steampunk"),
+    "cap_hit": ("#0d1a12", "#24452f", "#ffcf5a", "#fff4c4", "Cap Hit", None),
+    "plus": ("#141006", "#3a2c0a", "#ffcf5a", "#ffe9a8", "FACEOFF+", None),
+}
+
+
+def _gradient(w: int, h: int, top: str, bottom: str) -> Image.Image:
+    a, b = ImageColor.getrgb(top), ImageColor.getrgb(bottom)
+    img = Image.new("RGB", (w, h), top)
+    d = ImageDraw.Draw(img)
+    for y in range(h):
+        k = y / max(1, h - 1)
+        d.line((0, y, w, y), fill=tuple(round(a[i] + (b[i] - a[i]) * k) for i in range(3)))
+    return img
+
+
+def _glow(img: Image.Image, cx: int, cy: int, r: int, color: str, alpha: int = 150) -> None:
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).ellipse(
+        (cx - r, cy - r, cx + r, cy + r), fill=(*ImageColor.getrgb(color), alpha)
+    )
+    layer = layer.filter(ImageFilter.GaussianBlur(r // 3))
+    base = img.convert("RGBA")
+    base.alpha_composite(layer)
+    img.paste(base.convert("RGB"))
+
+
+def _card_image(template_id: str | None, w: int) -> Image.Image | None:
+    if not template_id:
+        return None
+    path = project_root() / "data" / "season_cards" / asset_name(template_id, 0)
+    try:
+        with Image.open(path) as src:
+            return src.convert("RGBA").resize((w, round(w * 1.4)), Image.LANCZOS)
+    except OSError:
+        return None
+
+
+def _card_back(w: int, accent: str, mark: str = "?") -> Image.Image:
+    h = round(w * 1.4)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), 22, fill="#101216", outline=accent, width=5)
+    d.rounded_rectangle((14, 14, w - 15, h - 15), 16, outline="#2c2c2e", width=2)
+    d.text(
+        (w // 2, h // 2), mark, font=font(round(w * 0.5), weight="bold"), fill=accent, anchor="mm"
+    )
+    return img
+
+
+def _paste_rot(img: Image.Image, part: Image.Image, cx: int, cy: int, angle: float) -> None:
+    rot = part.rotate(angle, expand=True, resample=Image.BICUBIC)
+    shadow = Image.new("RGBA", rot.size, (0, 0, 0, 0))
+    shadow.putalpha(rot.getchannel("A").point(lambda v: v * 120 // 255))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(18))
+    base = img.convert("RGBA")
+    base.alpha_composite(shadow, (cx - rot.width // 2 + 10, cy - rot.height // 2 + 22))
+    base.alpha_composite(rot, (cx - rot.width // 2, cy - rot.height // 2))
+    img.paste(base.convert("RGB"))
+
+
+def _offer_items(code: str) -> list[tuple[str, str, str]]:
+    """(big value, label, icon) for the offer tiles."""
+    from hockey_bot.game import economy
+
+    if code == "hw_bundle":
+        return [
+            ("2", "карты Haunted Ice на выбор", "cards"),
+            ("78", "Маршан · эксклюзив с огнём", "fire"),
+            ("1", "оформление «Хэллоуин»", "theme"),
+            (str(economy.HW_BUNDLE_CANDLES), "свечей для трека", "candle"),
+        ]
+    if code == "sp_bundle":
+        return [
+            ("2", "стимпанк-карты на выбор", "cards"),
+            ("81", "Мамин · эксклюзив с огнём", "fire"),
+            ("1", "оформление «Стимпанк»", "theme"),
+            (
+                str(economy.SP_BUNDLE_GEARS),
+                f"шестерёнок и {economy.SP_BUNDLE_BLUEPRINTS} чертежа",
+                "gear",
+            ),
+        ]
+    if code == "cap_hit":
+        return [("1", "любая карта Cap Hit на выбор", "cards")]
+    return [
+        (f"{economy.PLUS_MONTHLY_COINS}", "монет сразу", "coin"),
+        (f"{economy.PLUS_DAILY_COINS}", "монет каждый день", "coin"),
+        ("16", "карт в Pass+ за сезон", "cards"),
+        (f"−{round(economy.PLUS_SHOP_DISCOUNT * 100)}%", "на карты в магазине", "fire"),
+    ]
+
+
+def _icon(draw, x: int, y: int, kind: str, color: str) -> None:
+    """Small flat icons for offer tiles (64 px)."""
+    if kind == "cards":
+        draw.rounded_rectangle((x + 8, y + 4, x + 44, y + 54), 6, outline=color, width=4)
+        draw.rounded_rectangle(
+            (x + 22, y + 10, x + 58, y + 60), 6, fill="#101216", outline=color, width=4
+        )
+    elif kind == "fire":
+        draw.polygon(
+            [(x + 32, y), (x + 54, y + 34), (x + 46, y + 62), (x + 18, y + 62), (x + 10, y + 34)],
+            fill="#ff3d00",
+        )
+        draw.polygon(
+            [
+                (x + 32, y + 20),
+                (x + 44, y + 42),
+                (x + 38, y + 62),
+                (x + 26, y + 62),
+                (x + 20, y + 42),
+            ],
+            fill="#ffd23f",
+        )
+    elif kind == "theme":
+        draw.rounded_rectangle((x + 4, y + 8, x + 60, y + 56), 8, outline=color, width=4)
+        draw.line((x + 4, y + 22, x + 60, y + 22), fill=color, width=4)
+        draw.ellipse((x + 40, y + 30, x + 54, y + 44), fill=color)
+    elif kind in ("candle", "gear", "coin", "credit", "blueprint"):
+        code = {"candle": "candles", "gear": "gears", "coin": "coins"}.get(kind, kind + "s")
+        paste_icon(draw._image, code, (x, y), 64)
+
+
+def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
+    """The sales picture of a paid offer: what is inside, laid out like a Brawl Stars offer."""
+    from hockey_bot.game import economy
+
+    w, h = size
+    top, bottom, accent, soft, name, theme_code = OFFER_STYLE.get(code, OFFER_STYLE["plus"])
+    img = _gradient(w, h, bottom, top)
+    _glow(img, w // 2, round(h * 0.36), round(w * 0.42), accent, 90)
+    draw = ImageDraw.Draw(img)
+    early = code in ("hw_bundle", "sp_bundle")
+    eyebrow(draw, (PAD, 64), "Ранний доступ" if early else "Акция", accent)
+    label(draw, (PAD, 100), name, 76, weight="bold")
+    # the stage: cards to choose behind, the exclusive (or main) card in front
+    cy = round(h * 0.37)
+    exclusive = {
+        "hw_bundle": economy.HW_BUNDLE_EXCLUSIVE,
+        "sp_bundle": economy.SP_BUNDLE_EXCLUSIVE,
+        "plus": economy.PASS_PLUS_CARDS[30],
+    }.get(code)
+    if code in ("hw_bundle", "sp_bundle", "cap_hit", "plus"):
+        back = _card_back(220, soft)
+        left_c, right_c = back, back
+        if code == "plus":  # the two other exclusives of Pass+ instead of hidden cards
+            left_c = _card_image(economy.PASS_PLUS_CARDS[10], 220) or back
+            right_c = _card_image(economy.PASS_PLUS_CARDS[20], 220) or back
+        _paste_rot(img, left_c, w // 2 - 250, cy + 30, 12)
+        _paste_rot(img, right_c, w // 2 + 250, cy + 30, -12)
+    card = _card_image(exclusive, 330)
+    if card is not None:
+        _paste_rot(img, card, w // 2, cy, 0)
+    elif code == "plus":
+        draw = ImageDraw.Draw(img)
+        number(draw, (w // 2, cy - 60), "+", 300, accent, anchor="mm")
+    else:
+        _paste_rot(img, _card_back(300, accent, "CH"), w // 2, cy, 0)
+    draw = ImageDraw.Draw(img)
+    # ribbon «только здесь» on the exclusive
+    if exclusive:
+        draw.rounded_rectangle((w // 2 + 60, cy - 270, w // 2 + 320, cy - 214), 28, fill=accent)
+        label(
+            draw,
+            (w // 2 + 190, cy - 242),
+            "В PASS+" if code == "plus" else "ТОЛЬКО ЗДЕСЬ",
+            26,
+            "#140600",
+            weight="bold",
+            anchor="mm",
+        )
+    # what is inside: tiles
+    items = _offer_items(code)
+    y = round(h * 0.66)
+    cols = 2
+    tw = (w - 2 * PAD - 24) // cols
+    th = 118
+    for i, (big, text_, icon_kind) in enumerate(items):
+        x = PAD + (i % cols) * (tw + 24)
+        yy = y + (i // cols) * (th + 18)
+        draw.rounded_rectangle((x, yy, x + tw, yy + th), 22, fill="#0b0b0c", outline=soft, width=2)
+        _icon(draw, x + 22, yy + 27, icon_kind, soft)
+        if re.fullmatch(r"[\d −%+]+", big):
+            number(draw, (x + 104, yy + 18), big.replace("−", "-"), 44, INK)
+        else:
+            label(draw, (x + 104, yy + 18), big, 40, INK, weight="bold")
+        for j, part in enumerate(wrap(text_, 22, tw - 120)[:2]):
+            label(draw, (x + 104, yy + 70 + j * 26), part, 22, SECONDARY)
+    rows = (len(items) + cols - 1) // cols
+    y = y + rows * (th + 18) + 10
+    price = {
+        "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
+        "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
+        "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
+    }.get(code, economy.PLUS_PRICE_RUB)
+    draw.rounded_rectangle((w - PAD - 330, y, w - PAD, y + 96), 48, fill=accent)
+    pw = font(54, weight="num").getlength(str(price))
+    number(draw, (w - PAD - 165 - (pw + 50) / 2, y + 22), price, 54, "#140600")
+    label(
+        draw,
+        (w - PAD - 165 + (pw - 50) / 2 + 12, y + 48),
+        "₽",
+        50,
+        "#140600",
+        weight="bold",
+        anchor="lm",
+    )
+    until = {
+        "hw_bundle": economy.HW_BUNDLE_SALE[1],
+        "sp_bundle": economy.SP_BUNDLE_SALE[1],
+        "cap_hit": economy.CAP_HIT_PACK_SALE[1],
+    }.get(code)
+    if until:
+        end = datetime.fromisoformat(until)
+        from datetime import timedelta as _td
+
+        label(
+            draw,
+            (PAD, y + 30),
+            f"до {(end + _td(hours=3) - _td(seconds=1)):%d.%m}",
+            34,
+            soft,
+            weight="semibold",
+        )
+    else:
+        label(draw, (PAD, y + 30), "30 дней, без автопродления", 28, soft, weight="semibold")
+    return img.crop((0, 0, w, min(h, y + 140)))
+
+
+def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
+    """Wide banner of an offer for the shop: card on the left, what's inside, the price."""
+    from hockey_bot.game import economy
+
+    top, bottom, accent, soft, name, _ = OFFER_STYLE.get(code, OFFER_STYLE["plus"])
+    img = _gradient(w, h, bottom, top)
+    _glow(img, 150, h // 2, 180, accent, 90)
+    exclusive = {
+        "hw_bundle": economy.HW_BUNDLE_EXCLUSIVE,
+        "sp_bundle": economy.SP_BUNDLE_EXCLUSIVE,
+        "plus": economy.PASS_PLUS_CARDS[30],
+    }.get(code)
+    card = _card_image(exclusive, 170)
+    if card is not None:
+        _paste_rot(img, card, 150, h // 2 + 6, 6)
+    elif code == "plus":
+        number(ImageDraw.Draw(img), (150, h // 2), "+", 200, accent, anchor="mm")
+    else:
+        _paste_rot(img, _card_back(150, accent, "CH"), 150, h // 2, 6)
+    draw = ImageDraw.Draw(img)
+    early = code in ("hw_bundle", "sp_bundle")
+    eyebrow(draw, (300, 34), "Ранний доступ" if early else "Акция", accent)
+    label(draw, (300, 62), name, 46, weight="bold")
+    for i, (big, text_, _) in enumerate(_offer_items(code)[:4]):
+        label(draw, (300, 132 + i * 34), f"{big} · {text_}", 24, soft)
+    price = {
+        "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
+        "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
+        "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
+    }.get(code, economy.PLUS_PRICE_RUB)
+    draw.rounded_rectangle((w - 230, h - 92, w - 26, h - 26), 33, fill=accent)
+    label(draw, (w - 128, h - 59), f"{price} ₽", 34, "#140600", weight="bold", anchor="mm")
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), 26, fill=255)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    out.paste(img, (0, 0), mask)
+    return out
+
+
+def render_offer(text: str) -> bytes:
+    code = _find(_lines(text), r"^Акция: (\w+)")
+    return encode(offer_art(code.group(1) if code else "plus"))
+
+
+def render_shop(text: str, cards: list) -> bytes:
+    """Brawl Stars style shop: gift and bonus, offers as banners, daily cards with prices."""
+    lines = _lines(text)
+    reset = _find(lines, r"обновится через (.+)$")
+    coins = _find(lines, r"^Баланс: (\d+)")
+    gift = any("Подарок дня: готов" in ln for ln in lines)
+    plus_line = _find(lines, r"^FACEOFF\+: (.+)$")
+    daily = [
+        m.groups()
+        for m in (re.match(r"^Карта дня \d+: .+?: (\d+) монет(.*)$", ln) for ln in lines)
+        if m
+    ]
+    waiting = _find(lines, r"^Карт к выбору: (\d+)")
+    from hockey_bot.game import shop as shop_mod
+
+    codes = [o.code for o in shop_mod.offers(datetime.now(UTC))]
+    tile_w = 228 if len(cards) > 3 else 300
+    tile_h = round(tile_w * 1.4)
+    banner_h = 300
+    height = 300 + len(codes) * (banner_h + 24) + 90 + tile_h + 140 + (90 if waiting else 0)
+    image, draw = canvas(height)
+    eyebrow(draw, (PAD, 64), "Магазин" + (f" · обновится через {reset.group(1)}" if reset else ""))
+    label(draw, (PAD, 104), "Магазин", 64, weight="bold")
+    if coins:
+        money(image, (WIDTH - PAD, 140), "coins", coins.group(1), 34, anchor="rm")
+    # gift + plus tiles
+    y = 210
+    half = (WIDTH - 2 * PAD - 24) // 2
+    for i, (title, state, on) in enumerate(
+        [
+            ("Подарок дня", "готов" if gift else "завтра", gift),
+            (
+                "FACEOFF+",
+                (plus_line.group(1) if plus_line else "подписка"),
+                bool(plus_line and "готов" in plus_line.group(1)),
+            ),
+        ]
+    ):
+        x = PAD + i * (half + 24)
+        draw.rounded_rectangle(
+            (x, y, x + half, y + 70), 20, fill="#16181d", outline="#30d158" if on else LINE, width=3
+        )
+        label(draw, (x + 24, y + 35), title, 28, INK, weight="semibold", anchor="lm")
+        label(draw, (x + half - 24, y + 35), state, 24, "#30d158" if on else SECONDARY, anchor="rm")
+    y += 100
+    for code in codes:
+        banner = offer_banner(code, WIDTH - 2 * PAD, banner_h)
+        image.paste(banner, (PAD, y), banner)
+        y += banner_h + 24
+    draw = ImageDraw.Draw(image)
+    eyebrow(draw, (PAD, y + 20), "Карты дня · одинаковые для всех")
+    y += 70
+    gap = 20
+    total = len(cards) * tile_w + (len(cards) - 1) * gap
+    x0 = (WIDTH - total) // 2
+    for i, card in enumerate(cards):
+        x = x0 + i * (tile_w + gap)
+        with card_tile(card, tile_w, tile_h) as tile:
+            image.paste(tile, (x, y))
+        price, rest = daily[i] if i < len(daily) else ("", "")
+        sold = "куплено" in rest
+        if sold:
+            veil = Image.new("RGBA", (tile_w, tile_h), (11, 11, 12, 170))
+            base = image.convert("RGBA")
+            base.alpha_composite(veil, (x, y))
+            image.paste(base.convert("RGB"))
+            draw = ImageDraw.Draw(image)
+            label(
+                draw,
+                (x + tile_w // 2, y + tile_h // 2),
+                "КУПЛЕНО",
+                30,
+                INK,
+                weight="bold",
+                anchor="mm",
+            )
+        draw = ImageDraw.Draw(image)
+        pill = "#ffcf5a" if "FACEOFF+" in rest else INK
+        draw.rounded_rectangle(
+            (x + 10, y + tile_h + 14, x + tile_w - 10, y + tile_h + 64), 25, fill=pill
+        )
+        if price:
+            money(image, (x + tile_w // 2, y + tile_h + 39), "coins", price, 24, BG, anchor="mm")
+    y += tile_h + 100
+    if waiting:
+        hairline(draw, y)
+        label(
+            draw,
+            (PAD, y + 44),
+            f"Карт к выбору: {waiting.group(1)}",
+            30,
+            "#30d158",
+            weight="semibold",
+            anchor="lm",
+        )
+        y += 90
+    return encode(image.crop((0, 0, WIDTH, y + 20)))
+
+
+SCREENS["offer"] = render_offer
+
+
+# --- credits (Brawl Stars style road) ----------------------------------------------------------
+TOTS_VIOLET = "#b44dff"
+TOTS_PINK = "#ff4fd8"
+
+
+def render_credits(text: str, cards: list) -> bytes:
+    """Balance, the chosen card with a progress bar, then every card of the road with its price."""
+    lines = _lines(text)
+    have = _find(lines, r"^Кредиты: (\d+)")
+    goal = _find(lines, r"^Цель: (.+) (\d+) · (\d+)/(\d+)$")
+    road = [m.groups() for m in (re.match(r"^Карта: (.+) (\d+) · (.+)$", ln) for ln in lines) if m]
+    small_w, gap = (WIDTH - 2 * PAD - 2 * 24) // 3, 24
+    small_h = round(small_w * 1.4)
+    big_w = 380
+    big_h = round(big_w * 1.4)
+    rest = cards[1:] if goal else cards
+    rows = (len(rest) + 2) // 3
+    top = 230
+    height = top + (big_h + 70 if goal else 120) + 70 + rows * (small_h + 100) + 40
+    image, draw = canvas(height)
+    eyebrow(draw, (PAD, 64), "TOTS Rebirth · команда сезона", TOTS_VIOLET)
+    label(draw, (PAD, 104), "Кредиты", 64, weight="bold")
+    if have:
+        money(image, (WIDTH - PAD, 150), "credits", have.group(1), 40, weight="bold", anchor="rm")
+    y = top
+    if goal and cards:
+        with card_tile(cards[0], big_w, big_h) as tile:
+            image.paste(tile, (PAD, y))
+        x = PAD + big_w + 48
+        eyebrow(draw, (x, y + 30), "Цель", TOTS_PINK)
+        label(draw, (x, y + 66), goal.group(1), 40, weight="bold")
+        label(draw, (x, y + 122), f"OVR {goal.group(2)}", 28, SECONDARY)
+        done, need = int(goal.group(3)), int(goal.group(4))
+        bar_w, by = WIDTH - PAD - x, y + 200
+        draw.rounded_rectangle((x, by, x + bar_w, by + 34), 17, fill="#1e1530")
+        fill = max(34, round(bar_w * min(1, done / need)))
+        draw.rounded_rectangle((x, by, x + fill, by + 34), 17, fill=TOTS_VIOLET)
+        money(image, (x, by + 80), "credits", f"{done} / {need}", 34, word=False)
+        ready = done >= need
+        label(
+            draw,
+            (x, by + 112),
+            "Можно забрать" if ready else f"Осталось {need - done}",
+            28,
+            "#30d158" if ready else SECONDARY,
+            weight="semibold",
+        )
+        y += big_h + 70
+    else:
+        label(draw, (PAD, y + 10), "Выберите карту, на которую копить", 34, INK, weight="semibold")
+        y += 120
+    road_head = _find(lines, r"^Дорога: (\d+) из (\d+) карт · страница (\d+)/(\d+)")
+    eyebrow(
+        draw,
+        (PAD, y),
+        f"Дорога кредитов · {road_head.group(1)} из {road_head.group(2)} · "
+        f"стр. {road_head.group(3)}/{road_head.group(4)}"
+        if road_head
+        else "Дорога кредитов",
+    )
+    y += 50
+    info = {f"{n} {o}": state for n, o, state in road}
+    for i, card in enumerate(rest):
+        x = PAD + (i % 3) * (small_w + gap)
+        ty = y + (i // 3) * (small_h + 100)
+        with card_tile(card, small_w, small_h) as tile:
+            image.paste(tile, (x, ty))
+        from hockey_bot.game.credits import name as card_name
+
+        state = info.get(f"{card_name(card.last_name)} {card.base_ovr}", "")
+        own = state == "есть"
+        if own:
+            label(
+                draw,
+                (x + small_w // 2, ty + small_h + 40),
+                "Есть",
+                26,
+                "#30d158",
+                weight="semibold",
+                anchor="mm",
+            )
+        else:
+            money(
+                image,
+                (x + small_w // 2, ty + small_h + 40),
+                "credits",
+                state.split()[0],
+                26,
+                anchor="mm",
+            )
+    return encode(image.crop((0, 0, WIDTH, height)))

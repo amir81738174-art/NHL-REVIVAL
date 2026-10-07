@@ -37,29 +37,25 @@ EVENT_POINTS_LOSS = 3
 ELO_K = 32
 START_RATING = 1000
 
-# Packs
-PACK_SIZES = {"standard": 3, "single": 1, "cap_hit": 5, "steampunk": 1, "haunted": 3}
-STANDARD_PACK_SIZE = PACK_SIZES["standard"]
-STANDARD_PACK_PRICE = 1000
-SINGLE_PACK_PRICE = 380
+# Cards are never random: a «pack» is a right to choose cards yourself (the payment provider
+# allows no chance mechanics). type -> (title, picks, collection, max base OVR or None)
+PICKS: dict[str, tuple[str, int, str, int | None]] = {
+    "single": ("Карта на выбор · до 69", 1, "default", 69),
+    "standard": ("3 карты на выбор · до 70", 3, "default", 70),
+    "pick72": ("Карта на выбор · до 72", 1, "default", 72),
+    "pick74": ("Карта на выбор · до 74", 1, "default", 74),
+    "pick75": ("Карта на выбор · до 75", 1, "default", 75),
+    "bye5": ("Bye Bye Pack · 5 карт до 74", 5, "default", 74),
+}
+# coin shop: type -> price
+SHOP_PRICES = {"single": 380, "standard": 1000, "pick72": 2500, "pick74": 5000, "pick75": 9000}
+STANDARD_PACK_PRICE = SHOP_PRICES["standard"]
+SINGLE_PACK_PRICE = SHOP_PRICES["single"]
 FREE_PACK_AFTER_MATCHES = 3
-# (min_ovr, max_ovr, weight) for picking cards in a pack
-STANDARD_PACK_ODDS: tuple[tuple[int, int, int], ...] = (
-    (0, 67, 60),
-    (68, 70, 30),
-    (71, 72, 8),
-    (73, 99, 2),
-)
-# Chance for each card of a coin pack (single / standard / free) to be a Team of the Week card.
-# The guaranteed card is never replaced. Cap Hit packs use CAP_HIT_PACK_ODDS instead.
-TOTW_PACK_CHANCE = 0.01
-# Every N-th card from packs is a guaranteed card of GUARANTEE_MIN_OVR+ for the weakest slot.
-GUARANTEE_EVERY_CARDS = 9
-GUARANTEE_MIN_OVR = 70
 
 # Card upgrades: index = current level. Both coins and accumulated card XP are required.
 UPGRADE_COSTS = (400, 700, 1100, 1700, 2500)
-UPGRADE_XP = (130, 380, 860, 1500, 2600)
+UPGRADE_XP = (30, 90, 180, 320, 520)  # card XP in total for +1..+5 (about 2 weeks to +5)
 MAX_LEVEL = 5
 
 
@@ -67,16 +63,18 @@ def quick_sell_price(base_ovr: int, level: int) -> int:
     return max(25, 25 + (base_ovr - 65) * 10) + level * 40
 
 
-# Daily trophies (like Starr Drops): each of the first TROPHIES_PER_DAY rewarded wins of the
-# day gives one. (code, title, weight per mille, reward kind, reward value)
+# Daily trophies: each of the first TROPHIES_PER_DAY rewarded wins of the day gives a trophy.
+# No chance: the N-th win of the day always gives the same thing. (code, title, kind, value)
 TROPHIES_PER_DAY = 6
-TROPHY_TABLE: tuple[tuple[str, str, int, str, object], ...] = (
-    ("rare", "Редкий", 600, "coins", (60, 100)),
-    ("super_rare", "Сверхредкий", 280, "pack", "single"),
-    ("epic", "Эпический", 90, "pack", "standard"),
-    ("mythic", "Мифический", 25, "card", "first_line"),
-    ("legendary", "Легендарный", 5, "card", "totw"),
-    ("cap_hit", "Золотой контракт", 3, "card", "cap_hit"),
+TROPHY_LADDER: tuple[tuple[str, str, str, object], ...] = (
+    ("rare", "Редкий", "coins", 70),
+    ("rare", "Редкий", "coins", 80),
+    ("super_rare", "Сверхредкий", "pack", "single"),
+    ("rare", "Редкий", "coins", 90),
+    ("super_rare", "Сверхредкий", "pack", "single"),
+    ("epic", "Эпический", "pack", "standard"),
+    ("rare", "Редкий", "coins", 100),  # 7th and 8th: FACEOFF+ only
+    ("mythic", "Мифический", "card", "first_line"),
 )
 
 # Team of the Week: the top players by ranked wins of the past week (Mon 00:00 MSK) get a card.
@@ -122,21 +120,35 @@ PASS_XP_TROPHY = 15
 PASS_XP_PREDICTION = 5  # per correct prediction
 
 
+# FACEOFF Pass+ (comes with FACEOFF+): exclusive cards of the season, only on this track
+PASS_PLUS_CARDS = {
+    10: "pass_plus:NHL_VANCOUVER_6_BOESER",  # 77
+    20: "pass_plus:NHL_DALLAS_24_HINTZ",  # 78
+    30: "pass_plus:NHL_TORONTO_91_TAVARES",  # 80, the card of the season
+}
+
+
+PASS_PLUS_PICK_LEVELS = (3, 6, 8, 12, 14, 17, 19, 22, 24, 28)  # a card up to 74, 10 a season
+
+
 def pass_reward(track: str, level: int) -> tuple[str, object]:
-    """Reward of a pass level: free track is modest, Pass+ gives more, never stronger cards."""
+    """Reward of a pass level. Pass+ (paid) gives 16 cards a season: 10 cards up to 74,
+    TOTW at 5/15/25, exclusives 77/78/80 at 10/20/30."""
     if track == "free":
         if level == PASS_MAX_LEVEL:
             return "card", "season"
         if level % 5 == 0:
             return "pack", "single"
         return "coins", 80
-    if level in (10, 20, 30):
-        return "card", "season"
-    if level % 5 == 0:
-        return "pack", "standard"
+    if level in PASS_PLUS_CARDS:
+        return "template", (PASS_PLUS_CARDS[level], 0)
+    if level in (5, 15, 25):
+        return "card", "totw"
+    if level in PASS_PLUS_PICK_LEVELS:
+        return "pack", "pick74"
     if level % 2 == 0:
-        return "lineup_xp", 100
-    return "coins", 250
+        return "lineup_xp", 150
+    return "coins", 300
 
 
 # --- FACEOFF+ subscription (like GTA+): every part of the game a little better -----------------
@@ -193,6 +205,10 @@ TRADE_OFFER_HOURS = 24
 TRADE_LOCKED_COLLECTIONS = (
     "nhl_make",
     "steampunk_craft",
+    "pass_plus",
+    "tots",
+    "haunted_ice_exclusive",
+    "steampunk_exclusive",
     "newsmaker",
     "career",
     "achievements",
@@ -228,20 +244,43 @@ SOCIAL_CARDS: dict[str, tuple[str, str, str]] = {
     "chat": ("Чат FACEOFF", "@nhl_card", MOROZOV),
 }
 SOCIAL_PING_DAYS = 5
-# --- Community event: the whole chat writes 100 000 messages in 14 days, every player of the
-# bot gets each reached step (also players who join later). 02.11 00:00 - 16.11 00:00 MSK.
-COMMUNITY_START = "2026-11-01T21:00:00+00:00"
-COMMUNITY_END = "2026-11-15T21:00:00+00:00"
-COMMUNITY_GRACE_DAYS = 7  # new players still get the reached steps for a week after the end
+# --- Community events: the whole chat collects messages, every player of the bot gets each
+# reached step (also players who join later, during the grace days). One event at a time.
+# `key` prefixes every grant and setting of an event, so steps of two events never collide.
 COMMUNITY_GAP_SECONDS = 3
-COMMUNITY_CARD: str | None = None  # exclusive card of the last step (set once designed)
-# (messages, rewards)
-COMMUNITY_STEPS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
-    (10_000, (("coins", 1000),)),
-    (25_000, (("pack", "standard"),)),
-    (50_000, (("card", "first_line"), ("coins", 1000))),
-    (75_000, (("card", "totw"), ("pack", "standard"))),
-    (100_000, (("community_card", None), ("coins", 2000), ("plus", 7))),
+COMMUNITY_EVENTS: tuple[dict, ...] = (
+    {
+        # Bye Bye Packs: the last packs of the old kind, 07.10 00:00 - 08.10 00:00 MSK
+        "key": "community:bye",
+        "title": "Bye Bye Packs",
+        "start": "2026-10-06T21:00:00+00:00",
+        "end": "2026-10-07T21:00:00+00:00",
+        "grace": 3,
+        "card": None,
+        "steps": (
+            (2_000, (("coins", 500),)),
+            (4_000, (("pack", "pick72"),)),
+            (6_000, (("pack", "standard"),)),
+            (8_000, (("card", "first_line"), ("coins", 1000))),
+            (10_000, (("pack", "bye5"),)),
+        ),
+    },
+    {
+        # 100 000 messages in 14 days, 02.11 00:00 - 16.11 00:00 MSK
+        "key": "community",
+        "title": "Ивент чата",
+        "start": "2026-11-01T21:00:00+00:00",
+        "end": "2026-11-15T21:00:00+00:00",
+        "grace": 7,
+        "card": None,  # exclusive card of the last step (set once designed)
+        "steps": (
+            (10_000, (("coins", 1000),)),
+            (25_000, (("pack", "standard"),)),
+            (50_000, (("card", "first_line"), ("coins", 1000))),
+            (75_000, (("card", "totw"), ("pack", "standard"))),
+            (100_000, (("community_card", None), ("coins", 2000), ("plus", 7))),
+        ),
+    },
 )
 # Daily top-3 of our chat by messages (Moscow day). A message counts if it has 3+ characters
 # (or media) and comes CHAT_TOP_GAP_SECONDS after the author's previous counted one.
@@ -269,22 +308,21 @@ REFERRAL_LEVELS: tuple[tuple[int, tuple[tuple[str, object], ...]], ...] = (
     (30, (("template", (MAGGIO, 5)), ("plus", 30), ("coins", 5000))),
 )
 
-# Paid Cap Hit pack: goes on sale in the middle of FACEOFF Pass season 1 and stays until its end.
-# 5 cards: the first is always Cap Hit, each of the other 4 rolls (collection, weight) below,
-# so more than one Cap Hit card is possible. Payments are not connected yet («Доступно позже»).
+# Paid Cap Hit card: the player chooses one Cap Hit card before paying (no chance involved).
+# Payments are not connected yet («Доступно позже»).
 CAP_HIT_PACK_PRICE_RUB = 250
 CAP_HIT_PACK_SALE = ("2026-10-18T21:00:00+00:00", "2026-11-01T21:00:00+00:00")  # 19.10–02.11 MSK
-CAP_HIT_PACK_ODDS: tuple[tuple[str, int], ...] = (("cap_hit", 10), ("totw", 25), ("default", 65))
 PLUS_DAYS = 30
-PLUS_MONTHLY_COINS = 2500
-PLUS_COINS_MULTIPLIER = 1.25  # match coins
-PLUS_CARD_XP_MULTIPLIER = 1.25
-PLUS_PASS_XP_MULTIPLIER = 1.2
+PLUS_MONTHLY_COINS = 5000
+PLUS_COINS_MULTIPLIER = 1.5  # match coins
+PLUS_CARD_XP_MULTIPLIER = 1.5
+PLUS_PASS_XP_MULTIPLIER = 1.3
 PLUS_DAILY_BONUS_MATCHES = 20  # instead of DAILY_BONUS_MATCHES
 PLUS_TROPHIES_PER_DAY = 8  # instead of TROPHIES_PER_DAY
-PLUS_RARE_TROPHY_MULTIPLIER = 1.5  # weight of epic and better trophies
-PLUS_SHOP_DISCOUNT = 0.15
+PLUS_SHOP_DISCOUNT = 0.2
 PLUS_PREDICTION_SHIELDS_PER_DAY = 1  # first wrong pick of a day costs 0 points
+PLUS_DAILY_COINS = 200  # FACEOFF+ bonus in the shop, every day
+PLUS_WEEKLY_PICK = "pick74"  # FACEOFF+: every week a card of your choice up to 74
 
 
 # --- Event «NHL vs KHL»: personal milestones and the side result ---------------------------
@@ -334,7 +372,7 @@ WEEKLY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
     ("w_rival", "Победи {n} соперников из другой лиги", "rival_wins", 10, 500, 150),
     ("w_correct", "Угадай {n} исходов реальных матчей", "correct_predictions", 10, 500, 150),
     ("w_upgrade", "Улучши карточки {n} раза", "upgrades", 3, 400, 100),
-    ("w_packs", "Открой {n} пака или карточки", "packs", 3, 400, 100),
+    ("w_packs", "Возьми {n} карты в магазине", "packs", 3, 400, 100),
     ("w_trophy", "Получи {n} трофеев дня", "trophies", 20, 500, 150),
     ("w_ot", "Выиграй {n} матча в ОТ или по буллитам", "ot_wins", 3, 500, 150),
     ("w_friendly", "Выиграй {n} товарищеских матча", "friendly_wins", 3, 500, 150),
@@ -412,26 +450,37 @@ HW_TRACK: tuple[tuple[int, str, object], ...] = (
     (3400, "pack", "standard"),
     (4200, "card", "haunted_ice"),
 )
-# daily free chest «Кошелёк или жизнь»: (weight, kind, value)
-HW_CHEST: tuple[tuple[int, str, object], ...] = (
-    (70, "coins", (80, 150)),
-    (20, "candles", 30),
-    (8, "pack", "single"),
-    (2, "card", "haunted_ice"),
+# daily free chest «Кошелёк или жизнь»: a calendar, day N of the event always gives the same
+HW_CHEST: tuple[tuple[str, object], ...] = (
+    ("coins", 100),
+    ("candles", 30),
+    ("coins", 120),
+    ("pack", "single"),
+    ("coins", 150),
+    ("candles", 40),
+    ("card", "haunted_ice"),  # day 7
+    ("coins", 120),
+    ("candles", 40),
+    ("pack", "single"),
+    ("coins", 150),
+    ("candles", 50),
+    ("coins", 200),
+    ("card", "haunted_ice"),  # day 14
+    ("pack", "standard"),
 )
 HW_FINAL_TOP_LEGEND = 10  # Hellebuyck 79
 HW_FINAL_TOP_CARD = 100  # places 11–100: a Haunted Ice card
 HW_FINAL_WIN_COINS = 300  # everyone who beat the Fog King at least once
 HW_LEGEND_TEMPLATE = "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK"
-# Halloween early access: 3 different Haunted Ice cards + 2 Fog packs, on sale a week early.
-# The Fog pack exists only in this bundle: 3 cards (each Haunted Ice / TOTW / usual, no guarantee)
-# and candles; it opens when the event starts.
+# Halloween early access, on sale a week before the start: 2 Haunted Ice cards the player chooses,
+# an exclusive card (only in this bundle), the Halloween theme and candles. Nothing random.
 HW_BUNDLE_PRICE_RUB = 800
 HW_BUNDLE_SALE = ("2026-10-10T21:00:00+00:00", HALLOWEEN_EVENT_END)  # 11.10 00:00 MSK – 02.11
-HW_BUNDLE_CARDS = 3
-HW_BUNDLE_PACKS = 2
-HW_PACK_ODDS: tuple[tuple[str, int], ...] = (("haunted_ice", 20), ("totw", 3), ("default", 77))
-HW_PACK_CANDLES = 150
+HW_BUNDLE_PICKS = 2
+HW_BUNDLE_EXCLUSIVE: str | None = (
+    "haunted_ice_exclusive:NHL_FLORIDA_63_MARCHAND"  # only in this bundle
+)
+HW_BUNDLE_CANDLES = 500
 
 
 # --- «Путь в Зал славы»: career points = every card point ever won (never lost) --------------
@@ -487,14 +536,13 @@ SP_START = "2026-11-15T21:00:00+00:00"  # 16.11 00:00 MSK
 SP_END = "2026-11-30T21:00:00+00:00"  # 01.12 00:00 MSK: gears, blueprints and equipment burn
 SP_GEARS_WIN, SP_GEARS_LOSS = 5, 2
 SP_GEAR_MATCHES_PER_DAY = 25  # only the first 25 rewarded matches of a Moscow day give gears
-SP_PACK_PRICE = 25  # gears
-SP_PACK_BLUEPRINT_CHANCE = 0.60  # slot 1: blueprint, else a piece of equipment
-SP_PACK_CARD_ODDS: tuple[tuple[str, int], ...] = (("steampunk", 20), ("totw", 3), ("default", 77))
-SP_GEAR_TIER_ODDS: tuple[tuple[int, int], ...] = ((1, 80), (2, 17), (3, 3))  # dropped tier
+# gear shop (fixed prices, nothing random)
+SP_BLUEPRINT_PRICE = 40
+SP_CARD_PRICE = 120  # a Steampunk card the player chooses
+SP_GEAR_PRICE = 30  # a chosen piece of equipment, steel
 SP_UPGRADE_COST = {1: 40, 2: 80}  # gears: steel → brass → gold
-SP_DUPLICATE_GEARS = 10  # a duplicate piece (same or lower tier) becomes gears
 SP_GEAR_SLOTS = 2  # pieces worn at once, each on its own card of the line
-SP_MYTHIC_BLUEPRINTS = 1  # extra blueprint with a mythic daily trophy during the event
+SP_MYTHIC_BLUEPRINTS = 1  # extra blueprint with the 6th daily trophy during the event
 SP_TIER_NAMES = {1: "Сталь", 2: "Латунь", 3: "Золото"}
 # code: (name, effect text, values per tier)
 SP_GEAR: dict[str, tuple[str, str, tuple[float, float, float]]] = {
@@ -510,8 +558,112 @@ SP_CRAFT: tuple[tuple[str, int, int, str], ...] = (  # template, blueprints, gea
     ("steampunk_craft:KHL_CSKA_34_GURYANOV", 7, 160, "Денис Гурьянов · 78"),
     ("steampunk_craft:NHL_FLORIDA_19_TKACHUK", 10, 250, "Мэттью Ткачук · 80"),
 )
-# «Ранний доступ»: 3 different Steampunk pack cards + 2 Steampunk packs (no guaranteed card).
+# «Ранний доступ»: 2 Steampunk cards the player chooses, an exclusive card (only in this bundle),
+# the Steampunk theme, gears and blueprints. Nothing random.
 SP_BUNDLE_PRICE_RUB = 800
 SP_BUNDLE_SALE = ("2026-11-08T21:00:00+00:00", SP_END)  # 09.11 00:00 MSK (a week early) – end
-SP_BUNDLE_CARDS = 3
-SP_BUNDLE_PACKS = 2
+SP_BUNDLE_PICKS = 2
+SP_BUNDLE_EXCLUSIVE: str | None = "steampunk_exclusive:KHL_CSKA_98_MAMIN"  # only in this bundle
+SP_BUNDLE_GEARS = 100
+SP_BUNDLE_BLUEPRINTS = 3
+
+
+# --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------
+# Daily cards: the same 3 cards for everyone, shown before buying, new at 00:00 MSK; FACEOFF+
+# adds a 4th. (min base OVR, max base OVR) per slot.
+SHOP_DAILY_SLOTS: tuple[tuple[int, int], ...] = ((68, 70), (71, 72), (73, 75))
+SHOP_PLUS_SLOT = (72, 75)
+# a daily card is cheaper than a choice of any card of the same OVR
+SHOP_CARD_PRICE = {
+    66: 250,
+    67: 300,
+    68: 350,
+    69: 450,
+    70: 600,
+    71: 900,
+    72: 1400,
+    73: 2300,
+    74: 3300,
+    75: 4800,
+}
+# free daily gift: the only random thing in the game, and it is free. (weight, kind, value)
+DAILY_GIFT: tuple[tuple[int, str, object], ...] = (
+    (40, "coins", 100),
+    (25, "coins", 200),
+    (15, "pass_xp", 100),
+    (15, "pack", "single"),
+    (4, "pack", "standard"),
+    (1, "card", "totw"),
+)
+
+
+# Paid offers (early access, Cap Hit, FACEOFF+ banner) stay hidden until the payment provider
+# is connected; the bundles can still be given by admins (/hw_bundle, /sp_bundle).
+PAYMENTS_ON = False
+
+
+# --- Credits (like Brawl Stars): earned by playing, spent on a card the player picks himself ------
+# Never sold for money and nothing random: a fixed price for a card the player sees in advance.
+# credits come only from the road to the Hall of Fame and from card upgrades
+CREDITS_UPGRADE = (20, 40, 60, 90, 140)  # for reaching +1 .. +5
+
+
+def career_credits(need: int) -> int:
+    """Credits for a step of the road to the Hall of Fame (more for the far steps)."""
+    return 100 if need <= 10_000 else (150 if need <= 50_000 else 250)
+
+
+CREDIT_PRICES = {72: 500, 73: 600, 74: 750, 75: 900, 76: 1200, 77: 1600, 78: 2000}
+# the road: 50 cards from cheap to dear, TOTS Rebirth closes each tier (each card once)
+CREDIT_ROAD = (
+    "default:NHL_MINNESOTA_12_BOLDY",
+    "default:NHL_NEW_JERSEY_63_BRATT",
+    "default:NHL_MONTREAL_13_CAUFIELD",
+    "default:NHL_COLORADO_88_NECAS",
+    "default:NHL_LOS_ANGELES_10_PANARIN",
+    "default:NHL_DETROIT_23_RAYMOND",
+    "default:NHL_DETROIT_53_SEIDER",
+    "default:NHL_MONTREAL_14_SUZUKI",
+    "default:NHL_BUFFALO_72_THOMPSON",
+    "default:NHL_WINNIPEG_81_CONNOR",
+    "default:NHL_PITTSBURGH_87_CROSBY",
+    "default:NHL_BUFFALO_26_DAHLIN",
+    "default:NHL_NY_RANGERS_23_FOX",
+    "default:NHL_DALLAS_4_HEISKANEN",
+    "default:NHL_TAMPA_BAY_21_POINT",
+    "default:NHL_FLORIDA_13_REINHART",
+    "default:NHL_OTTAWA_85_SANDERSON",
+    "default:NHL_OTTAWA_18_STUTZLE",
+    "default:NHL_FLORIDA_8_TKACHUK",
+    "default:NHL_FLORIDA_16_BARKOV",
+    "default:NHL_SAN_JOSE_71_CELEBRINI",
+    "default:NHL_VEGAS_9_EICHEL",
+    "default:NHL_TORONTO_34_MATTHEWS",
+    "default:NHL_BOSTON_88_PASTRNAK",
+    "default:NHL_DALLAS_96_RANTANEN",
+    "default:NHL_NY_ISLANDERS_30_SOROKIN",
+    "default:NHL_COLUMBUS_8_WERENSKI",
+    "totw:KHL_BARYS_DAY",
+    "totw:NHL_VANCOUVER_HRONEK",
+    "totw:KHL_CSKA_KHAIRULLIN",
+    "totw:NHL_COLUMBUS_KNIES",
+    "totw:KHL_DINAMO_MINSK_LYLE",
+    "default:NHL_COLORADO_29_MACKINNON",
+    "prediction_pass:KHL_SKA_GLOTOV",
+    "totw:KHL_METALLURG_MAGNITOGORSK_MIKHAYLIS",
+    "totw:NHL_EDMONTON_PODKOLZIN",
+    "prediction_pass:NHL_NY_RANGERS_SHESTERKIN",
+    "totw:KHL_METALLURG_MAGNITOGORSK_SMOLIN",
+    "totw:NHL_BOSTON_SWAYMAN",
+    "tots:NHL_VEGAS_93_MARNER",
+    "totw:NHL_EDMONTON_BOUCHARD",
+    "totw:KHL_CSKA_KARNAUKHOV",
+    "prediction_pass:KHL_SALAVAT_YULAEV_SHIPACHEV",
+    "tots:NHL_MINNESOTA_43_HUGHES",
+    "tots:NHL_TAMPA_BAY_88_VASILEVSKIY",
+    "prediction_pass:KHL_NEFTEKHIMIK_BELOZEROV",
+    "prediction_pass:NHL_EDMONTON_DRAISAITL",
+    "tots:NHL_TAMPA_BAY_86_KUCHEROV",
+    "tots:NHL_COLORADO_8_MAKAR",
+    "tots:NHL_EDMONTON_97_MCDAVID",
+)

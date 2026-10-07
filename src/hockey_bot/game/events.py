@@ -10,8 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import CardTemplate, EventPoints, EventTaskProgress, GameEvent
-from hockey_bot.game.cards import add_card
+from hockey_bot.db.models import EventPoints, EventTaskProgress, GameEvent
 from hockey_bot.game.ledger import change_coins, grant_once
 
 FIRST_LINE_CODE = "first_line_launch"
@@ -120,17 +119,11 @@ async def on_match_finished(
         )
     )
     if done == len(TASKS) and await grant_once(session, user_id, f"event:{event.code}:final"):
-        pool = (
-            await session.scalars(
-                select(CardTemplate)
-                .where(CardTemplate.collection == "first_line", CardTemplate.league == side)
-                .order_by(CardTemplate.id)
-            )
-        ).all()
-        if pool:
-            tpl = (rng or random.SystemRandom()).choice(pool)
-            card = await add_card(session, user_id, tpl.id, source=f"event:{event.code}")
-            final_card = f"{card.name} · {card.collection_name} · OVR {card.ovr}"
+        from hockey_bot.game.packs import grant_pack, pack_name
+
+        # the player chooses the First Line card himself (no chance)
+        await grant_pack(session, user_id, "pick:first_line", f"event:{event.code}:final")
+        final_card = pack_name("pick:first_line") + ": выберите в «Магазине»"
     return TaskUpdate(completed, final_card)
 
 

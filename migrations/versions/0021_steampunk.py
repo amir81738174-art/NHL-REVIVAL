@@ -1,4 +1,4 @@
-"""Steampunk event: gears and blueprints per player, equipment pieces worn on cards.
+"""Steampunk event (gears, blueprints, equipment worn on cards) and interface themes.
 
 Revision ID: 0021
 Revises: 0020
@@ -16,6 +16,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.add_column("users", sa.Column("theme", sa.String(32), nullable=True))
     op.create_table(
         "steam_wallet",
         sa.Column(
@@ -55,3 +56,4 @@ def downgrade() -> None:
     op.drop_index("ix_steam_gear_user_id", table_name="steam_gear")
     op.drop_table("steam_gear")
     op.drop_table("steam_wallet")
+    op.drop_column("users", "theme")

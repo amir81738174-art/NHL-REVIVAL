@@ -112,6 +112,9 @@ class TelegramNotifier:
                     markup = keyboards.tactics(match.id, match.stage, side.value)
                 else:
                     markup = None
+                from hockey_bot.bot.rendering import CURRENT_THEME
+
+                CURRENT_THEME.set(getattr(users[side], "theme", None))
                 await self._render(match, side, text, markup)
                 if first_final and claims and match.status == "finished":
                     await self._safe_send(

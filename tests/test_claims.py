@@ -42,17 +42,20 @@ def test_claim_buttons_and_notice():
     assert "Забрать" not in str(keyboards.career(0))
 
 
-def test_halloween_dressing(monkeypatch):
+def test_theme_dressing_only_for_its_owner(monkeypatch):
     plain = rendering.render_summary("Профиль\nРейтинг: 1000")
-    monkeypatch.setattr(rendering, "THEME_OVERRIDE", "halloween")
-    dressed = rendering.render_summary("Профиль\nРейтинг: 1000")
-    with Image.open(BytesIO(plain)) as a, Image.open(BytesIO(dressed)) as b:
-        assert b.width == a.width and b.height == a.height + 150
+    for code in ("halloween", "steampunk"):
+        monkeypatch.setattr(rendering, "THEME_OVERRIDE", code)
+        dressed = rendering.render_summary("Профиль\nРейтинг: 1000")
+        with Image.open(BytesIO(plain)) as a, Image.open(BytesIO(dressed)) as b:
+            assert b.width == a.width and b.height == a.height + 150
     boss = rendering.render_hw_boss("Босс: Король Тумана · команда OVR 80")
     with Image.open(BytesIO(boss)) as c:
         assert c.height == 1000  # the event's own screens stay as they are
     monkeypatch.setattr(rendering, "THEME_OVERRIDE", None)
-    from datetime import UTC, datetime
-
-    assert rendering.theme(datetime(2026, 10, 20, tzinfo=UTC)) == "halloween"
-    assert rendering.theme(datetime(2026, 11, 3, tzinfo=UTC)) is None
+    assert rendering.theme() is None  # nobody gets a theme by date any more
+    token = rendering.CURRENT_THEME.set("steampunk")
+    try:
+        assert rendering.theme() == "steampunk"
+    finally:
+        rendering.CURRENT_THEME.reset(token)

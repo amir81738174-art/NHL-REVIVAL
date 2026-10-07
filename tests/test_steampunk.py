@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import random
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
 
 from hockey_bot.bot import keyboards, rendering, texts
-from hockey_bot.db.models import CardTemplate, Pack, User, UserCard
-from hockey_bot.game import economy, packs, steampunk
+from hockey_bot.db.models import CardTemplate, User, UserCard
+from hockey_bot.game import economy, steampunk
 from hockey_bot.game.cards import get_lineup, require_full_lineup
 from hockey_bot.game.errors import GameError
 from hockey_bot.sim.engine import replay
@@ -58,52 +57,39 @@ async def test_no_gears_outside_the_event(session_factory):
         assert await steampunk.on_match(s, user, 1, True, datetime(2026, 11, 1, tzinfo=UTC)) is None
 
 
-async def test_pack_slot_and_card_odds(session_factory, live):
+async def test_gear_shop_fixed_prices(session_factory, live):
     sf = session_factory
     uid = await new_player(sf, 6603)
     async with sf() as s, s.begin():
         user = await s.get(User, uid)
         with pytest.raises(GameError):
-            await steampunk.buy_pack(s, user, live)  # no gears yet
-        await steampunk._add(s, uid, gears=economy.SP_PACK_PRICE * 40)
-        extras, cols = [], []
-        for i in range(40):
-            pack_id = await steampunk.buy_pack(s, user, live)
-            opened = await packs.open_pack(s, uid, pack_id, random.Random(i))
-            assert len(opened.cards) == 1 and len(opened.extras) == 1
-            extras.append(opened.extras[0])
-            cols.append(opened.cards[0].collection)
-        assert (await steampunk.wallet(s, uid)).gears >= 0
-        assert any(e == "Чертёж" for e in extras)
-        assert any(e.startswith(("Снаряжение", "Повтор")) for e in extras)
-        assert "default" in cols  # Steampunk is not guaranteed
-        w = await steampunk.wallet(s, uid)
-        assert w.blueprints == sum(e == "Чертёж" for e in extras)
-
-
-async def test_pack_waits_for_the_start(session_factory, monkeypatch):
-    sf = session_factory
-    uid = await new_player(sf, 6604)
-    future = datetime.now(UTC) + timedelta(days=3)
-    monkeypatch.setattr(economy, "SP_START", future.isoformat())
-    async with sf() as s, s.begin():
-        pack_id = await packs.grant_pack(s, uid, "steampunk", "test:sp")
+            await steampunk.buy_blueprint(s, user, live)  # no gears yet
+        await steampunk._add(s, uid, gears=500)
+        await steampunk.buy_blueprint(s, user, live)
+        assert "Сталь" in await steampunk.buy_gear(s, user, "steam_shot", live)
         with pytest.raises(GameError):
-            await packs.open_pack(s, uid, pack_id)
+            await steampunk.buy_gear(s, user, "steam_shot", live)  # already owned
+        pid = await steampunk.buy_card(s, user, live)
+        from hockey_bot.game import packs
+
+        pack = await packs.get_pack(s, uid, pid)
+        pool = await packs.eligible(s, uid, pack)
+        assert pool and {t.collection for t in pool} == {"steampunk"}
+        w = await steampunk.wallet(s, uid)
+        spent = economy.SP_BLUEPRINT_PRICE + economy.SP_GEAR_PRICE + economy.SP_CARD_PRICE
+        assert (w.gears, w.blueprints) == (500 - spent, 1)
 
 
-async def test_duplicates_upgrade_and_gear_in_the_line(session_factory, live):
+async def test_upgrade_and_gear_in_the_line(session_factory, live):
     sf = session_factory
     uid = await new_player(sf, 6605)
     async with sf() as s, s.begin():
-        assert "Сталь" in await steampunk.drop_gear(s, uid, "steam_shot", 1)
-        assert "Повтор" in await steampunk.drop_gear(s, uid, "steam_shot", 1)
-        assert (await steampunk.wallet(s, uid)).gears == economy.SP_DUPLICATE_GEARS
-        assert "улучшение" in await steampunk.drop_gear(s, uid, "steam_shot", 2)
-        await steampunk.drop_gear(s, uid, "lucky_gear", 1)
-        await steampunk.drop_gear(s, uid, "boiler_mask", 1)
+        assert "Сталь" in await steampunk.give_gear(s, uid, "steam_shot", 1)
+        assert "Латунь" in await steampunk.give_gear(s, uid, "steam_shot", 2)
+        await steampunk.give_gear(s, uid, "lucky_gear", 1)
+        await steampunk.give_gear(s, uid, "boiler_mask", 1)
         with pytest.raises(GameError):
-            await steampunk.upgrade(s, uid, "lucky_gear")  # 10 gears < 40
+            await steampunk.upgrade(s, uid, "lucky_gear")  # 0 gears < 40
         await steampunk._add(s, uid, gears=200)
         assert await steampunk.upgrade(s, uid, "lucky_gear") == 2
         lineup = await get_lineup(s, uid)
@@ -136,7 +122,7 @@ async def test_gear_burns_after_the_event(session_factory, live, monkeypatch):
     sf = session_factory
     uid = await new_player(sf, 6606)
     async with sf() as s, s.begin():
-        await steampunk.drop_gear(s, uid, "steam_shot", 3)
+        await steampunk.give_gear(s, uid, "steam_shot", 3)
         lineup = await get_lineup(s, uid)
         await steampunk.equip(s, uid, "steam_shot", lineup["C"].id)
         assert (await require_full_lineup(s, uid)).gear == {"steam_shot": 3}
@@ -163,28 +149,30 @@ async def test_craft_once_and_untradable(session_factory, live):
     assert "steampunk_craft" in economy.TRADE_LOCKED_COLLECTIONS
 
 
-async def test_bundle_three_cards_two_packs(session_factory, live):
+async def test_bundle_choices_exclusive_theme_currency(session_factory, live, monkeypatch):
     sf = session_factory
     uid = await new_player(sf, 6608)
+    monkeypatch.setattr(economy, "SP_BUNDLE_EXCLUSIVE", economy.SP_CRAFT[0][0])
     async with sf() as s, s.begin():
         user = await s.get(User, uid)
-        got = await steampunk.grant_bundle(s, user, "pay:1", random.Random(3))
-        assert len(got) == economy.SP_BUNDLE_CARDS + 1
+        got = await steampunk.grant_bundle(s, user, "pay:1")
+        assert len(got) == 4  # 2 cards to choose, the exclusive, gears + blueprints, the theme
         assert await steampunk.grant_bundle(s, user, "pay:1") == []
-        cards = (
-            await s.scalars(
-                select(UserCard.template_id).where(
-                    UserCard.user_id == uid, UserCard.template_id.like("steampunk:%")
-                )
-            )
-        ).all()
-        assert len(set(cards)) == economy.SP_BUNDLE_CARDS
+        from hockey_bot.game import themes
+
+        from .picks import take_all
+
+        chosen = await take_all(s, uid)
+        assert [c.collection for c in chosen] == ["steampunk", "steampunk"]
+        assert await themes.owned(s, uid) == ["steampunk"]
+        w = await steampunk.wallet(s, uid)
+        assert (w.gears, w.blueprints) == (economy.SP_BUNDLE_GEARS, economy.SP_BUNDLE_BLUEPRINTS)
         n = await s.scalar(
             select(func.count())
-            .select_from(Pack)
-            .where(Pack.user_id == uid, Pack.pack_type == "steampunk")
+            .select_from(UserCard)
+            .where(UserCard.user_id == uid, UserCard.template_id == economy.SP_CRAFT[0][0])
         )
-        assert n == economy.SP_BUNDLE_PACKS
+        assert n == 1
 
 
 async def test_mythic_trophy_blueprint(session_factory, live):
@@ -238,4 +226,4 @@ def test_screens_render(live):
     ):
         assert rendering.render_summary(text, kind)[:2] == b"\xff\xd8"
     assert "Стимпанк" in str(keyboards.main_menu())
-    assert "Купить пак" in str(keyboards.steampunk(True, "on"))
+    assert "Чертёж" in str(keyboards.steampunk(True, "on"))

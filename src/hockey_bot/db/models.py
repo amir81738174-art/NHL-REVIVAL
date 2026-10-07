@@ -73,6 +73,11 @@ class User(Base):
     check_required_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     check_reason: Mapped[str | None] = mapped_column(String(64))
     check_passed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # interface theme the player chose among the ones he owns (None = the usual look)
+    theme: Mapped[str | None] = mapped_column(String(32))
+    # credits (earned by playing) and the road card they are saved for
+    credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    credit_target: Mapped[str | None] = mapped_column(String(64))
     check_fails: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     match_block_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()

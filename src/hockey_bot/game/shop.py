@@ -1,0 +1,242 @@
+"""Shop like Brawl Stars: daily cards, a free daily gift, FACEOFF+ bonuses and paid offers.
+
+Daily cards are the same for every player and shown before buying (no chance in anything that
+costs coins or money); they change at 00:00 MSK. The daily gift is free and the only random thing.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import random
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from hockey_bot.db.models import CardTemplate, RewardGrant, User
+from hockey_bot.game import economy, loot, plus
+from hockey_bot.game.cards import add_card
+from hockey_bot.game.errors import AlreadyDone, GameError, NotFound
+from hockey_bot.game.ledger import change_coins, grant_once
+
+MSK = timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)
+
+
+def msk_day(now: datetime) -> date:
+    return (now + MSK).date()
+
+
+def next_reset(now: datetime) -> datetime:
+    day = msk_day(now) + timedelta(days=1)
+    return datetime(day.year, day.month, day.day, tzinfo=UTC) - MSK
+
+
+def card_price(base_ovr: int) -> int:
+    prices = economy.SHOP_CARD_PRICE
+    return prices.get(
+        base_ovr, prices[max(prices)] if base_ovr > max(prices) else prices[min(prices)]
+    )
+
+
+def _pick(pool: list[CardTemplate], day: date, slot: int) -> CardTemplate | None:
+    """The card of a slot on a day: a fixed rotation over the catalog, the same for everyone."""
+    if not pool:
+        return None
+    digest = hashlib.sha256(f"shop:{day.isoformat()}:{slot}".encode()).digest()
+    return pool[int.from_bytes(digest[:8], "big") % len(pool)]
+
+
+async def daily_cards(session: AsyncSession, now: datetime, with_plus: bool) -> list[CardTemplate]:
+    day = msk_day(now)
+    rows = list(
+        (
+            await session.scalars(
+                select(CardTemplate)
+                .where(CardTemplate.collection == "default", CardTemplate.enabled.is_(True))
+                .order_by(CardTemplate.id)
+            )
+        ).all()
+    )
+    slots = list(economy.SHOP_DAILY_SLOTS) + ([economy.SHOP_PLUS_SLOT] if with_plus else [])
+    out: list[CardTemplate] = []
+    for i, (lo, hi) in enumerate(slots):
+        pool = [t for t in rows if lo <= t.base_ovr <= hi and t not in out]
+        tpl = _pick(pool, day, i)
+        if tpl is not None:
+            out.append(tpl)
+    return out
+
+
+async def bought_today(session: AsyncSession, user_id: int, now: datetime) -> set[int]:
+    prefix = f"shop:{msk_day(now).isoformat()}:"
+    keys = (
+        await session.scalars(
+            select(RewardGrant.source_key).where(
+                RewardGrant.user_id == user_id, RewardGrant.source_key.like(prefix + "%")
+            )
+        )
+    ).all()
+    return {int(k[len(prefix) :]) for k in keys if k[len(prefix) :].isdigit()}
+
+
+async def buy_daily(session: AsyncSession, user: User, slot: int, now: datetime):
+    """Buy one daily card (each once a day). The card was on the screen before paying."""
+    is_plus = await plus.is_plus(session, user.id, now)
+    cards = await daily_cards(session, now, is_plus)
+    if not 0 <= slot < len(cards):
+        raise NotFound("Этой карты сегодня нет в магазине.")
+    tpl = cards[slot]
+    key = f"shop:{msk_day(now).isoformat()}:{slot}"
+    if not await grant_once(session, user.id, key, {"template": tpl.id}):
+        raise AlreadyDone("Эту карту дня вы уже купили. Новые карты в 00:00 МСК.")
+    price = plus.price(card_price(tpl.base_ovr), is_plus)
+    await change_coins(session, user.id, -price, "shop_card", key)
+    return await add_card(session, user.id, tpl.id, source=key[:48]), price
+
+
+# --- free daily gift (random, free) -------------------------------------------------------------
+def gift_ready(keys: set[str], now: datetime) -> bool:
+    return f"gift:{msk_day(now).isoformat()}" not in keys
+
+
+async def daily_gift(session: AsyncSession, user: User, now: datetime, rng=None) -> str:
+    key = f"gift:{msk_day(now).isoformat()}"
+    if not await grant_once(session, user.id, key):
+        raise AlreadyDone("Подарок дня уже забран. Следующий в 00:00 МСК.")
+    rng = rng or random.SystemRandom()
+    roll = rng.random() * sum(w for w, _, _ in economy.DAILY_GIFT)
+    kind, value = economy.DAILY_GIFT[0][1], economy.DAILY_GIFT[0][2]
+    for weight, k, v in economy.DAILY_GIFT:
+        if roll < weight:
+            kind, value = k, v
+            break
+        roll -= weight
+    if kind == "pass_xp":
+        from hockey_bot.game import nhlpass
+
+        added, _ = await nhlpass.add_xp(session, user, int(value), now)
+        return f"+{added} опыта FACEOFF Pass" if added else "+100 монет"
+    got = await loot.grant(session, user, kind, value, key)
+    return got.text if got else "ничего"
+
+
+# --- FACEOFF+ bonuses (fixed, no chance: the subscription is paid) ------------------------------
+async def plus_bonus(session: AsyncSession, user: User, now: datetime) -> list[str]:
+    """Daily coins and a weekly card of your choice for FACEOFF+."""
+    if not await plus.is_plus(session, user.id, now):
+        raise GameError("Бонус дня есть только с FACEOFF+.")
+    out = []
+    day = msk_day(now)
+    key = f"plusday:{day.isoformat()}"
+    if await change_coins(session, user.id, economy.PLUS_DAILY_COINS, "plus_daily", key):
+        out.append(f"{economy.PLUS_DAILY_COINS} монет")
+    week = day - timedelta(days=day.weekday())
+    got = await loot.grant(
+        session, user, "pack", economy.PLUS_WEEKLY_PICK, f"plusweek:{week.isoformat()}"
+    )
+    if got:
+        out.append(got.text)
+    if not out:
+        raise AlreadyDone("Бонус FACEOFF+ на сегодня уже забран.")
+    return out
+
+
+async def plus_bonus_ready(session: AsyncSession, user_id: int, now: datetime) -> bool:
+    from hockey_bot.db.models import CoinLedger
+
+    key = f"plusday:{msk_day(now).isoformat()}"
+    return (
+        await session.scalar(
+            select(CoinLedger.id).where(CoinLedger.user_id == user_id, CoinLedger.source_key == key)
+        )
+    ) is None
+
+
+# --- paid offers ---------------------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class Offer:
+    code: str
+    title: str
+    price_rub: int
+    ends: datetime | None
+
+
+def offers(now: datetime) -> list[Offer]:
+    from hockey_bot.game import halloween, steampunk
+
+    if not economy.PAYMENTS_ON:  # nothing to sell for money until the payment provider is on
+        return []
+    out = []
+    if halloween.bundle_state(now) == "on":
+        out.append(
+            Offer(
+                "hw_bundle",
+                "Хэллоуин · Ранний доступ",
+                economy.HW_BUNDLE_PRICE_RUB,
+                datetime.fromisoformat(economy.HW_BUNDLE_SALE[1]),
+            )
+        )
+    if steampunk.bundle_state(now) == "on":
+        out.append(
+            Offer(
+                "sp_bundle",
+                "Стимпанк · Ранний доступ",
+                economy.SP_BUNDLE_PRICE_RUB,
+                datetime.fromisoformat(economy.SP_BUNDLE_SALE[1]),
+            )
+        )
+    from hockey_bot.game.packs import cap_hit_sale_state
+
+    if cap_hit_sale_state(now) == "on":
+        out.append(
+            Offer(
+                "cap_hit",
+                "Карта Cap Hit на выбор",
+                economy.CAP_HIT_PACK_PRICE_RUB,
+                datetime.fromisoformat(economy.CAP_HIT_PACK_SALE[1]),
+            )
+        )
+    out.append(Offer("plus", "FACEOFF+ на 30 дней", economy.PLUS_PRICE_RUB, None))
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class ShopView:
+    day: date
+    reset_at: datetime
+    coins: int
+    is_plus: bool
+    cards: list[CardTemplate]
+    prices: list[int]
+    bought: set[int]
+    gift_ready: bool
+    plus_ready: bool
+    offers: list[Offer]
+
+
+async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
+    is_plus = await plus.is_plus(session, user.id, now)
+    cards = await daily_cards(session, now, is_plus)
+    keys = set(
+        (
+            await session.scalars(
+                select(RewardGrant.source_key).where(
+                    RewardGrant.user_id == user.id,
+                    RewardGrant.source_key == f"gift:{msk_day(now).isoformat()}",
+                )
+            )
+        ).all()
+    )
+    return ShopView(
+        day=msk_day(now),
+        reset_at=next_reset(now),
+        coins=user.coins,
+        is_plus=is_plus,
+        cards=cards,
+        prices=[plus.price(card_price(t.base_ovr), is_plus) for t in cards],
+        bought=await bought_today(session, user.id, now),
+        gift_ready=gift_ready(keys, now),
+        plus_ready=is_plus and await plus_bonus_ready(session, user.id, now),
+        offers=offers(now),
+    )

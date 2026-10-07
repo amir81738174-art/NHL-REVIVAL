@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
 from hockey_bot.bot import texts
-from hockey_bot.bot.community_sync import pin_text, step_text
+from hockey_bot.bot.community_sync import pin_text, start_text, step_text
 from hockey_bot.db.models import User
 from hockey_bot.game import community, economy
 
@@ -18,9 +18,11 @@ pytestmark = pytest.mark.db
 
 async def test_total_steps_and_rewards(session_factory, monkeypatch):
     sf = session_factory
-    monkeypatch.setattr(
-        economy, "COMMUNITY_STEPS", ((3, (("coins", 1000),)), (6, (("pack", "standard"),)))
-    )
+    ev = {
+        **economy.COMMUNITY_EVENTS[-1],
+        "steps": ((3, (("coins", 1000),)), (6, (("pack", "standard"),))),
+    }
+    monkeypatch.setattr(economy, "COMMUNITY_EVENTS", (ev,))
     a = await new_player(sf, 7701)
     b = await new_player(sf, 7702)
     first = (community.start() + community.MSK).date()
@@ -41,11 +43,25 @@ async def test_total_steps_and_rewards(session_factory, monkeypatch):
         assert a not in {u.id for u in await community.pending_users(s, 0)}
 
 
+def test_current_event_by_date():
+    oct7 = datetime(2026, 10, 7, 12, tzinfo=UTC)
+    assert community.current(oct7)["title"] == "Bye Bye Packs"
+    assert community.is_active(oct7) and community.goal(oct7) == 10_000
+    assert len(community.steps(oct7)) == 5  # 4 steps on the way and the Bye Bye Pack
+    assert community.steps(oct7)[-1][1] == (("pack", "bye5"),)
+    late = datetime(2026, 10, 8, 0, 30, tzinfo=UTC)  # 03:30 MSK: over, rewards still paid
+    assert not community.is_active(late) and community.is_visible(late)
+    nov = datetime(2026, 11, 5, tzinfo=UTC)
+    assert community.current(nov)["key"] == "community" and community.goal(nov) == 100_000
+    assert community.key("pin", oct7) != community.key("pin", nov)
+
+
 def test_texts():
-    lines = texts.community_lines(12_345, [0])
-    assert "12 345 / 100 000" in lines[0]
-    assert "Ивент чата" in pin_text(12_345, [0], True)
-    assert "10 000" in step_text(0)
+    lines = texts.community_lines(1_234, [0])
+    assert "1 234 / 10 000" in lines[0]
+    assert "Bye Bye Packs" in pin_text(1_234, [0], True)
+    assert "2 000" in step_text(0)
+    assert "Bye Bye Pack: 5 карт" in start_text()
     assert community.counts("ок", False) and not community.counts("к", False)
 
 
@@ -53,5 +69,5 @@ def test_render_picture():
     from hockey_bot.bot.community_sync import picture, targets
 
     assert picture(0, None)[:2] == b"\xff\xd8"
-    assert picture(60_000, 2)[:2] == b"\xff\xd8"
+    assert picture(6_000, 2)[:2] == b"\xff\xd8"
     assert set(targets()) == {"@nhl_card", "@nexcoreteam"}

@@ -204,7 +204,7 @@ async def _profile_text(sf, user: User) -> str:
         fresh = await session.get(User, user.id)
         rank = await stats.rank_of(session, fresh)
         n_cards = await cards.count_cards(session, user.id)
-        n_packs = len(await packs.list_unopened(session, user.id))
+        n_packs = sum(packs.left(p) for p in await packs.list_unopened(session, user.id))
         until = await plus.active_until(session, user.id, datetime.now(UTC))
         cups = await trophies.total(session, user.id)
     text = texts.profile_text(fresh, rank, n_cards, n_packs, cups)
@@ -456,10 +456,11 @@ async def _community(target, sf, user: User) -> None:
 
     now = datetime.now(UTC)
     if not community.is_visible(now):
+        soon = f"Ивент чата начнётся {community.start(now) + community.MSK:%d.%m}."
         if isinstance(target, CallbackQuery):
-            await target.answer("Ивент чата начнётся 2 ноября!", show_alert=True)
+            await target.answer(soon, show_alert=True)
         else:
-            await target.answer("Ивент чата начнётся 2 ноября!")
+            await target.answer(soon)
         return
     async with sf() as session:
         view = await community.view(session, user.tg_id, now)

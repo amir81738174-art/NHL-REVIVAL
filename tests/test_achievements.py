@@ -17,8 +17,8 @@ pytestmark = pytest.mark.db
 
 def test_data():
     rows = achievements.all_achievements()
-    assert len(rows) == 180
-    assert len({a.id for a in rows}) == 180
+    assert len(rows) == 150
+    assert len({a.id for a in rows}) == 150
     assert sum(1 for a in rows if a.card) == 12
     assert all(a.cat in achievements.CATEGORIES for a in rows)
 
@@ -67,10 +67,10 @@ async def test_stardust_card_and_milestone(session_factory, monkeypatch):
     async with sf() as s, s.begin():
         user = await s.get(User, uid)
         got = await achievements.check(s, user)
-        assert sum("Ачивка" in t for t in got) == 180
-        assert any("Веха: 180" in t for t in got)
+        assert sum("Ачивка" in t for t in got) == 150
+        assert any("Веха: 150" in t for t in got)
         achs, marks = await achievements.pending(s, uid)
-        assert len(achs) == 180 and marks  # unlocked, nothing paid yet
+        assert len(achs) == 150 and marks  # unlocked, nothing paid yet
         no_card = await s.scalar(
             select(func.count())
             .select_from(UserCard)
@@ -78,7 +78,7 @@ async def test_stardust_card_and_milestone(session_factory, monkeypatch):
         )
         assert no_card == 0
         paid = await achievements.claim(s, user)
-        assert len(paid) == 180 + len(marks)
+        assert len(paid) == 150 + len(marks)
         assert await achievements.claim(s, user) == []  # once
         assert await achievements.pending(s, uid) == ([], [])
         owned = await s.scalar(

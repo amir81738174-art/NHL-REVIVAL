@@ -9,7 +9,16 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import func, select, update
 
-from hockey_bot.db.models import CoinLedger, EventPoints, Match, MatchDecision, Pack, User, UserCard
+from hockey_bot.db.models import (
+    CardTemplate,
+    CoinLedger,
+    EventPoints,
+    Match,
+    MatchDecision,
+    Pack,
+    User,
+    UserCard,
+)
 from hockey_bot.game import admin, cards, economy, matchmaking, packs, users
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotEnoughCoins, StaleAction
 from hockey_bot.game.events import TASKS
@@ -169,7 +178,7 @@ async def test_cannot_spend_more_than_balance(session_factory):
 # --- packs ------------------------------------------------------------------------------------
 
 
-async def test_buy_pack_idempotent_and_open_once(session_factory):
+async def test_buy_choice_idempotent_and_pick_once(session_factory):
     sf = session_factory
     uid = await new_player(sf, 3001)
     async with sf() as s, s.begin():
@@ -188,39 +197,59 @@ async def test_buy_pack_idempotent_and_open_once(session_factory):
     async with sf() as s:
         coins = (await s.get(User, uid)).coins
         assert coins == economy.STARTING_COINS + 2000 - economy.STANDARD_PACK_PRICE
-
-    async def open_it():
-        try:
-            async with sf() as s, s.begin():
-                return await packs.open_pack(s, uid, pack_ids[0], random.Random(1))
-        except AlreadyDone:
-            return None
-
-    opened = [o for o in await asyncio.gather(open_it(), open_it()) if o]
-    assert len(opened) == 1 and len(opened[0].cards) == economy.STANDARD_PACK_SIZE
+        pack = await packs.get_pack(s, uid, pack_ids[0])
+        pool = await packs.eligible(s, uid, pack)
+        # the player sees every allowed card, best first, none above the cap
+        assert pool and all(t.base_ovr <= 70 and t.collection == "default" for t in pool)
+        assert [t.base_ovr for t in pool] == sorted((t.base_ovr for t in pool), reverse=True)
+        assert pool == await packs.eligible(s, uid, pack)  # the same list every time
+        goalies = await packs.eligible(s, uid, pack, "G")
+        assert goalies and all(t.position == "G" for t in goalies)
+    chosen = pool[0].id
+    for i in range(3):
+        async with sf() as s, s.begin():
+            card, left = await packs.pick(s, uid, pack_ids[0], chosen)
+            assert card.template_id == chosen and left == 2 - i
+    async with sf() as s, s.begin():
+        with pytest.raises(AlreadyDone):
+            await packs.pick(s, uid, pack_ids[0], chosen)
     async with sf() as s:
-        assert await cards.count_cards(s, uid) == 6 + economy.STANDARD_PACK_SIZE
+        assert await cards.count_cards(s, uid) == 6 + 3
 
 
-async def test_cap_hit_pack_guarantees_cap_hit(session_factory):
+async def test_choice_cannot_take_a_card_above_the_cap(session_factory):
+    sf = session_factory
+    uid = await new_player(sf, 3002)
+    async with sf() as s, s.begin():
+        pid = await packs.grant_pack(s, uid, "single", "test:cap")
+        strong = await s.scalar(
+            select(CardTemplate.id).where(
+                CardTemplate.collection == "default", CardTemplate.base_ovr >= 72
+            )
+        )
+        with pytest.raises(GameError):
+            await packs.pick(s, uid, pid, strong)
+
+
+async def test_cap_hit_choice(session_factory):
     sf = session_factory
     uid = await new_player(sf, 3051)
     async with sf() as s, s.begin():
-        await admin.give_pack(s, 999, str(3051), "cap_hit")
-    async with sf() as s:
-        pack = (await packs.list_unopened(s, uid))[0]
+        await admin.give_pack(s, 999, str(3051), "pick:cap_hit")
     async with sf() as s, s.begin():
-        opened = await packs.open_pack(s, uid, pack.id, random.Random(7))
-    assert len(opened.cards) == economy.PACK_SIZES["cap_hit"]
-    assert opened.cards[0].collection == "cap_hit" and opened.guaranteed_id == opened.cards[0].id
-    assert {c.collection for c in opened.cards} <= {"cap_hit", "totw", "default"}
+        pack = (await packs.list_unopened(s, uid))[0]
+        pool = await packs.eligible(s, uid, pack)
+        assert pool and {t.collection for t in pool} == {"cap_hit"}
+        card, left = await packs.pick(s, uid, pack.id, pool[-1].id)
+    assert card.collection == "cap_hit" and left == 0
+    assert packs.pack_name("cap_hit") == "Карта Cap Hit на выбор"
     start = datetime.fromisoformat(economy.CAP_HIT_PACK_SALE[0])
     assert packs.cap_hit_sale_state(start - timedelta(minutes=1)) == "soon"
     assert packs.cap_hit_sale_state(start) == "on"
     assert packs.cap_hit_sale_state(datetime.fromisoformat(economy.CAP_HIT_PACK_SALE[1])) == "over"
 
 
-async def test_foreign_pack_cannot_be_opened(session_factory):
+async def test_foreign_choice_cannot_be_used(session_factory):
     sf = session_factory
     a = await new_player(sf, 3101)
     b = await new_player(sf, 3102)
@@ -228,7 +257,7 @@ async def test_foreign_pack_cannot_be_opened(session_factory):
         pid = await packs.grant_pack(s, a, "standard", "test")
     async with sf() as s, s.begin():
         with pytest.raises(Forbidden):
-            await packs.open_pack(s, b, pid)
+            await packs.get_pack(s, b, pid)
 
 
 # --- matches ----------------------------------------------------------------------------------
@@ -505,41 +534,22 @@ async def test_admin_tools(session_factory):
         assert (await s.scalar(select(func.count()).select_from(UserCard))) == 7
 
 
-async def test_single_card_and_guaranteed_card_for_weakest_slot(session_factory):
+async def test_shop_tiers_and_prices(session_factory):
     sf = session_factory
     uid = await new_player(sf, 3301)
     async with sf() as s, s.begin():
         await admin.give_coins(s, 999, str(3301), 20000)
-    got = []
-    for i in range(economy.GUARANTEE_EVERY_CARDS):
+    spent = 0
+    for kind, price in economy.SHOP_PRICES.items():
         async with sf() as s, s.begin():
-            pack_id = await packs.buy_pack_with_coins(s, uid, f"single-{i}", "single")
-            got.append(await packs.open_pack(s, uid, pack_id, random.Random(i)))
-    assert all(len(o.cards) == 1 for o in got)
-    assert all(o.guaranteed_id is None for o in got[:-1])
-    last = got[-1]
-    assert last.guaranteed_id == last.cards[0].id
-    assert last.cards[0].base_ovr >= economy.GUARANTEE_MIN_OVR
+            pid = await packs.buy_pack_with_coins(s, uid, f"buy-{kind}", kind)
+            pack = await packs.get_pack(s, uid, pid)
+            pool = await packs.eligible(s, uid, pack)
+            assert max(t.base_ovr for t in pool) <= economy.PICKS[kind][3]
+            spent += price
     async with sf() as s:
         coins = (await s.get(User, uid)).coins
-    assert coins == economy.STARTING_COINS + 20000 - 9 * economy.SINGLE_PACK_PRICE
-
-
-async def test_totw_cards_in_coin_packs(session_factory, monkeypatch):
-    sf = session_factory
-    uid = await new_player(sf, 3302)
-    async with sf() as s, s.begin():
-        await admin.give_coins(s, 999, str(3302), 5000)
-    monkeypatch.setattr(economy, "TOTW_PACK_CHANCE", 1.0)
-    async with sf() as s, s.begin():
-        pack_id = await packs.buy_pack_with_coins(s, uid, "totw-1", "standard")
-        opened = await packs.open_pack(s, uid, pack_id, random.Random(3))
-    assert {c.collection for c in opened.cards} == {"totw"}
-    monkeypatch.setattr(economy, "TOTW_PACK_CHANCE", 0.0)
-    async with sf() as s, s.begin():
-        pack_id = await packs.buy_pack_with_coins(s, uid, "totw-2", "standard")
-        opened = await packs.open_pack(s, uid, pack_id, random.Random(3))
-    assert "totw" not in {c.collection for c in opened.cards}
+    assert coins == economy.STARTING_COINS + 20000 - spent
 
 
 def test_bonus_day_starts_at_moscow_midnight():

@@ -75,7 +75,7 @@ async def test_support_through_bot(session_factory):
     try:
         p = await onboard(tg, dp, bot, 8802, "Вика", "Играть за НХЛ")
         await p.send("/prices")
-        assert "FACEOFF+" in tg.last(8802).text and "Пак Cap Hit" in tg.last(8802).text
+        assert "FACEOFF+" in tg.last(8802).text and "Карта Cap Hit на выбор" in tg.last(8802).text
         await p.send("/terms")
         assert "Пользовательское соглашение" in tg.last(8802).text
         await p.send("/support")

@@ -37,14 +37,23 @@ async def test_free_track_then_plus_catches_up(session_factory):
         assert until == IN_SEASON + timedelta(days=30)
         assert len(await nhlpass.pending(s, uid, IN_SEASON)) == 10  # Pass+ levels wait
         assert len(await nhlpass.claim(s, user, IN_SEASON)) == 10
-        season_cards = (
+        from .picks import take_all
+
+        await take_all(s, uid)  # season cards are a choice now
+        exclusive = (
             await s.scalars(
                 select(UserCard).where(
-                    UserCard.user_id == uid, UserCard.template_id.like("first_ice:%")
+                    UserCard.user_id == uid, UserCard.template_id.like("pass_plus:%")
                 )
             )
         ).all()
-        assert len(season_cards) == 1  # Pass+ level 10 caught up after subscribing
+        assert len(exclusive) == 1  # Pass+ level 10: Boeser 77, caught up after subscribing
+        assert economy.pass_reward("plus", 30) == ("template", (economy.PASS_PLUS_CARDS[30], 0))
+        plus_cards = sum(
+            economy.pass_reward("plus", lvl)[0] in ("pack", "card", "template")
+            for lvl in range(1, economy.PASS_MAX_LEVEL + 1)
+        )
+        assert plus_cards == 16
         view = await nhlpass.view(s, uid, IN_SEASON)
         assert view.is_plus and view.level == 10
     async with sf() as s:
@@ -72,9 +81,13 @@ async def test_plus_perks_discount_and_trophies(session_factory):
     assert sum(1 for t in got if t) == economy.PLUS_TROPHIES_PER_DAY
 
 
-def test_pass_rewards_are_never_stronger_cards_on_plus():
+def test_pass_plus_track_is_worth_it():
     free = [economy.pass_reward("free", lvl) for lvl in range(1, 31)]
     paid = [economy.pass_reward("plus", lvl) for lvl in range(1, 31)]
-    assert free.count(("card", "season")) == 1 and paid.count(("card", "season")) == 3
+    assert free.count(("card", "season")) == 1
+    assert paid.count(("pack", "pick74")) == 10 and paid.count(("card", "totw")) == 3
+    assert [r for r in paid if r[0] == "template"] == [
+        ("template", (economy.PASS_PLUS_CARDS[lvl], 0)) for lvl in (10, 20, 30)
+    ]
     assert nhlpass.season_at(IN_SEASON).code == "s1"
     assert nhlpass.season_at(datetime(2027, 1, 1, tzinfo=UTC)) is None

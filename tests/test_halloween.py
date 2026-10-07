@@ -104,8 +104,13 @@ async def test_track_chest_and_kill(session_factory):
         texts_ = await halloween.claim_track(s, user)
         assert len(texts_) == 4  # 150, 400, 700, 1000
         assert await halloween.claim_track(s, user) == []
-        got = await halloween.open_chest(s, user, ACT1, random.Random(5))
-        assert got
+        got = await halloween.open_chest(s, user, ACT1)
+        assert got == {"coins": "100 монет", "candles": "30 свечей"}.get(
+            halloween.chest_of(ACT1)[0], got
+        )
+        # the chest is a calendar: the same day gives the same thing to everyone
+        assert halloween.chest_of(halloween.START) == economy.HW_CHEST[0]
+        assert halloween.chest_of(halloween.START + timedelta(days=6)) == economy.HW_CHEST[6]
         with pytest.raises(AlreadyDone):
             await halloween.open_chest(s, user, ACT1)
         assert await halloween.chest_open_today(s, uid, ACT1)
@@ -176,8 +181,11 @@ async def test_haunted_ice_cards_in_catalog(session_factory):
                 select(CardTemplate).where(CardTemplate.collection.like("haunted_ice%"))
             )
         ).all()
-    assert len(rows) == 13
+    assert len(rows) == 14  # 12 + the legend + the early access exclusive
     assert not any(r.in_packs for r in rows)
+    assert {r.id for r in rows if r.collection == "haunted_ice_exclusive"} == {
+        economy.HW_BUNDLE_EXCLUSIVE
+    }
     assert {r.id for r in rows if r.collection == "haunted_ice_legend"} == {
         economy.HW_LEGEND_TEMPLATE
     }
@@ -187,42 +195,33 @@ def test_unused_now_import():
     assert isinstance(ACT1, datetime)
 
 
-async def test_early_access_bundle_and_fog_packs(session_factory, monkeypatch):
+async def test_early_access_bundle(session_factory, monkeypatch):
     sf = session_factory
     uid = await new_player(sf, 7311)
-    monkeypatch.setattr(halloween, "START", datetime.now(UTC) + timedelta(days=3))
+    monkeypatch.setattr(
+        economy, "HW_BUNDLE_EXCLUSIVE", "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK"
+    )
     async with sf() as s, s.begin():
         user = await s.get(User, uid)
-        got = await halloween.grant_bundle(s, user, "pay:1", random.Random(5))
-        assert len(got) == economy.HW_BUNDLE_CARDS + 1
+        got = await halloween.grant_bundle(s, user, "pay:1")
+        assert len(got) == 4  # 2 cards to choose, the exclusive card, candles, the theme
         assert await halloween.grant_bundle(s, user, "pay:1") == []
-        cards = (
-            await s.scalars(
-                select(UserCard.template_id).where(
-                    UserCard.user_id == uid, UserCard.template_id.like("haunted_ice:%")
-                )
-            )
-        ).all()
-        assert len(set(cards)) == economy.HW_BUNDLE_CARDS
-        fog = (
-            await s.scalars(select(Pack).where(Pack.user_id == uid, Pack.pack_type == "haunted"))
-        ).all()
-        assert len(fog) == economy.HW_BUNDLE_PACKS
-        from hockey_bot.game import packs
-        from hockey_bot.game.errors import GameError
+        from hockey_bot.game import themes
 
-        with pytest.raises(GameError):
-            await packs.open_pack(s, uid, fog[0].id)  # before the event
-    monkeypatch.setattr(halloween, "START", datetime.now(UTC) - timedelta(days=1))
-    monkeypatch.setattr(halloween, "END", datetime.now(UTC) + timedelta(days=5))
-    async with sf() as s, s.begin():
-        from hockey_bot.game import packs
+        from .picks import take_all
 
-        before = await halloween.candles(s, uid)
-        opened = await packs.open_pack(s, uid, fog[0].id, random.Random(1))
-        assert len(opened.cards) == economy.PACK_SIZES["haunted"]
-        assert opened.extras == (f"+{economy.HW_PACK_CANDLES} свечей",)
-        assert await halloween.candles(s, uid) == before + economy.HW_PACK_CANDLES
+        assert await themes.owned(s, uid) == ["halloween"]
+        assert (await s.get(User, uid)).theme == "halloween"
+        assert await halloween.candles(s, uid) == economy.HW_BUNDLE_CANDLES
+        chosen = await take_all(s, uid)
+        assert [c.collection for c in chosen] == ["haunted_ice", "haunted_ice"]
+        assert chosen[0].template_id != chosen[1].template_id  # never the same card twice
+        exclusive = await s.scalar(
+            select(func.count())
+            .select_from(UserCard)
+            .where(UserCard.user_id == uid, UserCard.template_id == economy.HW_BUNDLE_EXCLUSIVE)
+        )
+        assert exclusive == 1
 
 
 def test_bundle_sale_window():
@@ -230,3 +229,4 @@ def test_bundle_sale_window():
     assert halloween.bundle_state(datetime(2026, 10, 11, 12, tzinfo=UTC)) == "on"
     assert halloween.bundle_state(datetime(2026, 11, 3, tzinfo=UTC)) == "over"
     assert "800" in texts.halloween_bundle_text("on")
+    assert "шанс" not in texts.halloween_bundle_text("on")

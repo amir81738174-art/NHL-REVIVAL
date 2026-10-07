@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import random
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select, update
 
 from hockey_bot.db.models import CardTemplate, User, UserCard
-from hockey_bot.game import cards, economy, loot, trades
+from hockey_bot.game import cards, economy, loot, packs, trades
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
 
 from .test_game_services import new_player
@@ -135,9 +134,16 @@ async def test_event_collection_trade_lock_and_no_duplicates(session_factory, mo
     uid = await new_player(sf, 7701)
     async with sf() as s, s.begin():
         user = await s.get(User, uid)
-        for i in range(12):  # TOTW has 12 cards: all different, then a pack instead
-            await loot.grant(s, user, "card", "totw", f"t:{i}", random.Random(i))
-        extra = await loot.grant(s, user, "card", "totw", "t:12", random.Random(12))
+        from .picks import take_all
+
+        for i in range(12):  # TOTW has 12 cards: each choice offers only the ones not owned
+            await loot.grant(s, user, "card", "totw", f"t:{i}")
+            await take_all(s, uid)
+        await loot.grant(s, user, "card", "totw", "t:12")
+        last = (await packs.list_unopened(s, uid))[0]
+        fallback = await packs.eligible(s, uid, last)  # all owned: a usual card up to 70
+        assert fallback and {t.collection for t in fallback} == {"default"}
+        extra = await take_all(s, uid)
         rows = await s.execute(
             select(UserCard, CardTemplate)
             .join(CardTemplate, CardTemplate.id == UserCard.template_id)
@@ -145,7 +151,7 @@ async def test_event_collection_trade_lock_and_no_duplicates(session_factory, mo
         )
         totw = [cards._owned(*row) for row in rows.all()]
     assert len({c.template_id for c in totw}) == len(totw) == 12
-    assert extra.kind == "pack"
+    assert len(extra) == 1 and extra[0].collection == "default"
     before = datetime.fromisoformat(end) - timedelta(minutes=1)
     after = datetime.fromisoformat(end) + timedelta(minutes=1)
     assert "после ивента" in trades.lock_reason(totw[0], 10_000, before)

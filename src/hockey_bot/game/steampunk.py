@@ -11,7 +11,6 @@ When the event ends gears, blueprints and equipment burn: nothing of them is rea
 
 from __future__ import annotations
 
-import random
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
@@ -146,27 +145,42 @@ async def on_mythic_trophy(
     return f"+{economy.SP_MYTHIC_BLUEPRINTS} чертёж (Стимпанк)"
 
 
-# --- pack -----------------------------------------------------------------------------------
-async def buy_pack(session: AsyncSession, user: User, now: datetime) -> int:
+# --- shop: everything has a fixed price, nothing is random ----------------------------------
+async def buy_blueprint(session: AsyncSession, user: User, now: datetime) -> None:
     if not is_active(now):
-        raise GameError("Стимпанк-пак продаётся только во время ивента.")
-    await _spend(session, user.id, gears=economy.SP_PACK_PRICE)
-    pack_id = await grant_pack(session, user.id, "steampunk", f"sp:buy:{uuid4().hex}")
+        raise GameError("Магазин стимпанка работает только во время ивента.")
+    await _spend(session, user.id, gears=economy.SP_BLUEPRINT_PRICE)
+    await _add(session, user.id, blueprints=1)
+
+
+async def buy_card(session: AsyncSession, user: User, now: datetime) -> int:
+    """A Steampunk card the player then chooses himself."""
+
+    if not is_active(now):
+        raise GameError("Магазин стимпанка работает только во время ивента.")
+    await _spend(session, user.id, gears=economy.SP_CARD_PRICE)
+    pack_id = await grant_pack(session, user.id, f"pick:{COLLECTION}", f"sp:card:{uuid4().hex}")
     assert pack_id is not None
     return pack_id
 
 
-def _roll(rng: random.Random, table) -> object:
-    roll = rng.random() * sum(w for _, w in table)
-    for value, weight in table:
-        if roll < weight:
-            return value
-        roll -= weight
-    return table[-1][0]
+async def buy_gear(session: AsyncSession, user: User, code: str, now: datetime) -> str:
+    """A chosen piece of equipment (steel); upgrades make it brass and gold."""
+    if not is_active(now):
+        raise GameError("Магазин стимпанка работает только во время ивента.")
+    if code not in economy.SP_GEAR:
+        raise NotFound("Нет такого снаряжения.")
+    have = await session.scalar(
+        select(SteamGear.id).where(SteamGear.user_id == user.id, SteamGear.code == code)
+    )
+    if have is not None:
+        raise GameError("Это снаряжение у вас уже есть. Его можно улучшить.")
+    await _spend(session, user.id, gears=economy.SP_GEAR_PRICE)
+    return await give_gear(session, user.id, code, 1)
 
 
-async def drop_gear(session: AsyncSession, user_id: int, code: str, tier: int) -> str:
-    """A new piece, a better tier of an owned one, or gears for a duplicate."""
+async def give_gear(session: AsyncSession, user_id: int, code: str, tier: int) -> str:
+    """A piece of equipment, or a better tier of an owned one."""
     item = await session.scalar(
         select(SteamGear)
         .where(SteamGear.user_id == user_id, SteamGear.code == code)
@@ -175,44 +189,9 @@ async def drop_gear(session: AsyncSession, user_id: int, code: str, tier: int) -
     if item is None:
         session.add(SteamGear(user_id=user_id, code=code, tier=tier))
         await session.flush()
-        return f"Снаряжение: {gear_title(code, tier)}"
-    if tier > item.tier:
+    elif tier > item.tier:
         item.tier = tier
-        return f"Снаряжение: {gear_title(code, tier)} (улучшение)"
-    await _add(session, user_id, gears=economy.SP_DUPLICATE_GEARS)
-    return f"Повтор: {gear_name(code)} → {economy.SP_DUPLICATE_GEARS} шестерёнок"
-
-
-async def open_slot(session: AsyncSession, user_id: int, rng: random.Random, now: datetime) -> str:
-    """Slot 1 of the Steampunk pack."""
-    if not is_active(now):
-        return "Чертежи и снаряжение сгорели вместе с ивентом"
-    if rng.random() < economy.SP_PACK_BLUEPRINT_CHANCE:
-        await _add(session, user_id, blueprints=1)
-        return "Чертёж"
-    code = rng.choice(GEAR_ORDER)
-    tier = int(_roll(rng, economy.SP_GEAR_TIER_ODDS))  # type: ignore[arg-type]
-    return await drop_gear(session, user_id, code, tier)
-
-
-async def pick_card(
-    session: AsyncSession, rng: random.Random, pack_templates: list[CardTemplate], pick_default
-) -> CardTemplate:
-    """Slot 2: a Steampunk card only with a chance, otherwise TOTW or a usual card."""
-    col = str(_roll(rng, economy.SP_PACK_CARD_ODDS))
-    if col != "default":
-        pool = list(
-            (
-                await session.scalars(
-                    select(CardTemplate)
-                    .where(CardTemplate.collection == col, CardTemplate.enabled.is_(True))
-                    .order_by(CardTemplate.id)
-                )
-            ).all()
-        )
-        if pool:
-            return rng.choice(pool)
-    return pick_default(rng, pack_templates)
+    return f"Снаряжение: {gear_title(code, max(tier, item.tier if item else tier))}"
 
 
 # --- equipment ------------------------------------------------------------------------------
@@ -332,30 +311,28 @@ async def craft(session: AsyncSession, user: User, index: int) -> str:
 
 
 # --- «Ранний доступ» ------------------------------------------------------------------------
-async def grant_bundle(
-    session: AsyncSession, user: User, key: str, rng: random.Random | None = None
-) -> list[str]:
-    """3 different Steampunk pack cards + 2 Steampunk packs. Paid once per key."""
+async def grant_bundle(session: AsyncSession, user: User, key: str) -> list[str]:
+    """2 Steampunk cards to choose, the exclusive card, the theme, gears and blueprints."""
+    from hockey_bot.game import themes
+
     if not await grant_once(session, user.id, f"sp:bundle:{key}"):
         return []
-    rng = rng or random.SystemRandom()
-    pool = list(
-        (
-            await session.scalars(
-                select(CardTemplate.id)
-                .where(CardTemplate.collection == COLLECTION, CardTemplate.enabled.is_(True))
-                .order_by(CardTemplate.id)
-            )
-        ).all()
-    )
     out = []
-    for i, tid in enumerate(rng.sample(pool, min(economy.SP_BUNDLE_CARDS, len(pool)))):
-        got = await loot.grant(session, user, "template", (tid, 0), f"sp:bundle:{key}:c{i}")
+    for i in range(economy.SP_BUNDLE_PICKS):
+        await grant_pack(session, user.id, f"pick:{COLLECTION}", f"sp:bundle:{key}:p{i}")
+    out.append(f"{economy.SP_BUNDLE_PICKS} стимпанк-карты на выбор: выберите в «Магазине»")
+    if economy.SP_BUNDLE_EXCLUSIVE:
+        got = await loot.grant(
+            session, user, "template", (economy.SP_BUNDLE_EXCLUSIVE, 0), f"sp:bundle:{key}:x"
+        )
         if got:
-            out.append(got.text)
-    for i in range(economy.SP_BUNDLE_PACKS):
-        await grant_pack(session, user.id, "steampunk", f"sp:bundle:{key}:p{i}")
-    out.append(f"{economy.SP_BUNDLE_PACKS} стимпанк-пака — откройте в «Паки» с 16.11")
+            out.append(f"Эксклюзив: {got.text}")
+    await _add(
+        session, user.id, gears=economy.SP_BUNDLE_GEARS, blueprints=economy.SP_BUNDLE_BLUEPRINTS
+    )
+    out.append(f"{economy.SP_BUNDLE_GEARS} шестерёнок и {economy.SP_BUNDLE_BLUEPRINTS} чертежа")
+    if await themes.grant(session, user.id, "steampunk", f"sp:bundle:{key}"):
+        out.append("Оформление «Стимпанк»")
     return out
 
 

@@ -74,10 +74,9 @@ HELP = (
     f"• Каждая из первых {economy.TROPHIES_PER_DAY} побед дня приносит трофей: от монет до "
     "редких карточек First Line и Team of the Week.\n"
     "• Team of the Week: лучшие игроки недели по победам получают карточку TOTW.\n"
-    "• Прогнозы: бесплатно угадывайте победителей реальных матчей НХЛ и КХЛ "
-    "и открывайте уровни Prediction Pass.\n"
+    "• Магазин: карты на выбор за монеты. Вы сами выбираете игрока, случайных карт нет.\n"
     f"• Первые {economy.DAILY_BONUS_MATCHES} матчей дня дают x2 монет и опыта (сброс в 00:00 МСК).\n\n"
-    f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — бесплатный пак.\n"
+    f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — 3 карты на выбор бесплатно.\n"
     "Матчи с другом по ссылке — товарищеские: очки карт не меняются, монет вдвое меньше."
 )
 
@@ -172,7 +171,7 @@ def profile_text(user: User, rank: int | None, cards: int, packs: int, cups: int
             f"Матчи: {user.matches_played} · В: {user.wins} · ПОТ: {user.ot_losses} · П: {user.losses}",
             f"Шайбы: {user.goals_for} – {user.goals_against}",
             f"Монеты: <b>{user.coins}</b>",
-            f"Карточки: {cards} · Неоткрытые паки: {packs}",
+            f"Карточки: {cards} · Карты к выбору: {packs}",
         ]
     )
 
@@ -255,7 +254,7 @@ def event_text(view: EventView, my_side: str | None, standings: dict | None = No
     lines += [
         "",
         f"Итог события (от 100 очков): лига-победитель — {economy.EVENT_WIN_SIDE_CARDS} карточек "
-        f"(по одной, откройте в «Паки») и 1000 монет, вторая — {economy.EVENT_LOSE_SIDE_CARDS} "
+        f"(каждую выбираете сами в «Магазине») и 1000 монет, вторая — {economy.EVENT_LOSE_SIDE_CARDS} "
         "карточек и 500 монет. За 1000+ очков сверху: победителям карта "
         "First Line и 1000 монет, второй лиге карточка и 500 монет. Трое лучших в каждой "
         "лиге — ещё карта Team of the Week и 1000 монет.",
@@ -268,7 +267,7 @@ def _reward_name(kind: str, value) -> str:
     if kind == "coins":
         return f"{value} монет"
     if kind == "pack":
-        return "карточка" if value == "single" else "пак из 3 карточек"
+        return "карта на выбор" if value == "single" else "3 карты на выбор"
     return "карта First Line"
 
 
@@ -549,7 +548,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
     if info.get("final_card"):
         lines.append(f"Награда за все задания: {escape(info['final_card'])}")
     if info.get("free_pack"):
-        lines.append("Получен стандартный пак. Открыть: «Паки».")
+        lines.append("Получено: 3 карты на выбор. Выбрать: «Магазин».")
     if info.get("referral"):
         lines.append(f"Подарок за приглашение: {escape(info['referral'])}")
     if info.get("limited"):
@@ -560,10 +559,10 @@ def _final_block(match: Match, me: Side) -> list[str]:
 def pack_opened(
     cards: list[OwnedCard], guaranteed_id: int | None = None, extras: tuple[str, ...] = ()
 ) -> str:
-    lines = [icon("packs", "📦") + "<b>Пак открыт</b>", ""]
+    lines = [icon("packs", "📦") + "<b>Новые карты</b>", ""]
     lines += [escape(t) for t in extras]
     for card in sorted(cards, key=lambda c: -c.ovr):
-        lines.append(card_line(card) + (" · гарантия" if card.id == guaranteed_id else ""))
+        lines.append(card_line(card))
     lines += ["", "Карточки добавлены в коллекцию."]
     return "\n".join(lines)
 
@@ -623,19 +622,26 @@ def predict_text(view, rows, page: int, pages: int) -> str:
 
 
 PLUS_PERKS = (
-    f"{economy.PLUS_MONTHLY_COINS} монет каждый месяц",
-    "+25% монет за матчи",
-    "+25% опыта карточкам",
+    f"{economy.PLUS_MONTHLY_COINS} монет сразу при покупке",
+    f"{economy.PLUS_DAILY_COINS} монет каждый день в магазине",
+    "Каждую неделю карта на выбор до 74 (любой игрок из полного списка)",
+    "4-я карта дня в магазине: только для FACEOFF+",
+    f"−{round(economy.PLUS_SHOP_DISCOUNT * 100)}% на все карты в магазине",
+    f"+{round((economy.PLUS_COINS_MULTIPLIER - 1) * 100)}% монет за матчи",
+    f"+{round((economy.PLUS_CARD_XP_MULTIPLIER - 1) * 100)}% опыта карточкам",
     f"Бонус x2 на {economy.PLUS_DAILY_BONUS_MATCHES} матчей в день вместо "
     f"{economy.DAILY_BONUS_MATCHES}",
-    f"{economy.PLUS_TROPHIES_PER_DAY} трофеев дня вместо {economy.TROPHIES_PER_DAY}, "
-    "редкие выпадают в 1,5 раза чаще",
-    "−15% на карточки и паки",
-    "FACEOFF Pass+: второй трек и 3 карты «Первый лёд»",
-    "+20% опыта FACEOFF Pass",
-    "Страховка прогноза: первая ошибка дня без штрафа",
+    f"{economy.PLUS_TROPHIES_PER_DAY} трофеев дня вместо {economy.TROPHIES_PER_DAY}: "
+    "7-й даёт 100 монет, 8-й карту First Line на выбор",
+    "FACEOFF Pass+: 16 карт за сезон, среди них эксклюзивы Бёзер 77, Хинц 78, Таварес 80",
+    f"+{round((economy.PLUS_PASS_XP_MULTIPLIER - 1) * 100)}% опыта FACEOFF Pass",
     "4 ежедневных квеста вместо 3",
     "Значок FACEOFF+ в профиле",
+)
+PLUS_VALUE = (
+    economy.PLUS_MONTHLY_COINS
+    + economy.PLUS_DAILY_COINS * economy.PLUS_DAYS
+    + 4 * economy.SHOP_PRICES[economy.PLUS_WEEKLY_PICK]
 )
 
 
@@ -697,7 +703,15 @@ def plus_text(until) -> str:
         else f"{economy.PLUS_PRICE_RUB} ₽ за {economy.PLUS_DAYS} дней, без автопродления · "
         "Доступно позже"
     )
-    lines = [icon("plus", "🌟") + "<b>FACEOFF+</b>", status, "", "Что даёт подписка:"]
+    value = f"{PLUS_VALUE:,}".replace(",", " ")
+    lines = [
+        icon("plus", "🌟") + "<b>FACEOFF+</b>",
+        status,
+        "",
+        f"<b>Только монетами и картами это больше {value} монет в месяц.</b>",
+        "",
+        "Что даёт подписка:",
+    ]
     lines += [f"• {perk}" for perk in PLUS_PERKS]
     return "\n".join(lines)
 
@@ -748,9 +762,9 @@ def pass_text(view, got: list[str] | None = None) -> str:
     lines += [
         "",
         f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
-        f"трофей +{economy.PASS_XP_TROPHY}, верный прогноз +{economy.PASS_XP_PREDICTION}.",
-        "Сезонные карты «Первый лёд»: 1 на бесплатном треке (уровень 30), "
-        "3 на FACEOFF Pass+ (уровни 10, 20, 30).",
+        f"трофей +{economy.PASS_XP_TROPHY}.",
+        "FACEOFF Pass+: 16 карт за сезон. 10 карт на выбор до 74, на 5/15/25 карта "
+        "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80.",
     ]
     return "\n".join(lines)
 
@@ -804,7 +818,7 @@ def referral_text(view) -> str:
         "",
         "Друг засчитывается, когда сыграет "
         f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей. Он тоже получает "
-        "стандартный пак.",
+        "3 карты на выбор.",
         "",
         "<b>Награды</b>",
     ]
@@ -815,7 +829,7 @@ def referral_text(view) -> str:
             "",
             f"Вас пригласил {escape(view.invited_by)}: сыграйте "
             f"{economy.REFERRAL_QUALIFY_MATCHES - view.my_matches} рейтинговых матчей "
-            "и получите пак.",
+            "и получите 3 карты на выбор.",
         ]
     lines += ["", f"Ваша ссылка:\n{view.link}"]
     return "\n".join(lines)
@@ -824,7 +838,7 @@ def referral_text(view) -> str:
 def invited_line(inviter: str) -> str:
     return (
         f"\n\nВас пригласил <b>{escape(inviter)}</b>. Сыграйте "
-        f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей — получите стандартный пак."
+        f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей — получите 3 карты на выбор."
     )
 
 
@@ -846,8 +860,8 @@ def halloween_text(view) -> str:
     if view.state == "soon":
         start = (halloween.START + timedelta(hours=3)).strftime("%d.%m %H:%M")
         lines += ["", f"Ивент начнётся {start} МСК — сразу после NHL vs KHL."]
-        if halloween.bundle_state() == "on":
-            lines.append("Уже открыт ранний доступ: 3 карты Haunted Ice сразу и 2 туманных пака.")
+        if halloween.bundle_state() == "on" and economy.PAYMENTS_ON:
+            lines.append("Уже открыт ранний доступ: карты на выбор, эксклюзив и оформление.")
     elif view.state == "over":
         lines += ["", "Ивент завершён. Карты Haunted Ice теперь можно обменивать."]
     if view.act is not None:
@@ -968,7 +982,7 @@ def achievements_text(
     lines += [
         "",
         "12 самых трудных ачивок дают необменную карту Stardust.",
-        "За 10, 20 и 30 ачивок категории и за 30…180 всего — монеты и паки.",
+        "За 10, 20 и 30 ачивок категории и за 30…150 всего — монеты и карты на выбор.",
         "Всё, что вы уже сделали раньше, засчитывается сразу.",
     ]
     if new:
@@ -1042,25 +1056,26 @@ def _progress_bar(value: int, goal: int, width: int = 12) -> str:
 def community_lines(total: int, reached_idx: list[int]) -> list[str]:
     from hockey_bot.game import community
 
-    goal = community.GOAL
+    goal = community.goal()
     lines = [
         f"<b>{total:,} / {goal:,}</b> сообщений".replace(",", " "),
         _progress_bar(total, goal) + f" {min(100, total * 100 // goal)}%",
         "",
     ]
-    for i, (need, rewards) in enumerate(economy.COMMUNITY_STEPS):
+    for i, (need, rewards) in enumerate(community.steps()):
         mark = icon("check", "✅") if i in reached_idx else icon("dot", "⚪")
         lines.append(f"{mark}<b>{need:,}</b>".replace(",", " ") + f": {community.prose(rewards)}")
     return lines
 
 
 def community_text(view, chat: str) -> str:
+    from hockey_bot.game import community
+
     left = view.ends_at + timedelta(hours=3)
     lines = [
-        icon("challenge", "🔥") + "<b>Ивент чата</b>",
+        icon("challenge", "🔥") + f"<b>Ивент чата · {escape(community.title())}</b>",
         "",
-        f"Чат {escape(chat)} за 14 дней набирает "
-        f"{economy.COMMUNITY_STEPS[-1][0]:,} сообщений. ".replace(",", " ")
+        f"Чат {escape(chat)} набирает {community.goal():,} сообщений. ".replace(",", " ")
         + "Награду каждой ступени получают все игроки бота.",
         "",
         *community_lines(view.total, view.reached),
@@ -1088,7 +1103,7 @@ def steampunk_text(view, now) -> str:
     if not view.active:
         lines += [
             f"Ивент начнётся {_sp_date(economy.SP_START)}.",
-            "Сейчас открыт ранний доступ: 3 стимпанк-карты сразу и 2 стимпанк-пака.",
+            "Сейчас открыт ранний доступ: карты на выбор, эксклюзив и оформление.",
         ]
         return "\n".join(lines)
     worn = sum(1 for _, _, card in view.items if card)
@@ -1101,9 +1116,9 @@ def steampunk_text(view, now) -> str:
         f"{economy.SP_GEAR_SLOTS}",
         f"Крафт: {len(view.crafted)} из {len(economy.SP_CRAFT)}",
         "",
-        f"Стимпанк-пак стоит {economy.SP_PACK_PRICE} шестерёнок. В нём чертёж или снаряжение "
-        "и одна карточка. Стимпанк-карта выпадает с шансом 20%, гарантии нет.",
-        "Чертежи дают только пак и мифический трофей дня.",
+        f"За шестерёнки: чертёж {economy.SP_BLUEPRINT_PRICE}, стимпанк-карта на выбор "
+        f"{economy.SP_CARD_PRICE}, снаряжение {economy.SP_GEAR_PRICE}.",
+        "Ещё один чертёж в день даёт 6-й трофей дня.",
         "В конце ивента шестерёнки, чертежи и снаряжение сгорают. Собранные карты остаются.",
     ]
     return "\n".join(lines)
@@ -1126,8 +1141,7 @@ def steampunk_gear_text(view) -> str:
         f"Надевается на карточку состава, работает на всё звено. Не больше "
         f"{economy.SP_GEAR_SLOTS} сразу, на одной карточке одно.",
         f"Улучшение: сталь → латунь {economy.SP_UPGRADE_COST[1]}, латунь → золото "
-        f"{economy.SP_UPGRADE_COST[2]} шестерёнок. Повтор из пака даёт "
-        f"{economy.SP_DUPLICATE_GEARS} шестерёнок.",
+        f"{economy.SP_UPGRADE_COST[2]} шестерёнок. Новое снаряжение: {economy.SP_GEAR_PRICE}.",
     ]
     return "\n".join(lines)
 
@@ -1159,11 +1173,12 @@ def steampunk_craft_text(view) -> str:
 
 def steampunk_bundle_text(state: str) -> str:
     lines = [
-        icon("packs", "🎁") + "<b>Ранний доступ</b>",
+        icon("packs", "🎁") + "<b>Стимпанк · Ранний доступ</b>",
         "",
-        f"{economy.SP_BUNDLE_CARDS} разные стимпанк-карты сразу и {economy.SP_BUNDLE_PACKS} "
-        "стимпанк-пака. Паки открываются с начала ивента.",
-        "В паках стимпанк-карта не гарантирована.",
+        f"{economy.SP_BUNDLE_PICKS} стимпанк-карты: выбираете сами.",
+        "Эксклюзив: Максим Мамин, OVR 81, огненная карта только из этого набора.",
+        "Оформление «Стимпанк» для всех экранов бота.",
+        f"{economy.SP_BUNDLE_GEARS} шестерёнок и {economy.SP_BUNDLE_BLUEPRINTS} чертежа.",
         f"Цена: {economy.SP_BUNDLE_PRICE_RUB} ₽",
     ]
     if state == "soon":
@@ -1177,15 +1192,111 @@ def halloween_bundle_text(state: str) -> str:
     lines = [
         icon("packs", "🎁") + "<b>Хэллоуин · Ранний доступ</b>",
         "",
-        f"{economy.HW_BUNDLE_CARDS} разные карты Haunted Ice сразу, которых у вас ещё нет.",
-        f"{economy.HW_BUNDLE_PACKS} туманных пака: их можно получить только здесь. В каждом "
-        f"{economy.PACK_SIZES['haunted']} карточки и {economy.HW_PACK_CANDLES} свечей.",
-        "Карта Haunted Ice в паке выпадает с шансом 20%, гарантии нет. Паки открываются "
-        "с начала ивента, 18.10.",
+        f"{economy.HW_BUNDLE_PICKS} карты Haunted Ice: выбираете сами.",
+        "Эксклюзив: Брэд Маршан, OVR 78, огненная карта только из этого набора.",
+        "Оформление «Хэллоуин» для всех экранов бота.",
+        f"{economy.HW_BUNDLE_CANDLES} свечей для личного трека.",
         f"Цена: {economy.HW_BUNDLE_PRICE_RUB} ₽",
     ]
     if state == "soon":
         lines.append(f"В продаже с {_sp_date(economy.HW_BUNDLE_SALE[0])}.")
     elif state == "over":
         lines.append("Продажа закончилась.")
+    return "\n".join(lines)
+
+
+def themes_text(have: list[str], current: str | None) -> str:
+    from hockey_bot.game import themes as th
+
+    lines = [icon("profile", "🎨") + "<b>Оформление</b>", ""]
+    lines.append("Оформление меняет вид всех экранов бота только для вас.")
+    now = th.THEMES[current][0] if current in th.THEMES else "обычное"
+    lines.append(f"Сейчас: <b>{now}</b>")
+    lines.append("")
+    for code, (name, about, source) in th.THEMES.items():
+        mark = "есть" if code in have else f"только в наборе «{source}»"
+        lines.append(f"<b>{name}</b>: {about}. {mark.capitalize()}.")
+    lines += ["", "Нажмите «Превью», чтобы посмотреть оформление на своём профиле."]
+    return "\n".join(lines)
+
+
+# --- shop -----------------------------------------------------------------------------------
+def _left_time(until) -> str:
+    seconds = max(0, int((until - datetime.now(UTC)).total_seconds()))
+    return f"{seconds // 3600} ч {seconds % 3600 // 60} мин"
+
+
+def shop_text(view, waiting: int, now) -> str:
+    lines = [icon("packs", "🛒") + "<b>Магазин</b> · обновится через " + _left_time(view.reset_at)]
+    lines.append(f"Баланс: {view.coins} монет")
+    lines.append("")
+    lines.append(
+        "Подарок дня: " + ("готов, заберите" if view.gift_ready else "забран, новый в 00:00")
+    )
+    if view.is_plus:
+        lines.append("FACEOFF+: " + ("бонус дня готов" if view.plus_ready else "бонус дня забран"))
+    lines += ["", "<b>Акции</b>"]
+    for o in view.offers:
+        until = f" до {_date(o.ends - timedelta(seconds=1))}" if o.ends else ""
+        lines.append(f"Акция: {o.title}: {o.price_rub} ₽{until}")
+    lines += ["", "<b>Карты дня</b> · одинаковые для всех, видно до покупки"]
+    for i, (t, price) in enumerate(zip(view.cards, view.prices, strict=False)):
+        done = " · куплено" if i in view.bought else ""
+        plus_slot = " · FACEOFF+" if i >= len(economy.SHOP_DAILY_SLOTS) else ""
+        lines.append(
+            f"Карта дня {i + 1}: {t.last_name.title()} · {t.base_ovr} · {t.position}: "
+            f"{price} монет{done}{plus_slot}"
+        )
+    if waiting:
+        lines += ["", f"Карт к выбору: <b>{waiting}</b>"]
+    return "\n".join(lines)
+
+
+def offer_text(code: str) -> str:
+    from hockey_bot.game import halloween, steampunk
+
+    if code == "hw_bundle":
+        return "Акция: hw_bundle\n" + halloween_bundle_text(halloween.bundle_state())
+    if code == "sp_bundle":
+        return "Акция: sp_bundle\n" + steampunk_bundle_text(steampunk.bundle_state())
+    if code == "cap_hit":
+        return (
+            "Акция: cap_hit\n" + icon("plus", "💎") + "<b>Карта Cap Hit на выбор</b>\n\n"
+            "Любая карта коллекции Cap Hit: выбираете сами из полного списка.\n"
+            f"Цена: {economy.CAP_HIT_PACK_PRICE_RUB} ₽"
+        )
+    return "Акция: plus\n" + plus_text(None)
+
+
+def credits_text(view) -> str:
+    from hockey_bot.game import credits, economy
+
+    lines = [
+        icon("trophy", "🏆") + "<b>Кредиты</b>",
+        "",
+        f"Кредиты: {view.credits}",
+    ]
+    if view.target is not None:
+        t = view.target.template
+        lines.append(
+            f"Цель: {credits.name(t.first_name)} {credits.name(t.last_name)} {t.base_ovr} · "
+            f"{min(view.credits, view.target.price)}/{view.target.price}"
+        )
+    else:
+        lines.append("Цель: не выбрана. Выберите карту ниже, кредиты копятся на неё.")
+    owned = sum(c.owned for c in view.road)
+    lines += [
+        "",
+        f"Дорога: {owned} из {len(view.road)} карт · страница {view.page + 1}/{view.pages}",
+    ]
+    for _, c in view.shown:
+        t = c.template
+        state = "есть" if c.owned else f"{c.price} кредитов"
+        lines.append(f"Карта: {credits.name(t.last_name)} {t.base_ovr} · {state}")
+    lines += [
+        "",
+        "Как получить: шаги «Пути в Зал славы» (+100…250 за шаг) и прокачка карт "
+        f"(+{economy.CREDITS_UPGRADE[0]} за +1 … +{economy.CREDITS_UPGRADE[-1]} за +5).",
+        "Кредиты не продаются. Цель можно сменить, кредиты останутся.",
+    ]
     return "\n".join(lines)

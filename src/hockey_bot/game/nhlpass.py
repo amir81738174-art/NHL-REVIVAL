@@ -153,9 +153,20 @@ def reward_label(kind: str, value: object) -> str:
     if kind == "coins":
         return f"{value} монет"
     if kind == "pack":
-        return "Карточка" if value == "single" else "Пак из 3"
+        from hockey_bot.game.packs import pack_name
+
+        return pack_name(str(value))
     if kind == "lineup_xp":
         return f"+{value} опыта звену"
+    if kind == "template":
+        names = {
+            "pass_plus:NHL_VANCOUVER_6_BOESER": "Бёзер 77 · эксклюзив",
+            "pass_plus:NHL_DALLAS_24_HINTZ": "Хинц 78 · эксклюзив",
+            "pass_plus:NHL_TORONTO_91_TAVARES": "Таварес 80 · карта сезона",
+        }
+        return names.get(value[0], "эксклюзивная карта")
+    if kind == "card" and value == "totw":
+        return "Карта TOTW на выбор"
     return "Карта «Первый лёд»"
 
 

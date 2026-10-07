@@ -80,7 +80,11 @@ async def _owned_players(session: AsyncSession, user_id: int) -> list[tuple[str,
 def reward_text(quest: Quest) -> str:
     t = _templates(quest.kind)[quest.code]
     if quest.kind == "mega":
-        extra = loot.COLLECTION_TITLES.get(str(t[6]), "пак") if t[5] == "card" else "пак"
+        extra = (
+            loot.COLLECTION_TITLES.get(str(t[6]), "карты на выбор")
+            if t[5] == "card"
+            else "карты на выбор"
+        )
         return f"{t[4]} опыта пасса + {extra}"
     return f"{t[4]} опыта пасса · {t[5]} монет"
 
@@ -124,7 +128,7 @@ async def ensure(session: AsyncSession, user_id: int, now: datetime, is_plus: bo
     rows = []
     owned = await _owned_players(session, user_id)
     hours = {"daily": 24, "weekly": 24 * 7}
-    can_predict = {k: await _real_games_soon(session, now, h) for k, h in hours.items()}
+    can_predict = {k: False for k in hours}  # predictions are closed
     daily_n = economy.PLUS_DAILY_QUEST_COUNT if is_plus else economy.DAILY_QUEST_COUNT
     for kind, pool, count in (
         ("daily", economy.DAILY_QUESTS, daily_n),

@@ -2,13 +2,15 @@
 
 Messages are counted in chat_activity.raw (any message of 2+ characters or media, 3 s apart,
 no repeats of one's own previous message). Steps are paid through grant_once, to every player
-of the bot — also to players who join later, until COMMUNITY_GRACE_DAYS after the end.
+of the bot — also to players who join later, for the event's grace days after the end.
+Several events are listed in economy.COMMUNITY_EVENTS; the current one is the one shown now,
+otherwise the next one. Every grant and setting key starts with the event's own `key`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -19,24 +21,56 @@ from hockey_bot.game import economy, loot
 from hockey_bot.game.ledger import grant_once
 
 MSK = timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)
-GOAL = economy.COMMUNITY_STEPS[-1][0]
 
 
-def start() -> datetime:
-    return datetime.fromisoformat(economy.COMMUNITY_START)
+def _bounds(ev: dict) -> tuple[datetime, datetime, datetime]:
+    a, b = datetime.fromisoformat(ev["start"]), datetime.fromisoformat(ev["end"])
+    return a, b, b + timedelta(days=ev["grace"])
 
 
-def end() -> datetime:
-    return datetime.fromisoformat(economy.COMMUNITY_END)
+def current(now: datetime | None = None) -> dict:
+    """The event shown now; between events the next one; after all of them the last one."""
+    now = now or datetime.now(UTC)
+    events = sorted(economy.COMMUNITY_EVENTS, key=lambda e: e["start"])
+    for ev in events:
+        if now < _bounds(ev)[2]:
+            return ev
+    return events[-1]
+
+
+def steps(now: datetime | None = None) -> tuple:
+    return current(now)["steps"]
+
+
+def goal(now: datetime | None = None) -> int:
+    return steps(now)[-1][0]
+
+
+def title(now: datetime | None = None) -> str:
+    return current(now)["title"]
+
+
+def key(suffix: str, now: datetime | None = None) -> str:
+    return f"{current(now)['key']}:{suffix}"
+
+
+def start(now: datetime | None = None) -> datetime:
+    return _bounds(current(now))[0]
+
+
+def end(now: datetime | None = None) -> datetime:
+    return _bounds(current(now))[1]
 
 
 def is_active(now: datetime) -> bool:
-    return start() <= now < end()
+    a, b, _ = _bounds(current(now))
+    return a <= now < b
 
 
 def is_visible(now: datetime) -> bool:
     """Shown in the menu from the start until the grace period is over."""
-    return start() <= now < end() + timedelta(days=economy.COMMUNITY_GRACE_DAYS)
+    a, _, c = _bounds(current(now))
+    return a <= now < c
 
 
 def _days() -> tuple[date, date]:
@@ -60,17 +94,23 @@ async def record(session: AsyncSession, tg_id: int, name: str, day: date) -> Non
 async def total(session: AsyncSession) -> int:
     first, last = _days()
     value = await session.scalar(
-        select(func.coalesce(func.sum(ChatActivity.raw), 0)).where(
+        select(func.coalesce(func.sum(_counted()), 0)).where(
             ChatActivity.day >= first, ChatActivity.day <= last
         )
     )
     return int(value or 0)
 
 
+def _counted():
+    # raw counts only while an event runs; the daily-top counter runs always (stricter), so the
+    # larger of the two keeps the messages written on the first day before the event went live
+    return func.greatest(ChatActivity.raw, ChatActivity.messages)
+
+
 async def contribution(session: AsyncSession, tg_id: int) -> int:
     first, last = _days()
     value = await session.scalar(
-        select(func.coalesce(func.sum(ChatActivity.raw), 0)).where(
+        select(func.coalesce(func.sum(_counted()), 0)).where(
             ChatActivity.tg_id == tg_id, ChatActivity.day >= first, ChatActivity.day <= last
         )
     )
@@ -79,7 +119,7 @@ async def contribution(session: AsyncSession, tg_id: int) -> int:
 
 def reached(count: int) -> list[int]:
     """Indexes of the reached steps."""
-    return [i for i, (need, _) in enumerate(economy.COMMUNITY_STEPS) if count >= need]
+    return [i for i, (need, _) in enumerate(steps()) if count >= need]
 
 
 def reward_text(rewards) -> str:
@@ -88,7 +128,13 @@ def reward_text(rewards) -> str:
         if kind == "coins":
             parts.append(f"{value} монет")
         elif kind == "pack":
-            parts.append("пак из 3 карточек" if value == "standard" else "карточка")
+            parts.append(
+                {
+                    "standard": "3 карты на выбор",
+                    "bye5": "Bye Bye Pack: 5 карт",
+                    "pick72": "карта на выбор до 72",
+                }.get(str(value), "карта на выбор")
+            )
         elif kind == "card":
             parts.append(
                 {"first_line": "карта First Line", "totw": "карта Team of the Week"}.get(
@@ -109,15 +155,16 @@ def prose(rewards) -> str:
 
 
 async def _grant_step(session: AsyncSession, user: User, index: int) -> bool:
-    need, rewards = economy.COMMUNITY_STEPS[index]
-    key = f"community:{need}"
-    if not await grant_once(session, user.id, key):
+    need, rewards = steps()[index]
+    grant_key = key(str(need))
+    if not await grant_once(session, user.id, grant_key):
         return False
     for i, (kind, value) in enumerate(rewards):
-        sub = f"{key}:{i}"
+        sub = f"{grant_key}:{i}"
         if kind == "community_card":
-            if economy.COMMUNITY_CARD:
-                await loot.grant(session, user, "template", (economy.COMMUNITY_CARD, 0), sub)
+            card = current()["card"]
+            if card:
+                await loot.grant(session, user, "template", (card, 0), sub)
             continue
         await loot.grant(session, user, kind, value, sub)
     return True
@@ -125,8 +172,7 @@ async def _grant_step(session: AsyncSession, user: User, index: int) -> bool:
 
 async def pending_users(session: AsyncSession, index: int, limit: int = 500) -> list[User]:
     """Players who have not got this step yet."""
-    key = f"community:{economy.COMMUNITY_STEPS[index][0]}"
-    got = select(RewardGrant.user_id).where(RewardGrant.source_key == key)
+    got = select(RewardGrant.user_id).where(RewardGrant.source_key == key(str(steps()[index][0])))
     return list(
         (
             await session.scalars(

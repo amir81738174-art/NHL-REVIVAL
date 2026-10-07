@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
-from hockey_bot.db.models import Match, Pack, RewardGrant, User, UserCard
+from hockey_bot.db.models import Match, Pack, RewardGrant, User
 from hockey_bot.game import economy, loot, predictions, totw, users
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.realsources import RealGame, parse_flashscore, parse_nhl_schedule
@@ -148,19 +148,20 @@ async def test_special_collections_are_obtainable(session_factory):
     uid = await player(sf, 7301, "KHL")
     async with sf() as s, s.begin():
         user = await s.get(User, uid)
+        from .picks import take_all
+
         for i, col in enumerate(("first_line", "totw", "prediction_pass")):
-            reward = await loot.grant(s, user, "card", col, f"test:{i}", random.Random(i))
-            assert reward and reward.card_id
-        fl = await s.scalar(
-            select(UserCard).where(UserCard.user_id == uid, UserCard.source == "test:0")
-        )
-        assert fl is not None
+            reward = await loot.grant(s, user, "card", col, f"test:{i}")
+            assert reward and reward.kind == "pack" and "на выбор" in reward.text
+        got = await take_all(s, uid)
+        assert [c.collection for c in got] == ["first_line", "totw", "prediction_pass"]
+        assert got[0].league == "KHL"  # First Line of the player's own league
         pack = await loot.grant(s, user, "pack", "single", "test:p")
         assert pack and await s.scalar(select(Pack).where(Pack.source_key == "test:p"))
         assert await loot.grant(s, user, "pack", "single", "test:p") is None  # idempotent
-    rng = random.Random(1)
-    codes = {loot.roll_trophy(rng)[0] for _ in range(5000)}
-    assert codes == {row[0] for row in economy.TROPHY_TABLE}
+    # trophies are a fixed ladder: the same win number always gives the same trophy
+    assert [loot.trophy(n) for n in range(1, 9)] == list(economy.TROPHY_LADDER)
+    assert loot.trophy(99) == economy.TROPHY_LADDER[-1]
 
 
 async def test_team_of_the_week_awards_top_players_once(session_factory):

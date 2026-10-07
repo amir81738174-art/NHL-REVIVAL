@@ -71,3 +71,14 @@ class PredCb(CallbackData, prefix="pr"):
 
 class ShopCb(CallbackData, prefix="sh"):
     action: str  # pass | plus | plus_buy
+
+
+class ChooseCb(CallbackData, prefix="cp"):
+    """A card choice: list (filter + page), view one card, take it."""
+
+    action: str  # list | view | take
+    pid: int  # the pack row (not `pack`: CallbackData has a pack() method)
+    slot: str = ""
+    page: int = 0
+    idx: int = -1
+    h: str = ""  # first chars of the template id hash: the list did not change under the button

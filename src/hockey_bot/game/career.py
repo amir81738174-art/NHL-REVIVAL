@@ -47,7 +47,7 @@ def reward_name(kind: str, value) -> str:
         word = "карточки" if 2 <= int(value) <= 4 else "карточек"
         return f"{value} {word} по одной"
     if kind == "pack":
-        return "пак из 3 карточек" if value == 1 else f"{value} пака из 3 карточек"
+        return "3 карты на выбор" if value == 1 else f"{value} × 3 карты на выбор"
     if kind == "totw":
         return "карта Team of the Week"
     return "эксклюзивная карта Зала славы"
@@ -117,8 +117,13 @@ async def claim(session: AsyncSession, user: User) -> list[str]:
         key = f"career:{need}"
         if not await grant_once(session, user.id, key, {"points": user.career_points}):
             continue
-        for text in await _grant(session, user, kind, value, key):
-            texts.append(f"Путь в Зал славы · {need:,}: {text}".replace(",", " "))
+        got = await _grant(session, user, kind, value, key)
+        from hockey_bot.game import credits
+
+        if n := await credits.on_career_step(session, user, need):
+            got.append(f"{n} кредитов")
+        if got:
+            texts.append(f"Путь в Зал славы · {need:,}: {' + '.join(got)}".replace(",", " "))
     return texts
 
 

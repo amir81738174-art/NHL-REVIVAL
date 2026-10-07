@@ -81,24 +81,18 @@ async def seed_reference_data(session: AsyncSession, now: datetime | None = None
         .on_conflict_do_nothing()
     )
     products = [
-        {
-            "code": "pack_single_coins",
-            "title": "Одна карточка",
-            "kind": "pack",
-            "price_coins": economy.SINGLE_PACK_PRICE,
-            "price_stars": None,
-            "payload": {"pack_type": "single"},
-            "enabled": True,
-        },
-        {
-            "code": "pack_standard_coins",
-            "title": "Стандартный пак",
-            "kind": "pack",
-            "price_coins": economy.STANDARD_PACK_PRICE,
-            "price_stars": None,
-            "payload": {"pack_type": "standard"},
-            "enabled": True,
-        },
+        *(
+            {
+                "code": f"pack_{kind}_coins",
+                "title": economy.PICKS[kind][0],
+                "kind": "pack",
+                "price_coins": price,
+                "price_stars": None,
+                "payload": {"pack_type": kind},
+                "enabled": True,
+            }
+            for kind, price in economy.SHOP_PRICES.items()
+        ),
         {
             "code": "pack_premium_stars",
             "title": "Премиум-пак",

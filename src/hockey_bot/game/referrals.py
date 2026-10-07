@@ -54,15 +54,14 @@ async def attach(session: AsyncSession, user: User, inviter_id: int, now: dateti
 
 
 def describe(kind: str, value: object) -> str:
-    from hockey_bot.game.loot import COLLECTION_TITLES
-    from hockey_bot.game.packs import PACK_NAMES
+    from hockey_bot.game.packs import pack_name
 
     if kind == "coins":
         return f"{value} монет"
     if kind == "pack":
-        return PACK_NAMES.get(str(value), "Пак")
+        return pack_name(str(value))
     if kind == "card":
-        return f"Карточка {COLLECTION_TITLES.get(str(value), str(value))}"
+        return pack_name(f"pick:{value}")
     if kind == "plus":
         return f"FACEOFF+ на {value} дней"
     if kind == "template":

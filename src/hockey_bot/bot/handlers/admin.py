@@ -52,7 +52,7 @@ ADMIN_HELP = (
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
-    "/give_pack &lt;tg_id|#id&gt; &lt;cap_hit|standard|single&gt; — выдать пак для теста\n"
+    "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
     "/real_result &lt;id&gt; &lt;хозяева&gt; &lt;гости&gt; — вписать итоговый счёт (с ОТ/буллитами)"
 )
@@ -178,7 +178,7 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             parts = args(command, 2)
             async with sf() as s, s.begin():
                 user = await admin.give_pack(s, message.from_user.id, parts[0], parts[1])
-            return f"Пак {escape(parts[1])} выдан игроку #{user.id} — он в «Паки»"
+            return f"Выбор {escape(parts[1])} выдан игроку #{user.id}: он в «Магазине»"
 
         await run(message, do)
 

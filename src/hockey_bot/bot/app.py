@@ -15,6 +15,7 @@ from hockey_bot.bot.handlers import (
     admin,
     collection,
     common,
+    credits,
     halloween,
     legal,
     partner,
@@ -22,6 +23,7 @@ from hockey_bot.bot.handlers import (
     predict,
     shop,
     steampunk,
+    themes,
     trades,
 )
 from hockey_bot.bot.middlewares import (
@@ -43,10 +45,11 @@ COMMANDS = [
     BotCommand(command="challenge", description="Вызвать друга"),
     BotCommand(command="lineup", description="Состав"),
     BotCommand(command="cards", description="Коллекция"),
-    BotCommand(command="packs", description="Паки"),
+    BotCommand(command="packs", description="Магазин"),
     BotCommand(command="trades", description="Обмены карточками"),
     BotCommand(command="friends", description="Позови друзей"),
-    BotCommand(command="predict", description="Прогнозы на НХЛ и КХЛ"),
+    BotCommand(command="themes", description="Оформление"),
+    BotCommand(command="credits", description="Кредиты"),
     BotCommand(command="quests", description="Квесты"),
     BotCommand(command="pass", description="FACEOFF Pass"),
     BotCommand(command="plus", description="Подписка FACEOFF+"),
@@ -118,6 +121,8 @@ def build_dispatcher(
     dp.include_router(partner.router.build())
     dp.include_router(halloween.router.build())
     dp.include_router(steampunk.router.build())
+    dp.include_router(themes.router.build())
+    dp.include_router(credits.router.build())
     dp.include_router(common.router.build())
     dp.include_router(collection.router.build())
     dp.include_router(play.router.build())
