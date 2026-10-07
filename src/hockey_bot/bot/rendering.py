@@ -2354,9 +2354,7 @@ def render_shop(text: str, cards: list) -> bytes:
     gift = any("Подарок дня: готов" in ln for ln in lines)
     plus_line = _find(lines, r"^FACEOFF\+: (.+)$")
     daily = [
-        m.groups()
-        for m in (re.match(r"^Карта дня \d+: .+?: (\d+) монет(.*)$", ln) for ln in lines)
-        if m
+        m.groups() for m in (re.match(r"^\d+\.\s.+ · (\d+) монет\S*(.*)$", ln) for ln in lines) if m
     ]
     waiting = _find(lines, r"^Карт к выбору: (\d+)")
     from hockey_bot.game import shop as shop_mod

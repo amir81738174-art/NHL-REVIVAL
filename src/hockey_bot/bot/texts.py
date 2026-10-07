@@ -1226,29 +1226,43 @@ def _left_time(until) -> str:
     return f"{seconds // 3600} ч {seconds % 3600 // 60} мин"
 
 
+def coins_word(n: int) -> str:
+    n = abs(int(n))
+    if n % 10 == 1 and n % 100 != 11:
+        return "монета"
+    return "монеты" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "монет"
+
+
 def shop_text(view, waiting: int, now) -> str:
-    lines = [icon("packs", "🛒") + "<b>Магазин</b> · обновится через " + _left_time(view.reset_at)]
-    lines.append(f"Баланс: {view.coins} монет")
-    lines.append("")
-    lines.append(
-        "Подарок дня: " + ("готов, заберите" if view.gift_ready else "забран, новый в 00:00")
-    )
+    from hockey_bot.game import credits
+
+    lines = [
+        icon("packs", "🛒") + "<b>Магазин</b> · обновится через " + _left_time(view.reset_at),
+        "",
+        icon("coin", "🪙") + f"Баланс: <b>{view.coins}</b> {coins_word(view.coins)}",
+        icon("packs", "🎁")
+        + "Подарок дня: "
+        + ("готов, заберите кнопкой ниже" if view.gift_ready else "забран, новый в 00:00 МСК"),
+    ]
     if view.is_plus:
         lines.append("FACEOFF+: " + ("бонус дня готов" if view.plus_ready else "бонус дня забран"))
-    lines += ["", "<b>Акции</b>"]
-    for o in view.offers:
-        until = f" до {_date(o.ends - timedelta(seconds=1))}" if o.ends else ""
-        lines.append(f"Акция: {o.title}: {o.price_rub} ₽{until}")
+    if view.offers:
+        lines += ["", "<b>Акции</b>"]
+        for o in view.offers:
+            until = f" до {_date(o.ends - timedelta(seconds=1))}" if o.ends else ""
+            lines.append(f"Акция: {o.title}: {o.price_rub} ₽{until}")
     lines += ["", "<b>Карты дня</b> · одинаковые для всех, видно до покупки"]
     for i, (t, price) in enumerate(zip(view.cards, view.prices, strict=False)):
         done = " · куплено" if i in view.bought else ""
         plus_slot = " · FACEOFF+" if i >= len(economy.SHOP_DAILY_SLOTS) else ""
         lines.append(
-            f"Карта дня {i + 1}: {t.last_name.title()} · {t.base_ovr} · {t.position}: "
-            f"{price} монет{done}{plus_slot}"
+            f"{i + 1}. "
+            + pos_icon(t.position)
+            + f"<b>{escape(credits.name(t.last_name))}</b> · {t.position} · OVR <b>{t.base_ovr}</b>"
+            f" · {escape(t.club_ru)} · {price} {coins_word(price)}{done}{plus_slot}"
         )
     if waiting:
-        lines += ["", f"Карт к выбору: <b>{waiting}</b>"]
+        lines += ["", f"Карт к выбору: <b>{waiting}</b>. Нажмите «Выбрать» ниже."]
     return "\n".join(lines)
 
 
