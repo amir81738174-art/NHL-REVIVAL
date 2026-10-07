@@ -503,6 +503,6 @@ SP_CRAFT: tuple[tuple[str, int, int, str], ...] = (  # template, blueprints, gea
 )
 # «Ранний доступ»: 3 different Steampunk pack cards + 2 Steampunk packs (no guaranteed card).
 SP_BUNDLE_PRICE_RUB = 800
-SP_BUNDLE_SALE = ("2026-11-12T21:00:00+00:00", SP_END)  # 13.11 00:00 MSK – end of the event
+SP_BUNDLE_SALE = ("2026-11-08T21:00:00+00:00", SP_END)  # 09.11 00:00 MSK (a week early) – end
 SP_BUNDLE_CARDS = 3
 SP_BUNDLE_PACKS = 2
