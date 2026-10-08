@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import CardTemplate, RewardGrant, User
-from hockey_bot.game import economy, loot, plus
+from hockey_bot.game import economy, loot, plus, sales
 from hockey_bot.game.cards import add_card
 from hockey_bot.game.errors import AlreadyDone, GameError, NotFound
 from hockey_bot.game.ledger import change_coins, grant_once
@@ -89,7 +89,7 @@ async def buy_daily(session: AsyncSession, user: User, slot: int, now: datetime)
     key = f"shop:{msk_day(now).isoformat()}:{slot}"
     if not await grant_once(session, user.id, key, {"template": tpl.id}):
         raise AlreadyDone("Эту карту дня вы уже купили. Новые карты в 00:00 МСК.")
-    price = plus.price(card_price(tpl.base_ovr), is_plus)
+    price = plus.price(sales.price(card_price(tpl.base_ovr), "shop", now), is_plus)
     await change_coins(session, user.id, -price, "shop_card", key)
     return await add_card(session, user.id, tpl.id, source=key[:48]), price
 
@@ -245,7 +245,9 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
         coins=user.coins,
         is_plus=is_plus,
         cards=cards,
-        prices=[plus.price(card_price(t.base_ovr), is_plus) for t in cards],
+        prices=[
+            plus.price(sales.price(card_price(t.base_ovr), "shop", now), is_plus) for t in cards
+        ],
         bought=await bought_today(session, user.id, now),
         gift_ready=gift_ready(keys, now),
         plus_ready=is_plus and await plus_bonus_ready(session, user.id, now),

@@ -98,8 +98,8 @@ def main_menu() -> InlineKeyboardMarkup:
         ],
         [
             _btn("Магазин", MenuCb(action="packs"), "packs"),
+            _btn("Сборки", MenuCb(action="sbc"), "cards", "success"),
             _btn("Квесты", MenuCb(action="quests"), "trophy"),
-            _btn("Обмены", MenuCb(action="trades"), "cards"),
         ],
         [_btn("Путь в Зал славы", MenuCb(action="career"), "trophy", "primary")],
         [
@@ -123,6 +123,7 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Поддержка", MenuCb(action="support"), "help"),
         ],
         [
+            _btn("Обмены", MenuCb(action="trades"), "cards"),
             _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
             _btn("Наши соцсети", MenuCb(action="social"), "cards"),
         ],
@@ -409,7 +410,9 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
     if can_trade:
         kb.row(_btn("Обменять", MenuCb(action="trades"), "cards", "primary"))
     if card.level < economy.MAX_LEVEL:
-        cost = economy.UPGRADE_COSTS[card.level]
+        from hockey_bot.game.cards import upgrade_cost
+
+        cost = upgrade_cost(card.level)
         need = economy.UPGRADE_XP[card.level]
         label = (
             f"Улучшить до +{card.level + 1} за {cost} монет"
@@ -459,7 +462,7 @@ def packs(
         for kind, price in economy.SHOP_PRICES.items():
             kb.row(
                 _btn(
-                    f"{economy.PICKS[kind][0]} · {price} монет",
+                    f"{economy.PICKS[kind][0]} · {_sale_price(price)} монет",
                     PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
                 )
             )
@@ -1021,12 +1024,19 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     return kb.as_markup()
 
 
+def _sale_price(price: int) -> str:
+    from hockey_bot.game import sales
+
+    now = sales.price(price, "shop")
+    return f"{now} (было {price})" if now != price else str(now)
+
+
 def shop_tiers() -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     for kind, price in economy.SHOP_PRICES.items():
         kb.row(
             _btn(
-                f"{economy.PICKS[kind][0]} · {price} монет",
+                f"{economy.PICKS[kind][0]} · {_sale_price(price)} монет",
                 PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
             )
         )
@@ -1055,3 +1065,24 @@ def offer(code: str) -> InlineKeyboardMarkup:
             [_btn("Магазин", MenuCb(action="packs"), "packs")],
         ]
     )
+
+
+def sbc_list(rows) -> InlineKeyboardMarkup:
+    """rows: (code, label, ready)."""
+    from hockey_bot.bot.callbacks import SbcCb
+
+    kb = InlineKeyboardBuilder()
+    for code, label, ready in rows:
+        kb.row(_btn(label, SbcCb(action="view", code=code), "cards", "success" if ready else None))
+    kb.row(_btn("Меню", MenuCb(action="main")))
+    return kb.as_markup()
+
+
+def sbc_detail(code: str, h: str | None) -> InlineKeyboardMarkup:
+    from hockey_bot.bot.callbacks import SbcCb
+
+    kb = InlineKeyboardBuilder()
+    if h:
+        kb.row(_btn("Сдать эти карты", SbcCb(action="done", code=code, h=h), "cards", "success"))
+    kb.row(_btn("Все сборки", SbcCb(action="list")), _btn("Коллекция", CardsCb(page=0), "cards"))
+    return kb.as_markup()

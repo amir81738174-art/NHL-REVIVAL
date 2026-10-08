@@ -270,6 +270,13 @@ async def set_slot(session: AsyncSession, user_id: int, slot: str, card_id: int)
     await session.flush()
 
 
+def upgrade_cost(level: int) -> int:
+    """Coins for the next level, with a running sale (the same number on screen and charged)."""
+    from hockey_bot.game import sales
+
+    return sales.price(economy.UPGRADE_COSTS[level], "upgrade")
+
+
 async def upgrade_card(
     session: AsyncSession, user_id: int, card_id: int, from_level: int
 ) -> OwnedCard:
@@ -283,7 +290,7 @@ async def upgrade_card(
         raise GameError(
             f"Не хватает опыта: {card.xp} из {need}. Карточка получает опыт в матчах в составе."
         )
-    cost = economy.UPGRADE_COSTS[card.level]
+    cost = upgrade_cost(card.level)
     applied = await change_coins(
         session, user_id, -cost, "upgrade", f"upgrade:{card_id}:{card.level + 1}"
     )

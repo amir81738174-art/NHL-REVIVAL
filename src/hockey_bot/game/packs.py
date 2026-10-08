@@ -216,10 +216,11 @@ async def buy_pack_with_coins(
     product = await session.get(Product, code) if code else None
     if product is None or not product.enabled or product.price_coins is None:
         raise GameError("Магазин сейчас недоступен.")
-    from hockey_bot.game import plus
+    from hockey_bot.game import plus, sales
 
     amount = plus.price(
-        product.price_coins, await plus.is_plus(session, user_id, datetime.now(UTC))
+        sales.price(product.price_coins, "shop"),
+        await plus.is_plus(session, user_id, datetime.now(UTC)),
     )
     key = f"coins:{user_id}:{idempotency_key}"
     stmt = (

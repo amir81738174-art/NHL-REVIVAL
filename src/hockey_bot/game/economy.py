@@ -51,6 +51,7 @@ PICKS: dict[str, tuple[str, int, str, int | None]] = {
     "single": ("Карта на выбор · до 69", 1, "default", 69),
     "standard": ("3 карты на выбор · до 70", 3, "default", 70),
     "pick72": ("Карта на выбор · до 72", 1, "default", 72),
+    "pick73": ("Карта на выбор · до 73", 1, "default", 73),
     "pick74": ("Карта на выбор · до 74", 1, "default", 74),
     "pick75": ("Карта на выбор · до 75", 1, "default", 75),
     "bye5": ("Bye Bye Pack · 5 карт до 74", 5, "default", 74),
@@ -649,4 +650,100 @@ CREDIT_ROAD = (
     "tots:NHL_TAMPA_BAY_86_KUCHEROV",
     "tots:NHL_COLORADO_8_MAKAR",
     "tots:NHL_EDMONTON_97_MCDAVID",
+)
+
+
+# --- Squad building challenges «Сборки» (game/sbc.py): hand in usual cards, get a known reward ---
+# Nothing random: conditions, reward and the exact cards are shown before confirming.
+# repeat: once | daily | weekly (Moscow time; a week starts on Monday).
+SBC: tuple[dict, ...] = (
+    {
+        "code": "first",
+        "title": "Первая сборка",
+        "repeat": "once",
+        "count": 3,
+        "rewards": (("pack", "pick72"), ("coins", 200)),
+    },
+    {
+        "code": "daily",
+        "title": "Сборка дня",
+        "repeat": "daily",
+        "count": 5,
+        "rewards": (("pack", "pick72"),),
+    },
+    {
+        "code": "club",
+        "title": "Клубная тройка",
+        "repeat": "daily",
+        "count": 3,
+        "same_club": True,
+        "rewards": (("pack", "pick73"),),
+    },
+    {
+        "code": "nhl",
+        "title": "Звено НХЛ",
+        "repeat": "weekly",
+        "count": 6,
+        "league": "NHL",
+        "min_avg": 69,
+        "rewards": (("pack", "pick74"),),
+    },
+    {
+        "code": "khl",
+        "title": "Звено КХЛ",
+        "repeat": "weekly",
+        "count": 6,
+        "league": "KHL",
+        "min_avg": 69,
+        "rewards": (("pack", "pick74"),),
+    },
+    {
+        "code": "line",
+        "title": "Полное звено",
+        "repeat": "weekly",
+        "count": 6,
+        "positions": ("LW", "C", "RW", "LD", "RD", "G"),
+        "min_avg": 70,
+        "rewards": (("card", "totw"),),
+    },
+    {
+        "code": "vets",
+        "title": "Ветераны",
+        "repeat": "weekly",
+        "count": 4,
+        "min_each": 72,
+        "rewards": (("pack", "pick75"), ("coins", 500)),
+    },
+    {
+        "code": "elite",
+        "title": "Элита",
+        "repeat": "once",
+        "count": 8,
+        "min_avg": 72,
+        "rewards": (("card", "first_ice"),),
+    },
+    {
+        "code": "legend",
+        "title": "Легенда",
+        "repeat": "once",
+        "count": 10,
+        "min_avg": 73,
+        "rewards": (("card", "prediction_pass"), ("coins", 1000)),
+    },
+)
+# A card of base OVR WALKOUT_MIN_OVR+ taken from a choice gets a walkout (league, club, card).
+WALKOUT_MIN_OVR = 74
+
+# --- Sales: coin prices (cards of the day, choices for coins, upgrades) for a fixed period ------
+# (start UTC, end UTC, percent off, title, scope). Scopes: shop (cards of the day and choices for
+# coins) and upgrade. Nothing is sold for money here; FACEOFF+ discount applies on top.
+SALES: tuple[tuple[str, str, int, str, str], ...] = (
+    ("2026-10-08T21:00:00+00:00", "2026-10-11T21:00:00+00:00", 30, "Скидки выходного дня", "shop"),
+    (
+        "2026-10-08T21:00:00+00:00",
+        "2026-10-11T21:00:00+00:00",
+        25,
+        "Скидки выходного дня",
+        "upgrade",
+    ),
 )

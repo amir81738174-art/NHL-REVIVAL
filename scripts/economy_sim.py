@@ -192,6 +192,7 @@ class Player:
             if day % 7 == 0:
                 self.choice(74, free=False)
         self.coins += ACHIEVEMENT_COINS_PER_DAY * min(1, self.matches / 33)
+        self._sbc(day)
         steps = E.CAREER_STEPS
         while self.career_step < len(steps) and self.career >= steps[self.career_step][0]:
             need, kind, value = steps[self.career_step]
@@ -209,6 +210,26 @@ class Player:
                 self.take(76)
             elif kind == "exclusive":
                 self.take(BY_ID[value]["base_ovr"])
+
+    def _sbc(self, day: int) -> None:
+        """Сборки: spare free cards are handed in. Approximation: a player with 22+ matches a
+        day has the spare cards for the daily ones; the weekly ones need 33+ matches."""
+        if self.matches < 22:
+            return
+        for spec in E.SBC:
+            if spec["repeat"] == "once" and day > 3:
+                continue
+            if spec["repeat"] == "weekly" and (day % 7 != 6 or self.matches < 33):
+                continue
+            if spec["repeat"] == "once" and spec.get("min_avg", 0) >= 72:
+                continue  # elite / legend: not modelled (needs 72+ spares)
+            for kind, value in spec["rewards"]:
+                if kind == "coins":
+                    self.coins += value
+                elif kind == "pack":
+                    self.choice(E.PICKS[value][3], free=False)
+                elif kind == "card":
+                    self.take(76)
 
     def _spend(self) -> None:
         shop = []

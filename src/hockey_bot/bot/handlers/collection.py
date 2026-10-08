@@ -296,10 +296,14 @@ async def on_daily_card(query: CallbackQuery, callback_data: MenuCb, sf, user: U
 async def on_tiers(query: CallbackQuery, sf, user: User) -> None:
     async with sf() as session:
         fresh = await session.get(User, user.id)
+    from hockey_bot.game import sales
+
     lines = [texts.icon("cards", "🃏") + "<b>Карты на выбор за монеты</b>", ""]
     lines.append("Любой игрок до нужного рейтинга: вы сами выбираете его из полного списка.")
     for kind, price in economy.SHOP_PRICES.items():
-        lines.append(f"{economy.PICKS[kind][0]}: {price} монет")
+        now_price = sales.price(price, "shop")
+        old = f" (было {price})" if now_price != price else ""
+        lines.append(f"{economy.PICKS[kind][0]}: {now_price} монет{old}")
     lines.append(f"\nБаланс: {fresh.coins} монет")
     await query.answer()
     await show(query, "\n".join(lines), keyboards.shop_tiers(), visual="packs")
@@ -428,6 +432,10 @@ async def on_choose(query: CallbackQuery, callback_data: ChooseCb, sf, user: Use
         )
         return
     await query.answer("Карта ваша")
+    if tpl.base_ovr >= economy.WALKOUT_MIN_OVR and query.message is not None:
+        from hockey_bot.bot import walkout
+
+        await walkout.play(query.bot, query.message.chat.id, tpl)
     note = f"В коллекции: {card.name} · OVR {card.ovr}"
     if left > 0:
         await _choose_screen(query, sf, user, cb.pid, cb.slot, cb.page, note)

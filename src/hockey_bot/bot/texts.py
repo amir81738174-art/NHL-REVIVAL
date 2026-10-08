@@ -75,6 +75,7 @@ HELP = (
     "редких карточек First Line и Team of the Week.\n"
     "• Team of the Week: лучшие игроки недели по победам над людьми получают карточку TOTW.\n"
     "• Магазин: карты на выбор за монеты. Вы сами выбираете игрока, случайных карт нет.\n"
+    "• Сборки: сдайте ненужные карты по условию и получите карту получше (/sbc).\n"
     f"• Первые {economy.DAILY_BONUS_MATCHES} матчей дня дают x2 монет и опыта (сброс в 00:00 МСК).\n\n"
     f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — 3 карты на выбор бесплатно.\n"
     "Матчи с другом по ссылке — товарищеские: очки карт не меняются, монет вдвое меньше."
@@ -122,7 +123,9 @@ def card_details(card: OwnedCard, in_lineup: bool, trade_note: str | None = None
         f"Очки карты: <b>{card.trophies}</b> из {economy.TROPHY_MAX} · победа +{win} · поражение −{loss}"
     )
     if card.xp_needed is not None:
-        cost = economy.UPGRADE_COSTS[card.level]
+        from hockey_bot.game.cards import upgrade_cost
+
+        cost = upgrade_cost(card.level)
         lines.append(
             f"Опыт: {card.xp} из {card.xp_needed} до +{card.level + 1} · улучшение {cost} монет"
         )
@@ -1220,6 +1223,11 @@ def shop_text(view, waiting: int, now) -> str:
             else f"забран. Завтра: {_gift_title(view.day + timedelta(days=1))}"
         ),
     ]
+    from hockey_bot.game import sales
+
+    sale = sales.banner(now)
+    if sale:
+        lines.append(icon("plus", "🔥") + f"<b>{sale}</b>")
     if view.is_plus:
         lines.append("FACEOFF+: " + ("бонус дня готов" if view.plus_ready else "бонус дня забран"))
     if view.offers:
