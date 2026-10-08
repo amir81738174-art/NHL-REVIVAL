@@ -1,3 +1,22 @@
+# Economy
+
+> **Current state (08.10.2026).** The sections below describe economy v2 (06.10); the economy
+> rework of 07.10 replaced random packs with choices, added the shop of the day, credits and the
+> credits road. Hard rules of the payment provider: nothing random in anything a player gets or
+> buys, and no predictions on real games. What changed on 08.10:
+> - daily gift: a weekly calendar (`economy.DAILY_GIFT`, Monday first), not a random roll;
+> - every choice shows the whole list; a free choice of usual cards goes up to the weakest card of
+>   the line + 1, never above `FREE_PICK_SOFT_CAP` (72); bought choices keep their cap;
+> - mega quests: «Угадай 60 исходов» → «25 побед в ОТ/буллитах» (migration 0023);
+> - FACEOFF+ coins pro rata to the days granted;
+> - referrals and TOTW count only games with people;
+> - matchmaking by hidden rating, newcomers with newcomers (`MM_*` constants), then a bot.
+>
+> `python scripts/economy_sim.py` models six player profiles for 90 days with the constants of
+> `economy.py`; run it after every balance change. Known open problems (owner decisions): coins pile
+> up after ~30 days with nothing to buy, FACEOFF+ gives +3…+4 OVR over a free player with the same
+> play time (~70 % wins), FACEOFF Pass season 2 and Prediction Pass 2 are not configured yet.
+
 # Economy v2
 
 Goal set by the owner: coins are always slightly short, and a player who plays 1–2 hours a day

@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,15 +92,34 @@ async def list_unopened(session: AsyncSession, user_id: int) -> list[Pack]:
     )
 
 
-# choices bought with money, coins or gears show the whole list (no chance in anything bought);
-# free rewards show 3 cards to choose from (a free random offer, like a Brawl Stars drop)
-FULL_LIST_SOURCES = ("purchase:", "hw:bundle", "sp:bundle", "sp:card", "plusweek:", "admin:")
-OPTIONS = 3
+# Nothing is random: every choice shows the whole list. Bought choices keep their OVR cap; a free
+# reward of usual cards grows with the player (up to the weakest card of his line + 1, never above
+# economy.FREE_PICK_SOFT_CAP), so free cards stay useful after the first days.
+PAID_SOURCES = ("purchase:", "hw:bundle", "sp:bundle", "sp:card", "plusweek:", "admin:")
 
 
 def full_list(pack: Pack) -> bool:
-    # FACEOFF Pass+ rewards come with the paid subscription: the whole list too
-    return pack.source_key.startswith(FULL_LIST_SOURCES) or ":plus:" in pack.source_key
+    return True
+
+
+def is_free(pack: Pack) -> bool:
+    return not (pack.source_key.startswith(PAID_SOURCES) or ":plus:" in pack.source_key)
+
+
+async def free_cap(session: AsyncSession, user_id: int, max_ovr: int) -> int:
+    """OVR cap of a free choice of usual cards: the nominal cap or the line's weakest card + 1."""
+    from hockey_bot.db.models import LineupSlot
+
+    weakest = await session.scalar(
+        select(func.min(CardTemplate.base_ovr))
+        .select_from(LineupSlot)
+        .join(UserCard, UserCard.id == LineupSlot.user_card_id)
+        .join(CardTemplate, CardTemplate.id == UserCard.template_id)
+        .where(LineupSlot.user_id == user_id)
+    )
+    if weakest is None:
+        return max_ovr
+    return max(max_ovr, min(int(weakest) + 1, economy.FREE_PICK_SOFT_CAP))
 
 
 def left(pack: Pack) -> int:
@@ -143,6 +162,8 @@ async def eligible(
             CardTemplate.collection == col, CardTemplate.enabled.is_(True)
         )
         if max_ovr is not None:
+            if col == "default" and is_free(pack) and not attempt:
+                max_ovr = await free_cap(session, user_id, max_ovr)
             q = q.where(CardTemplate.base_ovr <= max_ovr)
         if col == "first_line":
             user = await session.get(User, user_id)
@@ -156,12 +177,6 @@ async def eligible(
             break
         _, _, col, max_ovr = FALLBACK  # nothing left to choose: a usual card up to 70
     pool = sorted(pool, key=lambda t: (-t.base_ovr, t.last_name, t.id))
-    if not full_list(pack):  # free reward: 3 cards, fixed for this pick of this row
-        import random
-
-        rng = random.Random(f"{pack.id}:{len(pack.contents or [])}")
-        picked = rng.sample(pool, min(OPTIONS, len(pool)))
-        return sorted(picked, key=lambda t: (-t.base_ovr, t.last_name, t.id))
     if slot:
         pool = [t for t in pool if _fits(slot, t.position)]
     return pool

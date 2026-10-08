@@ -37,6 +37,14 @@ EVENT_POINTS_LOSS = 3
 ELO_K = 32
 START_RATING = 1000
 
+# Matchmaking: pairs by hidden rating. Allowed gap = base + per second of waiting (the longer of
+# the two waits); newcomers meet newcomers first. A bot of the player's strength comes after
+# BOT_AFTER_SECONDS (20–32 s) if nobody fits.
+MM_BASE_WINDOW = 100
+MM_WINDOW_PER_SECOND = 15
+MM_NEWBIE_MATCHES = 20
+MM_TIER_RELAX_SECONDS = 45
+
 # Cards are never random: a «pack» is a right to choose cards yourself (the payment provider
 # allows no chance mechanics). type -> (title, picks, collection, max base OVR or None)
 PICKS: dict[str, tuple[str, int, str, int | None]] = {
@@ -52,6 +60,8 @@ SHOP_PRICES = {"single": 380, "standard": 1000, "pick72": 2500, "pick74": 5000, 
 STANDARD_PACK_PRICE = SHOP_PRICES["standard"]
 SINGLE_PACK_PRICE = SHOP_PRICES["single"]
 FREE_PACK_AFTER_MATCHES = 3
+# free choices of usual cards: up to the weakest card of the line + 1, but never above this
+FREE_PICK_SOFT_CAP = 72
 
 # Card upgrades: index = current level. Both coins and accumulated card XP are required.
 UPGRADE_COSTS = (400, 700, 1100, 1700, 2500)
@@ -385,11 +395,12 @@ PLAYER_QUEST_METRICS = ("play_with", "wins_with", "goals_by")
 # (code, title, metric, target, pass XP, reward kind, value)
 MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
     ("m_wins", "Одержи {n} побед за сезон", "wins", 150, 2000, "card", "totw"),
+    # predictions are closed: the second mega quest is about overtime and shootout wins
     (
-        "m_correct",
-        "Угадай {n} исходов за сезон",
-        "correct_predictions",
-        60,
+        "m_ot",
+        "Выиграй {n} матчей в ОТ или по буллитам за сезон",
+        "ot_wins",
+        25,
         1500,
         "pack",
         "standard",
@@ -575,14 +586,16 @@ SHOP_CARD_PRICE = {
     74: 3300,
     75: 4800,
 }
-# free daily gift: the only random thing in the game, and it is free. (weight, kind, value)
-DAILY_GIFT: tuple[tuple[int, str, object], ...] = (
-    (40, "coins", 100),
-    (25, "coins", 200),
-    (15, "pass_xp", 100),
-    (15, "pack", "single"),
-    (4, "pack", "standard"),
-    (1, "card", "totw"),
+# free daily gift: a calendar, nothing random. The same gift for everyone on a Moscow day,
+# shown before taking it; the week repeats. (kind, value) by weekday, Monday first.
+DAILY_GIFT: tuple[tuple[str, object], ...] = (
+    ("coins", 100),
+    ("coins", 150),
+    ("pass_xp", 150),
+    ("pack", "single"),
+    ("coins", 200),
+    ("pass_xp", 200),
+    ("pack", "standard"),
 )
 
 

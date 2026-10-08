@@ -8,7 +8,6 @@ from pathlib import Path
 from hockey_bot.bot.rendering import asset_name
 from hockey_bot.paths import project_root
 
-
 SKIP_DATA = {"season_cards_new"}  # work in progress, not used by the bot
 
 
