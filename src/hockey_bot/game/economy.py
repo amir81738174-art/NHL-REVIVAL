@@ -662,14 +662,14 @@ SBC: tuple[dict, ...] = (
         "title": "Первая сборка",
         "repeat": "once",
         "count": 3,
-        "rewards": (("pack", "pick72"), ("coins", 200)),
+        "rewards": (("pack", "pick75"), ("coins", 200)),
     },
     {
         "code": "daily",
         "title": "Сборка дня",
         "repeat": "daily",
         "count": 5,
-        "rewards": (("pack", "pick72"),),
+        "rewards": (("pack", "pick75"),),
     },
     {
         "code": "club",
@@ -677,7 +677,8 @@ SBC: tuple[dict, ...] = (
         "repeat": "daily",
         "count": 3,
         "same_club": True,
-        "rewards": (("pack", "pick73"),),
+        "min_each": 70,
+        "rewards": (("pack", "pick75"), ("coins", 300)),
     },
     {
         "code": "nhl",
@@ -685,8 +686,8 @@ SBC: tuple[dict, ...] = (
         "repeat": "weekly",
         "count": 6,
         "league": "NHL",
-        "min_avg": 69,
-        "rewards": (("pack", "pick74"),),
+        "min_avg": 72,
+        "rewards": (("card", "totw"),),
     },
     {
         "code": "khl",
@@ -694,8 +695,8 @@ SBC: tuple[dict, ...] = (
         "repeat": "weekly",
         "count": 6,
         "league": "KHL",
-        "min_avg": 69,
-        "rewards": (("pack", "pick74"),),
+        "min_avg": 72,
+        "rewards": (("card", "totw"),),
     },
     {
         "code": "line",
@@ -703,36 +704,34 @@ SBC: tuple[dict, ...] = (
         "repeat": "weekly",
         "count": 6,
         "positions": ("LW", "C", "RW", "LD", "RD", "G"),
-        "min_avg": 70,
-        "rewards": (("card", "totw"),),
+        "min_avg": 73,
+        "rewards": (("card", "first_ice"),),
     },
     {
         "code": "vets",
         "title": "Ветераны",
         "repeat": "weekly",
         "count": 4,
-        "min_each": 72,
-        "rewards": (("pack", "pick75"), ("coins", 500)),
+        "min_each": 74,
+        "rewards": (("card", "prediction_pass"),),
     },
     {
         "code": "elite",
         "title": "Элита",
         "repeat": "once",
         "count": 8,
-        "min_avg": 72,
-        "rewards": (("card", "first_ice"),),
+        "min_avg": 74,
+        "rewards": (("card", "prediction_pass"), ("coins", 1000)),
     },
     {
         "code": "legend",
         "title": "Легенда",
         "repeat": "once",
         "count": 10,
-        "min_avg": 73,
-        "rewards": (("card", "prediction_pass"), ("coins", 1000)),
+        "min_each": 75,
+        "rewards": (("card", "prediction_pass"), ("card", "prediction_pass"), ("coins", 2000)),
     },
 )
-# A card of base OVR WALKOUT_MIN_OVR+ taken from a choice gets a walkout (league, club, card).
-WALKOUT_MIN_OVR = 74
 
 # --- Sales: coin prices (cards of the day, choices for coins, upgrades) for a fixed period ------
 # (start UTC, end UTC, percent off, title, scope). Scopes: shop (cards of the day and choices for

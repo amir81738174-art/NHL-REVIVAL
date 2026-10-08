@@ -432,10 +432,6 @@ async def on_choose(query: CallbackQuery, callback_data: ChooseCb, sf, user: Use
         )
         return
     await query.answer("Карта ваша")
-    if tpl.base_ovr >= economy.WALKOUT_MIN_OVR and query.message is not None:
-        from hockey_bot.bot import walkout
-
-        await walkout.play(query.bot, query.message.chat.id, tpl)
     note = f"В коллекции: {card.name} · OVR {card.ovr}"
     if left > 0:
         await _choose_screen(query, sf, user, cb.pid, cb.slot, cb.page, note)

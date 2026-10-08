@@ -122,7 +122,7 @@ async def test_complete_hands_in_cards_once_and_keeps_the_line(session_factory):
         packs = (
             await s.scalars(select(Pack).where(Pack.user_id == uid, Pack.source_key.like("sbc:%")))
         ).all()
-        assert [p.pack_type for p in packs] == ["pick72"]
+        assert [p.pack_type for p in packs] == ["pick75"]
     async with sf() as s, s.begin():
         _, again, _ = await sbc.proposal(s, uid, "first", NOW)
         with pytest.raises((AlreadyDone, GameError)):

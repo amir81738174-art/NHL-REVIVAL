@@ -98,15 +98,19 @@ def conditions(spec: Spec) -> list[str]:
 def reward_text(spec: Spec) -> str:
     from hockey_bot.game.packs import pack_name
 
-    parts = []
+    parts: list[str] = []
+    counts: dict[str, int] = {}
     for kind, value in spec.rewards:
         if kind == "coins":
-            parts.append(f"{value} монет")
+            text = f"{value} монет"
         elif kind == "pack":
-            parts.append(pack_name(str(value)))
-        elif kind == "card":
-            parts.append(pack_name(f"pick:{value}"))
-    return " + ".join(parts)
+            text = pack_name(str(value))
+        else:
+            text = pack_name(f"pick:{value}")
+        if text not in counts:
+            parts.append(text)
+        counts[text] = counts.get(text, 0) + 1
+    return " + ".join(f"{counts[t]} × {t}" if counts[t] > 1 else t for t in parts)
 
 
 def _cards_word(n: int) -> str:
