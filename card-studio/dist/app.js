@@ -64,10 +64,17 @@ function drawPlagueMask(ctx,x,y,scale,theme){
   ctx.fillStyle=theme.accentB;ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=.78;for(const cx of [-42,38]){ctx.beginPath();ctx.arc(cx,-20,28,0,Math.PI*2);ctx.stroke();}
   ctx.beginPath();ctx.moveTo(12,22);ctx.quadraticCurveTo(92,14,156,48);ctx.stroke();ctx.restore();
 }
+// Collections drawn by their own file (starry.js, hw.js, sp.js, bs.js) supply every layer.
+function themeKit(){
+  const c=String(state.collection);
+  if(c.startsWith('starry'))return {motif:drawStarryMotif,header:drawStarryHeader,front:drawStarryFront,plate:drawStarryPlate,frame:drawStarryFrame};
+  if(/^hw\d/.test(c))return {motif:drawHwMotif,header:drawHwHeader,front:drawHwFront,plate:drawHwPlate,frame:drawHwFrame};
+  if(/^sp\d/.test(c))return {motif:drawSpMotif,header:drawSpHeader,front:drawSpFront,plate:drawSpPlate,frame:drawSpFrame};
+  if(/^bs\d/.test(c))return {motif:drawBsMotif,header:drawBsHeader,front:drawBsFront,plate:drawBsPlate,frame:drawBsFrame};
+  return null;
+}
 function drawCollectionMotif(ctx,theme){
-  if(String(state.collection).startsWith('starry')){drawStarryMotif(ctx,theme);return;}
-  if(/^hw\d/.test(state.collection)){drawHwMotif(ctx,theme);return;}
-  if(/^sp\d/.test(state.collection)){drawSpMotif(ctx,theme);return;}
+  const kit=themeKit();if(kit){kit.motif(ctx,theme);return;}
   if(state.collection==='default'){ctx.strokeStyle='#d1dae6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(680,385,310,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(680,385,210,0,Math.PI*2);ctx.stroke();return;}
   ctx.save();
   if(state.collection==='launch'){
@@ -101,11 +108,11 @@ function drawCollectionMotif(ctx,theme){
 function drawCard(canvas,level=state.level){
   const ctx=canvas.getContext('2d');const w=900,h=1260;canvas.width=w;canvas.height=h;
   ctx.clearRect(0,0,w,h);ctx.save();ctx.beginPath();ctx.roundRect(0,0,w,h,26);ctx.clip();
-  const theme=collections[state.collection]||collections.default;const isH=/^hw\d/.test(state.collection);const isP=/^sp\d/.test(state.collection);const isS=String(state.collection).startsWith('starry')||isH||isP;
+  const theme=collections[state.collection]||collections.default;const kit=themeKit();const isS=!!kit;
   const wash=ctx.createLinearGradient(0,100,800,820);wash.addColorStop(0,theme.surfaceA);wash.addColorStop(1,theme.surfaceB);ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
   drawCollectionMotif(ctx,theme);
   const collectionAccent=ctx.createLinearGradient(0,0,w,0);collectionAccent.addColorStop(0,theme.accentA||state.accent);collectionAccent.addColorStop(1,theme.accentB||state.accent);ctx.fillStyle=collectionAccent;ctx.fillRect(0,0,w,12);
-  if(isS)(isP?drawSpHeader:isH?drawHwHeader:drawStarryHeader)(ctx,theme);else{drawText(ctx,theme.label,48,65,state.collection==='default'?24:22,theme.ink,570);
+  if(isS)kit.header(ctx,theme);else{drawText(ctx,theme.label,48,65,state.collection==='default'?24:22,theme.ink,570);
   drawText(ctx,theme.issue||state.league,850,65,theme.issue?19:24,theme.issue?theme.muted:theme.ink,230,'Termina','right');
   ctx.fillStyle=theme.dark?'#38415a':'#b6c4d5';ctx.fillRect(48,90,804,2);}
   if(Number(state.number)>0)drawText(ctx,String(state.number).padStart(2,'0'),846,749,252,theme.numInk||(theme.dark?'#283148':'#ccd7e5'),560,'Termina','right');
@@ -120,9 +127,9 @@ function drawCard(canvas,level=state.level){
     drawText(ctx,initials.toUpperCase()||'—',536,545,86,theme.muted,265,'Termina','center');
     drawText(ctx,'NO PHOTO',536,715,19,theme.muted,300,'Termina','center');
   }
-  if(isS)(isP?drawSpFront:isH?drawHwFront:drawStarryFront)(ctx,theme);
+  if(isS)kit.front(ctx,theme);
   // OVR and position stay readable even with a wide uploaded image.
-  if(isS)(isP?drawSpPlate:isH?drawHwPlate:drawStarryPlate)(ctx,theme,level);else{roundRect(ctx,35,112,285,255,14,theme.plate);
+  if(isS)kit.plate(ctx,theme,level);else{roundRect(ctx,35,112,285,255,14,theme.plate);
   drawText(ctx,String(state.baseOvr+level),48,248,147,theme.ink,265);drawText(ctx,'OVR',55,281,20,theme.muted,200);
   roundRect(ctx,50,305,108,46,7,theme.ink);drawText(ctx,state.position,104,337,24,theme.dark?'#0a0f1c':'#fff',90,'Termina','center');}
   if(state.collection==='nhlmake'){
@@ -154,7 +161,7 @@ function drawCard(canvas,level=state.level){
   drawText(ctx,level===0?'BASE CARD':`UPGRADE +${level}`,48,1223,16,theme.statInk,370);
   drawText(ctx,theme.label.replaceAll(' ', '_'),620,1223,13,theme.muted,210,'Termina','right');
   for(let i=0;i<5;i++){roundRect(ctx,662+i*39,1208,28,8,4,i<level?(theme.accentA||state.accent):(theme.dark?'#343d59':'#d6dfeb'));}
-  if(isS)(isP?drawSpFrame:isH?drawHwFrame:drawStarryFrame)(ctx,theme);
+  if(isS)kit.frame(ctx,theme);
   ctx.restore();
 }
 function render(){
