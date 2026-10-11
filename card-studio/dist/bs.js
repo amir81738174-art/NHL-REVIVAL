@@ -74,7 +74,6 @@ function drawBsMotif(ctx,theme){
   ctx.strokeStyle='#ffffff40';ctx.lineWidth=2;for(const y of [796,820,842]){ctx.beginPath();for(let x=380;x<=900;x+=20)ctx.lineTo(x,y+Math.sin((x+y)/60)*4);ctx.stroke();}
   bsCliff(ctx,'#0a2a1c');
   bsMonument(ctx,118,690,1.05,BS.bronze,'#f2c230');
-  ctx.fillStyle=BS.gold;ctx.font='700 13px Arial';ctx.textAlign='center';ctx.fillText('САЛАВАТ ЮЛАЕВ',128,748);ctx.textAlign='left';
   ctx.restore();
 }
 function drawBsHeader(ctx,theme){
