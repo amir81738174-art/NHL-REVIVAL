@@ -37,7 +37,7 @@ const collectionRosters={
     {firstName:'KONSTANTIN',lastName:'OKULOV',league:'KHL',club:'AVANGARD',position:'RW',number:17,baseOvr:70,stats:[75,73,67,75,63,68],accent:'#C8102E',photoSrc:'player-photos/konstantin-okulov.png',editionLabel:'₽85M',rank:7}
   ]
 };
-const state = {collection:'default',firstName:'ALEXANDER',lastName:'OVECHKIN',league:'NHL',position:'LW',number:8,club:'WASHINGTON',baseOvr:84,stats:[82,91,83,85,76,87],goalieStats:[84,84,84,84,84,84],accent:'#2854d8',editionLabel:'',collectionRank:null,zoom:100,offsetX:0,offsetY:0,level:0,photo:null,photoData:null,photoName:'',demo:true};
+const state = {collection:'default',firstName:'ALEXANDER',lastName:'OVECHKIN',league:'NHL',position:'LW',number:8,club:'WASHINGTON',baseOvr:84,stats:[82,91,83,85,76,87],goalieStats:[84,84,84,84,84,84],accent:'#2854d8',editionLabel:'',collectionRank:null,zoom:100,offsetX:0,offsetY:0,level:0,photo:null,photoData:null,photoName:'',demo:true,exclusive:false};
 const requestedCollection=new URLSearchParams(location.search).get('collection');if(requestedCollection&&Object.hasOwn(collections,requestedCollection))state.collection=requestedCollection;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const status = (message,error=false) => {$('status').textContent=message;$('status').classList.toggle('error',error);};
@@ -151,6 +151,7 @@ function drawCard(canvas,level=state.level){
   const fade=ctx.createLinearGradient(0,765,0,855);fade.addColorStop(0,theme.band+'00');fade.addColorStop(1,theme.band);ctx.fillStyle=fade;ctx.fillRect(0,765,w,95);
   ctx.fillStyle=theme.band;ctx.fillRect(0,850,w,215);
   ctx.fillStyle=state.accent;ctx.fillRect(0,850,12,215);
+  if(state.exclusive)drawExclusiveBand(ctx,theme);
   drawText(ctx,state.firstName.toUpperCase(),48,908,28,theme.dark?theme.muted:'#c8d4e6',800);
   drawText(ctx,state.lastName.toUpperCase(),43,988,76,'#ffffff',806);
   drawText(ctx,state.club.toUpperCase(),48,1036,20,theme.dark?'#c7cee1':'#d7e1ef',780,'Arial');
@@ -162,6 +163,7 @@ function drawCard(canvas,level=state.level){
   drawText(ctx,theme.label.replaceAll(' ', '_'),620,1223,13,theme.muted,210,'Termina','right');
   for(let i=0;i<5;i++){roundRect(ctx,662+i*39,1208,28,8,4,i<level?(theme.accentA||state.accent):(theme.dark?'#343d59':'#d6dfeb'));}
   if(isS)kit.frame(ctx,theme);
+  if(state.exclusive)drawExclusiveFrame(ctx,theme);
   ctx.restore();
 }
 function render(){
@@ -198,6 +200,7 @@ function setup(){
   for(const id of ['zoom','offsetX','offsetY']){$(id).addEventListener('input',()=>{state[id]=Number($(id).value);render();});}
   document.querySelectorAll('.swatch').forEach(b=>b.addEventListener('click',()=>{state.accent=b.dataset.color;$('accent').value=state.accent;render();}));
   $('accent').addEventListener('input',()=>{state.accent=$('accent').value;render();});
+  $('exclusive').addEventListener('change',()=>{state.exclusive=$('exclusive').checked;render();});
   $('cardForm').addEventListener('submit',e=>e.preventDefault());populateCollectionRoster();createStatFields();render();
 }
 function populateCollectionRoster(){
@@ -235,7 +238,7 @@ function validateCard(){
 function safeName(){return `${state.lastName}-${state.firstName}`.normalize('NFC').replace(/[^\p{L}\p{N}_-]/gu,'-').replace(/-+/g,'-').slice(0,65)||'player';}
 function download(blob,name){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const a=$('downloadAgain');a.href=reader.result;a.download=name;a.textContent=`Скачать готовый файл · ${name}`;a.hidden=false;a.click();resolve();};reader.onerror=()=>reject(new Error('Не удалось подготовить скачивание. Попробуй ещё раз.'));reader.readAsDataURL(blob);});}
 function pngBlob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Не удалось создать PNG. Попробуй ещё раз.')),'image/png'));}
-function projectData(){return {schemaVersion:2,collection:state.collection,firstName:state.firstName,lastName:state.lastName,league:state.league,position:state.position,number:state.number,club:state.club,baseOvr:state.baseOvr,stats:[...state.stats],goalieStats:[...state.goalieStats],accent:state.accent,editionLabel:state.editionLabel,collectionRank:state.collectionRank,zoom:state.zoom,offsetX:state.offsetX,offsetY:state.offsetY,level:state.level,photoData:state.photoData,photoName:state.photoName,demo:state.demo};}
+function projectData(){return {schemaVersion:2,collection:state.collection,firstName:state.firstName,lastName:state.lastName,league:state.league,position:state.position,number:state.number,club:state.club,baseOvr:state.baseOvr,stats:[...state.stats],goalieStats:[...state.goalieStats],accent:state.accent,editionLabel:state.editionLabel,collectionRank:state.collectionRank,zoom:state.zoom,offsetX:state.offsetX,offsetY:state.offsetY,level:state.level,photoData:state.photoData,photoName:state.photoName,demo:state.demo,exclusive:state.exclusive};}
 function levelsData(){const tag=collections[state.collection].fileTag;return Array.from({length:6},(_,level)=>({level,ovr:state.baseOvr+level,stats:Object.fromEntries((state.position==='G'?goalieCodes:skaterCodes).map((key,i)=>[key,Math.min(99,activeStats()[i]+level)])),file:`${safeName()}_${tag}_L${level}_OVR${state.baseOvr+level}.png`}));}
 // ZIP STORE: PNG is already compressed. UTF-8 names, CRC32 and central directory.
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
@@ -256,7 +259,7 @@ async function exportZip(){
     // Freeze edits while rendering the complete series so a ZIP cannot mix players.
     $('cardForm').inert=true;$('levelStrip').inert=true;
     for(const item of levels){status(`Создаём карточку ${item.level+1} из 6…`);drawCard(canvas,item.level);const blob=await pngBlob(canvas);files.push({name:item.file,data:new Uint8Array(await blob.arrayBuffer())});}
-    const theme=collections[state.collection],manifest={schemaVersion:2,collection:{key:state.collection,name:theme.name,editionLabel:state.editionLabel||null,rank:state.collectionRank},player:{firstName:state.firstName,lastName:state.lastName,league:state.league,club:state.club,position:state.position,number:state.number},size:{width:900,height:1260},progression:{maxLevel:5,ovrPerLevel:1,statPerLevel:1,statCap:99},levels};
+    const theme=collections[state.collection],manifest={schemaVersion:2,collection:{key:state.collection,name:theme.name,editionLabel:state.editionLabel||null,rank:state.collectionRank,exclusive:state.exclusive},player:{firstName:state.firstName,lastName:state.lastName,league:state.league,club:state.club,position:state.position,number:state.number},size:{width:900,height:1260},progression:{maxLevel:5,ovrPerLevel:1,statPerLevel:1,statCap:99},levels};
     files.push({name:'cards.json',data:new TextEncoder().encode(JSON.stringify(manifest,null,2))});await download(makeZip(files),`${safeName()}_${theme.fileTag}_${state.baseOvr}-${state.baseOvr+5}.zip`);status(`ZIP готов: ${theme.name}, 6 PNG-карточек и cards.json.`);
   }catch(e){status(e.message,true);}finally{$('cardForm').inert=false;$('levelStrip').inert=false;setBusy(false);}
 }
@@ -279,7 +282,7 @@ function validProject(data){
   if(!data||![1,2].includes(data.schemaVersion))fail();
   if(data.schemaVersion===1&&data.collection==='Default')data={...data,schemaVersion:2,collection:'default'};
   if(data.schemaVersion!==2||!Object.hasOwn(collections,data.collection))fail();
-  if(data.editionLabel===undefined)data.editionLabel='';if(data.collectionRank===undefined)data.collectionRank=null;
+  if(data.editionLabel===undefined)data.editionLabel='';if(data.exclusive===undefined)data.exclusive=false;if(typeof data.exclusive!=='boolean')fail();if(data.collectionRank===undefined)data.collectionRank=null;
   for(const [key,max] of [['firstName',28],['lastName',32],['club',36]])if(typeof data[key]!=='string'||data[key].length>max)fail();
   if(!['NHL','KHL'].includes(data.league)||!['LW','C','RW','D','LD','RD','G'].includes(data.position))fail();
   for(const [key,min,max] of [['number',0,99],['baseOvr',40,94],['zoom',50,220],['offsetX',-300,300],['offsetY',-300,300],['level',0,5]])if(!Number.isInteger(data[key])||data[key]<min||data[key]>max)fail();
@@ -290,7 +293,7 @@ function validProject(data){
   if(typeof data.photoName!=='string'||data.photoName.length>255||typeof data.demo!=='boolean')fail();
   return Object.fromEntries(Object.keys(projectData()).map(key=>[key,data[key]]));
 }
-function syncForm(){for(const id of ['firstName','lastName','league','position','number','club','baseOvr','accent','editionLabel','zoom','offsetX','offsetY','collection'])$(id).value=state[id];populateCollectionRoster();createStatFields();render();}
+function syncForm(){for(const id of ['firstName','lastName','league','position','number','club','baseOvr','accent','editionLabel','zoom','offsetX','offsetY','collection'])$(id).value=state[id];$('exclusive').checked=state.exclusive;populateCollectionRoster();createStatFields();render();}
 async function importProject(file){
   if(!file||busy)return;
   try{if(file.size>25*1024*1024)throw new Error('Проект больше 25 МБ. Выбери файл, сохранённый этим конструктором.');setBusy(true);const data=validProject(JSON.parse(await file.text()));const image=data.photoData?await loadImage(data.photoData):null;if(image&&image.naturalWidth*image.naturalHeight>40000000)throw new Error('Слишком большое изображение в проекте.');photoRequest++;Object.assign(state,data,{photo:image});syncForm();status('Проект открыт: данные, фото и кадрирование восстановлены.');}catch(e){status(e instanceof SyntaxError?'Это не JSON-проект. Выбери файл, сохранённый кнопкой «Сохранить проект».':e.message,true);}finally{setBusy(false);$('projectInput').value='';}

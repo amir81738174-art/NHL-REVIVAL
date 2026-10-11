@@ -93,6 +93,7 @@ function drawBsFront(ctx,theme){}
 function drawBsFrame(ctx,theme){
   ctx.save();bsOrnament(ctx,856,BS.gold);
   ctx.strokeStyle=BS.gold;ctx.lineWidth=4;sRound(ctx,6,6,888,1248,22);ctx.stroke();
-  ctx.globalAlpha=.8;bsKurai(ctx,835,902,.2,BS.gold,null,3);
+  // the exclusive pill takes this corner
+  if(!state.exclusive){ctx.globalAlpha=.8;bsKurai(ctx,835,902,.2,BS.gold,null,3);}
   ctx.restore();
 }
