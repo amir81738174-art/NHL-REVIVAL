@@ -29,6 +29,13 @@ Telegram ──► bot/ (aiogram handlers, keyboards, texts, notifier)
 Entry points: `python -m hockey_bot` (bot), `python -m hockey_bot.tools.sync` (catalog),
 `alembic upgrade head` (schema), `python -m hockey_bot.sim` (simulator CLI).
 
+## Card authoring tool
+
+`card-studio/` is a standalone local-first browser application for composing and exporting
+NHL/KHL card artwork. Its distributable files live in `card-studio/dist/` and require no build
+step, backend, database or secrets. The editor is not imported by the bot and is not part of
+the Railway runtime; its output can be prepared separately for catalog and render-asset flows.
+
 ## Match lifecycle
 
 Each match row stores `phase` (`decide` → `playback` → `decide` … → `done`), `stage`

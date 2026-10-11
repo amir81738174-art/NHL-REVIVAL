@@ -10,6 +10,8 @@ __pycache__/
 venv/
 build/
 dist/
+!card-studio/dist/
+!card-studio/dist/**
 *.egg-info/
 
 # Quality tools

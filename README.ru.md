@@ -74,6 +74,12 @@ python -m hockey_bot.sim stats -n 10000
 python -m hockey_bot.sim replay match_15.json   # файл из админ-команды /replay
 ```
 
+## Hockey Card Studio
+
+Автономный браузерный редактор находится в [`card-studio/`](card-studio/). Откройте
+`card-studio/dist/index.html` в Chrome или Edge — сервер и API-ключи не нужны. В редакторе
+11 коллекций карточек НХЛ/КХЛ, пресеты игроков и экспорт в PNG или ZIP.
+
 ## Проверка качества
 
 ```powershell

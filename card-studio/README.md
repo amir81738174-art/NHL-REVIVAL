@@ -1,0 +1,9 @@
+# Hockey Card Studio
+
+Browser-only NHL/KHL card editor with eleven collections: Default, First Line, Team of the Week, Prediction Pass, NHL Make, Cap Hit, Newsmaker, Halloween Green, Stardust Sticker Pop (`dist/starry.js`), Halloween Graveyard Fog (`dist/hw.js`) and Steampunk Blueprint (`dist/sp.js`). Newsmaker adds a press-scrum motif and editable NEWS FLASH headline; Halloween Green Haunted Ice uses one minimal plague-doctor mask, an eclipse and cold green glow. NHL Make includes the two requested player presets; Cap Hit includes 14 NHL/KHL salary presets. Every preset loads a photo, OVR, six attributes, position, number and team accent. Open `dist/index.html` directly in a current Chrome/Edge. No installation, backend, API keys or paid API calls required. Russian user and implementation guide: [README.ru.md](README.ru.md).
+
+Exports six 900×1260 PNG cards (base and +1…+5 OVR) for the selected collection and a machine-readable `cards.json` in one standards-compliant ZIP. The current PNG and an editable JSON project with embedded photo can also be downloaded. Version 1 Default projects remain importable. All user photos stay in browser memory; no automatic persistence. Save the project before closing.
+
+The app uses Canvas 2D, the user-provided Termina font (with system fallback for missing glyphs), a custom dependency-free ZIP STORE encoder and optional WebMCP tools. Static hosting is configured in `.openai/hosting.json`. Application source is in `dist/`; this is authored static content, not generated build output.
+
+The included NHL portrait is an illustrative, replaceable demo; its reuse license is unverified. The provided font's web redistribution license is also unverified. Demo ratings are illustrative, not official. See the Russian README for asset sources, limits, data schema and verification details. The Telegram bot, payment system and game economy are outside this editor's implementation.
