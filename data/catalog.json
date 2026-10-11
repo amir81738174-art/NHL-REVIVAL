@@ -14146,6 +14146,33 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "bashkortostan:NHL_BOSTON_92_KHUSNUTDINOV",
+      "collection": "bashkortostan",
+      "league": "NHL",
+      "club": "BOSTON",
+      "club_ru": "Бостон Брюинз",
+      "first_name": "MARAT",
+      "last_name": "KHUSNUTDINOV",
+      "number": 92,
+      "position": "C",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 81,
+        "SHT": 74,
+        "PAS": 77,
+        "HND": 78,
+        "DEF": 77,
+        "PHY": 72
+      },
+      "has_photo": true,
+      "photo_key": "KHUSNUTDINOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

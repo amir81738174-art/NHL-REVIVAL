@@ -40,7 +40,7 @@ def test_sale_window_offer_and_screens(monkeypatch):
     assert bashkortostan.bundle_state(a) == "on"
     assert bashkortostan.bundle_state(b) == "over"
     monkeypatch.setattr(economy, "PAYMENTS_ON", False)
-    assert all(o.code != "bs_bundle" for o in shop.offers(a))  # nothing sold before payments
+    assert "bs_bundle" in [o.code for o in shop.offers(a)]  # sold by hand before payments
     monkeypatch.setattr(economy, "PAYMENTS_ON", True)
     assert "bs_bundle" in [o.code for o in shop.offers(a)]
     assert "bs_bundle" not in [o.code for o in shop.offers(b)]
@@ -76,3 +76,65 @@ def test_sale_dates_are_utc_midnights_in_moscow():
     for value in economy.BS_BUNDLE_SALE:
         moment = datetime.fromisoformat(value).astimezone(UTC) + timedelta(hours=3)
         assert (moment.hour, moment.minute) == (0, 0)
+
+
+def test_buy_opens_the_seller_chat_and_only_the_giver_may_give(monkeypatch):
+    from hockey_bot.bot.handlers import admin as admin_handlers
+
+    monkeypatch.setattr(economy, "PAYMENTS_ON", False)
+    when = datetime.fromisoformat(economy.BS_BUNDLE_SALE[0])
+    assert [o.code for o in shop.offers(when)] == ["bs_bundle"]  # sold by hand meanwhile
+    markup = keyboards.offer("bs_bundle")
+    buy = markup.inline_keyboard[0][0]
+    assert buy.url == keyboards.seller_url()
+    assert buy.url.startswith("https://t.me/IMAGOD3?text=")
+    from urllib.parse import unquote
+
+    assert unquote(buy.url.split("text=")[1]) == "Привет. Хочу купить башкирский бандл!"
+    router = admin_handlers.build_giver_router()
+    assert router.message.filter  # filtered by one Telegram id
+    assert economy.BS_BUNDLE_GIVER_TG_ID == 719227130
+
+
+def test_event_screen_and_menu_button():
+    view = bashkortostan.View(True, 7, economy.BS_EVENT_WINS, False)
+    text = texts.bashkortostan_event_text(view)
+    assert "Победы: 7 из 25" in text
+    assert "bs_claim" not in str(keyboards.bashkortostan(view))
+    ready = bashkortostan.View(True, 25, 25, False)
+    assert "bs_claim" in str(keyboards.bashkortostan(ready))
+    with Image.open(BytesIO(rendering.render_summary(text, "bashkortostan"))) as image:
+        assert image.width == rendering.WIDTH
+    if bashkortostan.is_active():
+        assert "action=bs" in str(keyboards.main_menu()) or ":bs" in str(keyboards.main_menu())
+
+
+@pytest.mark.db
+async def test_khusnutdinov_for_25_rewarded_wins_once(session_factory):
+    from hockey_bot.game.errors import GameError
+    from hockey_bot.game.ledger import grant_once
+
+    sf = session_factory
+    uid = await new_player(sf, 6702)
+    now = datetime.now(UTC)
+    async with sf() as s, s.begin():
+        user = await s.get(User, uid)
+        with pytest.raises(GameError):
+            await bashkortostan.claim(s, user, now)
+        for i in range(economy.BS_EVENT_WINS):
+            await grant_once(s, uid, f"match:t{i}", {"won": True})
+        await grant_once(s, uid, "match:lost", {"won": False})
+        view = await bashkortostan.view(s, user, now)
+        assert (view.wins, view.ready) == (economy.BS_EVENT_WINS, True)
+        got = await bashkortostan.claim(s, user, now)
+        assert "Хуснутдинов" in got or "KHUSNUTDINOV" in got.upper()
+        with pytest.raises(GameError):
+            await bashkortostan.claim(s, user, now)
+        n = (
+            await s.scalars(
+                select(UserCard.id).where(
+                    UserCard.user_id == uid, UserCard.template_id == economy.BS_EVENT_CARD
+                )
+            )
+        ).all()
+        assert len(n) == 1

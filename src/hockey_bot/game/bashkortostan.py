@@ -1,18 +1,93 @@
-"""Bundle «Земля Салавата»: two exclusive fire cards, the Bashkortostan theme and coins.
+"""«Земля Салавата»: the event (Marat Khusnutdinov for 25 wins) and the paid bundle.
 
-Not tied to an event: it is only on sale between the dates in economy.BS_BUNDLE_SALE. Until the
-payment provider is on it is given by admins (/bs_bundle). Nothing random, everything once.
+The event counts rewarded wins between economy.BS_EVENT_START and BS_EVENT_END; the card is
+claimed once on the event screen. The bundle (two exclusive fire cards, the Bashkortostan theme
+and coins) is on sale between the dates in economy.BS_BUNDLE_SALE; until the payment provider is
+on, the seller gives it by hand (/bs_bundle). Nothing random, everything once.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import User
+from hockey_bot.db.models import RewardGrant, User
 from hockey_bot.game import economy, loot
+from hockey_bot.game.errors import GameError
 from hockey_bot.game.ledger import grant_once
+
+CLAIM_KEY = "bs:event:card"
+
+
+def start() -> datetime:
+    return datetime.fromisoformat(economy.BS_EVENT_START)
+
+
+def end() -> datetime:
+    return datetime.fromisoformat(economy.BS_EVENT_END)
+
+
+def is_active(now: datetime | None = None) -> bool:
+    return start() <= (now or datetime.now(UTC)) < end()
+
+
+@dataclass(frozen=True, slots=True)
+class View:
+    active: bool
+    wins: int  # rewarded wins in the event window, capped at the goal
+    need: int
+    claimed: bool
+
+    @property
+    def ready(self) -> bool:
+        return self.wins >= self.need and not self.claimed
+
+
+async def _wins(session: AsyncSession, user_id: int) -> int:
+    """Wins that paid a match reward (the same anti-farming limits) inside the event dates."""
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(RewardGrant)
+            .where(
+                RewardGrant.user_id == user_id,
+                RewardGrant.source_key.like("match:%"),
+                RewardGrant.created_at >= start(),
+                RewardGrant.created_at < end(),
+                RewardGrant.payload["won"].as_boolean().is_(True),
+            )
+        )
+        or 0
+    )
+
+
+async def view(session: AsyncSession, user: User, now: datetime) -> View:
+    claimed = (
+        await session.scalar(
+            select(RewardGrant.id).where(
+                RewardGrant.user_id == user.id, RewardGrant.source_key == CLAIM_KEY
+            )
+        )
+    ) is not None
+    need = economy.BS_EVENT_WINS
+    wins = min(need, await _wins(session, user.id))
+    return View(is_active(now), wins, need, claimed)
+
+
+async def claim(session: AsyncSession, user: User, now: datetime) -> str:
+    """Marat Khusnutdinov once the goal is reached (also after the end, wins are already in)."""
+    current = await view(session, user, now)
+    if current.claimed:
+        raise GameError("Эта карта уже у вас.")
+    if current.wins < current.need:
+        raise GameError(f"Нужно {current.need} побед, у вас {current.wins}.")
+    if not await grant_once(session, user.id, CLAIM_KEY):
+        raise GameError("Эта карта уже у вас.")
+    got = await loot.grant(session, user, "template", (economy.BS_EVENT_CARD, 0), CLAIM_KEY)
+    return got.text if got else economy.BS_EVENT_CARD
 
 
 def bundle_state(now: datetime | None = None) -> str:

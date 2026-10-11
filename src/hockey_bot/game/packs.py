@@ -38,6 +38,7 @@ COLLECTION_TITLES = {
     "haunted_ice_exclusive": "Haunted Ice · Эксклюзив",
     "steampunk_exclusive": "Steampunk · Эксклюзив",
     "bashkortostan_exclusive": "Земля Салавата · Эксклюзив",
+    "bashkortostan": "Земля Салавата",
     "pass_plus": "FACEOFF Pass+",
     "tots": "TOTS Rebirth",
 }

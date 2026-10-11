@@ -210,6 +210,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "haunted_ice_exclusive",
     "steampunk_exclusive",
     "bashkortostan_exclusive",
+    "bashkortostan",
     "newsmaker",
     "career",
     "achievements",
@@ -567,6 +568,18 @@ BS_BUNDLE_EXCLUSIVES: tuple[str, ...] = (
     "bashkortostan_exclusive:KHL_SALAVAT_YULAEV_97_ZHAROVSKY",
 )
 BS_BUNDLE_COINS = 5000
+# Event «Земля Салавата»: Marat Khusnutdinov 77 for 25 rewarded wins (any mode that pays a match
+# reward) between the dates; claimed once on the event screen.
+BS_EVENT_TITLE = "Земля Салавата"
+BS_EVENT_START = "2026-10-10T21:00:00+00:00"  # 11.10 00:00 MSK
+BS_EVENT_END = BS_BUNDLE_SALE[1]  # 01.12 00:00 MSK
+BS_EVENT_WINS = 25
+BS_EVENT_CARD = "bashkortostan:NHL_BOSTON_92_KHUSNUTDINOV"
+# the only Telegram account that may give the bundle by hand (/bs_bundle), admin or not
+BS_BUNDLE_GIVER_TG_ID = 719227130
+# until payments are on, «Купить» opens a chat with the seller with this text typed in
+BS_BUNDLE_SELLER = "IMAGOD3"
+BS_BUNDLE_SELLER_TEXT = "Привет. Хочу купить башкирский бандл!"
 
 
 # --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------

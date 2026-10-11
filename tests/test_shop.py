@@ -92,11 +92,12 @@ async def test_free_reward_offers_three_cards_bought_shows_all(session_factory):
 
 def test_shop_screens_render(monkeypatch):
     when = datetime(2026, 10, 12, tzinfo=UTC)
-    assert shop.offers(when) == []  # hidden while the payment provider is off
+    # only the hand-sold bundle is shown while the payment provider is off
+    assert [o.code for o in shop.offers(when)] == ["bs_bundle"]
     assert "Ранний доступ" not in str(keyboards.halloween(False, False, "on"))
     monkeypatch.setattr(economy, "PAYMENTS_ON", True)
     offers = shop.offers(when)
-    assert [o.code for o in offers] == ["hw_bundle", "bs_bundle", "plus"]
+    assert [o.code for o in offers] == ["bs_bundle", "hw_bundle", "plus"]
     for code in ("hw_bundle", "sp_bundle", "bs_bundle", "plus", "cap_hit"):
         assert rendering.render_summary(texts.offer_text(code), "offer")[:2] == b"\xff\xd8"
         assert "доступно позже" in str(keyboards.offer(code)) or code == "plus"

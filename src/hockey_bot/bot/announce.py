@@ -1,16 +1,26 @@
-"""One-time posts to every player (picture + text + button), resumable after a restart:
-each delivery is recorded with grant_once("announce:<code>")."""
+"""One-time posts to every player (picture + text + buttons), resumable after a restart:
+each delivery is recorded with grant_once("announce:<code>"). A post can also go once to our chat
+and our channel, and wait a few minutes after an earlier post (the start time is stored)."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
-from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import (
+    BufferedInputFile,
+    FSInputFile,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+)
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
-from hockey_bot.db.models import RewardGrant, User
+from hockey_bot.db.models import AppSetting, RewardGrant, User
 from hockey_bot.game.ledger import grant_once
 from hockey_bot.paths import project_root
 
@@ -39,9 +49,100 @@ def chat_top_text() -> str:
     )
 
 
-# (code, image under data/, caption or a function returning it, button text, button url)
-POSTS: tuple[tuple[str, str, object, str, str], ...] = (
-    ("chattop1", "announce/chat_top.jpg", chat_top_text, "Зайти в чат", "https://t.me/nhl_card"),
+def salavat_event_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy
+
+    return (
+        icon("event", "🏒")
+        + f"<b>Ивент «{economy.BS_EVENT_TITLE}»</b>\n\n"
+        + f"Выиграйте {economy.BS_EVENT_WINS} матчей в @nhlplay_bot до 30.11 — и карта "
+        + "<b>Марата Хуснутдинова</b> (OVR 77, Бостон) ваша.\n\n"
+        + "Считаются победы, за которые бот начисляет награду за матч. Прогресс и карта — "
+        + "кнопка «Земля Салавата» в меню бота."
+    )
+
+
+def salavat_bundle_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy
+
+    return (
+        icon("packs", "🎁")
+        + f"<b>Набор «{economy.BS_BUNDLE_TITLE}» — {economy.BS_BUNDLE_PRICE_RUB} ₽</b>\n\n"
+        + "• <b>Андрей Василевский</b>, OVR 78, вратарь — эксклюзив с огнём\n"
+        + "• <b>Александр Жаровский</b>, OVR 77 — эксклюзив с огнём\n"
+        + "• оформление «Башкортостан» для всех экранов бота\n"
+        + f"• {economy.BS_BUNDLE_COINS} монет\n\n"
+        + "Обе карты есть только в этом наборе. В продаже до 30.11.\n"
+        + f"Купить: напишите @{economy.BS_BUNDLE_SELLER} — кнопка ниже откроет чат."
+    )
+
+
+def _event_picture() -> bytes:
+    from hockey_bot.bot import rendering, texts
+    from hockey_bot.game import bashkortostan, economy
+
+    view = bashkortostan.View(True, 0, economy.BS_EVENT_WINS, False)
+    return rendering.render_summary(texts.bashkortostan_event_text(view), "bashkortostan")
+
+
+def _bundle_picture() -> bytes:
+    from hockey_bot.bot import rendering, texts
+
+    return rendering.render_summary(texts.offer_text("bs_bundle"), "offer")
+
+
+def _button(text: str, url: str | None = None, action: str | None = None) -> InlineKeyboardButton:
+    if url:
+        return InlineKeyboardButton(text=text, url=url)
+    from hockey_bot.bot.callbacks import MenuCb
+
+    return InlineKeyboardButton(text=text, callback_data=MenuCb(action=action).pack())
+
+
+def _seller() -> str:
+    from hockey_bot.bot.keyboards import seller_url
+
+    return seller_url()
+
+
+@dataclass(frozen=True, slots=True)
+class Post:
+    code: str
+    image: str | Callable[[], bytes]  # a file under data/ or a renderer
+    text: str | Callable[[], str]
+    dm_buttons: Callable[[str], list[InlineKeyboardButton]]  # bot username -> buttons
+    public_buttons: Callable[[str], list[InlineKeyboardButton]] | None = None  # chat + channel
+    after: tuple[str, int] | None = None  # (code of an earlier post, seconds after it started)
+
+
+POSTS: tuple[Post, ...] = (
+    Post(
+        "chattop1",
+        "announce/chat_top.jpg",
+        chat_top_text,
+        lambda bot: [_button("Зайти в чат", url="https://t.me/nhl_card")],
+    ),
+    # «Земля Салавата»: the event first, the bundle five minutes later; players, chat, channel
+    Post(
+        "salavat_event",
+        _event_picture,
+        salavat_event_text,
+        lambda bot: [_button("Открыть ивент", action="bs")],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+    ),
+    Post(
+        "salavat_bundle",
+        _bundle_picture,
+        salavat_bundle_text,
+        lambda bot: [
+            _button("Купить", url=_seller()),
+            _button("Что в наборе", action="offer_bs_bundle"),
+        ],
+        lambda bot: [_button("Купить", url=_seller())],
+        after=("salavat_event", 300),
+    ),
 )
 
 
@@ -56,15 +157,66 @@ async def _pending(sf, code: str) -> list[tuple[int, int]]:
         return [(a, b) for a, b in rows.all()]
 
 
-async def send_post(bot, sf, post) -> tuple[int, int]:
-    code, image, text, button, url = post
-    text = text() if callable(text) else text
-    markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=button, url=url)]])
-    photo: object = FSInputFile(project_root() / "data" / image)
-    sent = failed = 0
-    for user_id, tg_id in await _pending(sf, code):
+async def _started(sf, code: str, mark: bool) -> datetime | None:
+    """When the post started going out (set once, so a restart keeps the 5 minutes)."""
+    key = f"announce:{code}:at"
+    async with sf() as session, session.begin():
+        if mark:
+            await session.execute(
+                insert(AppSetting)
+                .values(key=key, value={"at": datetime.now(UTC).isoformat()})
+                .on_conflict_do_nothing(index_elements=["key"])
+            )
+        row = await session.get(AppSetting, key)
+    return datetime.fromisoformat(row.value["at"]) if row else None
+
+
+def _photo(post: Post) -> object:
+    if callable(post.image):
+        return BufferedInputFile(post.image(), f"{post.code}.jpg")
+    return FSInputFile(project_root() / "data" / post.image)
+
+
+async def _public(bot, sf, post: Post, text: str, username: str) -> None:
+    """Once to our chat and our channel (recorded before sending: never twice)."""
+    from hockey_bot.bot.community_sync import once, targets
+
+    if post.public_buttons is None:
+        return
+    async with sf() as session, session.begin():
+        first = await once(session, f"announce:{post.code}:public")
+    if not first:
+        return
+    markup = InlineKeyboardMarkup(inline_keyboard=[[b] for b in post.public_buttons(username)])
+    for target in targets():
         try:
-            msg = await bot.send_photo(tg_id, photo, caption=text, reply_markup=markup)
+            await bot.send_photo(
+                target, _photo(post), caption=text, parse_mode="HTML", reply_markup=markup
+            )
+        except Exception:
+            log.warning("announce public post failed", exc_info=True)
+
+
+async def send_post(bot, sf, post: Post, username: str = "nhlplay_bot") -> tuple[int, int]:
+    if post.after:
+        earlier, delay = post.after
+        started = await _started(sf, earlier, mark=False)
+        if started is None:  # the earlier post has not gone out yet
+            return 0, 0
+        wait = (started + timedelta(seconds=delay) - datetime.now(UTC)).total_seconds()
+        if wait > 0:
+            await asyncio.sleep(wait)
+    await _started(sf, post.code, mark=True)
+    text = post.text() if callable(post.text) else post.text
+    await _public(bot, sf, post, text, username)
+    markup = InlineKeyboardMarkup(inline_keyboard=[[b] for b in post.dm_buttons(username)])
+    photo: object = _photo(post)
+    sent = failed = 0
+    for user_id, tg_id in await _pending(sf, post.code):
+        try:
+            msg = await bot.send_photo(
+                tg_id, photo, caption=text, parse_mode="HTML", reply_markup=markup
+            )
             if msg.photo:
                 photo = msg.photo[-1].file_id  # upload once, then reuse
             sent += 1
@@ -77,16 +229,20 @@ async def send_post(bot, sf, post) -> tuple[int, int]:
             log.warning("announce failed", exc_info=True)
             failed += 1
         async with sf() as session, session.begin():
-            await grant_once(session, user_id, f"announce:{code}")
+            await grant_once(session, user_id, f"announce:{post.code}")
         await asyncio.sleep(0.05)
-    log.info(f"announce {code}: sent {sent}, failed {failed}")
+    log.info(f"announce {post.code}: sent {sent}, failed {failed}")
     return sent, failed
 
 
 async def run(bot, sf) -> None:
     await asyncio.sleep(40)
+    try:
+        username = (await bot.get_me()).username or "nhlplay_bot"
+    except Exception:
+        username = "nhlplay_bot"
     for post in POSTS:
         try:
-            await send_post(bot, sf, post)
+            await send_post(bot, sf, post, username)
         except Exception:
             log.exception("announce run failed")

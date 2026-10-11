@@ -1900,6 +1900,58 @@ def _theme_sample(code: str) -> Image.Image:
     return image.resize((w, round(image.height * w / image.width)), Image.LANCZOS)
 
 
+def render_bashkortostan(text: str) -> bytes:
+    """Event «Земля Салавата»: wins to Marat Khusnutdinov, his card, the Bashkortostan dressing."""
+    from hockey_bot.game import economy
+
+    lines = _lines(text)
+    wins = _find(lines, r"^Победы: (\d+) из (\d+)")
+    until = _find(lines, r"до (\d\d\.\d\d)")
+    done, need = (int(wins.group(1)), int(wins.group(2))) if wins else (0, economy.BS_EVENT_WINS)
+    claimed = any("уже в вашей коллекции" in ln for ln in lines)
+    ready = any(ln.startswith("Цель выполнена") for ln in lines)
+    over = any(ln.startswith("Ивент закончился") for ln in lines)
+    gold, top = "#f2c230", 300
+    image, draw = canvas(1040)  # the corner and the strip come from dress() below
+    eyebrow(draw, (PAD, 64), "Ивент" + (f" · до {until.group(1)}" if until else ""), gold)
+    label(draw, (PAD, 104), economy.BS_EVENT_TITLE, 68, weight="bold")
+    label(draw, (PAD, 196), "Марат Хуснутдинов за победы в боте", 30, SECONDARY)
+    card = _card_image(economy.BS_EVENT_CARD, 330)
+    if card is not None:
+        _paste_rot(image, card, WIDTH - PAD - 175, top + 250, -6)
+    draw = ImageDraw.Draw(image)
+    eyebrow(draw, (PAD, top + 40), "Победы")
+    number(draw, (PAD, top + 84), done, 150, gold if done >= need else INK)
+    width = font(150, weight="num").getlength(str(done))
+    number(draw, (PAD + width + 16, top + 160), f"/ {need}", 64, SECONDARY)
+    status = (
+        "Карта в коллекции"
+        if claimed
+        else "Можно забрать"
+        if ready
+        else "Ивент закончился"
+        if over
+        else f"Осталось {need - done}"
+    )
+    label(draw, (PAD, top + 280), status, 40, "#30d158" if claimed or ready else INK, weight="bold")
+    label(draw, (PAD, top + 336), "OVR 77 · C · Бостон", 28, SECONDARY)
+    bar = top + 500
+    _hw_bar(draw, bar, done, need, gold, "Прогресс", f"{done} из {need}")
+    hairline(draw, bar + 110)
+    label(
+        draw,
+        (PAD, bar + 140),
+        f"Набор «{economy.BS_BUNDLE_TITLE}» · {economy.BS_BUNDLE_PRICE_RUB} ₽",
+        30,
+        INK,
+        weight="semibold",
+    )
+    label(
+        draw, (PAD, bar + 186), "Василевский и Жаровский с огнём, оформление, монеты", 26, SECONDARY
+    )
+    return encode(dress(image, "bashkortostan"), themed=False)
+
+
 def render_themes(text: str) -> bytes:
     from hockey_bot.game import themes as th
 
@@ -1950,6 +2002,7 @@ SCREENS = {
     "steampunk": render_steampunk,
     "sp_gear": render_sp_gear,
     "themes": render_themes,
+    "bashkortostan": render_bashkortostan,
 }
 
 

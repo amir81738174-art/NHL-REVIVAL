@@ -50,12 +50,40 @@ ADMIN_HELP = (
     "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать FACEOFF+ для теста\n"
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
-    "/bs_bundle &lt;tg_id|#id&gt; — выдать набор «Земля Салавата»\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
     "/real_result &lt;id&gt; &lt;хозяева&gt; &lt;гости&gt; — вписать итоговый счёт (с ОТ/буллитами)"
 )
+
+
+def build_giver_router() -> Router:
+    """/bs_bundle <tg_id|#id>: the bundle «Земля Салавата» by hand, for one account only.
+
+    The seller takes the payment himself until the provider is on, so only his Telegram id
+    may give it (economy.BS_BUNDLE_GIVER_TG_ID), whether he is in ADMIN_IDS or not.
+    """
+    router = Router(name="bs_giver")
+    router.message.filter(F.from_user.id == economy.BS_BUNDLE_GIVER_TG_ID)
+
+    @router.message(Command("bs_bundle"))
+    async def cmd_bs_bundle(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /bs_bundle &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_bs_bundle(s, message.from_user.id, parts[0])
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(
+            f"«{economy.BS_BUNDLE_TITLE}» игроку #{user.id}: "
+            + escape("; ".join(got) or "уже выдан")
+        )
+
+    return router
 
 
 def build_router(admin_ids: frozenset[int]) -> Router:
@@ -145,18 +173,6 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             async with sf() as s, s.begin():
                 user, got = await admin.give_sp_bundle(s, message.from_user.id, parts[0])
             return f"Ранний доступ игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
-
-        await run(message, do)
-
-    @router.message(Command("bs_bundle"))
-    async def cmd_bs_bundle(message: Message, command: CommandObject, sf) -> None:
-        async def do():
-            parts = args(command, 1)
-            async with sf() as s, s.begin():
-                user, got = await admin.give_bs_bundle(s, message.from_user.id, parts[0])
-            return f"«{economy.BS_BUNDLE_TITLE}» игроку #{user.id}: " + escape(
-                "; ".join(got) or "уже выдан"
-            )
 
         await run(message, do)
 

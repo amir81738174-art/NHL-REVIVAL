@@ -1154,6 +1154,33 @@ def steampunk_bundle_text(state: str) -> str:
     return "\n".join(lines)
 
 
+def bashkortostan_event_text(view) -> str:
+    from hockey_bot.game import bashkortostan as bs
+
+    last = bs.end() + timedelta(hours=3, seconds=-1)  # the event ends at 00:00 MSK
+    lines = [
+        icon("event", "🏒") + f"<b>Ивент «{economy.BS_EVENT_TITLE}»</b>",
+        "",
+        f"Марат Хуснутдинов, OVR 77, за {view.need} побед в боте.",
+        f"Победы: {view.wins} из {view.need}",
+    ]
+    if view.claimed:
+        lines.append("Карта Хуснутдинова уже в вашей коллекции.")
+    elif view.ready:
+        lines.append("Цель выполнена: заберите карту кнопкой ниже.")
+    elif view.active:
+        lines.append(f"Ивент до {last:%d.%m} включительно.")
+    else:
+        lines.append("Ивент закончился.")
+    lines += [
+        "",
+        "Считаются победы, за которые бот начисляет награду за матч.",
+        f"Набор «{economy.BS_BUNDLE_TITLE}»: Василевский и Жаровский с огнём, оформление "
+        f"«Башкортостан» и {economy.BS_BUNDLE_COINS} монет за {economy.BS_BUNDLE_PRICE_RUB} ₽.",
+    ]
+    return "\n".join(lines)
+
+
 def bashkortostan_bundle_text(state: str) -> str:
     lines = [
         icon("packs", "🎁") + f"<b>{economy.BS_BUNDLE_TITLE}</b>",
@@ -1165,6 +1192,11 @@ def bashkortostan_bundle_text(state: str) -> str:
         f"{economy.BS_BUNDLE_COINS} монет.",
         f"Цена: {economy.BS_BUNDLE_PRICE_RUB} ₽",
     ]
+    if not economy.PAYMENTS_ON:
+        lines.append(
+            f"Покупка через @{economy.BS_BUNDLE_SELLER}: кнопка «Купить» откроет с ним чат, "
+            "набор придёт в бот после оплаты."
+        )
     if state == "soon":
         lines.append(f"В продаже с {_sp_date(economy.BS_BUNDLE_SALE[0])}.")
     elif state == "over":

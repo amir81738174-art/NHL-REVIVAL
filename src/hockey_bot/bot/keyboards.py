@@ -110,7 +110,7 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Кредиты", MenuCb(action="credits"), "trophy"),
             _btn("Оформление", MenuCb(action="themes"), "predict"),
         ],
-        [event, *_steampunk_btn(now)],
+        [event, *_steampunk_btn(now), *_bashkortostan_btn(now)],
         [
             _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),
             _btn("FACEOFF+", MenuCb(action="plus"), "plus", "primary"),
@@ -1052,9 +1052,57 @@ def shop_tiers() -> InlineKeyboardMarkup:
     return kb.as_markup()
 
 
+def bashkortostan(view) -> InlineKeyboardMarkup:
+    from hockey_bot.game import bashkortostan as bs
+
+    rows = []
+    if view.ready:
+        rows.append([_btn("Забрать Хуснутдинова", MenuCb(action="bs_claim"), "check", "success")])
+    elif view.active and not view.claimed:
+        rows.append([_btn("Найти соперника", MenuCb(action="play"), "play", "success")])
+    if bs.bundle_state() == "on":
+        rows.append(
+            [
+                _btn(
+                    f"Набор · {economy.BS_BUNDLE_PRICE_RUB} ₽",
+                    MenuCb(action="offer_bs_bundle"),
+                    "plus",
+                    "primary",
+                )
+            ]
+        )
+    rows.append([_btn("Меню", MenuCb(action="main"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _bashkortostan_btn(now) -> list:
+    from hockey_bot.game import bashkortostan as bs
+
+    if not bs.is_active(now):
+        return []
+    return [_btn("Земля Салавата", MenuCb(action="bs"), "event", "success")]
+
+
+def seller_url() -> str:
+    """A chat with the seller of «Земля Салавата», the message already typed in."""
+    from urllib.parse import quote
+
+    return f"https://t.me/{economy.BS_BUNDLE_SELLER}?text={quote(economy.BS_BUNDLE_SELLER_TEXT)}"
+
+
 def offer(code: str) -> InlineKeyboardMarkup:
     if code == "plus":
         return nhl_plus(False)
+    if code == "bs_bundle" and not economy.PAYMENTS_ON:
+        buy = InlineKeyboardButton(
+            text=f"Купить за {economy.BS_BUNDLE_PRICE_RUB} ₽",
+            url=seller_url(),
+            icon_custom_emoji_id=ui_emoji("plus"),
+            style="success",
+        )
+        return InlineKeyboardMarkup(
+            inline_keyboard=[[buy], [_btn("Магазин", MenuCb(action="packs"), "packs")]]
+        )
     price = {
         "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
         "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
