@@ -224,6 +224,8 @@ def theme(now: datetime | None = None) -> str | None:
 
 THEME_ASSETS = {"halloween": ("halloween", "hw", "Хэллоуин в FACEOFF", "#7dff9b")}
 THEME_ASSETS["steampunk"] = ("steampunk_theme", "sp", "Стимпанк в FACEOFF", "#c9a85a")
+# art: scripts/render_bs_theme.cjs (shapes of the Card Studio collection)
+THEME_ASSETS["bashkortostan"] = ("bashkortostan_theme", "bs", "Башкортостан в FACEOFF", "#f2c230")
 
 
 @lru_cache(maxsize=8)
@@ -1903,13 +1905,16 @@ def render_themes(text: str) -> bytes:
 
     lines = _lines(text)
     current = _find(lines, r"^Сейчас: (.+)$")
-    image, draw = canvas(1000)
+    # two samples per row, as many rows as themes need
+    sample_h, row_h = _theme_sample("halloween").height, _theme_sample("halloween").height + 150
+    rows = (len(th.THEMES) + 1) // 2
+    image, draw = canvas(230 + rows * row_h)
     eyebrow(draw, (PAD, 64), "Оформление")
     label(draw, (PAD, 104), "Вид всех экранов", 60, weight="bold")
-    x0, y0 = PAD, 230
+    x0 = PAD
     for i, (code, (name, _, _)) in enumerate(th.THEMES.items()):
         sample = _theme_sample(code)
-        x = x0 + i * (sample.width + 36)
+        x, y0 = x0 + i % 2 * (sample.width + 36), 230 + i // 2 * row_h
         image.paste(sample, (x, y0))
         draw.rounded_rectangle(
             (x - 2, y0 - 2, x + sample.width + 2, y0 + sample.height + 2), 18, outline=LINE, width=3
@@ -1920,7 +1925,7 @@ def render_themes(text: str) -> bytes:
         note = "включено" if on else ("есть" if own else "ранний доступ")
         color = "#30d158" if on else (INK if own else SECONDARY)
         label(draw, (x, y0 + sample.height + 78), note, 26, color, weight="semibold")
-    bottom = y0 + _theme_sample("halloween").height + 130
+    bottom = 230 + (rows - 1) * row_h + sample_h + 130
     return encode(image.crop((0, 0, WIDTH, bottom)), themed=False)
 
 

@@ -1181,7 +1181,8 @@ def themes_text(have: list[str], current: str | None) -> str:
     lines.append("")
     for code, (name, about, source) in th.THEMES.items():
         mark = "есть" if code in have else f"только в наборе «{source}»"
-        lines.append(f"<b>{name}</b>: {about}. {mark.capitalize()}.")
+        # only the first letter: capitalize() would lowercase the bundle name
+        lines.append(f"<b>{name}</b>: {about}. {mark[0].upper() + mark[1:]}.")
     lines += ["", "Нажмите «Превью», чтобы посмотреть оформление на своём профиле."]
     return "\n".join(lines)
 

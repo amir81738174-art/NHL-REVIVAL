@@ -42,9 +42,22 @@ def test_claim_buttons_and_notice():
     assert "Забрать" not in str(keyboards.career(0))
 
 
+def test_themes_screen_fits_every_theme_and_keeps_bundle_names():
+    from hockey_bot.game import themes
+
+    text = texts.themes_text([], None)
+    assert "«Земля Салавата»" in text and "«Ранний доступ Стимпанка»" in text
+    with Image.open(BytesIO(rendering.render_themes(text))) as image:
+        assert image.width == rendering.WIDTH
+        assert image.height > 230 + (len(themes.THEMES) + 1) // 2 * 379
+
+
 def test_theme_dressing_only_for_its_owner(monkeypatch):
     plain = rendering.render_summary("Профиль\nРейтинг: 1000")
-    for code in ("halloween", "steampunk"):
+    from hockey_bot.game import themes
+
+    assert set(themes.THEMES) == set(rendering.THEME_ASSETS)  # every theme has its art
+    for code in themes.THEMES:
         monkeypatch.setattr(rendering, "THEME_OVERRIDE", code)
         dressed = rendering.render_summary("Профиль\nРейтинг: 1000")
         with Image.open(BytesIO(plain)) as a, Image.open(BytesIO(dressed)) as b:
