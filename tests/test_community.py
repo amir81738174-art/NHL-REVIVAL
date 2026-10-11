@@ -56,7 +56,10 @@ def test_current_event_by_date():
     assert community.key("pin", oct7) != community.key("pin", nov)
 
 
-def test_texts():
+def test_texts(monkeypatch):
+    # the texts follow the event shown now; pin it to Bye Bye Packs (07.10) for a stable check
+    bye = next(e for e in economy.COMMUNITY_EVENTS if e["start"].startswith("2026-10-0"))
+    monkeypatch.setattr(economy, "COMMUNITY_EVENTS", (bye,))
     lines = texts.community_lines(1_234, [0])
     assert "1 234 / 10 000" in lines[0]
     assert "Bye Bye Packs" in pin_text(1_234, [0], True)
