@@ -163,7 +163,7 @@ class Offer:
 
 
 def offers(now: datetime) -> list[Offer]:
-    from hockey_bot.game import halloween, steampunk
+    from hockey_bot.game import bashkortostan, halloween, steampunk
 
     if not economy.PAYMENTS_ON:  # nothing to sell for money until the payment provider is on
         return []
@@ -184,6 +184,15 @@ def offers(now: datetime) -> list[Offer]:
                 "Стимпанк · Ранний доступ",
                 economy.SP_BUNDLE_PRICE_RUB,
                 datetime.fromisoformat(economy.SP_BUNDLE_SALE[1]),
+            )
+        )
+    if bashkortostan.bundle_state(now) == "on":
+        out.append(
+            Offer(
+                "bs_bundle",
+                economy.BS_BUNDLE_TITLE,
+                economy.BS_BUNDLE_PRICE_RUB,
+                datetime.fromisoformat(economy.BS_BUNDLE_SALE[1]),
             )
         )
     from hockey_bot.game.packs import cap_hit_sale_state

@@ -1058,6 +1058,7 @@ def offer(code: str) -> InlineKeyboardMarkup:
     price = {
         "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
         "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
+        "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
         "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
     }.get(code, 0)
     return InlineKeyboardMarkup(

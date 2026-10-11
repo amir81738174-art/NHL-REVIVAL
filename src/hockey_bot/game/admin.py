@@ -192,6 +192,17 @@ async def give_sp(session: AsyncSession, admin_tg_id: int, ref: str, gears: int,
     return user
 
 
+async def give_bs_bundle(
+    session: AsyncSession, admin_tg_id: int, ref: str
+) -> tuple[User, list[str]]:
+    """«Земля Салавата» by hand while payments are not connected."""
+    from hockey_bot.game import bashkortostan
+
+    user = await find_user(session, ref)
+    action = await audit(session, admin_tg_id, "give_bs_bundle", user.id, {})
+    return user, await bashkortostan.grant_bundle(session, user, f"admin:{action.id}")
+
+
 async def give_hw_bundle(
     session: AsyncSession, admin_tg_id: int, ref: str
 ) -> tuple[User, list[str]]:

@@ -1154,6 +1154,28 @@ def steampunk_bundle_text(state: str) -> str:
     return "\n".join(lines)
 
 
+def bashkortostan_bundle_text(state: str) -> str:
+    lines = [
+        icon("packs", "🎁") + f"<b>{economy.BS_BUNDLE_TITLE}</b>",
+        "",
+        "Эксклюзивы с огнём, только в этом наборе:",
+        "Андрей Василевский, OVR 78, вратарь.",
+        "Александр Жаровский, OVR 77.",
+        "Оформление «Башкортостан» для всех экранов бота.",
+        f"{economy.BS_BUNDLE_COINS} монет.",
+        f"Цена: {economy.BS_BUNDLE_PRICE_RUB} ₽",
+    ]
+    if state == "soon":
+        lines.append(f"В продаже с {_sp_date(economy.BS_BUNDLE_SALE[0])}.")
+    elif state == "over":
+        lines.append("Продажа закончилась.")
+    else:
+        # the sale ends at 00:00 MSK: the day before is the last one
+        last = datetime.fromisoformat(economy.BS_BUNDLE_SALE[1]) + timedelta(hours=3, seconds=-1)
+        lines.append(f"В продаже до {last:%d.%m} включительно.")
+    return "\n".join(lines)
+
+
 def halloween_bundle_text(state: str) -> str:
     lines = [
         icon("packs", "🎁") + "<b>Хэллоуин · Ранний доступ</b>",
@@ -1234,8 +1256,10 @@ def shop_text(view, waiting: int, now) -> str:
 
 
 def offer_text(code: str) -> str:
-    from hockey_bot.game import halloween, steampunk
+    from hockey_bot.game import bashkortostan, halloween, steampunk
 
+    if code == "bs_bundle":
+        return "Акция: bs_bundle\n" + bashkortostan_bundle_text(bashkortostan.bundle_state())
     if code == "hw_bundle":
         return "Акция: hw_bundle\n" + halloween_bundle_text(halloween.bundle_state())
     if code == "sp_bundle":

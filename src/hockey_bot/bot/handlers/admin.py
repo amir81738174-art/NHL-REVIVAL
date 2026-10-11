@@ -22,7 +22,7 @@ from sqlalchemy import select
 
 from hockey_bot.bot.callbacks import AdminCb
 from hockey_bot.db.models import Broadcast, ErrorLog, Match, RealMatch
-from hockey_bot.game import admin, predictions, support
+from hockey_bot.game import admin, economy, predictions, support
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.matches import export_for_replay, load_segments
 from hockey_bot.sim.engine import replay
@@ -50,6 +50,7 @@ ADMIN_HELP = (
     "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать FACEOFF+ для теста\n"
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
+    "/bs_bundle &lt;tg_id|#id&gt; — выдать набор «Земля Салавата»\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
@@ -144,6 +145,18 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             async with sf() as s, s.begin():
                 user, got = await admin.give_sp_bundle(s, message.from_user.id, parts[0])
             return f"Ранний доступ игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
+
+        await run(message, do)
+
+    @router.message(Command("bs_bundle"))
+    async def cmd_bs_bundle(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, got = await admin.give_bs_bundle(s, message.from_user.id, parts[0])
+            return f"«{economy.BS_BUNDLE_TITLE}» игроку #{user.id}: " + escape(
+                "; ".join(got) or "уже выдан"
+            )
 
         await run(message, do)
 

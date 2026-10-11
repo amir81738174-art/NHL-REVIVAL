@@ -14092,6 +14092,60 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "bashkortostan_exclusive:NHL_TAMPA_BAY_88_VASILEVSKIY",
+      "collection": "bashkortostan_exclusive",
+      "league": "NHL",
+      "club": "TAMPA BAY",
+      "club_ru": "Тампа-Бэй Лайтнинг",
+      "first_name": "ANDREI",
+      "last_name": "VASILEVSKIY",
+      "number": 88,
+      "position": "G",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 80,
+        "SHT": 79,
+        "PAS": 78,
+        "HND": 79,
+        "DEF": 81,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "VASILEVSKIY",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "bashkortostan_exclusive:KHL_SALAVAT_YULAEV_97_ZHAROVSKY",
+      "collection": "bashkortostan_exclusive",
+      "league": "KHL",
+      "club": "SALAVAT YULAEV",
+      "club_ru": "Салават Юлаев",
+      "first_name": "ALEXANDER",
+      "last_name": "ZHAROVSKY",
+      "number": 97,
+      "position": "RW",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 78,
+        "SHT": 79,
+        "PAS": 76,
+        "HND": 80,
+        "DEF": 72,
+        "PHY": 70
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

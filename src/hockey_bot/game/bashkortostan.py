@@ -1,0 +1,43 @@
+"""Bundle «Земля Салавата»: two exclusive fire cards, the Bashkortostan theme and coins.
+
+Not tied to an event: it is only on sale between the dates in economy.BS_BUNDLE_SALE. Until the
+payment provider is on it is given by admins (/bs_bundle). Nothing random, everything once.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from hockey_bot.db.models import User
+from hockey_bot.game import economy, loot
+from hockey_bot.game.ledger import grant_once
+
+
+def bundle_state(now: datetime | None = None) -> str:
+    """soon | on | over for the bundle sale."""
+    now = now or datetime.now(UTC)
+    a, b = (datetime.fromisoformat(x) for x in economy.BS_BUNDLE_SALE)
+    return "soon" if now < a else ("on" if now < b else "over")
+
+
+async def grant_bundle(session: AsyncSession, user: User, key: str) -> list[str]:
+    """The two exclusives, the coins and the theme. An empty list if this key was paid before."""
+    from hockey_bot.game import themes
+
+    if not await grant_once(session, user.id, f"bs:bundle:{key}"):
+        return []
+    out = []
+    for i, template_id in enumerate(economy.BS_BUNDLE_EXCLUSIVES):
+        got = await loot.grant(session, user, "template", (template_id, 0), f"bs:bundle:{key}:x{i}")
+        if got:
+            out.append(f"Эксклюзив: {got.text}")
+    got = await loot.grant(
+        session, user, "coins", economy.BS_BUNDLE_COINS, f"bs:bundle:{key}:coins"
+    )
+    if got:
+        out.append(got.text)
+    if await themes.grant(session, user.id, "bashkortostan", f"bs:bundle:{key}"):
+        out.append("Оформление «Башкортостан»")
+    return out

@@ -1969,6 +1969,7 @@ async def render(text: str, kind: str, cards: list | None = None) -> bytes | Non
 OFFER_STYLE = {
     "hw_bundle": ("#06140c", "#0f3a22", "#ff8a1f", "#7dff9b", "Хэллоуин", "halloween"),
     "sp_bundle": ("#06122a", "#103567", "#ffcf5a", "#c9a85a", "Стимпанк", "steampunk"),
+    "bs_bundle": ("#071a33", "#0b3a26", "#f2c230", "#a9c8ea", "Земля Салавата", "bashkortostan"),
     "cap_hit": ("#0d1a12", "#24452f", "#ffcf5a", "#fff4c4", "Cap Hit", None),
     "plus": ("#141006", "#3a2c0a", "#ffcf5a", "#ffe9a8", "FACEOFF+", None),
 }
@@ -2051,6 +2052,13 @@ def _offer_items(code: str) -> list[tuple[str, str, str]]:
                 "gear",
             ),
         ]
+    if code == "bs_bundle":
+        return [
+            ("78", "Василевский · эксклюзив", "fire"),
+            ("77", "Жаровский · эксклюзив", "fire"),
+            ("1", "оформление «Башкортостан»", "theme"),
+            (str(economy.BS_BUNDLE_COINS), "монет", "coin"),
+        ]
     if code == "cap_hit":
         return [("1", "любая карта Cap Hit на выбор", "cards")]
     return [
@@ -2109,9 +2117,17 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
     exclusive = {
         "hw_bundle": economy.HW_BUNDLE_EXCLUSIVE,
         "sp_bundle": economy.SP_BUNDLE_EXCLUSIVE,
+        "bs_bundle": economy.BS_BUNDLE_EXCLUSIVES[0],
         "plus": economy.PASS_PLUS_CARDS[30],
     }.get(code)
-    if code in ("hw_bundle", "sp_bundle", "cap_hit", "plus"):
+    if code == "bs_bundle":  # two exclusives side by side, nothing hidden
+        for template_id, dx, angle in zip(
+            economy.BS_BUNDLE_EXCLUSIVES, (-170, 170), (7, -7), strict=True
+        ):
+            two = _card_image(template_id, 320)
+            if two is not None:
+                _paste_rot(img, two, w // 2 + dx, cy + 10, angle)
+    elif code in ("hw_bundle", "sp_bundle", "cap_hit", "plus"):
         back = _card_back(220, soft)
         left_c, right_c = back, back
         if code == "plus":  # the two other exclusives of Pass+ instead of hidden cards
@@ -2120,7 +2136,9 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
         _paste_rot(img, left_c, w // 2 - 250, cy + 30, 12)
         _paste_rot(img, right_c, w // 2 + 250, cy + 30, -12)
     card = _card_image(exclusive, 330)
-    if card is not None:
+    if code == "bs_bundle":  # both cards are already on the stage
+        pass
+    elif card is not None:
         _paste_rot(img, card, w // 2, cy, 0)
     elif code == "plus":
         draw = ImageDraw.Draw(img)
@@ -2162,6 +2180,7 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
     price = {
         "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
         "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
+        "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
         "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
     }.get(code, economy.PLUS_PRICE_RUB)
     draw.rounded_rectangle((w - PAD - 330, y, w - PAD, y + 96), 48, fill=accent)
@@ -2179,6 +2198,7 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
     until = {
         "hw_bundle": economy.HW_BUNDLE_SALE[1],
         "sp_bundle": economy.SP_BUNDLE_SALE[1],
+        "bs_bundle": economy.BS_BUNDLE_SALE[1],
         "cap_hit": economy.CAP_HIT_PACK_SALE[1],
     }.get(code)
     if until:
@@ -2211,7 +2231,14 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
         "plus": economy.PASS_PLUS_CARDS[30],
     }.get(code)
     card = _card_image(exclusive, 170)
-    if card is not None:
+    if code == "bs_bundle":  # both exclusives, fanned
+        for template_id, dx, angle in zip(
+            economy.BS_BUNDLE_EXCLUSIVES, (-42, 42), (9, -5), strict=True
+        ):
+            two = _card_image(template_id, 140)
+            if two is not None:
+                _paste_rot(img, two, 150 + dx, h // 2 + 6, angle)
+    elif card is not None:
         _paste_rot(img, card, 150, h // 2 + 6, 6)
     elif code == "plus":
         number(ImageDraw.Draw(img), (150, h // 2), "+", 200, accent, anchor="mm")
@@ -2226,6 +2253,7 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
     price = {
         "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
         "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
+        "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
         "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
     }.get(code, economy.PLUS_PRICE_RUB)
     draw.rounded_rectangle((w - 230, h - 92, w - 26, h - 26), 33, fill=accent)

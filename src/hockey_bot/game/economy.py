@@ -209,6 +209,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "tots",
     "haunted_ice_exclusive",
     "steampunk_exclusive",
+    "bashkortostan_exclusive",
     "newsmaker",
     "career",
     "achievements",
@@ -556,6 +557,17 @@ SP_BUNDLE_EXCLUSIVE: str | None = "steampunk_exclusive:KHL_CSKA_98_MAMIN"  # onl
 SP_BUNDLE_GEARS = 100
 SP_BUNDLE_BLUEPRINTS = 3
 
+# «Земля Салавата»: two exclusive fire cards (only in this bundle), the Bashkortostan theme and
+# coins. Not tied to an event. Nothing random.
+BS_BUNDLE_TITLE = "Земля Салавата"
+BS_BUNDLE_PRICE_RUB = 500
+BS_BUNDLE_SALE = ("2026-10-11T21:00:00+00:00", "2026-11-30T21:00:00+00:00")  # 12.10 – 30.11 MSK
+BS_BUNDLE_EXCLUSIVES: tuple[str, ...] = (
+    "bashkortostan_exclusive:NHL_TAMPA_BAY_88_VASILEVSKIY",
+    "bashkortostan_exclusive:KHL_SALAVAT_YULAEV_97_ZHAROVSKY",
+)
+BS_BUNDLE_COINS = 5000
+
 
 # --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------
 # Daily cards: the same 3 cards for everyone, shown before buying, new at 00:00 MSK; FACEOFF+
@@ -587,7 +599,7 @@ DAILY_GIFT: tuple[tuple[int, str, object], ...] = (
 
 
 # Paid offers (early access, Cap Hit, FACEOFF+ banner) stay hidden until the payment provider
-# is connected; the bundles can still be given by admins (/hw_bundle, /sp_bundle).
+# is connected; the bundles can still be given by admins (/hw_bundle, /sp_bundle, /bs_bundle).
 PAYMENTS_ON = False
 
 
