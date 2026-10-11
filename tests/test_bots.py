@@ -156,3 +156,21 @@ async def test_stale_active_match_is_cleared(session_factory):
         assert (await s.get(User, a)).active_match_id == mid  # stale pointer
         assert (await matchmaking.join_queue(s, a, a, TIMING, t0)).match is None
         assert (await s.get(User, a)).active_match_id is None
+
+
+def test_pairing_by_rating_and_newcomers_first():
+    from types import SimpleNamespace as NS
+
+    t0 = now()
+
+    def e(uid, rating, ago):
+        return NS(user_id=uid, rating=rating, joined_at=t0 - timedelta(seconds=ago))
+
+    vet_a, vet_b, far, rookie = e(1, 1300, 2), e(2, 1350, 1), e(3, 900, 1), e(4, 1000, 1)
+    played = {1: 50, 2: 60, 3: 40, 4: 3}
+    pairs = matchmaking.pair_up([vet_a, vet_b, far, rookie], played, t0)
+    assert [(a.user_id, b.user_id) for a, b in pairs] == [(1, 2)]  # close ratings only
+    # after a long wait the gap may grow and the newcomer tier opens
+    later = t0 + timedelta(seconds=60)
+    pairs = matchmaking.pair_up([far, rookie], played, later)
+    assert [(a.user_id, b.user_id) for a, b in pairs] == [(3, 4)]

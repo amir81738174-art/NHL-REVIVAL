@@ -125,3 +125,11 @@ def _career_open(monkeypatch):
 from hockey_bot.bot import rendering as _rendering  # noqa: E402
 
 _rendering.THEME_OVERRIDE = ""
+
+
+@pytest.fixture
+def no_sales(monkeypatch):
+    """Full prices whatever the date: a weekend sale (economy.SALES) would change every price."""
+    from hockey_bot.game import economy
+
+    monkeypatch.setattr(economy, "SALES", ())

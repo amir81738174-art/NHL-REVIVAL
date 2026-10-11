@@ -1,4 +1,4 @@
-"""Random opponent queue and friend challenges by link."""
+"""Opponent queue (paired by hidden rating, newcomers with newcomers) and friend challenges."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import Challenge, Match, MatchmakingEntry, User
+from hockey_bot.game import economy
 from hockey_bot.game.cards import require_full_lineup
 from hockey_bot.game.errors import AlreadyDone, GameError, NotFound
 from hockey_bot.game.matches import Timing, create_match
@@ -100,6 +101,37 @@ class SweepResult:
     timed_out: list[int]  # telegram chat ids
 
 
+def _window(waited: float) -> float:
+    return economy.MM_BASE_WINDOW + economy.MM_WINDOW_PER_SECOND * max(0.0, waited)
+
+
+def pair_up(
+    waiting: list[MatchmakingEntry], played: dict[int, int], now: datetime
+) -> list[tuple[MatchmakingEntry, MatchmakingEntry]]:
+    """Pairs by hidden rating, longest waiting first. The allowed rating gap grows with the wait;
+    newcomers (fewer than MM_NEWBIE_MATCHES games) meet newcomers until MM_TIER_RELAX_SECONDS.
+    Whoever is left keeps waiting and gets a bot of his own strength after bot_after_seconds."""
+    free = sorted(waiting, key=lambda e: e.joined_at)
+    pairs = []
+    while free:
+        a = free.pop(0)
+        wait_a = (now - a.joined_at).total_seconds()
+        best = None
+        for b in free:
+            wait = max(wait_a, (now - b.joined_at).total_seconds())
+            new_a = played.get(a.user_id, 0) < economy.MM_NEWBIE_MATCHES
+            new_b = played.get(b.user_id, 0) < economy.MM_NEWBIE_MATCHES
+            if new_a != new_b and wait < economy.MM_TIER_RELAX_SECONDS:
+                continue
+            gap = abs(a.rating - b.rating)
+            if gap <= _window(wait) and (best is None or gap < abs(a.rating - best.rating)):
+                best = b
+        if best is not None:
+            free.remove(best)
+            pairs.append((a, best))
+    return pairs
+
+
 async def sweep_queue(
     session: AsyncSession,
     timing: Timing,
@@ -131,17 +163,28 @@ async def sweep_queue(
             continue
         waiting.append(entry)
     enabled = await is_matchmaking_enabled(session)
-    while enabled and len(waiting) >= 2:
-        a, b = waiting.pop(0), waiting.pop(0)
-        await session.delete(a)
-        await session.delete(b)
-        await session.flush()
-        try:
-            async with session.begin_nested():
-                match = await create_match(session, a.user_id, b.user_id, "ranked", timing, now)
-        except GameError:
-            continue  # one of them is no longer ready (e.g. started a friend match)
-        started.append(match.id)
+    if enabled and len(waiting) >= 2:
+        played = dict(
+            (
+                await session.execute(
+                    select(User.id, User.matches_played).where(
+                        User.id.in_([e.user_id for e in waiting])
+                    )
+                )
+            ).all()
+        )
+        for a, b in pair_up(waiting, played, now):
+            waiting.remove(a)
+            waiting.remove(b)
+            await session.delete(a)
+            await session.delete(b)
+            await session.flush()
+            try:
+                async with session.begin_nested():
+                    match = await create_match(session, a.user_id, b.user_id, "ranked", timing, now)
+            except GameError:
+                continue  # one of them is no longer ready (e.g. started a friend match)
+            started.append(match.id)
     if enabled and bot_after_seconds > 0 and waiting and await is_bots_enabled(session):
         from hockey_bot.game import bots  # local import: bots imports this module's deps
 

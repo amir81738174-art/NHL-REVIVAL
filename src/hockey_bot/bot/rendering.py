@@ -2514,3 +2514,62 @@ def render_credits(text: str, cards: list) -> bytes:
                 anchor="mm",
             )
     return encode(image.crop((0, 0, WIDTH, height)))
+
+
+# --- «Сборки» (squad building challenges) --------------------------------------------------------
+_SBC_HEAD = re.compile(r"^(.+?) · (один раз|каждый день|каждую неделю)$")
+
+
+def render_sbc(text: str) -> bytes:
+    lines = [ln.strip() for ln in _lines(text)]
+    rows = []
+    for i, line in enumerate(lines):
+        head = _SBC_HEAD.match(line)
+        if head and i + 2 < len(lines):
+            cond, _, reward = lines[i + 1].partition(" → ")
+            title = re.sub(r"^[^\wЁё]+", "", head.group(1))
+            rows.append((title, head.group(2), cond, reward, lines[i + 2]))
+    if not rows:
+        return render_list(text)
+    image, draw = canvas(230 + len(rows) * 132 + 40)
+    y = header(image, "Сборки", "Сдайте ненужные карты — получите сильную")
+    for title, repeat, cond, reward, state in rows:
+        done, ready = state.startswith("сделано"), state.startswith("можно")
+        hairline(draw, y)
+        _check(draw, PAD, y + 28, done)
+        label(
+            draw,
+            (PAD + 64, y + 16),
+            f"{title} · {repeat}",
+            30,
+            SECONDARY if done else INK,
+            weight="medium",
+        )
+        label(draw, (PAD + 64, y + 58), wrap(cond, 24, 640)[0], 24, SECONDARY)
+        label(
+            draw,
+            (PAD + 64, y + 90),
+            wrap("→ " + reward, 24, 640)[0],
+            24,
+            SECONDARY if done else INK,
+        )
+        if ready:
+            face = font(26, weight="semibold")
+            w = face.getlength("Собрать") + 44
+            box = (WIDTH - PAD - w, y + 30, WIDTH - PAD, y + 82)
+            draw.rounded_rectangle(box, 26, fill=CLAIM_GREEN)
+            draw.text((box[0] + w / 2, y + 56), "Собрать", font=face, fill=BG, anchor="mm")
+        elif done:
+            label(
+                draw,
+                (WIDTH - PAD, y + 40),
+                state.replace("сделано · ", ""),
+                22,
+                SECONDARY,
+                anchor="ra",
+            )
+        y += 132
+    return encode(image)
+
+
+SCREENS["sbc"] = render_sbc

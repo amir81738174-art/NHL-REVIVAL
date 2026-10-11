@@ -82,3 +82,9 @@ class ChooseCb(CallbackData, prefix="cp"):
     page: int = 0
     idx: int = -1
     h: str = ""  # first chars of the template id hash: the list did not change under the button
+
+
+class SbcCb(CallbackData, prefix="sbc"):
+    action: str  # list | view | done
+    code: str = ""
+    h: str = ""

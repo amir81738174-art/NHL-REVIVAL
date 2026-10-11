@@ -37,7 +37,7 @@ async def is_plus(session: AsyncSession, user_id: int, now: datetime) -> bool:
 async def grant(
     session: AsyncSession, user: User, days: int, now: datetime, source_key: str
 ) -> datetime:
-    """Start or extend FACEOFF+; monthly coins once per period; Pass+ levels become claimable."""
+    """Start or extend FACEOFF+; coins for the period (pro rata); Pass+ levels become claimable."""
     current = await active_until(session, user.id, now)
     start = current or now
     sub = Subscription(
@@ -45,7 +45,9 @@ async def grant(
     )
     session.add(sub)
     await session.flush()
-    await change_coins(session, user.id, economy.PLUS_MONTHLY_COINS, "nhl_plus", source_key)
+    # monthly coins for the days granted: 7 days give 7/30 of them, not a whole month
+    amount = economy.PLUS_MONTHLY_COINS * min(days, economy.PLUS_DAYS) // economy.PLUS_DAYS
+    await change_coins(session, user.id, amount, "nhl_plus", source_key)
     return sub.expires_at
 
 

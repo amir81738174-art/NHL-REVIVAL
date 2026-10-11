@@ -73,8 +73,9 @@ HELP = (
     f"Карточку можно отдать через {economy.TRADE_MIN_MATCHES} матчей после получения.\n"
     f"• Каждая из первых {economy.TROPHIES_PER_DAY} побед дня приносит трофей: от монет до "
     "редких карточек First Line и Team of the Week.\n"
-    "• Team of the Week: лучшие игроки недели по победам получают карточку TOTW.\n"
+    "• Team of the Week: лучшие игроки недели по победам над людьми получают карточку TOTW.\n"
     "• Магазин: карты на выбор за монеты. Вы сами выбираете игрока, случайных карт нет.\n"
+    "• Сборки: сдайте ненужные карты по условию и получите карту получше (/sbc).\n"
     f"• Первые {economy.DAILY_BONUS_MATCHES} матчей дня дают x2 монет и опыта (сброс в 00:00 МСК).\n\n"
     f"За первые {economy.FREE_PACK_AFTER_MATCHES} завершённых матча — 3 карты на выбор бесплатно.\n"
     "Матчи с другом по ссылке — товарищеские: очки карт не меняются, монет вдвое меньше."
@@ -122,7 +123,9 @@ def card_details(card: OwnedCard, in_lineup: bool, trade_note: str | None = None
         f"Очки карты: <b>{card.trophies}</b> из {economy.TROPHY_MAX} · победа +{win} · поражение −{loss}"
     )
     if card.xp_needed is not None:
-        cost = economy.UPGRADE_COSTS[card.level]
+        from hockey_bot.game.cards import upgrade_cost
+
+        cost = upgrade_cost(card.level)
         lines.append(
             f"Опыт: {card.xp} из {card.xp_needed} до +{card.level + 1} · улучшение {cost} монет"
         )
@@ -781,7 +784,7 @@ def referral_text(view) -> str:
     lines += [
         "",
         "Друг засчитывается, когда сыграет "
-        f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей. Он тоже получает "
+        f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей с людьми (не с компьютером). Он тоже получает "
         "3 карты на выбор.",
         "",
         "<b>Награды</b>",
@@ -792,7 +795,7 @@ def referral_text(view) -> str:
         lines += [
             "",
             f"Вас пригласил {escape(view.invited_by)}: сыграйте "
-            f"{economy.REFERRAL_QUALIFY_MATCHES - view.my_matches} рейтинговых матчей "
+            f"{economy.REFERRAL_QUALIFY_MATCHES - view.my_matches} рейтинговых матчей с людьми "
             "и получите 3 карты на выбор.",
         ]
     lines += ["", f"Ваша ссылка:\n{view.link}"]
@@ -802,7 +805,7 @@ def referral_text(view) -> str:
 def invited_line(inviter: str) -> str:
     return (
         f"\n\nВас пригласил <b>{escape(inviter)}</b>. Сыграйте "
-        f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей — получите 3 карты на выбор."
+        f"{economy.REFERRAL_QUALIFY_MATCHES} рейтинговых матчей с людьми — получите 3 карты на выбор."
     )
 
 
@@ -1254,6 +1257,12 @@ def coins_word(n: int) -> str:
     return "монеты" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "монет"
 
 
+def _gift_title(day) -> str:
+    from hockey_bot.game import shop
+
+    return shop.gift_title(day)
+
+
 def shop_text(view, waiting: int, now) -> str:
     from hockey_bot.game import credits
 
@@ -1263,8 +1272,17 @@ def shop_text(view, waiting: int, now) -> str:
         icon("coin", "🪙") + f"Баланс: <b>{view.coins}</b> {coins_word(view.coins)}",
         icon("gift", "🎁")
         + "Подарок дня: "
-        + ("готов, заберите кнопкой ниже" if view.gift_ready else "забран, новый в 00:00 МСК"),
+        + (
+            f"{_gift_title(view.day)}, заберите кнопкой ниже"
+            if view.gift_ready
+            else f"забран. Завтра: {_gift_title(view.day + timedelta(days=1))}"
+        ),
     ]
+    from hockey_bot.game import sales
+
+    sale = sales.banner(now)
+    if sale:
+        lines.append(icon("plus", "🔥") + f"<b>{sale}</b>")
     if view.is_plus:
         lines.append("FACEOFF+: " + ("бонус дня готов" if view.plus_ready else "бонус дня забран"))
     if view.offers:

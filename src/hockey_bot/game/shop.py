@@ -7,7 +7,6 @@ costs coins or money); they change at 00:00 MSK. The daily gift is free and the 
 from __future__ import annotations
 
 import hashlib
-import random
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
@@ -15,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import CardTemplate, RewardGrant, User
-from hockey_bot.game import economy, loot, plus
+from hockey_bot.game import economy, loot, plus, sales
 from hockey_bot.game.cards import add_card
 from hockey_bot.game.errors import AlreadyDone, GameError, NotFound
 from hockey_bot.game.ledger import change_coins, grant_once
@@ -90,33 +89,45 @@ async def buy_daily(session: AsyncSession, user: User, slot: int, now: datetime)
     key = f"shop:{msk_day(now).isoformat()}:{slot}"
     if not await grant_once(session, user.id, key, {"template": tpl.id}):
         raise AlreadyDone("Эту карту дня вы уже купили. Новые карты в 00:00 МСК.")
-    price = plus.price(card_price(tpl.base_ovr), is_plus)
+    price = plus.price(sales.price(card_price(tpl.base_ovr), "shop", now), is_plus)
     await change_coins(session, user.id, -price, "shop_card", key)
     return await add_card(session, user.id, tpl.id, source=key[:48]), price
 
 
-# --- free daily gift (random, free) -------------------------------------------------------------
+# --- free daily gift (a calendar: nothing random) ----------------------------------------------
 def gift_ready(keys: set[str], now: datetime) -> bool:
     return f"gift:{msk_day(now).isoformat()}" not in keys
+
+
+def gift_of(day: date) -> tuple[str, object]:
+    """The gift of a Moscow day: the same for everyone, known in advance."""
+    return economy.DAILY_GIFT[day.weekday() % len(economy.DAILY_GIFT)]
+
+
+def gift_title(day: date) -> str:
+    kind, value = gift_of(day)
+    if kind == "coins":
+        return f"{value} монет"
+    if kind == "pass_xp":
+        return f"{value} опыта FACEOFF Pass"
+    from hockey_bot.game.packs import pack_name
+
+    return pack_name(str(value))
 
 
 async def daily_gift(session: AsyncSession, user: User, now: datetime, rng=None) -> str:
     key = f"gift:{msk_day(now).isoformat()}"
     if not await grant_once(session, user.id, key):
         raise AlreadyDone("Подарок дня уже забран. Следующий в 00:00 МСК.")
-    rng = rng or random.SystemRandom()
-    roll = rng.random() * sum(w for w, _, _ in economy.DAILY_GIFT)
-    kind, value = economy.DAILY_GIFT[0][1], economy.DAILY_GIFT[0][2]
-    for weight, k, v in economy.DAILY_GIFT:
-        if roll < weight:
-            kind, value = k, v
-            break
-        roll -= weight
+    kind, value = gift_of(msk_day(now))
     if kind == "pass_xp":
         from hockey_bot.game import nhlpass
 
         added, _ = await nhlpass.add_xp(session, user, int(value), now)
-        return f"+{added} опыта FACEOFF Pass" if added else "+100 монет"
+        if added:
+            return f"+{added} опыта FACEOFF Pass"
+        await change_coins(session, user.id, 100, "gift", key)  # no pass season right now
+        return "+100 монет"
     got = await loot.grant(session, user, kind, value, key)
     return got.text if got else "ничего"
 
@@ -244,7 +255,9 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
         coins=user.coins,
         is_plus=is_plus,
         cards=cards,
-        prices=[plus.price(card_price(t.base_ovr), is_plus) for t in cards],
+        prices=[
+            plus.price(sales.price(card_price(t.base_ovr), "shop", now), is_plus) for t in cards
+        ],
         bought=await bought_today(session, user.id, now),
         gift_ready=gift_ready(keys, now),
         plus_ready=is_plus and await plus_bonus_ready(session, user.id, now),

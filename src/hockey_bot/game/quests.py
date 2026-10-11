@@ -78,7 +78,9 @@ async def _owned_players(session: AsyncSession, user_id: int) -> list[tuple[str,
 
 
 def reward_text(quest: Quest) -> str:
-    t = _templates(quest.kind)[quest.code]
+    t = _templates(quest.kind).get(quest.code)
+    if t is None:  # a retired quest (e.g. predictions): already paid or never payable
+        return "квест закрыт"
     if quest.kind == "mega":
         extra = (
             loot.COLLECTION_TITLES.get(str(t[6]), "карты на выбор")

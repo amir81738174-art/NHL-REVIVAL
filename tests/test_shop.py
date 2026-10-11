@@ -73,21 +73,52 @@ async def test_daily_gift_once_and_plus_bonus(session_factory):
         assert weekly and packs.full_list(weekly[0])  # paid: the whole list
 
 
-async def test_free_reward_offers_three_cards_bought_shows_all(session_factory):
+async def test_free_choice_shows_whole_list_and_grows_with_the_line(session_factory):
     sf = session_factory
     uid = await new_player(sf, 5503)
     async with sf() as s, s.begin():
-        free = await packs.grant_pack(s, uid, "standard", "trophy:x:6")
+        free = await packs.grant_pack(s, uid, "single", "trophy:x:3")
         await admin.give_coins(s, 999, "5503", 5000)
-        bought = await packs.buy_pack_with_coins(s, uid, "k1", "standard")
+        bought = await packs.buy_pack_with_coins(s, uid, "k1", "single")
         p_free = await packs.get_pack(s, uid, free)
         p_bought = await packs.get_pack(s, uid, bought)
-        three = await packs.eligible(s, uid, p_free)
-        assert len(three) == 3 and three == await packs.eligible(s, uid, p_free)
-        assert len(await packs.eligible(s, uid, p_bought)) > 3
-        await packs.pick(s, uid, free, three[0].id)
-        await s.refresh(p_free)
-        assert len(await packs.eligible(s, uid, p_free)) == 3  # a new trio for the next pick
+        pool = await packs.eligible(s, uid, p_free)
+        assert len(pool) > 3 and pool == await packs.eligible(s, uid, p_free)  # no chance
+        assert max(t.base_ovr for t in await packs.eligible(s, uid, p_bought)) <= 69
+        cap = await packs.free_cap(s, uid, 69)
+        assert 69 <= cap <= economy.FREE_PICK_SOFT_CAP
+        assert max(t.base_ovr for t in pool) == cap
+
+
+async def test_free_cap_follows_weakest_card_but_stops_at_soft_cap(session_factory):
+    from sqlalchemy import select
+
+    from hockey_bot.db.models import CardTemplate, LineupSlot, UserCard
+
+    sf = session_factory
+    uid = await new_player(sf, 5504)
+    async with sf() as s, s.begin():
+        slots = (await s.scalars(select(LineupSlot).where(LineupSlot.user_id == uid))).all()
+        strong = await s.scalar(
+            select(CardTemplate.id).where(
+                CardTemplate.collection == "default", CardTemplate.base_ovr >= 74
+            )
+        )
+        for slot in slots:  # every slot plays a 74+ card: the cap stops at the soft cap
+            card = UserCard(user_id=uid, template_id=strong, level=0, source="test")
+            s.add(card)
+            await s.flush()
+            slot.user_card_id = card.id
+        await s.flush()
+        assert await packs.free_cap(s, uid, 69) == economy.FREE_PICK_SOFT_CAP
+        assert await packs.free_cap(s, uid, 75) == 75  # a higher nominal cap stays
+
+
+async def test_daily_gift_is_a_calendar(session_factory):
+    days = [NOW.date() + timedelta(days=i) for i in range(7)]
+    assert {shop.gift_of(d) for d in days} == set(economy.DAILY_GIFT)
+    assert shop.gift_of(days[0]) == shop.gift_of(days[0] + timedelta(days=7))
+    assert all(shop.gift_title(d) for d in days)
 
 
 def test_shop_screens_render(monkeypatch):

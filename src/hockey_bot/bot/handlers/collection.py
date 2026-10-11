@@ -296,10 +296,14 @@ async def on_daily_card(query: CallbackQuery, callback_data: MenuCb, sf, user: U
 async def on_tiers(query: CallbackQuery, sf, user: User) -> None:
     async with sf() as session:
         fresh = await session.get(User, user.id)
+    from hockey_bot.game import sales
+
     lines = [texts.icon("cards", "🃏") + "<b>Карты на выбор за монеты</b>", ""]
     lines.append("Любой игрок до нужного рейтинга: вы сами выбираете его из полного списка.")
     for kind, price in economy.SHOP_PRICES.items():
-        lines.append(f"{economy.PICKS[kind][0]}: {price} монет")
+        now_price = sales.price(price, "shop")
+        old = f" (было {price})" if now_price != price else ""
+        lines.append(f"{economy.PICKS[kind][0]}: {now_price} монет{old}")
     lines.append(f"\nБаланс: {fresh.coins} монет")
     await query.answer()
     await show(query, "\n".join(lines), keyboards.shop_tiers(), visual="packs")

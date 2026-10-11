@@ -60,7 +60,7 @@ async def test_free_track_then_plus_catches_up(session_factory):
         assert (await s.get(User, uid)).coins > economy.STARTING_COINS + economy.PLUS_MONTHLY_COINS
 
 
-async def test_plus_perks_discount_and_trophies(session_factory):
+async def test_plus_perks_discount_and_trophies(session_factory, no_sales):
     sf = session_factory
     uid = await player(sf, 8101)
     now = datetime.now(UTC)

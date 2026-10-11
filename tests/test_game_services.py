@@ -136,7 +136,7 @@ async def test_lineup_swap_and_ownership_checks(session_factory):
             await cards.set_slot(s, a, "C", foreign.id)
 
 
-async def test_upgrade_is_paid_once_even_on_double_press(session_factory):
+async def test_upgrade_is_paid_once_even_on_double_press(session_factory, no_sales):
     sf = session_factory
     uid = await new_player(sf, 2101)
     async with sf() as s, s.begin():
@@ -178,7 +178,7 @@ async def test_cannot_spend_more_than_balance(session_factory):
 # --- packs ------------------------------------------------------------------------------------
 
 
-async def test_buy_choice_idempotent_and_pick_once(session_factory):
+async def test_buy_choice_idempotent_and_pick_once(session_factory, no_sales):
     sf = session_factory
     uid = await new_player(sf, 3001)
     async with sf() as s, s.begin():
@@ -534,7 +534,7 @@ async def test_admin_tools(session_factory):
         assert (await s.scalar(select(func.count()).select_from(UserCard))) == 7
 
 
-async def test_shop_tiers_and_prices(session_factory):
+async def test_shop_tiers_and_prices(session_factory, no_sales):
     sf = session_factory
     uid = await new_player(sf, 3301)
     async with sf() as s, s.begin():

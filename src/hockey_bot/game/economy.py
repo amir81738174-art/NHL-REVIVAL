@@ -37,12 +37,21 @@ EVENT_POINTS_LOSS = 3
 ELO_K = 32
 START_RATING = 1000
 
+# Matchmaking: pairs by hidden rating. Allowed gap = base + per second of waiting (the longer of
+# the two waits); newcomers meet newcomers first. A bot of the player's strength comes after
+# BOT_AFTER_SECONDS (20–32 s) if nobody fits.
+MM_BASE_WINDOW = 100
+MM_WINDOW_PER_SECOND = 15
+MM_NEWBIE_MATCHES = 20
+MM_TIER_RELAX_SECONDS = 45
+
 # Cards are never random: a «pack» is a right to choose cards yourself (the payment provider
 # allows no chance mechanics). type -> (title, picks, collection, max base OVR or None)
 PICKS: dict[str, tuple[str, int, str, int | None]] = {
     "single": ("Карта на выбор · до 69", 1, "default", 69),
     "standard": ("3 карты на выбор · до 70", 3, "default", 70),
     "pick72": ("Карта на выбор · до 72", 1, "default", 72),
+    "pick73": ("Карта на выбор · до 73", 1, "default", 73),
     "pick74": ("Карта на выбор · до 74", 1, "default", 74),
     "pick75": ("Карта на выбор · до 75", 1, "default", 75),
     "bye5": ("Bye Bye Pack · 5 карт до 74", 5, "default", 74),
@@ -52,6 +61,8 @@ SHOP_PRICES = {"single": 380, "standard": 1000, "pick72": 2500, "pick74": 5000, 
 STANDARD_PACK_PRICE = SHOP_PRICES["standard"]
 SINGLE_PACK_PRICE = SHOP_PRICES["single"]
 FREE_PACK_AFTER_MATCHES = 3
+# free choices of usual cards: up to the weakest card of the line + 1, but never above this
+FREE_PICK_SOFT_CAP = 72
 
 # Card upgrades: index = current level. Both coins and accumulated card XP are required.
 UPGRADE_COSTS = (400, 700, 1100, 1700, 2500)
@@ -387,11 +398,12 @@ PLAYER_QUEST_METRICS = ("play_with", "wins_with", "goals_by")
 # (code, title, metric, target, pass XP, reward kind, value)
 MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
     ("m_wins", "Одержи {n} побед за сезон", "wins", 150, 2000, "card", "totw"),
+    # predictions are closed: the second mega quest is about overtime and shootout wins
     (
-        "m_correct",
-        "Угадай {n} исходов за сезон",
-        "correct_predictions",
-        60,
+        "m_ot",
+        "Выиграй {n} матчей в ОТ или по буллитам за сезон",
+        "ot_wins",
+        25,
         1500,
         "pack",
         "standard",
@@ -600,14 +612,16 @@ SHOP_CARD_PRICE = {
     74: 3300,
     75: 4800,
 }
-# free daily gift: the only random thing in the game, and it is free. (weight, kind, value)
-DAILY_GIFT: tuple[tuple[int, str, object], ...] = (
-    (40, "coins", 100),
-    (25, "coins", 200),
-    (15, "pass_xp", 100),
-    (15, "pack", "single"),
-    (4, "pack", "standard"),
-    (1, "card", "totw"),
+# free daily gift: a calendar, nothing random. The same gift for everyone on a Moscow day,
+# shown before taking it; the week repeats. (kind, value) by weekday, Monday first.
+DAILY_GIFT: tuple[tuple[str, object], ...] = (
+    ("coins", 100),
+    ("coins", 150),
+    ("pass_xp", 150),
+    ("pack", "single"),
+    ("coins", 200),
+    ("pass_xp", 200),
+    ("pack", "standard"),
 )
 
 
@@ -661,4 +675,99 @@ CREDIT_ROAD = (
     "tots:NHL_TAMPA_BAY_86_KUCHEROV",
     "tots:NHL_COLORADO_8_MAKAR",
     "tots:NHL_EDMONTON_97_MCDAVID",
+)
+
+
+# --- Squad building challenges «Сборки» (game/sbc.py): hand in usual cards, get a known reward ---
+# Nothing random: conditions, reward and the exact cards are shown before confirming.
+# repeat: once | daily | weekly (Moscow time; a week starts on Monday).
+SBC: tuple[dict, ...] = (
+    {
+        "code": "first",
+        "title": "Первая сборка",
+        "repeat": "once",
+        "count": 3,
+        "rewards": (("pack", "pick75"), ("coins", 200)),
+    },
+    {
+        "code": "daily",
+        "title": "Сборка дня",
+        "repeat": "daily",
+        "count": 5,
+        "rewards": (("pack", "pick75"),),
+    },
+    {
+        "code": "club",
+        "title": "Клубная тройка",
+        "repeat": "daily",
+        "count": 3,
+        "same_club": True,
+        "min_each": 70,
+        "rewards": (("pack", "pick75"), ("coins", 300)),
+    },
+    {
+        "code": "nhl",
+        "title": "Звено НХЛ",
+        "repeat": "weekly",
+        "count": 6,
+        "league": "NHL",
+        "min_avg": 72,
+        "rewards": (("card", "totw"),),
+    },
+    {
+        "code": "khl",
+        "title": "Звено КХЛ",
+        "repeat": "weekly",
+        "count": 6,
+        "league": "KHL",
+        "min_avg": 72,
+        "rewards": (("card", "totw"),),
+    },
+    {
+        "code": "line",
+        "title": "Полное звено",
+        "repeat": "weekly",
+        "count": 6,
+        "positions": ("LW", "C", "RW", "LD", "RD", "G"),
+        "min_avg": 73,
+        "rewards": (("card", "first_ice"),),
+    },
+    {
+        "code": "vets",
+        "title": "Ветераны",
+        "repeat": "weekly",
+        "count": 4,
+        "min_each": 74,
+        "rewards": (("card", "prediction_pass"),),
+    },
+    {
+        "code": "elite",
+        "title": "Элита",
+        "repeat": "once",
+        "count": 8,
+        "min_avg": 74,
+        "rewards": (("card", "prediction_pass"), ("coins", 1000)),
+    },
+    {
+        "code": "legend",
+        "title": "Легенда",
+        "repeat": "once",
+        "count": 10,
+        "min_each": 75,
+        "rewards": (("card", "prediction_pass"), ("card", "prediction_pass"), ("coins", 2000)),
+    },
+)
+
+# --- Sales: coin prices (cards of the day, choices for coins, upgrades) for a fixed period ------
+# (start UTC, end UTC, percent off, title, scope). Scopes: shop (cards of the day and choices for
+# coins) and upgrade. Nothing is sold for money here; FACEOFF+ discount applies on top.
+SALES: tuple[tuple[str, str, int, str, str], ...] = (
+    ("2026-10-08T21:00:00+00:00", "2026-10-11T21:00:00+00:00", 30, "Скидки выходного дня", "shop"),
+    (
+        "2026-10-08T21:00:00+00:00",
+        "2026-10-11T21:00:00+00:00",
+        25,
+        "Скидки выходного дня",
+        "upgrade",
+    ),
 )

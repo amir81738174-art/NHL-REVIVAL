@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from hockey_bot.db.models import Match, User
 from hockey_bot.game import economy, loot
@@ -24,12 +25,17 @@ def week_start(now: datetime) -> datetime:
 async def week_leaders(
     session: AsyncSession, start: datetime, end: datetime
 ) -> list[tuple[int, int]]:
+    bot = aliased(User)
+    bots = select(bot.id).where(bot.is_bot.is_(True))
     rows = (
         await session.execute(
             select(Match.winner_user_id, func.count())
             .join(User, User.id == Match.winner_user_id)
             .where(
                 User.is_bot.is_(False),
+                # wins over computer opponents do not count: TOTW is for games with people
+                Match.home_user_id.not_in(bots),
+                Match.away_user_id.not_in(bots),
                 Match.status == "finished",
                 Match.mode == "ranked",
                 Match.finished_at >= start,

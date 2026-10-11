@@ -397,7 +397,7 @@ async def finalize_match(
                 )
                 if new
             ]
-            if not friendly and not boss:
+            if not friendly and not boss and not opponent.is_bot:  # only games with people
                 bonus_text = await referrals.on_ranked_match(session, user, now)
                 if bonus_text:
                     info["referral"] = bonus_text
