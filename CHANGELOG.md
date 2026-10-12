@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Matches twice as fast (about a minute): 8 s to choose a tactic instead of 15, live events every 0.75 s instead of 1.5; still 4 tactic choices. Anti-autoclicker limits on matches per 3 h / per day doubled to match (140 / 440).
 - Anti-autoclicker: the «matches without a tactic» check needs 15 such matches in a row instead of 6 (live players who just watch were flagged too often).
 - Nightly encrypted database backups (GitHub Actions, kept 30 days); setup in docs/DEPLOY_RAILWAY.md.
 - «Сборки» (squad building challenges, game/sbc.py, /sbc and a menu button): hand in usual cards that meet the conditions and get a known reward; 9 challenges (once / daily / weekly): daily ones give cards up to 75, weekly ones hand those in for TOTW, Первый лёд and Prediction Pass cards (76–79); autofill takes the cheapest fitting cards (never from the line or an open trade), the player sees them and confirms; paid once per period via grant_once. Weekend sale 09.10–12.10 MSK: −30 % on cards of the day and choices for coins, −25 % on upgrades (economy.SALES, game/sales.py); new choice «до 73».

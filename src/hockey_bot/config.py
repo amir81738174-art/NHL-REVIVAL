@@ -49,10 +49,11 @@ class Settings:
 
     # Match timing (seconds). 4 tactic pauses (decision_seconds at most, a click ends it), then
     # live events one by one every playback_tick_seconds (~4 events per segment).
-    segment_seconds: float = 30.0
-    decision_seconds: float = 15.0
-    playback_tick_seconds: float = 1.5
-    min_playback_seconds: float = 3.0
+    # halved on 12.10 (about a minute per match); the number of tactic choices stays 4
+    segment_seconds: float = 15.0
+    decision_seconds: float = 8.0
+    playback_tick_seconds: float = 0.75
+    min_playback_seconds: float = 1.5
     runner_poll_seconds: float = 0.5
     callback_throttle_seconds: float = 0.4
 
@@ -103,10 +104,10 @@ def load_settings() -> Settings:
         bot_token=getenv("BOT_TOKEN", ""),
         database_url=normalize_database_url(getenv("DATABASE_URL", "")),
         admin_ids=admin_ids,
-        segment_seconds=_float("MATCH_SEGMENT_SECONDS", 30.0),
-        decision_seconds=_float("MATCH_DECISION_SECONDS", 15.0),
-        playback_tick_seconds=_float("MATCH_PLAYBACK_TICK_SECONDS", 1.5),
-        min_playback_seconds=_float("MATCH_MIN_PLAYBACK_SECONDS", 3.0),
+        segment_seconds=_float("MATCH_SEGMENT_SECONDS", 15.0),
+        decision_seconds=_float("MATCH_DECISION_SECONDS", 8.0),
+        playback_tick_seconds=_float("MATCH_PLAYBACK_TICK_SECONDS", 0.75),
+        min_playback_seconds=_float("MATCH_MIN_PLAYBACK_SECONDS", 1.5),
         runner_poll_seconds=_float("RUNNER_POLL_SECONDS", 0.5),
         callback_throttle_seconds=_float("CALLBACK_THROTTLE_SECONDS", 0.4),
         matchmaking_timeout_seconds=_float("MATCHMAKING_TIMEOUT_SECONDS", 90.0),

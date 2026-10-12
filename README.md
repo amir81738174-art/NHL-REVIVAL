@@ -12,7 +12,7 @@ MVP deployed on Railway (@nhlplay_bot). Works and is covered by tests:
 - `/start`, profile, choosing a side (NHL or KHL), free starter line of 6 cards and 300 coins
 - lineup and slot replacement via inline buttons, collection, card upgrades (+1…+5), quick sell
 - random opponent queue and friend challenge by deep link
-- PvP match of about 2 minutes: 4 segments × ~30 s; hidden simultaneous tactics
+- PvP match of about a minute: 4 segments × ~15 s; hidden simultaneous tactics
   (pressure / balance / defense); timeout keeps the previous tactic (balance in segment 1)
 - simulation: card stats, positions, line strength and chemistry, fatigue, tactics,
   seeded randomness, penalties, power play / penalty kill, empty net, 3-on-3 OT, shootout
@@ -84,9 +84,9 @@ All settings are environment variables; see `.env.example`.
 | `DATABASE_URL` | yes | PostgreSQL URL (`postgresql://…` is converted to asyncpg automatically) |
 | `ADMIN_IDS` | yes | comma-separated Telegram user ids allowed to use admin commands |
 | `APP_ENV`, `LOG_LEVEL` | no | `production`, `INFO` |
-| `MATCH_SEGMENT_SECONDS` | no | segment slot length, default 30 |
-| `MATCH_DECISION_SECONDS` | no | time to choose a tactic, default 15 |
-| `MATCH_PLAYBACK_TICK_SECONDS` | no | how often the board is edited during a segment, default 5 |
+| `MATCH_SEGMENT_SECONDS` | no | segment slot length, default 15 |
+| `MATCH_DECISION_SECONDS` | no | time to choose a tactic, default 8 |
+| `MATCH_PLAYBACK_TICK_SECONDS` | no | pause between live events on the board, default 0.75 |
 | `MATCHMAKING_TIMEOUT_SECONDS` | no | queue wait, default 90 |
 | `DAILY_REWARDED_MATCHES`, `SAME_OPPONENT_DAILY_REWARDED` | no | anti-farming limits, 0 (no cap) / 3 |
 | `FEATURE_*` | no | prepared features, all `false` at launch |

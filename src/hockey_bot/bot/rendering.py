@@ -381,7 +381,7 @@ def render_welcome(text: str) -> bytes:
     image, draw = canvas(820)
     faceoff(draw, WIDTH - 90, 150, 230)
     eyebrow(draw, (PAD, 64), "FACEOFF")
-    for i, row in enumerate(("Соберите звено.", "Играйте за 2 минуты.")):
+    for i, row in enumerate(("Соберите звено.", "Играйте за минуту.")):
         label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
     label(draw, (PAD, 290), "6 карточек и 300 монет на старт", 30, SECONDARY)
     top, bottom = 400, 690
@@ -409,7 +409,7 @@ def render_challenge(text: str) -> bytes:
     y = 112 + len(rows) * 84 + 8
     label(draw, (PAD, y), "вызывает вас на матч", 40, SECONDARY)
     hairline(draw, 520)
-    label(draw, (PAD, 556), "2 минуты · очки карт не меняются", 28, SECONDARY)
+    label(draw, (PAD, 556), "1 минута · очки карт не меняются", 28, SECONDARY)
     return encode(image)
 
 
@@ -678,7 +678,7 @@ def render_help(text: str) -> bytes:
     y += 520
     facts = (
         ("Звено", "6 карточек: 3 нападающих, 2 защитника, вратарь"),
-        ("Матч", "4 отрезка по 30 секунд, тактика выбирается тайно"),
+        ("Матч", "4 отрезка по 15 секунд, тактика выбирается тайно"),
         ("Ничья", "овертайм 3 на 3, затем буллиты"),
     )
     for title, value in facts:

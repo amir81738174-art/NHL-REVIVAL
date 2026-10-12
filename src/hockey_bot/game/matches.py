@@ -3,7 +3,7 @@
 Phases of every segment:
   decide   -> both players pick a hidden tactic until `phase_deadline` (or until both picked)
   playback -> the server has resolved the segment; events are revealed gradually
-              until the end of the ~30 s slot, then the next `decide` starts
+              until the end of the ~15 s slot, then the next `decide` starts
   done     -> match finished or cancelled
 
 All transitions happen in `advance()` under a row lock, so they are safe to call from the

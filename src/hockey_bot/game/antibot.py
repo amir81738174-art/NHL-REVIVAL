@@ -37,8 +37,8 @@ FAST_SHARE = 0.6
 MIN_DECISIONS = 16
 REGULAR_CV = 0.12  # coefficient of variation of reaction times
 WINDOW = timedelta(hours=3)
-WINDOW_MAX = 70  # ranked matches in WINDOW (a match lasts ~2 min)
-DAY_MAX = 220
+WINDOW_MAX = 140  # ranked matches in WINDOW (a match lasts ~1 min since 12.10)
+DAY_MAX = 440
 SPOT_EVERY = 120  # matches after the last pass
 CHECK_TTL = timedelta(minutes=15)
 MAX_ATTEMPTS = 6
