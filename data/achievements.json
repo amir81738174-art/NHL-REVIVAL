@@ -1788,7 +1788,7 @@
 "id": "D-30",
 "cat": "D",
 "name": "Неделя лучших",
-"cond": "Собери все 12 карт Team of the Week",
+"cond": "Собери 12 карт Team of the Week",
 "metric": "totw_set",
 "need": 12,
 "tier": "Платина",

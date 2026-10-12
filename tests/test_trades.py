@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from hockey_bot.db.models import CardTemplate, User, UserCard
 from hockey_bot.game import cards, economy, loot, packs, trades
@@ -136,10 +136,13 @@ async def test_event_collection_trade_lock_and_no_duplicates(session_factory, mo
         user = await s.get(User, uid)
         from .picks import take_all
 
-        for i in range(12):  # TOTW has 12 cards: each choice offers only the ones not owned
+        size = await s.scalar(
+            select(func.count()).select_from(CardTemplate).where(CardTemplate.collection == "totw")
+        )
+        for i in range(size):  # each choice offers only the TOTW cards not owned yet
             await loot.grant(s, user, "card", "totw", f"t:{i}")
             await take_all(s, uid)
-        await loot.grant(s, user, "card", "totw", "t:12")
+        await loot.grant(s, user, "card", "totw", f"t:{size}")
         last = (await packs.list_unopened(s, uid))[0]
         fallback = await packs.eligible(s, uid, last)  # all owned: a usual card up to 70
         assert fallback and {t.collection for t in fallback} == {"default"}
@@ -150,7 +153,7 @@ async def test_event_collection_trade_lock_and_no_duplicates(session_factory, mo
             .where(UserCard.user_id == uid, CardTemplate.collection == "totw")
         )
         totw = [cards._owned(*row) for row in rows.all()]
-    assert len({c.template_id for c in totw}) == len(totw) == 12
+    assert len({c.template_id for c in totw}) == len(totw) == size
     assert len(extra) == 1 and extra[0].collection == "default"
     before = datetime.fromisoformat(end) - timedelta(minutes=1)
     after = datetime.fromisoformat(end) + timedelta(minutes=1)
