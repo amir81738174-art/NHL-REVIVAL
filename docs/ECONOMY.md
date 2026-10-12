@@ -17,6 +17,30 @@
 > up after ~30 days with nothing to buy, FACEOFF+ gives +3…+4 OVR over a free player with the same
 > play time (~70 % wins), FACEOFF Pass season 2 and Prediction Pass 2 are not configured yet.
 
+## Prices of 12.10
+
+Production logs of 09–12.10: 20–35 players a day, ~100–130 matches a day in total; the median
+player plays 1–3 matches, the most active 20–40. Matches are twice as fast since 12.10 (~1 min).
+Economy v2 priced everything for 33 matches a day, so a usual player saved for weeks. Coin prices
+went down by 35–55 %; income did not change.
+
+Coins a day (match coins with the x2 bonus, trophies, quests at 75 %, daily gift, free pass):
+
+| Matches a day | 3 | 5 | 10 | 20 | 33 |
+|---|---|---|---|---|---|
+| Coins | ~360 | ~600 | ~1050 | ~1480 | ~1830 |
+
+| Item | Old | New | Days at 10 matches |
+|---|---|---|---|
+| Choice up to 69 / 3 cards up to 70 | 380 / 1000 | 250 / 600 | 0.2 / 0.6 |
+| Choice up to 72 / 74 / 75 | 2500 / 5000 / 9000 | 1200 / 2500 / 4000 | 1.1 / 2.4 / 3.8 |
+| Card of the day 70 / 72 / 74 / 75 | 600 / 1400 / 3300 / 4800 | 350 / 750 / 1700 / 2500 | 0.3 – 2.4 |
+| Upgrade +1…+5 (one card, total) | 6400 | 4100 (250/450/700/1100/1600) | 3.9 |
+| TOTW Week 02 promo card | 12 000 | 5000 | 4.8 |
+
+Card XP still gates upgrades, so the pace of +levels stays tied to matches. Risk: players with
+30+ matches a day run out of things to buy sooner (already an open problem, see above).
+
 # Economy v2
 
 Goal set by the owner: coins are always slightly short, and a player who plays 1–2 hours a day
@@ -44,9 +68,9 @@ About 1,340 coins a day at ~33 matches (1.5 hours).
 
 | Item | Price |
 |---|---|
-| One card | 380 |
-| Pack of 3 cards | 1000 |
-| Upgrade +1 / +2 / +3 / +4 / +5 | 400 / 700 / 1100 / 1700 / 2500 coins |
+| One card | 380 (250 since 12.10) |
+| Pack of 3 cards | 1000 (600 since 12.10) |
+| Upgrade +1 / +2 / +3 / +4 / +5 | 400 / 700 / 1100 / 1700 / 2500 coins (250 / 450 / 700 / 1100 / 1600 since 12.10) |
 | Card XP needed (cumulative) | 130 / 380 / 860 / 1500 / 2600 |
 
 Card XP: every card in the line gets 1 XP per rewarded match, +1 for a win, x2 during the daily

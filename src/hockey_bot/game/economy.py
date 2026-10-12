@@ -62,12 +62,14 @@ PICK_ID_SUFFIX = {"totw2": "_W02"}
 # Coin promo in the shop: one card of a TOTW week to choose, at most `limit` per player.
 TOTW_PROMO = {
     "kind": "totw2",
-    "price": 12_000,
+    "price": 5_000,
     "limit": 2,
     "sale": ("2026-10-11T21:00:00+00:00", "2026-10-18T21:00:00+00:00"),  # 12.10 – 18.10 MSK
 }
 # coin shop: type -> price
-SHOP_PRICES = {"single": 380, "standard": 1000, "pick72": 2500, "pick74": 5000, "pick75": 9000}
+# Prices of 12.10 (real players play ~3-10 matches a day, not 33): a choice up to 75 is ~4 days of
+# 10 matches, a TOTW promo card ~5 days. See docs/ECONOMY.md «Prices of 12.10».
+SHOP_PRICES = {"single": 250, "standard": 600, "pick72": 1200, "pick74": 2500, "pick75": 4000}
 STANDARD_PACK_PRICE = SHOP_PRICES["standard"]
 SINGLE_PACK_PRICE = SHOP_PRICES["single"]
 FREE_PACK_AFTER_MATCHES = 3
@@ -75,7 +77,7 @@ FREE_PACK_AFTER_MATCHES = 3
 FREE_PICK_SOFT_CAP = 72
 
 # Card upgrades: index = current level. Both coins and accumulated card XP are required.
-UPGRADE_COSTS = (400, 700, 1100, 1700, 2500)
+UPGRADE_COSTS = (250, 450, 700, 1100, 1600)
 UPGRADE_XP = (30, 90, 180, 320, 520)  # card XP in total for +1..+5 (about 2 weeks to +5)
 MAX_LEVEL = 5
 
@@ -611,16 +613,16 @@ SHOP_DAILY_SLOTS: tuple[tuple[int, int], ...] = ((68, 70), (71, 72), (73, 75))
 SHOP_PLUS_SLOT = (72, 75)
 # a daily card is cheaper than a choice of any card of the same OVR
 SHOP_CARD_PRICE = {
-    66: 250,
-    67: 300,
-    68: 350,
-    69: 450,
-    70: 600,
-    71: 900,
-    72: 1400,
-    73: 2300,
-    74: 3300,
-    75: 4800,
+    66: 150,
+    67: 170,
+    68: 200,
+    69: 240,
+    70: 350,
+    71: 500,
+    72: 750,
+    73: 1200,
+    74: 1700,
+    75: 2500,
 }
 # free daily gift: a calendar, nothing random. The same gift for everyone on a Moscow day,
 # shown before taking it; the week repeats. (kind, value) by weekday, Monday first.

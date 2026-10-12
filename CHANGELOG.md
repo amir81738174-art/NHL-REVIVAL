@@ -3,7 +3,8 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
-- Shop promo 12.10–18.10: a Team of the Week · Week 02 card to choose for 12 000 coins, at most 2 per player (button and line in the shop).
+- Coin prices recalculated for real play (3–10 matches a day, not 33), income unchanged: choices 250 / 600 (3 cards) / 1200 (72) / 2500 (74) / 4000 (75) instead of 380 / 1000 / 2500 / 5000 / 9000; cards of the day −40…50 % (75: 2500 instead of 4800); upgrades +1…+5 250 / 450 / 700 / 1100 / 1600 instead of 400 / 700 / 1100 / 1700 / 2500.
+- Shop promo 12.10–18.10: a Team of the Week · Week 02 card to choose for 5000 coins (was 12 000 at launch), at most 2 per player (button and line in the shop).
 - Team of the Week · Week 02 (5–11.10): 6 NHL (Lafrenière, Matthews, Nylander, Makar, Gostisbehere, Oettinger) and 6 KHL (Nizameev, L. Johnson, Poltapov, Kaldis, Kostenko, Dorozhko) cards, OVR 75–77 like week 01, in the same TOTW collection; channel post pictures by scripts/render_totw_post.py.
 - Matches twice as fast (about a minute): 8 s to choose a tactic instead of 15, live events every 0.75 s instead of 1.5; still 4 tactic choices. Anti-autoclicker limits on matches per 3 h / per day doubled to match (140 / 440).
 - Anti-autoclicker: the «matches without a tactic» check needs 15 such matches in a row instead of 6 (live players who just watch were flagged too often).
