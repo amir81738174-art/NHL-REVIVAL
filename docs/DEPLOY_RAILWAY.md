@@ -132,3 +132,27 @@ Keep it until the owner explicitly requests reopening. Delete the variable (do n
 set it empty) and redeploy to reopen. Administrative permissions remain separate.
 
 Repository variable `RAILWAY_AUTO_DEPLOY=true` enables the deployment job after owner authorization. Without it, GitHub runs tests only.
+
+## Backups
+
+`.github/workflows/backup.yml` dumps the production database every night at 03:07 MSK
+(`pg_dump --format=custom`), checks that the archive lists the tables, encrypts it with
+AES-256 (`openssl enc -pbkdf2`) and keeps it as a workflow artifact for 30 days. It can also
+be started by hand: Actions → Database backup → Run workflow.
+
+Setup, once (GitHub → Settings → Secrets and variables → Actions → Secrets):
+
+- `BACKUP_DATABASE_URL` — Railway → Postgres service → Variables → `DATABASE_PUBLIC_URL`
+  (the internal `DATABASE_URL` is not reachable from GitHub);
+- `BACKUP_PASSPHRASE` — a long random passphrase. Keep a copy outside GitHub: without it the
+  backups cannot be opened.
+
+Restore (into an empty database; test on a copy first):
+
+```
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in nhl-db-YYYY-MM-DD.pgc.enc -out dump.pgc
+pg_restore --no-owner --no-acl --dbname "$TARGET_DATABASE_URL" dump.pgc
+```
+
+The archives contain personal data (Telegram ids, names): download them only to trusted
+machines and delete local copies after use.

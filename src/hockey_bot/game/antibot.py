@@ -29,7 +29,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from hockey_bot.db.models import HumanCheck, Match, MatchDecision, User
 from hockey_bot.game.errors import GameError
 
-AFK_MATCHES = 6  # in a row without a single pressed tactic
+# in a row without a single pressed tactic; a timeout keeps the last tactic, so a person who just
+# watches several matches is normal (6 flagged live players far too often)
+AFK_MATCHES = 15
 FAST_MS = 650  # faster than reading the board
 FAST_SHARE = 0.6
 MIN_DECISIONS = 16

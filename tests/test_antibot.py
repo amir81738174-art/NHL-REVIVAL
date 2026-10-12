@@ -99,6 +99,10 @@ async def test_afk_farming_requires_check_and_passing_it(session_factory):
                 .values(status="finished", phase="done", finished_at=now - timedelta(minutes=i))
             )
             await s.execute(update(User).where(User.id.in_([a, b])).values(active_match_id=None))
+            if i == antibot.AFK_MATCHES - 2:  # one match short of the limit: no check yet
+                user = await s.get(User, a)
+                await antibot.after_match(s, user, now)
+                assert not antibot.needs_check(user)
         user = await s.get(User, a)
         await antibot.after_match(s, user, now)
         assert antibot.needs_check(user) and user.check_reason.startswith("afk")
