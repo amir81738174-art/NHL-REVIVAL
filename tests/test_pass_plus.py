@@ -53,7 +53,7 @@ async def test_free_track_then_plus_catches_up(session_factory):
             economy.pass_reward("plus", lvl)[0] in ("pack", "card", "template")
             for lvl in range(1, economy.PASS_MAX_LEVEL + 1)
         )
-        assert plus_cards == 16
+        assert plus_cards == 17
         view = await nhlpass.view(s, uid, IN_SEASON)
         assert view.is_plus and view.level == 10
     async with sf() as s:
@@ -85,7 +85,8 @@ def test_pass_plus_track_is_worth_it():
     free = [economy.pass_reward("free", lvl) for lvl in range(1, 31)]
     paid = [economy.pass_reward("plus", lvl) for lvl in range(1, 31)]
     assert free.count(("card", "season")) == 1
-    assert paid.count(("pack", "pick74")) == 10 and paid.count(("card", "totw")) == 3
+    assert paid.count(("pack", "pick75")) == 10 and paid.count(("card", "totw")) == 4
+    assert paid[0] == ("card", "totw")  # right after buying FACEOFF+
     assert [r for r in paid if r[0] == "template"] == [
         ("template", (economy.PASS_PLUS_CARDS[lvl], 0)) for lvl in (10, 20, 30)
     ]

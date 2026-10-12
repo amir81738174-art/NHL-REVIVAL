@@ -636,7 +636,7 @@ PLUS_PERKS = (
     f"{economy.DAILY_BONUS_MATCHES}",
     f"{economy.PLUS_TROPHIES_PER_DAY} трофеев дня вместо {economy.TROPHIES_PER_DAY}: "
     "7-й даёт 100 монет, 8-й карту First Line на выбор",
-    "FACEOFF Pass+: 16 карт за сезон, среди них эксклюзивы Бёзер 77, Хинц 78, Таварес 80",
+    "FACEOFF Pass+: 17 карт за сезон, TOTW уже на 1-м уровне, эксклюзивы Бёзер 77, Хинц 78, Таварес 80",
     f"+{round((economy.PLUS_PASS_XP_MULTIPLIER - 1) * 100)}% опыта FACEOFF Pass",
     "4 ежедневных квеста вместо 3",
     "Значок FACEOFF+ в профиле",
@@ -730,7 +730,7 @@ def pass_text(view, got: list[str] | None = None) -> str:
         "",
         f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
         f"трофей +{economy.PASS_XP_TROPHY}.",
-        "FACEOFF Pass+: 16 карт за сезон. 10 карт на выбор до 74, на 5/15/25 карта "
+        "FACEOFF Pass+: 17 карт за сезон. 10 карт на выбор до 75, на 1/5/15/25 карта "
         "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80.",
     ]
     return "\n".join(lines)

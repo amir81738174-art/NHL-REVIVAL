@@ -38,6 +38,12 @@ Coins a day (match coins with the x2 bonus, trophies, quests at 75 %, daily gift
 | Upgrade +1…+5 (one card, total) | 6400 | 4100 (250/450/700/1100/1600) | 3.9 |
 | TOTW Week 02 promo card | 12 000 | 5000 | 4.8 |
 
+FACEOFF Pass made stronger the same day: a level needs 800 pass XP instead of 1400 (XP already
+earned counts at once), so at 10 matches a day FACEOFF Pass+ reaches level 30 within the season
+and the free track ~21 (was ~18 and ~12). Free track: 120 coins a level (was 80), a 3-card pack
+every 5 levels (was one card). Pass+: 10 choices up to 75 (was 74), TOTW at levels 1/5/15/25
+(level 1 is new), 500 coins and +300 XP to the line on the other levels (was 300 / +150).
+
 Card XP still gates upgrades, so the pace of +levels stays tied to matches. Risk: players with
 30+ matches a day run out of things to buy sooner (already an open problem, see above).
 
@@ -165,7 +171,7 @@ win +10, daily trophy +15, correct prediction +5 (NHL+ x1.2). A player at 1.5 ho
 
 | Track | Rewards |
 |---|---|
-| NHL Pass (free) | 80 coins per level, a card every 5 levels, «Первый лёд» card at level 30 |
+| NHL Pass (free) | 120 coins per level, a 3-card pack every 5 levels, «Первый лёд» card at level 30 (since 12.10) |
 | NHL Pass+ (NHL+) | 250 coins / +100 XP to the line, a 3-card pack every 5 levels, «Первый лёд» cards at levels 10, 20, 30 |
 
 «Первый лёд» (collection `first_ice`): 12 players, the best default card per slot in each league,

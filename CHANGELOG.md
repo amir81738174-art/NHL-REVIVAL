@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- FACEOFF Pass stronger: a level needs 800 XP instead of 1400 (earned XP counts, levels jump up at once). Free track: 120 coins a level instead of 80, «3 карты на выбор» every 5 levels instead of one card. Pass+: a TOTW card at level 1 (4 TOTW a season), 10 choices up to 75 instead of 74, 500 coins and +300 XP to the line instead of 300 / +150; 17 cards a season.
 - Coin prices recalculated for real play (3–10 matches a day, not 33), income unchanged: choices 250 / 600 (3 cards) / 1200 (72) / 2500 (74) / 4000 (75) instead of 380 / 1000 / 2500 / 5000 / 9000; cards of the day −40…50 % (75: 2500 instead of 4800); upgrades +1…+5 250 / 450 / 700 / 1100 / 1600 instead of 400 / 700 / 1100 / 1700 / 2500.
 - Shop promo 12.10–18.10: a Team of the Week · Week 02 card to choose for 5000 coins (was 12 000 at launch), at most 2 per player (button and line in the shop).
 - Team of the Week · Week 02 (5–11.10): 6 NHL (Lafrenière, Matthews, Nylander, Makar, Gostisbehere, Oettinger) and 6 KHL (Nizameev, L. Johnson, Poltapov, Kaldis, Kostenko, Dorozhko) cards, OVR 75–77 like week 01, in the same TOTW collection; channel post pictures by scripts/render_totw_post.py.

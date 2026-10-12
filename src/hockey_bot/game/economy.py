@@ -135,7 +135,9 @@ NHL_PASS_SEASONS: tuple[tuple[str, str, str, str], ...] = (
     ("s1", "Первый лёд", "2026-10-04T21:00:00+00:00", "2026-11-01T21:00:00+00:00"),
 )
 SEASON_COLLECTION = {"s1": "first_ice"}
-PASS_LEVEL_XP = 1400  # quests give most pass XP, matches the rest
+# 800 since 12.10 (was 1400): at 10 matches a day FACEOFF Pass+ reaches level 30 in the season,
+# the free track ~21; quests give most pass XP, matches the rest
+PASS_LEVEL_XP = 800
 PASS_MAX_LEVEL = 30
 PASS_XP_MATCH = 10
 PASS_XP_WIN = 10
@@ -151,27 +153,28 @@ PASS_PLUS_CARDS = {
 }
 
 
-PASS_PLUS_PICK_LEVELS = (3, 6, 8, 12, 14, 17, 19, 22, 24, 28)  # a card up to 74, 10 a season
+PASS_PLUS_PICK_LEVELS = (3, 6, 8, 12, 14, 17, 19, 22, 24, 28)  # a card up to 75, 10 a season
+PASS_PLUS_TOTW_LEVELS = (1, 5, 15, 25)  # level 1: a TOTW card right after buying FACEOFF+
 
 
 def pass_reward(track: str, level: int) -> tuple[str, object]:
-    """Reward of a pass level. Pass+ (paid) gives 16 cards a season: 10 cards up to 74,
-    TOTW at 5/15/25, exclusives 77/78/80 at 10/20/30."""
+    """Reward of a pass level. Pass+ (paid) gives 17 cards a season: 10 cards up to 75,
+    TOTW at 1/5/15/25, exclusives 77/78/80 at 10/20/30."""
     if track == "free":
         if level == PASS_MAX_LEVEL:
             return "card", "season"
         if level % 5 == 0:
-            return "pack", "single"
-        return "coins", 80
+            return "pack", "standard"
+        return "coins", 120
     if level in PASS_PLUS_CARDS:
         return "template", (PASS_PLUS_CARDS[level], 0)
-    if level in (5, 15, 25):
+    if level in PASS_PLUS_TOTW_LEVELS:
         return "card", "totw"
     if level in PASS_PLUS_PICK_LEVELS:
-        return "pack", "pick74"
+        return "pack", "pick75"
     if level % 2 == 0:
-        return "lineup_xp", 150
-    return "coins", 300
+        return "lineup_xp", 300
+    return "coins", 500
 
 
 # --- FACEOFF+ subscription (like GTA+): every part of the game a little better -----------------
