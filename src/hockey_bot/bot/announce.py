@@ -21,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from hockey_bot.db.models import AppSetting, RewardGrant, User
+from hockey_bot.game import economy
 from hockey_bot.game.ledger import grant_once
 from hockey_bot.paths import project_root
 
@@ -100,6 +101,36 @@ def transfers_text() -> str:
     )
 
 
+GIFT_ICONS = {
+    "coins": ("coin", "🪙"),
+    "pack": ("packs", "🎁"),
+    "pass_xp": ("pass", "🎟"),
+    "card": ("trophy", "🏆"),
+}
+WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+
+
+def gift_week_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy, giftweek
+
+    lines = [
+        icon("gift", "🎁") + "<b>Неделя подарков в FACEOFF</b>",
+        "",
+        "Семь дней подряд — подарок каждый день. Он лежит в магазине, забрать его можно только "
+        "в свой день, так что заходите каждый день:",
+        "",
+    ]
+    for i, (kind, _) in enumerate(economy.GIFT_WEEK):
+        day = giftweek.day_date(i)
+        lines.append(
+            icon(*GIFT_ICONS[kind])
+            + f"<b>{WEEKDAYS[day.weekday()]} {day:%d.%m}</b> — {giftweek.title(i)}"
+        )
+    lines += ["", "Первый подарок уже ждёт: меню → «Магазин»."]
+    return "\n".join(lines)
+
+
 def _event_picture() -> bytes:
     from hockey_bot.bot import rendering, texts
     from hockey_bot.game import bashkortostan, economy
@@ -136,6 +167,7 @@ class Post:
     dm_buttons: Callable[[str], list[InlineKeyboardButton]]  # bot username -> buttons
     public_buttons: Callable[[str], list[InlineKeyboardButton]] | None = None  # chat + channel
     after: tuple[str, int] | None = None  # (code of an earlier post, seconds after it started)
+    at: str | None = None  # not before this moment (UTC, ISO); a later post waits for it
 
 
 POSTS: tuple[Post, ...] = (
@@ -173,6 +205,15 @@ POSTS: tuple[Post, ...] = (
             _button("Забрать подарок", action="packs"),
             _button("Трансферные сборки", action="sbc"),
         ],
+    ),
+    # «Неделя подарков»: players only, the moment the first gift opens (13.10 12:00 MSK).
+    # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
+    Post(
+        "gift_week",
+        "announce/gift_week.jpg",
+        gift_week_text,
+        lambda bot: [_button("Забрать подарок", action="packs")],
+        at=economy.GIFT_WEEK_START,
     ),
 )
 
@@ -229,6 +270,10 @@ async def _public(bot, sf, post: Post, text: str, username: str) -> None:
 
 
 async def send_post(bot, sf, post: Post, username: str = "nhlplay_bot") -> tuple[int, int]:
+    if post.at:
+        wait = (datetime.fromisoformat(post.at) - datetime.now(UTC)).total_seconds()
+        if wait > 0:
+            await asyncio.sleep(wait)
     if post.after:
         earlier, delay = post.after
         started = await _started(sf, earlier, mark=False)

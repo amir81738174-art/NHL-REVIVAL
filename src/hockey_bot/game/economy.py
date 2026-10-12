@@ -628,6 +628,21 @@ TRANSFER_SBC: tuple[tuple[str, str, str, str], ...] = (
 # One Transfers card in the shop for every player, once. The card is fixed for each player and
 # shown before taking it (nothing is drawn at the moment of taking). 12.10 18:00 – 26.10 MSK.
 TRANSFER_GIFT = ("2026-10-12T15:00:00+00:00", "2026-10-26T21:00:00+00:00")
+
+# --- «Неделя подарков»: a gift in the shop every Moscow day of the week, the same for everyone and
+# known in advance. A day's gift can be taken only on its day. Starts 13.10 12:00 MSK (the post to
+# every player goes out at the same moment), ends 20.10 00:00 MSK.
+GIFT_WEEK_START = "2026-10-13T09:00:00+00:00"
+GIFT_WEEK_FIRST_DAY = "2026-10-13"  # Moscow date of day 1
+GIFT_WEEK: tuple[tuple[str, object], ...] = (
+    ("coins", 1000),
+    ("pack", "standard"),
+    ("pack", "pick74"),
+    ("pass_xp", 300),
+    ("coins", 1500),
+    ("pack", "pick75"),
+    ("card", "totw"),
+)
 # until payments are on, «Купить» opens a chat with the seller with this text typed in
 BS_BUNDLE_SELLER = "IMAGOD3"
 BS_BUNDLE_SELLER_TEXT = "Привет. Хочу купить башкирский бандл!"

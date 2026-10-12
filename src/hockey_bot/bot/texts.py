@@ -1278,6 +1278,20 @@ def shop_text(view, waiting: int, now) -> str:
             else f"забран. Завтра: {_gift_title(view.day + timedelta(days=1))}"
         ),
     ]
+    if view.gift_week:
+        from hockey_bot.game import giftweek
+
+        day, ready = view.gift_week
+        total = len(economy.GIFT_WEEK)
+        state = (
+            f"{escape(giftweek.title(day))}, заберите кнопкой ниже"
+            if ready
+            else "забран"
+            + (f". Завтра: {escape(giftweek.title(day + 1))}" if day + 1 < total else "")
+        )
+        lines.append(
+            icon("gift", "🎁") + f"<b>Неделя подарков</b> · день {day + 1}/{total}: {state}"
+        )
     if view.transfer_gift:
         lines.append(
             icon("gift", "🎁")

@@ -1003,6 +1003,8 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     if view.gift_ready:
         kb.row(_btn("Подарок дня: забрать", MenuCb(action="shop_gift"), "packs", "success"))
+    if view.gift_week and view.gift_week[1]:
+        kb.row(_btn("Неделя подарков: забрать", MenuCb(action="shop_gw"), "packs", "success"))
     if view.transfer_gift:
         kb.row(
             _btn(

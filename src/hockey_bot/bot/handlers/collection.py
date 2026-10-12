@@ -259,6 +259,21 @@ async def on_gift(query: CallbackQuery, sf, user: User) -> None:
     await _show_shop(query, sf, user, f"Подарок дня: {got}")
 
 
+@router.callback_query(MenuCb.filter(F.action == "shop_gw"))
+async def on_gift_week(query: CallbackQuery, sf, user: User) -> None:
+    from hockey_bot.game import giftweek
+
+    try:
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user.id, with_for_update=True)
+            got = await giftweek.claim(session, fresh, datetime.now(UTC))
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer(f"Неделя подарков: {got}", show_alert=True)
+    await _show_shop(query, sf, user, f"Неделя подарков: {got}")
+
+
 @router.callback_query(MenuCb.filter(F.action == "shop_trf"))
 async def on_transfer_gift(query: CallbackQuery, sf, user: User) -> None:
     from hockey_bot.game import transfers
