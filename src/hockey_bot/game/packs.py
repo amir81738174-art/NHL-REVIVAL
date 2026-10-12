@@ -39,6 +39,7 @@ COLLECTION_TITLES = {
     "steampunk_exclusive": "Steampunk · Эксклюзив",
     "bashkortostan_exclusive": "Земля Салавата · Эксклюзив",
     "bashkortostan": "Земля Салавата",
+    "transfers": "Transfers",
     "pass_plus": "FACEOFF Pass+",
     "tots": "TOTS Rebirth",
 }

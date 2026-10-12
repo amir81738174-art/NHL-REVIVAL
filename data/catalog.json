@@ -14497,6 +14497,357 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "transfers:KHL_AK_BARS_SOKOLOV",
+      "collection": "transfers",
+      "league": "KHL",
+      "club": "AK BARS",
+      "club_ru": "Ак Барс",
+      "first_name": "EGOR",
+      "last_name": "SOKOLOV",
+      "number": null,
+      "position": "LW",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 77,
+        "SHT": 80,
+        "PAS": 74,
+        "HND": 78,
+        "DEF": 68,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "SOKOLOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:KHL_AK_BARS_ZERNOV",
+      "collection": "transfers",
+      "league": "KHL",
+      "club": "AK BARS",
+      "club_ru": "Ак Барс",
+      "first_name": "DENIS",
+      "last_name": "ZERNOV",
+      "number": null,
+      "position": "RW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 78,
+        "SHT": 77,
+        "PAS": 75,
+        "HND": 77,
+        "DEF": 68,
+        "PHY": 70
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:KHL_SEVERSTAL_POPUGAEV",
+      "collection": "transfers",
+      "league": "KHL",
+      "club": "SEVERSTAL",
+      "club_ru": "Северсталь",
+      "first_name": "NIKITA",
+      "last_name": "POPUGAEV",
+      "number": null,
+      "position": "LW",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 74,
+        "SHT": 77,
+        "PAS": 72,
+        "HND": 75,
+        "DEF": 67,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "POPUGAEV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:KHL_SIBIR_YAREMCHUK",
+      "collection": "transfers",
+      "league": "KHL",
+      "club": "SIBIR",
+      "club_ru": "Сибирь",
+      "first_name": "ALEXANDER",
+      "last_name": "YAREMCHUK",
+      "number": null,
+      "position": "C",
+      "base_ovr": 72,
+      "stats": {
+        "SKT": 73,
+        "SHT": 73,
+        "PAS": 75,
+        "HND": 74,
+        "DEF": 69,
+        "PHY": 70
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:KHL_CSKA_SAWCHUK",
+      "collection": "transfers",
+      "league": "KHL",
+      "club": "CSKA",
+      "club_ru": "ЦСКА",
+      "first_name": "RILEY",
+      "last_name": "SAWCHUK",
+      "number": 13,
+      "position": "C",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 75,
+        "SHT": 74,
+        "PAS": 76,
+        "HND": 75,
+        "DEF": 70,
+        "PHY": 71
+      },
+      "has_photo": true,
+      "photo_key": "SAWCHUK",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:KHL_TORPEDO_DYBLENKO",
+      "collection": "transfers",
+      "league": "KHL",
+      "club": "TORPEDO",
+      "club_ru": "Торпедо",
+      "first_name": "YAROSLAV",
+      "last_name": "DYBLENKO",
+      "number": null,
+      "position": "D",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 72,
+        "SHT": 70,
+        "PAS": 73,
+        "HND": 71,
+        "DEF": 79,
+        "PHY": 79
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:KHL_TORPEDO_YUSUPOV",
+      "collection": "transfers",
+      "league": "KHL",
+      "club": "TORPEDO",
+      "club_ru": "Торпедо",
+      "first_name": "VLADISLAV",
+      "last_name": "YUSUPOV",
+      "number": null,
+      "position": "D",
+      "base_ovr": 72,
+      "stats": {
+        "SKT": 72,
+        "SHT": 68,
+        "PAS": 72,
+        "HND": 70,
+        "DEF": 76,
+        "PHY": 75
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:NHL_TORONTO_MARCHENKO",
+      "collection": "transfers",
+      "league": "NHL",
+      "club": "TORONTO",
+      "club_ru": "Торонто Мейпл Лифс",
+      "first_name": "KIRILL",
+      "last_name": "MARCHENKO",
+      "number": 86,
+      "position": "RW",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 81,
+        "SHT": 82,
+        "PAS": 77,
+        "HND": 80,
+        "DEF": 69,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "MARCHENKO",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:NHL_TORONTO_WOOD",
+      "collection": "transfers",
+      "league": "NHL",
+      "club": "TORONTO",
+      "club_ru": "Торонто Мейпл Лифс",
+      "first_name": "MILES",
+      "last_name": "WOOD",
+      "number": 18,
+      "position": "LW",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 79,
+        "SHT": 73,
+        "PAS": 70,
+        "HND": 73,
+        "DEF": 68,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "WOOD",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:NHL_TORONTO_MERZLIKINS",
+      "collection": "transfers",
+      "league": "NHL",
+      "club": "TORONTO",
+      "club_ru": "Торонто Мейпл Лифс",
+      "first_name": "ELVIS",
+      "last_name": "MERZLIKINS",
+      "number": 90,
+      "position": "G",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 77,
+        "SHT": 76,
+        "PAS": 75,
+        "HND": 74,
+        "DEF": 75,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "MERZLIKINS",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:NHL_PHILADELPHIA_GOYETTE",
+      "collection": "transfers",
+      "league": "NHL",
+      "club": "PHILADELPHIA",
+      "club_ru": "Филадельфия Флайерз",
+      "first_name": "DAVID",
+      "last_name": "GOYETTE",
+      "number": 88,
+      "position": "C",
+      "base_ovr": 72,
+      "stats": {
+        "SKT": 76,
+        "SHT": 73,
+        "PAS": 74,
+        "HND": 75,
+        "DEF": 67,
+        "PHY": 68
+      },
+      "has_photo": true,
+      "photo_key": "GOYETTE",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:NHL_PITTSBURGH_STASTNEY",
+      "collection": "transfers",
+      "league": "NHL",
+      "club": "PITTSBURGH",
+      "club_ru": "Питтсбург Пингвинз",
+      "first_name": "SPENCER",
+      "last_name": "STASTNEY",
+      "number": 24,
+      "position": "D",
+      "base_ovr": 72,
+      "stats": {
+        "SKT": 75,
+        "SHT": 68,
+        "PAS": 74,
+        "HND": 72,
+        "DEF": 75,
+        "PHY": 70
+      },
+      "has_photo": true,
+      "photo_key": "STASTNEY",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "transfers:NHL_NASHVILLE_STRUBLE",
+      "collection": "transfers",
+      "league": "NHL",
+      "club": "NASHVILLE",
+      "club_ru": "Нэшвилл Предаторз",
+      "first_name": "JAYDEN",
+      "last_name": "STRUBLE",
+      "number": 38,
+      "position": "D",
+      "base_ovr": 72,
+      "stats": {
+        "SKT": 72,
+        "SHT": 67,
+        "PAS": 69,
+        "HND": 70,
+        "DEF": 76,
+        "PHY": 79
+      },
+      "has_photo": true,
+      "photo_key": "STRUBLE",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }
