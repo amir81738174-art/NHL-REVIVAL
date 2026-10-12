@@ -120,3 +120,21 @@ async def test_transfer_challenge_hands_in_old_club_cards(session_factory):
         assert "transfers:NHL_TORONTO_MARCHENKO" in owned
         with pytest.raises(AlreadyDone):
             await sbc.complete(s, user, "trf_marchenko", "x", now)
+
+
+def _plain_emoji(html: str) -> list[str]:
+    """Emoji outside <tg-emoji> tags (premium emoji keep a plain fallback inside the tag)."""
+    import re
+
+    bare = re.sub(r"<tg-emoji[^>]*>.*?</tg-emoji>", "", html)
+    return re.findall(r"[\U0001F000-\U0001FAFF☀-➿⭐⬜▫▪]", bare)
+
+
+def test_transfers_texts_use_premium_emoji_only():
+    from hockey_bot.bot.announce import transfers_text
+    from hockey_bot.game import realsources
+
+    assert realsources.ui_emoji_id("cards")  # the set is there, so icons are premium
+    rows = [sbc.Row(s, i % 2 == 0, i % 3 == 0, None) for i, s in enumerate(sbc.SPECS)]
+    for html in (transfers_text(), sbc_handlers.transfers_text(rows)):
+        assert "<tg-emoji" in html and _plain_emoji(html) == []

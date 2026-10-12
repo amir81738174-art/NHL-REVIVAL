@@ -15,6 +15,9 @@
 10. Do not modify the original card exports (session S-0029 `assets/`). Regenerate `data/catalog.json`
     with `python -m hockey_bot.catalog.build` instead.
 11. User-facing texts are Russian; code, identifiers and logs are English. Logs contain internal ids only.
+11a. Emoji in bot messages (screens, posts, notifications) are premium only: `texts.icon(name, fallback)`
+    / `realsources.tg_emoji` with a name from `data/ui_emoji.json`. No plain emoji in new texts; the
+    plain one is only the fallback inside the tag. Inline button labels cannot hold custom emoji.
 12. Add or update tests for changed behavior. Run `ruff check .`, `ruff format --check .`, and `pytest`
     (with `TEST_DATABASE_URL` pointing to a disposable database) before handoff.
 13. Update `docs/ARCHITECTURE.md` for architectural changes and `CHANGELOG.md` for user-visible changes.

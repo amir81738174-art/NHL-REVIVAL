@@ -51,7 +51,8 @@ def list_text(rows: list[sbc.Row], now: datetime) -> str:
     if trf:
         lines += [
             "",
-            f"🔁 <b>Трансферные сборки</b> · {sum(r.done for r in trf)}/{len(trf)} сделано: "
+            texts.icon("cards", "🔁")
+            + f"<b>Трансферные сборки</b> · {sum(r.done for r in trf)}/{len(trf)} сделано: "
             f"{economy.TRANSFER_SBC_COUNT} обычные карты прежнего клуба игрока → его карта "
             "Transfers. Кнопка «Трансферы» ниже.",
         ]
@@ -61,15 +62,18 @@ def list_text(rows: list[sbc.Row], now: datetime) -> str:
 def transfers_text(rows: list[sbc.Row]) -> str:
     trf = [r for r in rows if r.spec.group == "transfers"]
     lines = [
-        "🔁 <b>Трансферные сборки</b>",
+        texts.icon("cards", "🔁") + "<b>Трансферные сборки</b>",
         f"Сдайте {economy.TRANSFER_SBC_COUNT} обычные карты клуба, из которого ушёл игрок, — "
         "и получите его карту Transfers (OVR 72–76). Каждая сборка — один раз.",
         "",
     ]
     for r in trf:
-        mark = "✅" if r.done else ("🟢" if r.ready else "▫️")
+        if r.done:
+            mark = texts.icon("check", "✅")
+        else:
+            mark = texts.icon("play", "🟢") if r.ready else texts.icon("dot", "▫️")
         lines.append(
-            f"{mark} <b>{escape(r.spec.title.split(' · ', 1)[1])}</b> ← "
+            f"{mark}<b>{escape(r.spec.title.split(' · ', 1)[1])}</b> ← "
             f"{economy.TRANSFER_SBC_COUNT} карты «{escape(r.spec.club_ru or '')}»"
         )
     return "\n".join(lines)
