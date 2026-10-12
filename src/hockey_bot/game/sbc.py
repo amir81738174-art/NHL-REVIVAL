@@ -36,9 +36,31 @@ class Spec:
     league: str | None = None
     positions: tuple[str, ...] | None = None  # one card per listed position, count = len
     rewards: tuple[tuple[str, object], ...] = ()
+    club: str | None = None  # every card from this club (with `league`)
+    club_ru: str | None = None
+    group: str = "main"  # main | transfers (own list)
+    reward_label: str | None = None
 
 
-SPECS: tuple[Spec, ...] = tuple(Spec(**row) for row in economy.SBC)
+def _transfer(template_id: str, name: str, club: str, club_ru: str) -> Spec:
+    """«Трансферная сборка»: cards of the player's old club for his Transfers card."""
+    return Spec(
+        code="trf_" + template_id.rsplit("_", 1)[1].lower(),
+        title=f"Трансфер · {name}",
+        repeat="once",
+        count=economy.TRANSFER_SBC_COUNT,
+        league=template_id.split(":")[1][:3],
+        club=club,
+        club_ru=club_ru,
+        group="transfers",
+        rewards=(("template", (template_id, 0)),),
+        reward_label=f"карта Transfers · {name}",
+    )
+
+
+SPECS: tuple[Spec, ...] = tuple(Spec(**row) for row in economy.SBC) + tuple(
+    _transfer(*row) for row in economy.TRANSFER_SBC
+)
 BY_CODE = {s.code: s for s in SPECS}
 
 
@@ -86,6 +108,8 @@ def conditions(spec: Spec) -> list[str]:
         out.append(f"{spec.count} {_cards_word(spec.count)}")
     if spec.league:
         out.append("только " + ("НХЛ" if spec.league == "NHL" else "КХЛ"))
+    if spec.club:
+        out.append(f"все из клуба «{spec.club_ru}»")
     if spec.same_club:
         out.append("все из одного клуба")
     if spec.min_each:
@@ -98,6 +122,8 @@ def conditions(spec: Spec) -> list[str]:
 def reward_text(spec: Spec) -> str:
     from hockey_bot.game.packs import pack_name
 
+    if spec.reward_label:
+        return spec.reward_label
     parts: list[str] = []
     counts: dict[str, int] = {}
     for kind, value in spec.rewards:
@@ -167,6 +193,8 @@ def check(spec: Spec, cards: list[Card]) -> str | None:
         return f"Нужно ровно {spec.count} разных карт."
     if spec.league and any(c.league != spec.league for c in cards):
         return "Карты не из той лиги."
+    if spec.club and any(c.club != spec.club for c in cards):
+        return f"Все карты должны быть из клуба «{spec.club_ru}»."
     if spec.same_club and len({(c.league, c.club) for c in cards}) != 1:
         return "Все карты должны быть из одного клуба."
     if spec.min_each and any(c.base_ovr < spec.min_each for c in cards):
@@ -223,7 +251,11 @@ def _fill(spec: Spec, pool: list[Card]) -> list[Card] | None:
 
 
 def autofill(spec: Spec, cards: list[Card]) -> list[Card] | None:
-    pool = [c for c in cards if not spec.league or c.league == spec.league]
+    pool = [
+        c
+        for c in cards
+        if (not spec.league or c.league == spec.league) and (not spec.club or c.club == spec.club)
+    ]
     if not spec.same_club:
         return _fill(spec, pool)
     best = None

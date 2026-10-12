@@ -235,10 +235,11 @@ class ShopView:
     plus_ready: bool
     offers: list[Offer]
     promo_left: int | None = None  # TOTW coin promo: cards the player may still buy, None if off
+    transfer_gift: str | None = None  # name of the player's free Transfers card while not taken
 
 
 async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
-    from hockey_bot.game import packs  # local: packs and shop import each other
+    from hockey_bot.game import packs, transfers  # local: packs and shop import each other
 
     is_plus = await plus.is_plus(session, user.id, now)
     cards = await daily_cards(session, now, is_plus)
@@ -268,6 +269,11 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
         promo_left=(
             max(0, economy.TOTW_PROMO["limit"] - await packs.promo_bought(session, user.id))
             if packs.promo_on(now)
+            else None
+        ),
+        transfer_gift=(
+            transfers.gift_name(user.id)
+            if await transfers.gift_ready(session, user.id, now)
             else None
         ),
     )

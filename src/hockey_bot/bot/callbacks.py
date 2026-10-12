@@ -85,6 +85,6 @@ class ChooseCb(CallbackData, prefix="cp"):
 
 
 class SbcCb(CallbackData, prefix="sbc"):
-    action: str  # list | view | done
+    action: str  # list | tlist (transfers) | view | done
     code: str = ""
     h: str = ""

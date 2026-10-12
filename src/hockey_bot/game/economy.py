@@ -604,6 +604,30 @@ BS_EVENT_WINS = 25
 BS_EVENT_CARD = "bashkortostan:NHL_BOSTON_92_KHUSNUTDINOV"
 # the only Telegram account that may give the bundle by hand (/bs_bundle), admin or not
 BS_BUNDLE_GIVER_TG_ID = 719227130
+
+# --- Transfers (collection «transfers»): a card for every real transfer of the 26/27 window -----
+# «Трансферная сборка»: hand in TRANSFER_SBC_COUNT usual cards of the player's old club and get
+# his Transfers card, once. (template id, name in Russian, old club as in the default cards,
+# old club in Russian)
+TRANSFER_SBC_COUNT = 3
+TRANSFER_SBC: tuple[tuple[str, str, str, str], ...] = (
+    ("transfers:NHL_TORONTO_MARCHENKO", "Кирилл Марченко", "COLUMBUS", "Коламбус"),
+    ("transfers:NHL_TORONTO_MERZLIKINS", "Элвис Мерзликинс", "COLUMBUS", "Коламбус"),
+    ("transfers:NHL_TORONTO_WOOD", "Майлс Вуд", "COLUMBUS", "Коламбус"),
+    ("transfers:NHL_PHILADELPHIA_GOYETTE", "Дэвид Гойетт", "SEATTLE", "Сиэтл"),
+    ("transfers:NHL_PITTSBURGH_STASTNEY", "Спенсер Стастни", "EDMONTON", "Эдмонтон"),
+    ("transfers:NHL_NASHVILLE_STRUBLE", "Джейден Страбл", "MONTREAL", "Монреаль"),
+    ("transfers:KHL_AK_BARS_SOKOLOV", "Егор Соколов", "TORPEDO", "Торпедо"),
+    ("transfers:KHL_AK_BARS_ZERNOV", "Денис Зернов", "CSKA", "ЦСКА"),
+    ("transfers:KHL_TORPEDO_DYBLENKO", "Ярослав Дыбленко", "SEVERSTAL", "Северсталь"),
+    ("transfers:KHL_SEVERSTAL_POPUGAEV", "Никита Попугаев", "SHANGHAI", "Шанхайские Драконы"),
+    ("transfers:KHL_CSKA_SAWCHUK", "Райли Савчук", "LADA", "Лада"),
+    ("transfers:KHL_SIBIR_YAREMCHUK", "Александр Яремчук", "TORPEDO", "Торпедо"),
+    ("transfers:KHL_TORPEDO_YUSUPOV", "Владислав Юсупов", "TRAKTOR", "Трактор"),
+)
+# One Transfers card in the shop for every player, once. The card is fixed for each player and
+# shown before taking it (nothing is drawn at the moment of taking). 12.10 18:00 – 26.10 MSK.
+TRANSFER_GIFT = ("2026-10-12T15:00:00+00:00", "2026-10-26T21:00:00+00:00")
 # until payments are on, «Купить» opens a chat with the seller with this text typed in
 BS_BUNDLE_SELLER = "IMAGOD3"
 BS_BUNDLE_SELLER_TEXT = "Привет. Хочу купить башкирский бандл!"

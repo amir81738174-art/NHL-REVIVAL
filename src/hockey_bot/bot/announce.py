@@ -79,6 +79,26 @@ def salavat_bundle_text() -> str:
     )
 
 
+def transfers_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy
+
+    n = economy.TRANSFER_SBC_COUNT
+    return (
+        "🔁 <b>Новая коллекция — Transfers</b>\n\n"
+        + "13 карт игроков, сменивших клуб в это трансферное окно: Марченко, Мерзликинс и Вуд "
+        + "в «Торонто», Соколов и Зернов в «Ак Барсе», Дыбленко в «Торпедо» и другие. "
+        + "OVR 72–76.\n\n"
+        + icon("gift", "🎁")
+        + "<b>Одна карта — в подарок каждому:</b> магазин → «Подарок Transfers», до 26.10. "
+        + "Какая карта ваша, видно сразу.\n\n"
+        + icon("cards", "🃏")
+        + f"<b>Остальные — в «Трансферных сборках»:</b> сдайте {n} обычные карты клуба, "
+        + f"из которого ушёл игрок, и получите его карту. Например, {n} карты «Коламбуса» → "
+        + "Марченко."
+    )
+
+
 def _event_picture() -> bytes:
     from hockey_bot.bot import rendering, texts
     from hockey_bot.game import bashkortostan, economy
@@ -142,6 +162,16 @@ POSTS: tuple[Post, ...] = (
         ],
         lambda bot: [_button("Купить", url=_seller())],
         after=("salavat_event", 300),
+    ),
+    # Transfers: players only (the gift and the challenges are in the bot)
+    Post(
+        "transfers",
+        "announce/transfers.jpg",
+        transfers_text,
+        lambda bot: [
+            _button("Забрать подарок", action="packs"),
+            _button("Трансферные сборки", action="sbc"),
+        ],
     ),
 )
 

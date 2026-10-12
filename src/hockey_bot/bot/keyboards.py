@@ -1003,6 +1003,15 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     if view.gift_ready:
         kb.row(_btn("Подарок дня: забрать", MenuCb(action="shop_gift"), "packs", "success"))
+    if view.transfer_gift:
+        kb.row(
+            _btn(
+                f"Подарок Transfers: {view.transfer_gift}",
+                MenuCb(action="shop_trf"),
+                "packs",
+                "success",
+            )
+        )
     if view.plus_ready:
         kb.row(_btn("Бонус FACEOFF+: забрать", MenuCb(action="shop_plus"), "plus", "primary"))
     for o in view.offers:
@@ -1127,22 +1136,31 @@ def offer(code: str) -> InlineKeyboardMarkup:
     )
 
 
-def sbc_list(rows) -> InlineKeyboardMarkup:
-    """rows: (code, label, ready)."""
+def sbc_list(rows, transfers: str | None = None, back: bool = False) -> InlineKeyboardMarkup:
+    """rows: (code, label, ready). transfers: label of the button to the transfer challenges."""
     from hockey_bot.bot.callbacks import SbcCb
 
     kb = InlineKeyboardBuilder()
     for code, label, ready in rows:
         kb.row(_btn(label, SbcCb(action="view", code=code), "cards", "success" if ready else None))
-    kb.row(_btn("Меню", MenuCb(action="main")))
+    if transfers:
+        kb.row(_btn(transfers, SbcCb(action="tlist"), "cards", "primary"))
+    if back:
+        kb.row(_btn("Все сборки", SbcCb(action="list")), _btn("Меню", MenuCb(action="main")))
+    else:
+        kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
 
-def sbc_detail(code: str, h: str | None) -> InlineKeyboardMarkup:
+def sbc_detail(code: str, h: str | None, transfers: bool = False) -> InlineKeyboardMarkup:
     from hockey_bot.bot.callbacks import SbcCb
 
     kb = InlineKeyboardBuilder()
     if h:
         kb.row(_btn("Сдать эти карты", SbcCb(action="done", code=code, h=h), "cards", "success"))
-    kb.row(_btn("Все сборки", SbcCb(action="list")), _btn("Коллекция", CardsCb(page=0), "cards"))
+    back = _btn("Трансферы", SbcCb(action="tlist")) if transfers else None
+    kb.row(
+        back or _btn("Все сборки", SbcCb(action="list")),
+        _btn("Коллекция", CardsCb(page=0), "cards"),
+    )
     return kb.as_markup()

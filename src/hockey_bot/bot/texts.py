@@ -1278,6 +1278,12 @@ def shop_text(view, waiting: int, now) -> str:
             else f"забран. Завтра: {_gift_title(view.day + timedelta(days=1))}"
         ),
     ]
+    if view.transfer_gift:
+        lines.append(
+            icon("gift", "🎁")
+            + f"Подарок Transfers: карта <b>{escape(view.transfer_gift)}</b> — ваша, заберите "
+            + "кнопкой ниже"
+        )
     from hockey_bot.game import sales
 
     sale = sales.banner(now)
