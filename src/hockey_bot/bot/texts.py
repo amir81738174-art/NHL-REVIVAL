@@ -1290,6 +1290,20 @@ def shop_text(view, waiting: int, now) -> str:
         for o in view.offers:
             until = f" до {_date(o.ends - timedelta(seconds=1))}" if o.ends else ""
             lines.append(f"Акция: {o.title}: {o.price_rub} ₽{until}")
+    if view.promo_left is not None:
+        promo = economy.TOTW_PROMO
+        ends = datetime.fromisoformat(promo["sale"][1]) + timedelta(hours=3, seconds=-1)
+        left = (
+            f"осталось {view.promo_left} из {promo['limit']}"
+            if view.promo_left
+            else "вы уже купили максимум"
+        )
+        lines += [
+            "",
+            icon("trophy", "🏆") + "<b>Team of the Week · Week 02</b> за монеты",
+            f"Любая карта второй недели на выбор: {promo['price']} {coins_word(promo['price'])}, "
+            f"не больше {promo['limit']} на игрока ({left}) · до {ends:%d.%m}",
+        ]
     lines += ["", "<b>Карты дня</b> · одинаковые для всех, видно до покупки"]
     for i, (t, price) in enumerate(zip(view.cards, view.prices, strict=False)):
         done = " · куплено" if i in view.bought else ""

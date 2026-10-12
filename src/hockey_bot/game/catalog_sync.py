@@ -91,7 +91,10 @@ async def seed_reference_data(session: AsyncSession, now: datetime | None = None
                 "payload": {"pack_type": kind},
                 "enabled": True,
             }
-            for kind, price in economy.SHOP_PRICES.items()
+            for kind, price in (
+                *economy.SHOP_PRICES.items(),
+                (economy.TOTW_PROMO["kind"], economy.TOTW_PROMO["price"]),
+            )
         ),
         {
             "code": "pack_premium_stars",

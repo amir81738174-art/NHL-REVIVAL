@@ -48,6 +48,7 @@ PACK_PRODUCTS = {
     "pick72": "pack_pick72_coins",
     "pick74": "pack_pick74_coins",
     "pick75": "pack_pick75_coins",
+    "totw2": "pack_totw2_coins",
 }
 SLOTS = ("LW", "C", "RW", "LD", "RD", "G")
 FALLBACK = ("Карта на выбор · до 70", 1, "default", 70)  # a fully collected collection
@@ -171,6 +172,9 @@ async def eligible(
             user = await session.get(User, user_id)
             if user is not None and user.side:
                 q = q.where(CardTemplate.league == user.side)
+        suffix = economy.PICK_ID_SUFFIX.get(pack.pack_type)
+        if suffix:  # one week of the collection, e.g. TOTW Week 02
+            q = q.where(CardTemplate.id.endswith(suffix))
         if col in economy.NO_DUPLICATE_COLLECTIONS:  # only cards the player does not have yet
             owned = select(UserCard.template_id).where(UserCard.user_id == user_id)
             q = q.where(CardTemplate.id.not_in(owned))
@@ -210,6 +214,37 @@ class OpenedPack:
     extras: tuple[str, ...] = ()
 
 
+def promo_on(now: datetime) -> bool:
+    start, end = (datetime.fromisoformat(x) for x in economy.TOTW_PROMO["sale"])
+    return start <= now < end
+
+
+async def promo_bought(session: AsyncSession, user_id: int) -> int:
+    code = PACK_PRODUCTS[economy.TOTW_PROMO["kind"]]
+    return int(
+        await session.scalar(
+            select(func.count())
+            .select_from(Purchase)
+            .where(
+                Purchase.user_id == user_id,
+                Purchase.product_code == code,
+                Purchase.status == "paid",
+            )
+        )
+        or 0
+    )
+
+
+async def _check_promo(session: AsyncSession, user_id: int, code: str, now: datetime) -> None:
+    """The TOTW promo: only during its dates and at most `limit` per player."""
+    if not promo_on(now):
+        raise GameError("Акция не идёт.")
+    # the player's row lock makes two quick presses with different keys wait for each other
+    await session.execute(select(User.id).where(User.id == user_id).with_for_update())
+    if await promo_bought(session, user_id) >= economy.TOTW_PROMO["limit"]:
+        raise GameError(f"По акции можно купить не больше {economy.TOTW_PROMO['limit']} карт.")
+
+
 async def buy_pack_with_coins(
     session: AsyncSession, user_id: int, idempotency_key: str, pack_type: str = "standard"
 ) -> int:
@@ -218,6 +253,8 @@ async def buy_pack_with_coins(
     product = await session.get(Product, code) if code else None
     if product is None or not product.enabled or product.price_coins is None:
         raise GameError("Магазин сейчас недоступен.")
+    if pack_type == economy.TOTW_PROMO["kind"]:
+        await _check_promo(session, user_id, product.code, datetime.now(UTC))
     from hockey_bot.game import plus, sales
 
     amount = plus.price(

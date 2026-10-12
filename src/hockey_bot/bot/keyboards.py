@@ -1007,6 +1007,17 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         kb.row(_btn("Бонус FACEOFF+: забрать", MenuCb(action="shop_plus"), "plus", "primary"))
     for o in view.offers:
         kb.row(_btn(f"{o.title} · {o.price_rub} ₽", MenuCb(action=f"offer_{o.code}"), "plus"))
+    if view.promo_left:
+        kind = economy.TOTW_PROMO["kind"]
+        kb.row(
+            _btn(
+                f"TOTW Week 02 · {_sale_price(economy.TOTW_PROMO['price'])} монет"
+                f" · осталось {view.promo_left}",
+                PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
+                "trophy",
+                "primary",
+            )
+        )
     for i, (t, price) in enumerate(zip(view.cards, view.prices, strict=False)):
         if i in view.bought:
             continue

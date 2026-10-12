@@ -133,3 +133,29 @@ def test_shop_screens_render(monkeypatch):
         assert rendering.render_summary(texts.offer_text(code), "offer")[:2] == b"\xff\xd8"
         assert "доступно позже" in str(keyboards.offer(code)) or code == "plus"
     assert "больше" in texts.plus_text(None)
+
+
+async def test_totw_week_two_promo_two_cards_per_player(session_factory, monkeypatch, no_sales):
+    sf = session_factory
+    uid = await new_player(sf, 5520)
+    now = datetime.now(UTC)
+    promo = dict(economy.TOTW_PROMO)
+    promo["sale"] = ((now - timedelta(days=1)).isoformat(), (now + timedelta(days=1)).isoformat())
+    monkeypatch.setattr(economy, "TOTW_PROMO", promo)
+    async with sf() as s, s.begin():
+        await admin.give_coins(s, 999, "5520", 3 * promo["price"])
+        first = await packs.buy_pack_with_coins(s, uid, "p1", "totw2")
+        pool = await packs.eligible(s, uid, await packs.get_pack(s, uid, first))
+        assert len(pool) == 12 and all(t.id.endswith("_W02") for t in pool)  # week 02 only
+        await packs.buy_pack_with_coins(s, uid, "p2", "totw2")
+        with pytest.raises(GameError):
+            await packs.buy_pack_with_coins(s, uid, "p3", "totw2")  # the limit is 2
+        user = await s.get(User, uid)
+        assert (await shop.view(s, user, now)).promo_left == 0
+    promo["sale"] = ((now + timedelta(days=1)).isoformat(), (now + timedelta(days=2)).isoformat())
+    uid2 = await new_player(sf, 5521)
+    async with sf() as s, s.begin():
+        await admin.give_coins(s, 999, "5521", promo["price"])
+        with pytest.raises(GameError):
+            await packs.buy_pack_with_coins(s, uid2, "q1", "totw2")  # not on sale yet
+        assert (await shop.view(s, await s.get(User, uid2), now)).promo_left is None
