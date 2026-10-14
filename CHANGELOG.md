@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Announcements go only to accounts that existed when the post started: newcomers no longer get all old posts after every restart.
 - Tutorial (game/tutorial.py, /tutorial, menu button «Обучение · шаг N из 5»): first match (100 coins), daily gift (100), a new card in the line (150), a squad building challenge (150), a card upgrade (a choice up to 74). Each step is checked against what the player really did, rewards once, steps in order; «Пропустить обучение» at every step hides it for good. Suggested on the side choice screen; offered to players who joined from 14.10 or have played fewer than 10 matches.
 - After a promo code: the card goes straight into the line (its own position first) when it is stronger there, the screen shows the card and a big «Сыграть первый матч» button with the first win bonus. First win of a new player in a match with a rating (not a friendly): 500 coins and a card to choose up to 72, once (economy.FIRST_WIN_REWARD, shown in the match result).
 - Menu button «Промокоды»: the next text message is taken as a code (10 minutes). Code ZHAR97 for the post in @zharrikk's channel, own counter of 100 activations, the same Zharovsky Promo card.

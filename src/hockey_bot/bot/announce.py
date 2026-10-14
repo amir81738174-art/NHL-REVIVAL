@@ -218,14 +218,17 @@ POSTS: tuple[Post, ...] = (
 )
 
 
-async def _pending(sf, code: str) -> list[tuple[int, int]]:
+async def _pending(sf, code: str, started: datetime | None = None) -> list[tuple[int, int]]:
+    """Players who have not got the post yet. Only accounts that existed when the post started:
+    a newcomer who joins later must not get old posts after every restart."""
     done = select(RewardGrant.user_id).where(RewardGrant.source_key == f"announce:{code}")
     async with sf() as session:
-        rows = await session.execute(
-            select(User.id, User.tg_id)
-            .where(User.is_bot.is_(False), User.is_banned.is_(False), User.id.not_in(done))
-            .order_by(User.id)
+        query = select(User.id, User.tg_id).where(
+            User.is_bot.is_(False), User.is_banned.is_(False), User.id.not_in(done)
         )
+        if started is not None:
+            query = query.where(User.created_at <= started)
+        rows = await session.execute(query.order_by(User.id))
         return [(a, b) for a, b in rows.all()]
 
 
@@ -282,13 +285,13 @@ async def send_post(bot, sf, post: Post, username: str = "nhlplay_bot") -> tuple
         wait = (started + timedelta(seconds=delay) - datetime.now(UTC)).total_seconds()
         if wait > 0:
             await asyncio.sleep(wait)
-    await _started(sf, post.code, mark=True)
+    started = await _started(sf, post.code, mark=True)
     text = post.text() if callable(post.text) else post.text
     await _public(bot, sf, post, text, username)
     markup = InlineKeyboardMarkup(inline_keyboard=[[b] for b in post.dm_buttons(username)])
     photo: object = _photo(post)
     sent = failed = 0
-    for user_id, tg_id in await _pending(sf, post.code):
+    for user_id, tg_id in await _pending(sf, post.code, started):
         try:
             msg = await bot.send_photo(
                 tg_id, photo, caption=text, parse_mode="HTML", reply_markup=markup

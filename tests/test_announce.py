@@ -63,3 +63,25 @@ async def test_salavat_posts_go_to_chat_channel_and_players_five_minutes_apart(
     assert bot.sent == []
     started = await announce._started(sf, "salavat_event", mark=False)
     assert datetime.now(UTC) - started < timedelta(minutes=1)
+
+
+async def test_newcomers_do_not_get_old_posts(session_factory):
+    from sqlalchemy import update
+
+    from hockey_bot.db.models import User
+
+    sf = session_factory
+    old = await new_player(sf, 7520)
+    bot = FakeBot()
+    post = announce.Post("old_post_test", "announce/chat_top.jpg", "hi", lambda bot: [])
+    assert (await announce.send_post(bot, sf, post))[0] >= 1
+    newcomer = await new_player(sf, 7521)
+    async with sf() as s, s.begin():
+        await s.execute(
+            update(User)
+            .where(User.id == newcomer)
+            .values(created_at=datetime.now(UTC) + timedelta(minutes=5))
+        )
+    bot.sent.clear()
+    assert await announce.send_post(bot, sf, post) == (0, 0)  # a restart later: nothing new
+    assert old != newcomer
