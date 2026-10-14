@@ -637,7 +637,14 @@ TRANSFER_GIFT = ("2026-10-12T15:00:00+00:00", "2026-10-26T21:00:00+00:00")
 # Link t.me/<bot>?start=p_<CODE> or /promo <CODE>. Every code: one blogger card (level 0), once
 # per account, at most `limit` activations in total, optional end (UTC ISO). Codes are upper case
 # latin letters and digits. code -> {"card": template id, "blogger": "@handle", "limit": n, "until"}
-PROMO_CODES: dict[str, dict] = {}
+PROMO_CODES: dict[str, dict] = {
+    "ZHARRIKK": {
+        "card": "promo:KHL_SALAVAT_YULAEV_ZHAROVSKY",
+        "blogger": "@zharrikk",
+        "limit": 100,
+        "until": None,
+    },
+}
 
 GIFT_WEEK_START = "2026-10-13T09:00:00+00:00"
 GIFT_WEEK_FIRST_DAY = "2026-10-13"  # Moscow date of day 1

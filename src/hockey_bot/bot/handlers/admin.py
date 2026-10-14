@@ -52,6 +52,7 @@ ADMIN_HELP = (
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
+    "/promo_stats — промокоды блогеров: активации и ссылки\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
     "/real_result &lt;id&gt; &lt;хозяева&gt; &lt;гости&gt; — вписать итоговый счёт (с ОТ/буллитами)"
 )
@@ -109,6 +110,20 @@ def build_router(admin_ids: frozenset[int]) -> Router:
     @router.message(Command("admin"))
     async def cmd_admin(message: Message) -> None:
         await message.answer(ADMIN_HELP)
+
+    @router.message(Command("promo_stats"))
+    async def cmd_promo_stats(message: Message, sf) -> None:
+        from hockey_bot.game import promo
+
+        async with sf() as s:
+            rows = await promo.stats(s)
+        me = await message.bot.get_me()
+        lines = ["<b>Промокоды</b>"] + [
+            f"<code>{r.code}</code> · {escape(r.blogger)} · {r.used}/{r.limit}\n"
+            f"{promo.link(me.username or 'nhlplay_bot', r.code)}"
+            for r in rows
+        ]
+        await message.answer("\n".join(lines) if rows else "Промокодов нет.")
 
     @router.message(Command("user"))
     async def cmd_user(message: Message, command: CommandObject, sf) -> None:

@@ -9,13 +9,13 @@ before choosing a side gets the card right after the side choice ("promo:wait:<u
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hockey_bot.db.models import AppSetting, User
+from hockey_bot.db.models import AppSetting, RewardGrant, User
 from hockey_bot.game import economy, loot
 from hockey_bot.game.errors import AlreadyDone, GameError, NotFound
 from hockey_bot.game.ledger import grant_once
@@ -63,12 +63,16 @@ async def redeem(session: AsyncSession, user: User, raw_code: str, now: datetime
         raise GameError("Срок этого промокода закончился.")
     if user.side is None:
         raise GameError("Сначала выберите сторону, затем введите промокод ещё раз.")
-    used = await _used(session, code, lock=True)
+    used = await _used(session, code, lock=True)  # the lock serialises activations of a code
     key = f"promo:{code}"
-    if not await grant_once(session, user.id, key):
+    if await session.scalar(
+        select(RewardGrant.id).where(RewardGrant.user_id == user.id, RewardGrant.source_key == key)
+    ):
         raise AlreadyDone("Вы уже активировали этот промокод.")
     if used >= spec["limit"]:
         raise GameError(f"Промокод закончился: все {spec['limit']} активаций разобраны.")
+    if not await grant_once(session, user.id, key):
+        raise AlreadyDone("Вы уже активировали этот промокод.")
     row = await session.get(AppSetting, f"promo:used:{code}")
     row.value = {"n": used + 1}
     got = await loot.grant(session, user, "template", (spec["card"], 0), key)
@@ -121,7 +125,3 @@ async def stats(session: AsyncSession) -> list[CodeStats]:
             )
         )
     return out
-
-
-def now() -> datetime:
-    return datetime.now(UTC)

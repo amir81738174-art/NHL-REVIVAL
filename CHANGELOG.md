@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Promo codes of bloggers (game/promo.py): link t.me/nhlplay_bot?start=p_<CODE> or /promo <CODE> gives the blogger's Promo card once per account, up to the code's activation limit (counter under a row lock); a new player who opens the link first gets the card right after the side choice. Admin /promo_stats shows activations and links. First code ZHARRIKK (@zharrikk): Alexander Zharovsky, Promo 74 RW, 100 activations. Collection Promo (Card Studio template «Promo · Sunset»), untradable.
 - Alexander Zharovsky (exclusive of «Земля Салавата») got his photo instead of the placeholder, on all 6 levels.
 - «Неделя подарков» 13.10 12:00 – 19.10 MSK: a gift in the shop every day, known in advance and taken only on its day: 1000 coins, 3 cards to choose up to 70, a card up to 74, 300 FACEOFF Pass XP, 1500 coins, a card up to 75, a TOTW card. Post to every player at 13.10 12:00 MSK (announce posts can now wait for a set time).
 - FACEOFF Pass stronger: a level needs 800 XP instead of 1400 (earned XP counts, levels jump up at once). Free track: 120 coins a level instead of 80, «3 карты на выбор» every 5 levels instead of one card. Pass+: a TOTW card at level 1 (4 TOTW a season), 10 choices up to 75 instead of 74, 500 coins and +300 XP to the line instead of 300 / +150; 17 cards a season.

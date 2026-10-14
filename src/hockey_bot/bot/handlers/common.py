@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from html import escape
 
 from aiogram import F
 from aiogram.filters import Command, CommandObject, CommandStart
@@ -14,7 +15,7 @@ from hockey_bot.bot.callbacks import MenuCb, SideCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
-from hockey_bot.game import cards, contrib, packs, plus, referrals, stats, trophies, users
+from hockey_bot.game import cards, contrib, packs, plus, promo, referrals, stats, trophies, users
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
@@ -64,16 +65,26 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
             ):
                 inviter = await session.get(User, inviter_id)
                 invited_by = inviter.display_name if inviter else None
+    code = promo.parse(payload)
     if user.side is None:
         welcome = texts.WELCOME
         if invited_by:
             welcome += texts.invited_line(invited_by)
+        if code:
+            async with sf() as session, session.begin():
+                await promo.remember(session, user.id, code)
+            welcome += "\n\nПромокод сохранён: карта придёт сразу после выбора стороны."
         if payload.startswith("tr_"):
             welcome += "\n\nЧтобы открыть обмен, выберите сторону и откройте ссылку друга ещё раз."
         await show(message, welcome, keyboards.choose_side(token), visual="welcome")
         return
     if token:
         await challenge_prompt(message, sf, token)
+        return
+    if code:
+        from hockey_bot.bot.handlers.promo import redeem_and_show
+
+        await redeem_and_show(message, sf, user, code)
         return
     if payload.startswith("tr_"):
         from hockey_bot.bot.handlers.trades import open_by_link
@@ -114,6 +125,11 @@ async def on_side(query: CallbackQuery, callback_data: SideCb, user: User, sf) -
         visual="lineup",
         cards=[(slot, lineup.get(slot)) for slot in texts.SLOT_NAMES],
     )
+    async with sf() as session, session.begin():
+        fresh = await session.get(User, user.id, with_for_update=True)
+        promo_note = await promo.redeem_waiting(session, fresh, datetime.now(UTC))
+    if promo_note and isinstance(query.message, Message):
+        await query.message.answer(texts.icon("gift", "🎁") + escape(promo_note))
     if callback_data.token and isinstance(query.message, Message):
         await challenge_prompt(query.message, sf, callback_data.token)
 

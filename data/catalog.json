@@ -14848,6 +14848,33 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "promo:KHL_SALAVAT_YULAEV_ZHAROVSKY",
+      "collection": "promo",
+      "league": "KHL",
+      "club": "SALAVAT YULAEV",
+      "club_ru": "Салават Юлаев",
+      "first_name": "ALEXANDER",
+      "last_name": "ZHAROVSKY",
+      "number": 97,
+      "position": "RW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 75,
+        "SHT": 76,
+        "PAS": 73,
+        "HND": 77,
+        "DEF": 69,
+        "PHY": 67
+      },
+      "has_photo": true,
+      "photo_key": "ZHAROVSKY",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }
