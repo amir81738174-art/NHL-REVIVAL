@@ -127,7 +127,10 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
             _btn("Наши соцсети", MenuCb(action="social"), "cards"),
         ],
-        [_btn("Цены и документы", MenuCb(action="docs"), "pass")],
+        [
+            _btn("Промокоды", MenuCb(action="promo"), "gift", "success"),
+            _btn("Цены и документы", MenuCb(action="docs"), "pass"),
+        ],
     ]
     from hockey_bot.game import career
 

@@ -644,6 +644,13 @@ PROMO_CODES: dict[str, dict] = {
         "limit": 100,
         "until": None,
     },
+    # the post in @zharrikk's channel (own counter, to see what the post brought)
+    "ZHAR97": {
+        "card": "promo:KHL_SALAVAT_YULAEV_ZHAROVSKY",
+        "blogger": "@zharrikk · пост",
+        "limit": 100,
+        "until": None,
+    },
 }
 
 GIFT_WEEK_START = "2026-10-13T09:00:00+00:00"

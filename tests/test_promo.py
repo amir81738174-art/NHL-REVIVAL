@@ -85,3 +85,28 @@ async def test_expired_code_and_link_before_the_side_choice(session_factory, mon
         assert note and note.startswith("Промокод")
         assert CARD in await _owned(s, uid)
         assert await promo.redeem_waiting(s, user, NOW) is None  # used up
+
+
+def test_menu_button_and_post_code():
+    from hockey_bot.bot import keyboards
+    from hockey_bot.bot.handlers import promo as promo_handlers
+
+    assert "action=promo" in str(keyboards.main_menu()) or ":promo" in str(keyboards.main_menu())
+    assert economy.PROMO_CODES["ZHAR97"]["card"] == CARD
+    assert economy.PROMO_CODES["ZHAR97"]["limit"] == 100
+    assert "<tg-emoji" in promo_handlers.ASK and "ZHAR97" in promo_handlers.ASK
+
+
+@pytest.mark.db
+async def test_promo_screen_takes_the_next_text_as_a_code(session_factory):
+    from datetime import timedelta
+
+    sf = session_factory
+    uid = await new_player(sf, 7121)
+    async with sf() as s, s.begin():
+        assert not await promo.asking(s, uid, NOW)
+        await promo.ask(s, uid, NOW)
+        assert await promo.asking(s, uid, NOW + timedelta(minutes=5))
+        assert not await promo.asking(s, uid, NOW + timedelta(minutes=promo.INPUT_MINUTES))
+        await promo.stop_asking(s, uid)
+        assert not await promo.asking(s, uid, NOW)

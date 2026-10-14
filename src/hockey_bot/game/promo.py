@@ -9,7 +9,7 @@ before choosing a side gets the card right after the side choice ("promo:wait:<u
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
@@ -21,6 +21,7 @@ from hockey_bot.game.errors import AlreadyDone, GameError, NotFound
 from hockey_bot.game.ledger import grant_once
 
 PREFIX = "p_"
+INPUT_MINUTES = 10  # after «Промокоды» the next text message is taken as a code
 
 
 def normalize(code: str) -> str:
@@ -99,6 +100,25 @@ async def redeem_waiting(session: AsyncSession, user: User, now: datetime) -> st
         return "Промокод: " + await redeem(session, user, code, now)
     except GameError as exc:
         return exc.message
+
+
+async def ask(session: AsyncSession, user_id: int, now: datetime) -> None:
+    """The player opened «Промокоды»: his next text message is a code."""
+    stmt = insert(AppSetting).values(key=f"promo:input:{user_id}", value={"at": now.isoformat()})
+    await session.execute(
+        stmt.on_conflict_do_update(index_elements=["key"], set_={"value": stmt.excluded.value})
+    )
+
+
+async def asking(session: AsyncSession, user_id: int, now: datetime) -> bool:
+    row = await session.get(AppSetting, f"promo:input:{user_id}")
+    if row is None:
+        return False
+    return now - datetime.fromisoformat(row.value["at"]) < timedelta(minutes=INPUT_MINUTES)
+
+
+async def stop_asking(session: AsyncSession, user_id: int) -> None:
+    await session.execute(delete(AppSetting).where(AppSetting.key == f"promo:input:{user_id}"))
 
 
 @dataclass(frozen=True, slots=True)

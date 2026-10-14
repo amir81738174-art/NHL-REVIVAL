@@ -5,10 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from html import escape
 
-from aiogram.filters import Command, CommandObject
-from aiogram.types import Message
+from aiogram import F
+from aiogram.filters import Command, CommandObject, Filter
+from aiogram.types import CallbackQuery, Message
 
 from hockey_bot.bot import keyboards, texts
+from hockey_bot.bot.callbacks import MenuCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
@@ -21,6 +23,12 @@ HOW = (
     texts.icon("gift", "🎁")
     + "<b>Промокод</b>\n\nВведите код блогера командой <code>/promo КОД</code> — "
     "и получите его промо-карту. Каждый код — один раз на аккаунт, число активаций ограничено."
+)
+ASK = (
+    texts.icon("gift", "🎁")
+    + "<b>Промокоды</b>\n\nОтправьте промокод одним сообщением — например, <code>ZHAR97</code>.\n\n"
+    "За код блогера — его промо-карта. Каждый код — один раз на аккаунт, "
+    "активаций ограниченное число: кто первый, тот и забрал."
 )
 
 
@@ -44,6 +52,31 @@ async def redeem_and_show(message: Message, sf, user: User, code: str) -> None:
         )
         return
     await show(message, got_text(reward), keyboards.main_menu(), visual="menu")
+
+
+@router.callback_query(MenuCb.filter(F.action == "promo"))
+async def on_menu(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer()
+    async with sf() as session, session.begin():
+        await promo.ask(session, user.id, datetime.now(UTC))
+    await show(query, ASK, keyboards.back_to_menu(), visual="list")
+
+
+class PromoText(Filter):
+    """The first text message after «Промокоды» (within promo.INPUT_MINUTES)."""
+
+    async def __call__(self, message: Message, sf=None, user: User | None = None) -> bool:
+        if user is None or sf is None or not message.text or message.text.startswith("/"):
+            return False
+        async with sf() as session:
+            return await promo.asking(session, user.id, datetime.now(UTC))
+
+
+@router.message(F.text, PromoText())
+async def on_code_text(message: Message, sf, user: User) -> None:
+    async with sf() as session, session.begin():
+        await promo.stop_asking(session, user.id)
+    await redeem_and_show(message, sf, user, message.text or "")
 
 
 @router.message(Command("promo"))
