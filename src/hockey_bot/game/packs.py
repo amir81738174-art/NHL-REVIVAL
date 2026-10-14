@@ -40,6 +40,7 @@ COLLECTION_TITLES = {
     "bashkortostan_exclusive": "Земля Салавата · Эксклюзив",
     "bashkortostan": "Земля Салавата",
     "transfers": "Transfers",
+    "promo": "Promo",
     "pass_plus": "FACEOFF Pass+",
     "tots": "TOTS Rebirth",
 }

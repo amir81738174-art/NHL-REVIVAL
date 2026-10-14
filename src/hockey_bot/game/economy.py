@@ -237,6 +237,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "steampunk_exclusive",
     "bashkortostan_exclusive",
     "bashkortostan",
+    "promo",
     "newsmaker",
     "career",
     "achievements",
@@ -632,6 +633,12 @@ TRANSFER_GIFT = ("2026-10-12T15:00:00+00:00", "2026-10-26T21:00:00+00:00")
 # --- «Неделя подарков»: a gift in the shop every Moscow day of the week, the same for everyone and
 # known in advance. A day's gift can be taken only on its day. Starts 13.10 12:00 MSK (the post to
 # every player goes out at the same moment), ends 20.10 00:00 MSK.
+# --- Promo (collection «promo»): a card per blogger, given by his promo code -----------------
+# Link t.me/<bot>?start=p_<CODE> or /promo <CODE>. Every code: one blogger card (level 0), once
+# per account, at most `limit` activations in total, optional end (UTC ISO). Codes are upper case
+# latin letters and digits. code -> {"card": template id, "blogger": "@handle", "limit": n, "until"}
+PROMO_CODES: dict[str, dict] = {}
+
 GIFT_WEEK_START = "2026-10-13T09:00:00+00:00"
 GIFT_WEEK_FIRST_DAY = "2026-10-13"  # Moscow date of day 1
 GIFT_WEEK: tuple[tuple[str, object], ...] = (
