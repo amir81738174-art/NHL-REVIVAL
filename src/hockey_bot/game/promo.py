@@ -56,8 +56,39 @@ async def _used(session: AsyncSession, code: str, lock: bool = False) -> int:
     return int(row.value.get("n", 0)) if row else 0
 
 
-async def redeem(session: AsyncSession, user: User, raw_code: str, now: datetime) -> str:
-    """Give the card of the code. Raises GameError with the reason for the player."""
+@dataclass(frozen=True, slots=True)
+class Redeemed:
+    text: str  # the card as the reward line
+    template_id: str
+    slot: str | None  # where the card went into the line, None if the line is stronger there
+
+
+async def _place(session: AsyncSession, user_id: int, card_id: int) -> str | None:
+    """Put the new card into the weakest fitting slot of the line if it is stronger there."""
+    from hockey_bot.game import cards
+    from hockey_bot.sim.types import SLOTS
+
+    card = await cards.get_card(session, user_id, card_id)
+    lineup = await cards.get_lineup(session, user_id)
+
+    def native(slot: str) -> bool:
+        return slot == card.position or (card.position == "D" and slot in ("LD", "RD"))
+
+    # the player's own position first (no off-position penalty), the weakest slot first
+    fitting = sorted(
+        (s for s in SLOTS if cards.slot_accepts(s, card.position)),
+        key=lambda s: (not native(s), lineup[s].ovr if s in lineup else -1),
+    )
+    for slot in fitting:
+        if slot not in lineup or lineup[slot].ovr < card.ovr:
+            await cards.set_slot(session, user_id, slot, card_id)
+            return slot
+    return None
+
+
+async def redeem(session: AsyncSession, user: User, raw_code: str, now: datetime) -> Redeemed:
+    """Give the card of the code and put it into the line if it is stronger there.
+    Raises GameError with the reason for the player."""
     code = normalize(raw_code)
     spec = _spec(code)
     if spec.get("until") and now >= datetime.fromisoformat(spec["until"]):
@@ -77,29 +108,26 @@ async def redeem(session: AsyncSession, user: User, raw_code: str, now: datetime
     row = await session.get(AppSetting, f"promo:used:{code}")
     row.value = {"n": used + 1}
     got = await loot.grant(session, user, "template", (spec["card"], 0), key)
-    return got.text if got else spec["card"]
+    slot = await _place(session, user.id, got.card_id) if got and got.card_id else None
+    return Redeemed(got.text if got else spec["card"], spec["card"], slot)
 
 
 async def remember(session: AsyncSession, user_id: int, code: str) -> None:
     """A code from the start link of a player who has not chosen a side yet."""
-    stmt = insert(AppSetting).values(key=f"promo:wait:{user_id}", value={"code": code})
+    stmt = insert(AppSetting).values(key=f"promo:wait:{user_id}", value={"code": normalize(code)})
     await session.execute(
         stmt.on_conflict_do_update(index_elements=["key"], set_={"value": stmt.excluded.value})
     )
 
 
-async def redeem_waiting(session: AsyncSession, user: User, now: datetime) -> str | None:
-    """After the side choice: the remembered code, if any. Returns the reward or the reason."""
-    key = f"promo:wait:{user.id}"
+async def take_waiting(session: AsyncSession, user_id: int) -> str | None:
+    """After the side choice: the code remembered from the start link (once), or None."""
+    key = f"promo:wait:{user_id}"
     row = await session.get(AppSetting, key)
     if row is None:
         return None
-    code = row.value.get("code", "")
     await session.execute(delete(AppSetting).where(AppSetting.key == key))
-    try:
-        return "Промокод: " + await redeem(session, user, code, now)
-    except GameError as exc:
-        return exc.message
+    return row.value.get("code") or None
 
 
 async def ask(session: AsyncSession, user_id: int, now: datetime) -> None:

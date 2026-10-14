@@ -140,6 +140,20 @@ def main_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+def promo_success(first_match: bool) -> InlineKeyboardMarkup:
+    """After a promo card: straight to a match, the line, the menu."""
+    play = "Сыграть первый матч" if first_match else "Найти соперника"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn(play, MenuCb(action="play"), "play", "success")],
+            [
+                _btn("Состав", MenuCb(action="lineup"), "lineup"),
+                _btn("Меню", MenuCb(action="main")),
+            ],
+        ]
+    )
+
+
 def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKeyboardMarkup:
     rows = []
     if bundle == "on" and economy.PAYMENTS_ON:

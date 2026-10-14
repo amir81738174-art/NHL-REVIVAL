@@ -550,6 +550,8 @@ def _final_block(match: Match, me: Side) -> list[str]:
         lines.append(escape(text))
     if info.get("final_card"):
         lines.append(f"Награда за все задания: {escape(info['final_card'])}")
+    if info.get("first_win"):
+        lines.append("Бонус за первую победу: " + escape(", ".join(info["first_win"])))
     if info.get("free_pack"):
         lines.append("Получено: 3 карты на выбор. Выбрать: «Магазин».")
     if info.get("referral"):

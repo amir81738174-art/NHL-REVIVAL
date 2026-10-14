@@ -14,7 +14,7 @@ from hockey_bot.bot.callbacks import MenuCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
-from hockey_bot.game import promo
+from hockey_bot.game import economy, promo
 from hockey_bot.game.errors import GameError
 
 router = RouteTable("promo")
@@ -32,17 +32,33 @@ ASK = (
 )
 
 
-def got_text(reward: str) -> str:
-    return (
-        texts.icon("gift", "🎁") + f"<b>Промокод активирован!</b>\n\nВаша карта: {escape(reward)}"
-    )
+def got_text(reward: str, slot: str | None = None, first_match: bool = True) -> str:
+    lines = [
+        texts.icon("gift", "🎁") + "<b>Промокод активирован!</b>",
+        "",
+        f"Ваша карта: {escape(reward)}",
+    ]
+    if slot:
+        lines.append(f"Она уже в составе — на позиции {slot}.")
+    lines.append("")
+    if first_match:
+        coins = dict(economy.FIRST_WIN_REWARD)["coins"]
+        lines.append(
+            texts.icon("play", "🏒")
+            + "<b>Проверьте её в деле:</b> сыграйте первый матч — он длится минуту. "
+            + f"За первую победу — {coins} монет и карта на выбор до 72."
+        )
+    else:
+        lines.append(texts.icon("play", "🏒") + "Проверьте её в деле — найдите соперника.")
+    return "\n".join(lines)
 
 
 async def redeem_and_show(message: Message, sf, user: User, code: str) -> None:
     try:
         async with sf() as session, session.begin():
             fresh = await session.get(User, user.id, with_for_update=True)
-            reward = await promo.redeem(session, fresh, code, datetime.now(UTC))
+            got = await promo.redeem(session, fresh, code, datetime.now(UTC))
+            first_match = fresh.wins == 0
     except GameError as exc:
         await show(
             message,
@@ -53,11 +69,19 @@ async def redeem_and_show(message: Message, sf, user: User, code: str) -> None:
         return
     await show(
         message,
-        got_text(reward),
-        keyboards.main_menu(),
+        got_text(got.text, got.slot, first_match),
+        keyboards.promo_success(first_match),
         visual="card",
         cards=[await _tile(sf, code)],
     )
+
+
+async def redeem_waiting(message: Message, sf, user: User) -> None:
+    """Right after the side choice: the code from the start link, if the player came with one."""
+    async with sf() as session, session.begin():
+        code = await promo.take_waiting(session, user.id)
+    if code:
+        await redeem_and_show(message, sf, user, code)
 
 
 async def _tile(sf, code: str):

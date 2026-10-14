@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from html import escape
 
 from aiogram import F
 from aiogram.filters import Command, CommandObject, CommandStart
@@ -125,11 +124,10 @@ async def on_side(query: CallbackQuery, callback_data: SideCb, user: User, sf) -
         visual="lineup",
         cards=[(slot, lineup.get(slot)) for slot in texts.SLOT_NAMES],
     )
-    async with sf() as session, session.begin():
-        fresh = await session.get(User, user.id, with_for_update=True)
-        promo_note = await promo.redeem_waiting(session, fresh, datetime.now(UTC))
-    if promo_note and isinstance(query.message, Message):
-        await query.message.answer(texts.icon("gift", "🎁") + escape(promo_note))
+    if isinstance(query.message, Message):
+        from hockey_bot.bot.handlers.promo import redeem_waiting
+
+        await redeem_waiting(query.message, sf, user)
     if callback_data.token and isinstance(query.message, Message):
         await challenge_prompt(query.message, sf, callback_data.token)
 

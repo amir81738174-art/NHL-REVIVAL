@@ -8,6 +8,11 @@ Balance target (economy v2, see docs/ECONOMY.md and scripts/economy_sim.py): a p
 from __future__ import annotations
 
 STARTING_COINS = 300
+# The first win of a new player: a known bonus once (shown after the promo card and the match).
+# Only for a match with a rating (not a friendly, not a boss fight), for players who joined after
+# the bonus appeared or whose very first win this is.
+FIRST_WIN_REWARD: tuple[tuple[str, object], ...] = (("coins", 500), ("pack", "pick72"))
+FIRST_WIN_SINCE = "2026-10-14T17:00:00+00:00"
 STARTER_MAX_OVR = 67  # starter line: one card per position, base OVR <= this value
 
 # Match rewards (coins)

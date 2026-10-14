@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from hockey_bot.bot.rendering import asset_name
 from hockey_bot.db.models import User, UserCard
-from hockey_bot.game import economy, promo
+from hockey_bot.game import cards, economy, promo
 from hockey_bot.game.errors import AlreadyDone, GameError, NotFound
 from hockey_bot.paths import project_root
 
@@ -79,12 +79,15 @@ async def test_expired_code_and_link_before_the_side_choice(session_factory, mon
         user.side = None
         with pytest.raises(GameError, match="сторону"):
             await promo.redeem(s, user, "ZHARRIKK", NOW)
-        await promo.remember(s, uid, "ZHARRIKK")
+        await promo.remember(s, uid, "zharrikk")
         user.side = side
-        note = await promo.redeem_waiting(s, user, NOW)
-        assert note and note.startswith("Промокод")
+        assert await promo.take_waiting(s, uid) == "ZHARRIKK"
+        assert await promo.take_waiting(s, uid) is None  # used up
+        got = await promo.redeem(s, user, "ZHARRIKK", NOW)
         assert CARD in await _owned(s, uid)
-        assert await promo.redeem_waiting(s, user, NOW) is None  # used up
+        assert got.template_id == CARD and got.slot == "RW"  # 74 beats the starter RW (<= 67)
+        lineup = await cards.get_lineup(s, uid)
+        assert lineup["RW"].template_id == CARD
 
 
 def test_menu_button_and_post_code():
@@ -121,3 +124,37 @@ async def test_success_screen_renders_the_card(session_factory):
     tile = await promo_handlers._tile(session_factory, "zhar97")
     image = rendering.render_cards(promo_handlers.got_text("Жаровский"), [tile], "card")
     assert image and len(image) > 10_000
+
+
+def test_success_text_and_buttons_lead_to_the_first_match():
+    from hockey_bot.bot import keyboards
+    from hockey_bot.bot.handlers import promo as promo_handlers
+
+    text = promo_handlers.got_text("Жаровский", "RW", first_match=True)
+    assert "RW" in text and "первую победу" in text and "500 монет" in text
+    assert "Сыграть первый матч" in str(keyboards.promo_success(True))
+    assert "Найти соперника" in str(keyboards.promo_success(False))
+
+
+@pytest.mark.db
+async def test_first_win_bonus_once(session_factory):
+    from hockey_bot.db.models import Pack
+    from hockey_bot.game.matches import create_match
+
+    from .test_game_services import TIMING, play_match_to_end
+
+    sf = session_factory
+    a, b = await new_player(sf, 7141), await new_player(sf, 7142)
+    t0 = datetime.now(UTC)
+    for seed in range(1, 40):
+        async with sf() as s, s.begin():
+            mid = (await create_match(s, a, b, "ranked", TIMING, t0, seed=seed)).id
+        m = await play_match_to_end(sf, mid, t0)
+        winner = m.winner_user_id
+        info = m.rewards["home" if winner == m.home_user_id else "away"]
+        if info.get("first_win"):
+            break
+    assert info["first_win"] and "500" in info["first_win"][0]
+    async with sf() as s:
+        packs = (await s.scalars(select(Pack.pack_type).where(Pack.user_id == winner))).all()
+        assert "pick72" in packs

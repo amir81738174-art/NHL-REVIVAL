@@ -346,6 +346,22 @@ async def finalize_match(
                 info["free_pack"] = True
         if granted and won:
             info["trophy"] = await daily_trophy(session, user, now, is_plus=member)
+        newcomer = user.wins == 1 or user.created_at >= datetime.fromisoformat(
+            economy.FIRST_WIN_SINCE
+        )
+        if (
+            granted
+            and won
+            and not friendly
+            and not boss
+            and newcomer
+            and await grant_once(session, user.id, "first_win")
+        ):
+            got = [
+                await loot.grant(session, user, kind, value, f"first_win:{i}")
+                for i, (kind, value) in enumerate(economy.FIRST_WIN_REWARD)
+            ]
+            info["first_win"] = [g.text for g in got if g]
         if granted:
             pass_xp = economy.PASS_XP_MATCH + (economy.PASS_XP_WIN if won else 0)
             if info.get("trophy"):

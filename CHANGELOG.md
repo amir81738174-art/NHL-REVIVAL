@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- After a promo code: the card goes straight into the line (its own position first) when it is stronger there, the screen shows the card and a big «Сыграть первый матч» button with the first win bonus. First win of a new player in a match with a rating (not a friendly): 500 coins and a card to choose up to 72, once (economy.FIRST_WIN_REWARD, shown in the match result).
 - Menu button «Промокоды»: the next text message is taken as a code (10 minutes). Code ZHAR97 for the post in @zharrikk's channel, own counter of 100 activations, the same Zharovsky Promo card.
 - Promo codes of bloggers (game/promo.py): link t.me/nhlplay_bot?start=p_<CODE> or /promo <CODE> gives the blogger's Promo card once per account, up to the code's activation limit (counter under a row lock); a new player who opens the link first gets the card right after the side choice. Admin /promo_stats shows activations and links. First code ZHARRIKK (@zharrikk): Alexander Zharovsky, Promo 74 RW, 100 activations. Collection Promo (Card Studio template «Promo · Sunset»), untradable.
 - Alexander Zharovsky (exclusive of «Земля Салавата») got his photo instead of the placeholder, on all 6 levels.
