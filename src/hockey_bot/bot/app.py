@@ -27,6 +27,7 @@ from hockey_bot.bot.handlers import (
     steampunk,
     themes,
     trades,
+    tutorial,
 )
 from hockey_bot.bot.middlewares import (
     LaunchGate,
@@ -131,6 +132,7 @@ def build_dispatcher(
     dp.include_router(play.router.build())
     dp.include_router(predict.router.build())
     dp.include_router(promo.router.build())
+    dp.include_router(tutorial.router.build())
     dp.include_router(sbc.router.build())
     dp.include_router(shop.router.build())
     dp.include_router(trades.router.build())

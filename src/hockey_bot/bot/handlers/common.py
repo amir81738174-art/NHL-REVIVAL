@@ -90,7 +90,13 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
 
         await open_by_link(message, sf, user, payload[3:])
         return
-    await show(message, await _menu_text(sf, user), keyboards.main_menu(), visual="menu")
+    await show(message, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
+
+
+async def _menu_kb(sf, user: User):
+    from hockey_bot.bot.handlers.tutorial import menu_label
+
+    return keyboards.main_menu(await menu_label(sf, user))
 
 
 async def _menu_text(sf, user: User) -> str:
@@ -115,12 +121,20 @@ async def on_side(query: CallbackQuery, callback_data: SideCb, user: User, sf) -
         + "\n".join(f"• {line}" for line in result.card_names)
         + f"\n\n+{result.coins} монет на старт. Откройте «Состав», чтобы выбрать игроков."
     )
+    menu = await _menu_kb(sf, user)
+    if any(b.callback_data == MenuCb(action="tut").pack() for r in menu.inline_keyboard for b in r):
+        text += (
+            "\n\n"
+            + texts.icon("help", "❓")
+            + "Новичок? Пройдите <b>обучение</b> — 5 коротких шагов с наградами "
+            + "(кнопка «Обучение» ниже, можно пропустить)."
+        )
     async with sf() as session:
         lineup = await cards.get_lineup(session, user.id)
     await show(
         query,
         text,
-        keyboards.main_menu(),
+        menu,
         visual="lineup",
         cards=[(slot, lineup.get(slot)) for slot in texts.SLOT_NAMES],
     )
@@ -134,13 +148,13 @@ async def on_side(query: CallbackQuery, callback_data: SideCb, user: User, sf) -
 
 @router.message(Command("menu"))
 async def cmd_menu(message: Message, sf, user: User) -> None:
-    await show(message, await _menu_text(sf, user), keyboards.main_menu(), visual="menu")
+    await show(message, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
 
 
 @router.callback_query(MenuCb.filter(F.action == "main"))
 async def on_menu(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
-    await show(query, await _menu_text(sf, user), keyboards.main_menu(), visual="menu")
+    await show(query, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
 
 
 async def _friends(sf, user: User, bot_username: str):

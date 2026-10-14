@@ -1391,3 +1391,73 @@ def credits_text(view) -> str:
         "Кредиты не продаются. Цель можно сменить, кредиты останутся.",
     ]
     return "\n".join(lines)
+
+
+# --- tutorial ------------------------------------------------------------------------------------
+TUTORIAL = {
+    "match": (
+        "Первый матч",
+        "Нажмите «Найти соперника». Матч длится около минуты: 4 отрезка по 15 секунд. "
+        "Перед каждым тайно выберите тактику: Давление бьёт Баланс, Баланс бьёт Оборону, "
+        "Оборона ловит Давление на контратаках.",
+    ),
+    "gift": (
+        "Подарок дня",
+        "Каждый день в магазине ждёт бесплатный подарок: монеты, карты или опыт. Там же карты "
+        "дня и карты на выбор за монеты — случайных карт нет, игрока выбираете вы.",
+    ),
+    "lineup": (
+        "Новая карта в составе",
+        "Сила звена — шесть карт. Поставьте в состав карту сильнее стартовой: за первые 3 матча "
+        "дают 3 карты на выбор, за первую победу — ещё одну. «Состав» → позиция → карта. "
+        "Одноклубники в звене играют сильнее.",
+    ),
+    "sbc": (
+        "Сборка",
+        "Лишние карты не пропадают: в «Сборках» сдайте их по условию и получите карту получше. "
+        "Первая сборка — 3 любые карты, награда — карта на выбор до 75.",
+    ),
+    "upgrade": (
+        "Улучшение карты",
+        "Карты состава получают опыт в каждом матче. Когда опыта хватает, улучшите карту за "
+        "монеты: +1 к рейтингу и всем характеристикам, до +5. «Коллекция» → карта → "
+        "«Улучшить».",
+    ),
+}
+
+
+def _tutorial_reward(kind: str, value) -> str:
+    if kind == "coins":
+        return f"{value} {coins_word(int(value))}"
+    from hockey_bot.game.packs import pack_name
+
+    return pack_name(str(value))
+
+
+def tutorial_text(view, note: str = "") -> str:
+    from hockey_bot.game import tutorial
+
+    total = len(tutorial.STEPS)
+    lines = [note, ""] if note else []
+    if view is None or view.finished:
+        return "\n".join(
+            lines + [icon("trophy", "🏆") + "<b>Обучение пройдено!</b>", "", "Удачи на льду."]
+        )
+    title, how = TUTORIAL[view.code]
+    _, kind, value = economy.TUTORIAL_STEPS[view.step]
+    lines += [
+        icon("help", "❓") + f"<b>Обучение · шаг {view.step + 1} из {total}</b>",
+        "",
+    ]
+    for i, code in enumerate(tutorial.STEPS):
+        mark = icon("check", "✅") if i < view.step else icon("dot", "▫️")
+        name = f"<b>{TUTORIAL[code][0]}</b>" if i == view.step else TUTORIAL[code][0]
+        lines.append(mark + name)
+    lines += ["", f"<b>{title}</b>", how, ""]
+    reward = _tutorial_reward(kind, value)
+    if view.done:
+        lines.append(icon("gift", "🎁") + f"Готово! Заберите награду: <b>{reward}</b>.")
+    else:
+        lines.append(icon("gift", "🎁") + f"Награда за шаг: {reward}.")
+    lines.append("Обучение можно пропустить в любой момент.")
+    return "\n".join(lines)

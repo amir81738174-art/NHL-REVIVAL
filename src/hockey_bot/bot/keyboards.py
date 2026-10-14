@@ -61,7 +61,7 @@ def _steampunk_btn(now) -> list:
     ]
 
 
-def main_menu() -> InlineKeyboardMarkup:
+def main_menu(tutorial: str | None = None) -> InlineKeyboardMarkup:
     """Rows of 1, 2 and 3 buttons in a rhythm: wide rows for the key actions, short labels in 3s.
 
     Colour only where it guides: play (green), the road and the subscription (blue).
@@ -92,6 +92,7 @@ def main_menu() -> InlineKeyboardMarkup:
         event = _btn("NHL vs KHL", MenuCb(action="event"), "event")
     rows = [
         [_btn("Найти соперника", MenuCb(action="play"), "play", "success")],
+        *([[_btn(tutorial, MenuCb(action="tut"), "help", "primary")]] if tutorial else []),
         [
             _btn("Состав", MenuCb(action="lineup"), "lineup"),
             _btn("Коллекция", CardsCb(page=0), "cards"),
@@ -135,8 +136,39 @@ def main_menu() -> InlineKeyboardMarkup:
     from hockey_bot.game import career
 
     if not career.is_open(now):
-        rows.pop(3)  # the road row stays hidden until the release
+        # the road row stays hidden until the release
+        rows = [r for r in rows if not any(b.text == "Путь в Зал славы" for b in r)]
         rows = [[b for b in r if b.text != "Ачивки"] for r in rows]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+TUTORIAL_GO = {
+    "match": ("Найти соперника", "play", "play"),
+    "gift": ("Открыть магазин", "packs", "packs"),
+    "lineup": ("Открыть состав", "lineup", "lineup"),
+    "sbc": ("Открыть сборки", "sbc", "cards"),
+}
+
+
+def tutorial(view) -> InlineKeyboardMarkup:
+    """The current step: claim its reward or go where it is done; skip; menu."""
+    rows = []
+    if view is not None and not view.finished:
+        if view.done:
+            rows.append([_btn("Забрать награду", MenuCb(action="tut_claim"), "gift", "success")])
+        elif view.code == "upgrade":
+            rows.append([_btn("Открыть коллекцию", CardsCb(page=0), "cards", "primary")])
+        else:
+            label, action, icon = TUTORIAL_GO[view.code]
+            rows.append([_btn(label, MenuCb(action=action), icon, "primary")])
+        rows.append(
+            [
+                _btn("Пропустить обучение", MenuCb(action="tut_skip")),
+                _btn("Меню", MenuCb(action="main")),
+            ]
+        )
+    else:
+        rows.append([_btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

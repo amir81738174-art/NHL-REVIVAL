@@ -76,12 +76,14 @@ async def redeem_and_show(message: Message, sf, user: User, code: str) -> None:
     )
 
 
-async def redeem_waiting(message: Message, sf, user: User) -> None:
-    """Right after the side choice: the code from the start link, if the player came with one."""
+async def redeem_waiting(message: Message, sf, user: User) -> bool:
+    """Right after the side choice: the code from the start link, if the player came with one.
+    Returns True if a code was there (its screen was shown)."""
     async with sf() as session, session.begin():
         code = await promo.take_waiting(session, user.id)
     if code:
         await redeem_and_show(message, sf, user, code)
+    return bool(code)
 
 
 async def _tile(sf, code: str):

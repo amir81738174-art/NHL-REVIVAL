@@ -13,6 +13,19 @@ STARTING_COINS = 300
 # the bonus appeared or whose very first win this is.
 FIRST_WIN_REWARD: tuple[tuple[str, object], ...] = (("coins", 500), ("pack", "pick72"))
 FIRST_WIN_SINCE = "2026-10-14T17:00:00+00:00"
+
+# Tutorial: 5 steps, each one a real action; the reward of a step is claimed once it is done.
+# (code, reward kind, value). Offered to players who joined after TUTORIAL_SINCE or have played
+# fewer than TUTORIAL_MAX_MATCHES matches; anyone can skip it.
+TUTORIAL_STEPS: tuple[tuple[str, str, object], ...] = (
+    ("match", "coins", 100),
+    ("gift", "coins", 100),
+    ("lineup", "coins", 150),
+    ("sbc", "coins", 150),
+    ("upgrade", "pack", "pick74"),
+)
+TUTORIAL_SINCE = "2026-10-14T17:00:00+00:00"
+TUTORIAL_MAX_MATCHES = 10
 STARTER_MAX_OVR = 67  # starter line: one card per position, base OVR <= this value
 
 # Match rewards (coins)
