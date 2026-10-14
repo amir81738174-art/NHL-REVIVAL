@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Alexander Zharovsky (exclusive of «Земля Салавата») got his photo instead of the placeholder, on all 6 levels.
 - «Неделя подарков» 13.10 12:00 – 19.10 MSK: a gift in the shop every day, known in advance and taken only on its day: 1000 coins, 3 cards to choose up to 70, a card up to 74, 300 FACEOFF Pass XP, 1500 coins, a card up to 75, a TOTW card. Post to every player at 13.10 12:00 MSK (announce posts can now wait for a set time).
 - FACEOFF Pass stronger: a level needs 800 XP instead of 1400 (earned XP counts, levels jump up at once). Free track: 120 coins a level instead of 80, «3 карты на выбор» every 5 levels instead of one card. Pass+: a TOTW card at level 1 (4 TOTW a season), 10 choices up to 75 instead of 74, 500 coins and +300 XP to the line instead of 300 / +150; 17 cards a season.
 - Coin prices recalculated for real play (3–10 matches a day, not 33), income unchanged: choices 250 / 600 (3 cards) / 1200 (72) / 2500 (74) / 4000 (75) instead of 380 / 1000 / 2500 / 5000 / 9000; cards of the day −40…50 % (75: 2500 instead of 4800); upgrades +1…+5 250 / 450 / 700 / 1100 / 1600 instead of 400 / 700 / 1100 / 1700 / 2500.
@@ -20,7 +21,7 @@ All notable user-visible changes are recorded here.
 - Collection Transfers (13 cards, OVR 72–76): KHL Sokolov and Zernov (Ak Bars), Popugaev (Severstal), Yaremchuk (Sibir), Sawchuk (CSKA), Dyblenko and Yusupov (Torpedo); NHL Marchenko, Wood, Merzlikins (Toronto), Goyette (Philadelphia), Stastney (Pittsburgh), Struble (Nashville). Players without a photo (Zernov, Yaremchuk, Dyblenko, Yusupov) have the placeholder.
 - Card Studio: «Эксклюзив с огнём» option for any collection (flames, embers, EXCLUSIVE pill, orange frame).
 - Interface theme «Башкортостан»: flag ribbon with the kurai in the corner, the Salavat Yulaev monument and Bashkir ornament below every screen (art from scripts/render_bs_theme.cjs). Paid; granted by the upcoming «Земля Салавата» bundle, not obtainable yet. Themes screen lays samples out two per row; bundle names keep their capitals.
-- Bundle «Земля Салавата» (500 ₽, on sale 12.10–30.11, «Доступно позже» until payments): exclusive fire cards Andrei Vasilevskiy 78 (G) and Alexander Zharovsky 77 (untradable, collection bashkortostan_exclusive), the «Башкортостан» theme and 5000 coins; given with /bs_bundle by Telegram id 719227130 only. Zharovsky has the placeholder photo for now.
+- Bundle «Земля Салавата» (500 ₽, on sale 12.10–30.11, «Доступно позже» until payments): exclusive fire cards Andrei Vasilevskiy 78 (G) and Alexander Zharovsky 77 (untradable, collection bashkortostan_exclusive), the «Башкортостан» theme and 5000 coins; given with /bs_bundle by Telegram id 719227130 only.
 - «Земля Салавата» is sold by hand before payments: shown in the shop, «Купить» opens a chat with @IMAGOD3 with «Привет. Хочу купить башкирский бандл!» typed in.
 - Event «Земля Салавата» (11.10–30.11): Marat Khusnutdinov 77 (Boston, untradable) for 25 rewarded wins; menu button, own screen with progress and the card, /salavat.
 - Announcements: the event post, then 5 minutes later the bundle post, to every player and once to the chat and the channel (sent on the next bot start).

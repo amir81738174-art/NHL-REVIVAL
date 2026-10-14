@@ -14139,8 +14139,8 @@
         "DEF": 72,
         "PHY": 70
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "ZHAROVSKY",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
