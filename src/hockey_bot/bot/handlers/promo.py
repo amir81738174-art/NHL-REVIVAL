@@ -51,7 +51,24 @@ async def redeem_and_show(message: Message, sf, user: User, code: str) -> None:
             visual="list",
         )
         return
-    await show(message, got_text(reward), keyboards.main_menu(), visual="menu")
+    await show(
+        message,
+        got_text(reward),
+        keyboards.main_menu(),
+        visual="card",
+        cards=[await _tile(sf, code)],
+    )
+
+
+async def _tile(sf, code: str):
+    """The Promo card of the code as a picture tile (level 0)."""
+    from hockey_bot.db.models import CardTemplate, UserCard
+    from hockey_bot.game import cards, economy
+
+    template_id = economy.PROMO_CODES[promo.normalize(code)]["card"]
+    async with sf() as session:
+        tpl = await session.get(CardTemplate, template_id)
+    return cards._owned(UserCard(id=0, template_id=tpl.id, level=0, source=""), tpl)
 
 
 @router.callback_query(MenuCb.filter(F.action == "promo"))

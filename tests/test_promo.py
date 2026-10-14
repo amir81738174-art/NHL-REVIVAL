@@ -110,3 +110,14 @@ async def test_promo_screen_takes_the_next_text_as_a_code(session_factory):
         assert not await promo.asking(s, uid, NOW + timedelta(minutes=promo.INPUT_MINUTES))
         await promo.stop_asking(s, uid)
         assert not await promo.asking(s, uid, NOW)
+
+
+@pytest.mark.db
+async def test_success_screen_renders_the_card(session_factory):
+    from hockey_bot.bot import rendering
+    from hockey_bot.bot.handlers import promo as promo_handlers
+
+    await new_player(session_factory, 7131)
+    tile = await promo_handlers._tile(session_factory, "zhar97")
+    image = rendering.render_cards(promo_handlers.got_text("Жаровский"), [tile], "card")
+    assert image and len(image) > 10_000
