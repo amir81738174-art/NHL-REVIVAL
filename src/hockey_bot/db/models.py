@@ -517,10 +517,11 @@ class Prediction(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "real_match_id", name="uq_prediction_user_match"),
         CheckConstraint("pick IN ('home','away')", name="prediction_pick"),
+        Index("ix_predictions_user", "user_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     real_match_id: Mapped[int] = mapped_column(ForeignKey("real_matches.id", ondelete="CASCADE"))
     pick: Mapped[str] = mapped_column(String(4))
     points: Mapped[int | None] = mapped_column(SmallInteger)
@@ -543,6 +544,7 @@ class Quest(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "kind", "period", "code", name="uq_quest"),
         CheckConstraint("kind IN ('daily','weekly','mega')", name="quest_kind"),
+        Index("ix_quests_user_period", "user_id", "period"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
