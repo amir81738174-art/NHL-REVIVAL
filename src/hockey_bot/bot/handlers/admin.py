@@ -52,6 +52,7 @@ ADMIN_HELP = (
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
+    "/stats [дни] — статистика бота за сегодня или за N дней\n"
     "/promo_stats — промокоды блогеров: активации и ссылки\n"
     "/creators_admin — креаторы, заявки и команды для них\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
@@ -111,6 +112,23 @@ def build_router(admin_ids: frozenset[int]) -> Router:
     @router.message(Command("admin"))
     async def cmd_admin(message: Message) -> None:
         await message.answer(ADMIN_HELP)
+
+    @router.message(Command("stats"))
+    async def cmd_stats(message: Message, command: CommandObject, sf) -> None:
+        """/stats — today since midnight MSK; /stats 7 — the last 7 days (up to 90)."""
+        from datetime import timedelta
+
+        from hockey_bot.bot import texts
+        from hockey_bot.bot.presentation import show
+        from hockey_bot.game import stats
+        from hockey_bot.game.rewards import day_start
+
+        raw = (command.args or "").strip()
+        days = min(90, int(raw)) if raw.isdigit() and int(raw) > 0 else 1
+        since = day_start(datetime.now(UTC)) - timedelta(days=days - 1)
+        async with sf() as s:
+            report = await stats.day_report(s, since)
+        await show(message, texts.admin_stats_text(report, days), None, visual="admin_stats")
 
     @router.message(Command("promo_stats"))
     async def cmd_promo_stats(message: Message, sf) -> None:

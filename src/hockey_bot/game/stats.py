@@ -73,3 +73,150 @@ async def history(session: AsyncSession, user_id: int, limit: int = 10) -> list[
             )
         )
     return rows
+
+
+# --- admin day report (/stats) -----------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class DayReport:
+    since: datetime
+    players: int  # every real account
+    new: int  # accounts made since `since`
+    active: int  # opened the bot since `since`
+    played: int  # finished at least one match with a real player
+    matches: dict[str, int]  # finished matches by mode
+    cancelled: int
+    vs_bots: int  # finished matches against a bot opponent
+    coins_in: int  # coins given to players
+    coins_out: int  # coins spent by players (positive number)
+    coin_reasons: list[tuple[str, int]]  # biggest sources, by total
+    creators: int
+    applications: int  # waiting for a decision
+    tournaments: dict[str, int]  # by status, created or finished in the window
+    giveaways: dict[str, int]
+
+
+async def day_report(session: AsyncSession, since: datetime) -> DayReport:
+    """Numbers of the bot since a moment (midnight MSK for «today»). Read-only."""
+    from sqlalchemy import func, union_all
+
+    from hockey_bot.db.models import (
+        CoinLedger,
+        Creator,
+        CreatorApplication,
+        Giveaway,
+        Tournament,
+    )
+
+    real = User.is_bot.is_(False)
+
+    async def count(query) -> int:
+        return int(await session.scalar(query) or 0)
+
+    players = await count(select(func.count()).select_from(User).where(real))
+    new = await count(select(func.count()).select_from(User).where(real, User.created_at >= since))
+    active = await count(
+        select(func.count()).select_from(User).where(real, User.last_seen_at >= since)
+    )
+    finished = (Match.status == "finished") & (Match.finished_at >= since)
+    sides = union_all(
+        select(Match.home_user_id.label("uid")).where(finished),
+        select(Match.away_user_id.label("uid")).where(finished),
+    ).subquery()
+    played = await count(
+        select(func.count(func.distinct(sides.c.uid)))
+        .join(User, User.id == sides.c.uid)
+        .where(real)
+    )
+    matches = {
+        mode: int(n)
+        for mode, n in (
+            await session.execute(
+                select(Match.mode, func.count()).where(finished).group_by(Match.mode)
+            )
+        ).all()
+    }
+    cancelled = await count(
+        select(func.count())
+        .select_from(Match)
+        .where(Match.status == "cancelled", Match.finished_at >= since)
+    )
+    bot_ids = select(User.id).where(User.is_bot.is_(True))
+    vs_bots = await count(
+        select(func.count())
+        .select_from(Match)
+        .where(finished, Match.home_user_id.in_(bot_ids) | Match.away_user_id.in_(bot_ids))
+    )
+    coins = select(CoinLedger).where(CoinLedger.created_at >= since).subquery()
+    coins_in = await count(
+        select(func.coalesce(func.sum(coins.c.delta), 0)).where(coins.c.delta > 0)
+    )
+    coins_out = -await count(
+        select(func.coalesce(func.sum(coins.c.delta), 0)).where(coins.c.delta < 0)
+    )
+    reasons = [
+        (reason, int(total))
+        for reason, total in (
+            await session.execute(
+                select(coins.c.reason, func.sum(coins.c.delta))
+                .where(coins.c.delta > 0)
+                .group_by(coins.c.reason)
+                .order_by(func.sum(coins.c.delta).desc())
+                .limit(4)
+            )
+        ).all()
+    ]
+    creators_n = await count(
+        select(func.count()).select_from(Creator).where(Creator.status == "active")
+    )
+    applications = await count(
+        select(func.count())
+        .select_from(CreatorApplication)
+        .where(CreatorApplication.status == "pending")
+    )
+    tournaments = {
+        status: int(n)
+        for status, n in (
+            await session.execute(
+                select(Tournament.status, func.count())
+                .where(
+                    (Tournament.created_at >= since)
+                    | (Tournament.finished_at >= since)
+                    | Tournament.status.in_(("registration", "checkin", "running"))
+                )
+                .group_by(Tournament.status)
+            )
+        ).all()
+    }
+    giveaways = {
+        status: int(n)
+        for status, n in (
+            await session.execute(
+                select(Giveaway.status, func.count())
+                .where(
+                    (Giveaway.created_at >= since)
+                    | (Giveaway.drawn_at >= since)
+                    | (Giveaway.status == "open")
+                )
+                .group_by(Giveaway.status)
+            )
+        ).all()
+    }
+    return DayReport(
+        since=since,
+        players=players,
+        new=new,
+        active=active,
+        played=played,
+        matches=matches,
+        cancelled=cancelled,
+        vs_bots=vs_bots,
+        coins_in=coins_in,
+        coins_out=coins_out,
+        coin_reasons=reasons,
+        creators=creators_n,
+        applications=applications,
+        tournaments=tournaments,
+        giveaways=giveaways,
+    )
