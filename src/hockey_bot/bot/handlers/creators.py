@@ -234,16 +234,35 @@ async def on_text(message: Message, sf, user: User, what: str, settings, bot: Bo
             )
             return
         async with sf() as session, session.begin():
-            await creators.ask(session, user.id, f"apply_text|{url}", _now())
-        await show(message, ct.apply_text_ask(url), kb.cancel_input(), visual="cr_notice")
+            await creators.ask(session, user.id, f"apply_subs|{url}", _now())
+        await show(message, ct.apply_subscribers_ask(url), kb.cancel_input(), visual="cr_notice")
+        return
+    if what.startswith("apply_subs|"):
+        url = what.split("|", 1)[1]
+        try:
+            subscribers = creators.parse_subscribers(raw)
+        except GameError as exc:
+            await show(
+                message,
+                texts.icon("help", "❓") + escape(exc.message),
+                kb.cancel_input(),
+                visual="cr_notice",
+            )
+            return
+        async with sf() as session, session.begin():
+            await creators.ask(session, user.id, f"apply_text|{subscribers}|{url}", _now())
+        await show(
+            message, ct.apply_text_ask(url, subscribers), kb.cancel_input(), visual="cr_notice"
+        )
         return
     if what.startswith("apply_text|"):
-        channel = what.split("|", 1)[1]
+        _, subs_raw, channel = what.split("|", 2)
+        subscribers = int(subs_raw)
         try:
             async with sf() as session, session.begin():
                 fresh = await session.get(User, user.id)
                 application = await creators.submit_application(
-                    session, fresh, channel, raw, _now()
+                    session, fresh, channel, subscribers, raw, _now()
                 )
                 await creators.stop_asking(session, user.id)
                 app_id, matches, tg_id, name = (
@@ -261,7 +280,7 @@ async def on_text(message: Message, sf, user: User, what: str, settings, bot: Bo
             )
             return
         await show(message, ct.APPLY_SENT, kb.apply_intro(False), visual="cr_notice")
-        card = ct.application_admin(app_id, name, tg_id, matches, channel, raw)
+        card = ct.application_admin(app_id, name, tg_id, matches, channel, subscribers, raw)
         for admin_id in settings.admin_ids:
             await send_screen(bot, admin_id, card, kb.application_admin(app_id), visual="list")
         log.info("creator application", extra={"application_id": app_id})
@@ -302,6 +321,7 @@ async def on_decide(query: CallbackQuery, callback_data: CrCb, sf, settings) -> 
                 user.tg_id,
                 user.matches_played,
                 application.channel,
+                application.subscribers,
                 application.text,
             )
     except GameError as exc:

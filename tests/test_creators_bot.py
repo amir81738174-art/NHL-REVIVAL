@@ -53,16 +53,21 @@ async def test_application_panel_tournament_and_giveaway(session_factory):
         await anna.press_button("Стать креатором", hub)
         assert "Стать официальным креатором" in tg.last(311).text
         await anna.press_button("Подать заявку")
-        assert "шаг 1 из 2" in tg.last(311).text
+        assert "шаг 1 из 3" in tg.last(311).text
         await anna.send("не ссылка")
         assert "Не похоже на ссылку" in tg.last(311).text
         await anna.send("t.me/anna_hockey")
-        assert "шаг 2 из 2" in tg.last(311).text
+        assert "шаг 2 из 3" in tg.last(311).text
+        await anna.send("много")
+        assert "цифрами" in tg.last(311).text
+        await anna.send("12 к")
+        assert "Подписчиков: 12 000" in tg.last(311).text and "шаг 3 из 3" in tg.last(311).text
         await anna.send("Канал про НХЛ, 12 000 подписчиков, стримы по пятницам")
         assert "Заявка отправлена" in tg.last(311).text
 
         # the admin gets the application with buttons and approves it
         card = await wait_for(tg, ADMIN_TG, "Заявка в креаторы")
+        assert "Подписчиков: 12 000" in card.text
         assert "@anna_hockey" in card.text or "anna_hockey" in card.text
         await anna.send("/creators")  # a non-admin cannot press the admin's button
         answer = await anna.press(card, card.find_button("Одобрить"))

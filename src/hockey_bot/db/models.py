@@ -694,6 +694,7 @@ class CreatorApplication(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     channel: Mapped[str] = mapped_column(String(200))  # link to the channel, «t.me/…»
+    subscribers: Mapped[int | None] = mapped_column(Integer)  # as the player stated it
     text: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
     decided_by_tg: Mapped[int | None] = mapped_column(BigInteger)

@@ -100,6 +100,17 @@ def test_channel_links():
         creators.parse_channel("мой канал")
 
 
+def test_subscribers_in_any_usual_form():
+    assert creators.parse_subscribers("12000") == 12000
+    assert creators.parse_subscribers("12 000") == 12000
+    assert creators.parse_subscribers("12к") == 12000
+    assert creators.parse_subscribers("1,5k") == 1500
+    assert creators.parse_subscribers("2 млн") == 2_000_000
+    for bad in ("много", "0", "-5", ""):
+        with pytest.raises(GameError):
+            creators.parse_subscribers(bad)
+
+
 def test_creator_collection_is_untradable_and_titled():
     from hockey_bot.game.packs import COLLECTION_TITLES
 
@@ -119,10 +130,20 @@ async def test_application_approve_once_and_decline_cooldown(session_factory):
     async with sf() as s, s.begin():
         with pytest.raises(GameError, match="10 сыгранных"):
             await creators.submit_application(
-                s, await s.get(User, newbie), "@chan_one", "Канал про хоккей, 5000 подписчиков", NOW
+                s,
+                await s.get(User, newbie),
+                "@chan_one",
+                5000,
+                "Канал про хоккей, 5000 подписчиков",
+                NOW,
             )
         app = await creators.submit_application(
-            s, await s.get(User, player), "@chan_one", "Канал про хоккей, 5000 подписчиков", NOW
+            s,
+            await s.get(User, player),
+            "@chan_one",
+            5000,
+            "Канал про хоккей, 5000 подписчиков",
+            NOW,
         )
         with pytest.raises(AlreadyDone):
             await creators.check_can_apply(s, await s.get(User, player), NOW)
@@ -137,7 +158,12 @@ async def test_application_approve_once_and_decline_cooldown(session_factory):
     # decline: a new application only after the cooldown
     async with sf() as s, s.begin():
         app2 = await creators.submit_application(
-            s, await s.get(User, other), "t.me/chan_two", "Стримы по хоккею три раза в неделю", NOW
+            s,
+            await s.get(User, other),
+            "t.me/chan_two",
+            5000,
+            "Стримы по хоккею три раза в неделю",
+            NOW,
         )
         await creators.decide(s, app2.id, False, 999, NOW)
     async with sf() as s:

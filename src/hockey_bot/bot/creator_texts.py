@@ -168,18 +168,32 @@ APPLY_INTRO = (
     "каналом (Telegram, YouTube, TikTok, Twitch). Заявку рассматривает команда FACEOFF."
 )
 APPLY_CHANNEL = (
-    icon("help", "❓") + "<b>Заявка · шаг 1 из 2</b>\n\n"
+    icon("help", "❓") + "<b>Заявка · шаг 1 из 3</b>\n\n"
     "Пришлите ссылку на ваш канал одним сообщением: <code>@канал</code>, "
     "<code>t.me/канал</code> или полную ссылку на YouTube, TikTok, Twitch."
 )
 
 
-def apply_text_ask(channel: str) -> str:
+def count(n: int) -> str:
+    return f"{n:,}".replace(",", " ")
+
+
+def apply_subscribers_ask(channel: str) -> str:
     return (
-        icon("help", "❓") + "<b>Заявка · шаг 2 из 2</b>\n\n"
+        icon("help", "❓") + "<b>Заявка · шаг 2 из 3</b>\n\n"
         f"Канал: {escape(channel)}\n\n"
-        "Теперь одним сообщением расскажите о себе: сколько подписчиков, о чём контент, "
-        "как часто выходят посты или стримы и что хотите делать в FACEOFF."
+        "Сколько у канала подписчиков? Пришлите число: <code>12000</code>, "
+        "<code>12 000</code> или <code>12к</code>. Мы сверим его с каналом."
+    )
+
+
+def apply_text_ask(channel: str, subscribers: int) -> str:
+    return (
+        icon("help", "❓") + "<b>Заявка · шаг 3 из 3</b>\n\n"
+        f"Канал: {escape(channel)}\n"
+        f"Подписчиков: {count(subscribers)}\n\n"
+        "Теперь одним сообщением расскажите о себе: о чём контент, как часто выходят посты "
+        "или стримы и что хотите делать в FACEOFF."
     )
 
 
@@ -190,13 +204,20 @@ APPLY_SENT = (
 
 
 def application_admin(
-    app_id: int, name: str, tg_id: int, matches: int, channel: str, text: str
+    app_id: int,
+    name: str,
+    tg_id: int,
+    matches: int,
+    channel: str,
+    subscribers: int | None,
+    text: str,
 ) -> str:
     return (
         f"<b>Заявка в креаторы #{app_id}</b>\n"
         f"Игрок: {escape(name)} (tg {tg_id})\n"
         f"Матчей: {matches}\n"
-        f"Канал: {escape(channel)}\n\n"
+        f"Канал: {escape(channel)}\n"
+        f"Подписчиков: {count(subscribers) if subscribers else '—'} (со слов автора)\n\n"
         f"{escape(text)}"
     )
 

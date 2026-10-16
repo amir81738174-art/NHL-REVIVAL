@@ -156,16 +156,37 @@ async def check_can_apply(session: AsyncSession, user: User, now: datetime) -> N
         raise GameError(f"Новую заявку можно подать с {again:%d.%m} — после прошлого отказа.")
 
 
+_COUNT = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(к|k|тыс\.?|м|m|млн\.?)?$")
+
+
+def parse_subscribers(raw: str) -> int:
+    """«12000», «12 000», «12к», «1,5k», «2 млн» → a number of subscribers."""
+    value = raw.strip().lower().replace("\u00a0", "").replace(" ", "")
+    found = _COUNT.match(value)
+    if found is None:
+        raise GameError("Пришлите число подписчиков цифрами — например, 12000 или 12к.")
+    number = float(found.group(1).replace(",", "."))
+    unit = (found.group(2) or "").rstrip(".")
+    number *= {"к": 1e3, "k": 1e3, "тыс": 1e3, "м": 1e6, "m": 1e6, "млн": 1e6}.get(unit, 1)
+    count = round(number)
+    if not 1 <= count <= 500_000_000:
+        raise GameError("Такого числа подписчиков не бывает — проверьте и пришлите ещё раз.")
+    return count
+
+
 async def submit_application(
-    session: AsyncSession, user: User, channel: str, text: str, now: datetime
+    session: AsyncSession, user: User, channel: str, subscribers: int, text: str, now: datetime
 ) -> CreatorApplication:
     await check_can_apply(session, user, now)
     url, _ = parse_channel(channel)
     body = text.strip()
     if len(body) < 20:
-        raise GameError("Расскажите чуть подробнее: о чём канал и сколько у него подписчиков.")
+        raise GameError("Расскажите чуть подробнее: о чём канал и как часто выходят посты.")
     application = CreatorApplication(
-        user_id=user.id, channel=url, text=body[: economy.CREATOR_APPLICATION_MAX_CHARS]
+        user_id=user.id,
+        channel=url,
+        subscribers=subscribers,
+        text=body[: economy.CREATOR_APPLICATION_MAX_CHARS],
     )
     session.add(application)
     await session.flush()
