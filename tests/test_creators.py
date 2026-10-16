@@ -667,3 +667,18 @@ def test_bracket_cover_draws_every_round(caplog):
     ]
     assert _jpeg(render_summary("\n".join(lines), "bracket"))
     assert "fell back" not in caplog.text
+
+
+def test_launch_post_renders_and_fits_a_caption():
+    from hockey_bot.bot import announce
+    from hockey_bot.bot.rendering import plain
+
+    post = next(p for p in announce.POSTS if p.code == "creators_launch")
+    assert _jpeg(post.image())
+    text = post.text()
+    assert len(plain(text).encode("utf-16-le")) <= 2048  # Telegram's 1024-character caption
+    assert "Стать креатором" in text
+    assert post.dm_buttons("bot")[0].callback_data == "m:creators"
+    assert post.public_buttons("bot")[0].url == "https://t.me/bot"
+    # timed posts stay last: run() sends one by one and a timed post waits for its time
+    assert announce.POSTS[-1].at is not None

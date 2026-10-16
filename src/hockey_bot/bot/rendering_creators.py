@@ -356,16 +356,18 @@ def _fact_rows(value: str) -> list[str]:
 def _post(
     title: str, eyebrow_text: str, facts: list[tuple[str, str]], footer: str, names: list[str] = ()
 ) -> bytes:
+    title_rows = wrap(clean(title), 76, WIDTH - 2 * PAD, weight="bold")[:3]
     fact_h = sum(48 + 44 * len(_fact_rows(v)) for _, v in facts)
-    image = Image.new("RGB", (WIDTH, 560 + fact_h + len(names) * 92 + 120), FIELD)
+    body = 210 + len(title_rows) * 88 + 40 + fact_h + len(names) * 92
+    image = Image.new("RGB", (WIDTH, max(720, body + 60 + 96)), FIELD)
     draw = ImageDraw.Draw(image)
     draw.rectangle((0, 0, WIDTH, 14), fill=GREEN)
     mark(draw, PAD + 46, 110, 46)
     eyebrow(draw, (PAD + 120, 100), eyebrow_text, color=MINT)
     y = 210
-    for i, row in enumerate(wrap(clean(title), 76, WIDTH - 2 * PAD, weight="bold")[:3]):
+    for i, row in enumerate(title_rows):
         label(draw, (PAD, y + i * 88), row, 76, "#ffffff", weight="bold")
-    y += min(3, len(wrap(clean(title), 76, WIDTH - 2 * PAD, weight="bold"))) * 88 + 40
+    y += len(title_rows) * 88 + 40
     for key, value in facts:
         draw.line((PAD, y, WIDTH - PAD, y), fill="#1f5c3f", width=2)
         label(draw, (PAD, y + 26), key, 26, MINT, weight="semibold")
@@ -450,6 +452,17 @@ def render_post_invite(text: str) -> bytes:
         ("Команда", f"фанаты {host}"),
     ]
     return _post(f"{host} играет в FACEOFF", "Официальный креатор", facts, "FACEOFF · Telegram")
+
+
+def render_announce() -> bytes:
+    """The launch post of the creators section (bot/announce.py), in the Creators green."""
+    facts = [
+        ("Турниры", "сетка на 8–32, вход бесплатный, призы от игры"),
+        ("Розыгрыши", "монеты и карты — приз сразу в бот"),
+        ("Фанатам", "матчи приносят очки вашему креатору"),
+        ("Каналу", "станьте креатором: меню → «Креаторы»"),
+    ]
+    return _post("Креаторы FACEOFF", "Новое в боте", facts, "FACEOFF · @nhlplay_bot")
 
 
 SCREENS.update(

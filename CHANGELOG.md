@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Launch post of the creators section (picture in the Creators green): to every player, the chat and the channel right after the release.
 - Official creators (menu button «Креаторы», /creators): a hub with tournaments, giveaways and the creators of the month; creator pages with «Поддержать». A player with 10+ matches applies with his channel and its number of subscribers (12000, 12 000, 12к, 2 млн); admins approve or decline with buttons; the creator gets a panel (/creator) with his stats, a link that makes newcomers his fans, a post for his channel.
 - Creator tournaments: single elimination for 8/16/32, free entry, made in three buttons (size, line rule: open / up to OVR 75 / only NHL / only KHL, start time). Check-in 15 minutes before the start, the line is frozen; matches are the same as the ladder and start by themselves; a bracket picture, walkovers after 5 minutes, posts for the channel before and after. Prizes paid by the game: 1st place of 8+ players — a Team of the Week card to choose.
 - Creator giveaways: prizes from the game (coins, cards up to 74/75, a TOTW card) or the creator's own coins and cards, held by the bot until the draw (what nobody wins goes back); the creator never takes part in his own giveaway; winners are drawn at the end, get a message and the prize at once; the creator gets the result post for his channel.

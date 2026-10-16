@@ -101,6 +101,37 @@ def transfers_text() -> str:
     )
 
 
+def creators_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy
+
+    biggest = max(economy.TOURNAMENT_SIZES)
+    return (
+        icon("trophy", "🏆")
+        + "<b>Креаторы в FACEOFF</b>\n\n"
+        + "В боте появились официальные креаторы — авторы хоккейных каналов. Теперь они "
+        + "проводят для вас:\n\n"
+        + icon("challenge", "⚔️")
+        + f"<b>Турниры</b> — на выбывание, сетка до {biggest} игроков, вход бесплатный. "
+        + "Матчи как в рейтинге и начинаются сами, сетка обновляется в боте. Призы платит игра: "
+        + "победителю — карта Team of the Week на выбор и монеты.\n\n"
+        + icon("gift", "🎁")
+        + "<b>Розыгрыши</b> — монеты, карты на выбор и карты из коллекции самого креатора. "
+        + "Приз приходит в бот сразу после итогов.\n\n"
+        + icon("top", "📊")
+        + "<b>Поддержите креатора</b> — ваши матчи приносят ему очки месяца. Лучшие креаторы "
+        + "месяца и самые активные фанаты креатора №1 получают награды.\n\n"
+        + icon("play", "🏒")
+        + "Ведёте канал о хоккее? Подайте заявку: меню → «Креаторы» → «Стать креатором»."
+    )
+
+
+def _creators_picture() -> bytes:
+    from hockey_bot.bot.rendering_creators import render_announce
+
+    return render_announce()
+
+
 GIFT_ICONS = {
     "coins": ("coin", "🪙"),
     "pack": ("packs", "🎁"),
@@ -205,6 +236,14 @@ POSTS: tuple[Post, ...] = (
             _button("Забрать подарок", action="packs"),
             _button("Трансферные сборки", action="sbc"),
         ],
+    ),
+    # Creators: the launch of the section, to players, the chat and the channel
+    Post(
+        "creators_launch",
+        _creators_picture,
+        creators_text,
+        lambda bot: [_button("Открыть «Креаторы»", action="creators")],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
     ),
     # «Неделя подарков»: players only, the moment the first gift opens (13.10 12:00 MSK).
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
