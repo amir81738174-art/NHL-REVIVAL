@@ -867,15 +867,14 @@ SALES: tuple[tuple[str, str, int, str, str], ...] = (
 )
 
 # --- Official creators (game/creators.py, tournaments.py, giveaways.py) --------------------------
-# Every prize below is paid by the game, never by the creator; a creator only picks from these
-# lists. Rewards are (kind, value) pairs for loot.grant; ("creator_card", None) is the creator's
-# own exclusive card (Creators · Green), replaced by CREATOR_CARD_FALLBACK while he has none and
-# by CREATOR_CARD_DUPLICATE coins for a player who already owns it.
+# Prizes in these tables are paid by the game; a creator only picks from them. Rewards are
+# (kind, value) pairs for loot.grant. The creator's exclusive card (Creators · Green) is never a
+# prize: only the creator himself gets it, when an admin binds it (/creator_card). Giveaways can
+# also be funded by the creator himself: his own coins or cards (GIVEAWAY_OWN_*), held by the bot
+# from the creation until the draw.
 CREATOR_APPLY_MIN_MATCHES = 10  # who may apply: a real player of the bot
 CREATOR_APPLY_COOLDOWN_DAYS = 7  # after a declined application
 CREATOR_APPLICATION_MAX_CHARS = 700
-CREATOR_CARD_FALLBACK = ("card", "totw")
-CREATOR_CARD_DUPLICATE = ("coins", 3000)
 
 # Tournaments: single elimination, free entry, the bracket of 8, 16 or 32 players.
 TOURNAMENT_SIZES = (8, 16, 32)
@@ -900,7 +899,7 @@ TOURNAMENT_RULE_MAX_OVR = 75
 # losers), 9 (round of 16 losers). Every player who started also gets TOURNAMENT_PARTICIPATION.
 TOURNAMENT_PRIZES: tuple[tuple[int, dict[int, tuple[tuple[str, object], ...]]], ...] = (
     (
-        4,  # 4–7 players: a small cup, no creator card
+        4,  # 4–7 players: a small cup
         {
             1: (("pack", "pick75"), ("coins", 1000)),
             2: (("pack", "pick74"), ("coins", 500)),
@@ -910,7 +909,7 @@ TOURNAMENT_PRIZES: tuple[tuple[int, dict[int, tuple[tuple[str, object], ...]]], 
     (
         8,
         {
-            1: (("creator_card", None), ("coins", 1500)),
+            1: (("card", "totw"), ("coins", 1500)),
             2: (("pack", "pick75"), ("coins", 800)),
             3: (("pack", "pick74"), ("coins", 400)),
         },
@@ -918,7 +917,7 @@ TOURNAMENT_PRIZES: tuple[tuple[int, dict[int, tuple[tuple[str, object], ...]]], 
     (
         16,
         {
-            1: (("creator_card", None), ("coins", 2500)),
+            1: (("card", "totw"), ("coins", 2500)),
             2: (("pack", "pick75"), ("coins", 1200)),
             3: (("pack", "pick75"), ("coins", 600)),
             5: (("pack", "pick74"), ("coins", 300)),
@@ -927,7 +926,7 @@ TOURNAMENT_PRIZES: tuple[tuple[int, dict[int, tuple[tuple[str, object], ...]]], 
     (
         32,
         {
-            1: (("creator_card", None), ("coins", 4000)),
+            1: (("card", "totw"), ("pack", "pick75"), ("coins", 4000)),
             2: (("card", "totw"), ("coins", 2000)),
             3: (("pack", "pick75"), ("coins", 1000)),
             5: (("pack", "pick74"), ("coins", 500)),
@@ -944,12 +943,17 @@ GIVEAWAY_PRIZES: dict[str, dict] = {
     "pick74": {"title": "Карта на выбор до 74", "reward": ("pack", "pick74"), "max_winners": 5},
     "pick75": {"title": "Карта на выбор до 75", "reward": ("pack", "pick75"), "max_winners": 3},
     "totw": {"title": "Карта Team of the Week", "reward": ("card", "totw"), "max_winners": 1},
-    "creator_card": {"title": "Карта креатора", "reward": ("creator_card", None), "max_winners": 1},
 }
+# Funded by the creator: «own_coins» (an amount per winner, taken from his balance at creation)
+# and «own_cards» (1 to GIVEAWAY_OWN_CARDS_MAX of his tradable cards, one per winner). What is
+# not won (fewer players than prizes, a cancel) goes back to him.
+GIVEAWAY_OWN_COINS_CHOICES = (100, 300, 500, 1000, 3000)
+GIVEAWAY_OWN_CARDS_MAX = 5
+GIVEAWAY_OWN_TITLES = {"own_coins": "Монеты креатора", "own_cards": "Карты креатора"}
 GIVEAWAY_WINNER_CHOICES = (1, 3, 5, 10)
 GIVEAWAY_DURATIONS_HOURS = (1, 6, 24, 72)
-GIVEAWAY_PER_WEEK = 2  # per creator, by creation time
-GIVEAWAY_CREATOR_CARD_PER_MONTH = 1  # giveaways of the creator card per creator per month
+GIVEAWAY_PER_WEEK = 2  # game-funded giveaways per creator, by creation time
+GIVEAWAY_OPEN_AT_ONCE = 2  # open giveaways per creator, any funding
 GIVEAWAY_ENTRY_MIN_MATCHES = 3  # and the account existed before the giveaway was created
 
 # «Поддержи креатора»: every rewarded match of a supporter gives his creator points.

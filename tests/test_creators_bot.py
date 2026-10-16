@@ -116,7 +116,7 @@ async def test_application_panel_tournament_and_giveaway(session_factory):
         gscreen = tg.last(311)
         assert gscreen.photo and "Приз: 1000 монет" in gscreen.text
         async with session_factory() as s:
-            g = await s.scalar(select(Giveaway))
+            g = await s.scalar(select(Giveaway).order_by(Giveaway.id))
             await s.execute(
                 update(User)
                 .where(User.tg_id == 322)
@@ -126,6 +126,20 @@ async def test_application_panel_tournament_and_giveaway(session_factory):
         await boris.send(f"/start g_{g.id}")
         await boris.press_button("Участвовать", tg.last(322))
         assert "Вы участвуете" in tg.last(322).text
+
+        # a second giveaway from Anna's own coins: 100 to each of 3 winners, held at once
+        await anna.send("/creator")
+        await anna.press_button("Создать розыгрыш")
+        await anna.press_button("Свои монеты")
+        await anna.press_button("100 монет")
+        await anna.press_button("3")
+        assert "спишется 300 монет" in tg.last(311).text
+        await anna.press_button("1 час")
+        own = tg.last(311)
+        assert own.photo and "Приз: 100 монет от креатора" in own.text
+        assert own.find_button("Участвовать") is None  # never in her own giveaway
+        async with session_factory() as s:
+            assert (await s.scalar(select(User).where(User.tg_id == 311))).coins == 0
 
         # the giveaway ends: Boris gets his prize message, Anna her post for the channel
         async with session_factory() as s, s.begin():

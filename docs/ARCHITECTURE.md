@@ -165,8 +165,13 @@ so the first decision wins. Services: `game/creators.py` (applications, support,
   5 minutes loses by walkover. `rewards.finalize_match` advances the bracket in the same
   transaction, before any player row is locked (tournament row first, then players — the same
   order as the runner, so no deadlock). A stuck match is replayed once, then the higher seed wins.
-- Giveaways: the prize comes from `economy.GIVEAWAY_PRIZES`; winners are drawn with
-  `secrets.SystemRandom` when the giveaway ends and paid at once (`gw:<id>` keys).
+- Giveaways: a prize from `economy.GIVEAWAY_PRIZES` (paid by the game) or the creator's own
+  coins / tradable cards. Own prizes are taken at creation: coins with `change_coins`
+  (`gw:<id>:hold`), cards moved to a hidden escrow bot account (`giveaways.ESCROW_TG_ID`, below
+  the boss ids so never an opponent), like a trade (points reset, open trades cancelled). Winners
+  are drawn with `secrets.SystemRandom` when the giveaway ends and paid at once (`gw:<id>`);
+  what nobody won goes back to the creator (only what the ledger shows as held). The creator
+  never takes part in his own giveaway.
 - «Поддержи креатора»: rewarded ranked/tournament matches of a supporter add `creator_points`
   for the Moscow month; on the 1st the runner pays the top 3 creators and the winner's most
   active fans once (`app_settings` marker `creators:settled:<month>`).
@@ -174,5 +179,7 @@ so the first decision wins. Services: `game/creators.py` (applications, support,
   `notices` written in the transaction that made them and sent by the runner
   (`TelegramNotifier.send_notices`), so a restart loses none.
 - The creator card is a `creator` collection card (Card Studio template «Creators · Green»,
-  `card-studio/dist/creator.js`, logo `brand/creator_mark.svg`), bound by `/creator_card`.
-  Until a creator has one, its prize is a Team of the Week choice; a second copy pays coins.
+  `card-studio/dist/creator.js`, logo `brand/creator_mark.svg`), bound by `/creator_card`,
+  which gives it to the creator himself once. It is never a prize and cannot be traded or put
+  into a giveaway. Creators also get the interface theme «Креатор» (art from
+  `scripts/render_creator_theme.py`).

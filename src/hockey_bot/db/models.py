@@ -794,7 +794,10 @@ class Giveaway(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     creator_id: Mapped[int] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"))
-    prize: Mapped[str] = mapped_column(String(24))  # a key of economy.GIVEAWAY_PRIZES
+    prize: Mapped[str] = mapped_column(String(24))  # GIVEAWAY_PRIZES key, own_coins, own_cards
+    prize_label: Mapped[str] = mapped_column(String(200))  # how the prize reads on every screen
+    coins_each: Mapped[int | None] = mapped_column(Integer)  # own_coins: per winner
+    card_ids: Mapped[list[Any] | None] = mapped_column(JSONB)  # own_cards: held by the bot
     winners: Mapped[int] = mapped_column(SmallInteger)
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(16), default="open", server_default="open")

@@ -688,7 +688,7 @@ async def _finish(session: AsyncSession, tournament: Tournament, now: datetime) 
         rewards.append(economy.TOURNAMENT_PARTICIPATION)
         for i, (kind, value) in enumerate(rewards):
             text = await creators.grant_reward(
-                session, user, creator, kind, value, f"tour:{tournament.id}:{i}"
+                session, user, kind, value, f"tour:{tournament.id}:{i}"
             )
             if text:
                 got.append(text)
@@ -705,9 +705,7 @@ async def _finish(session: AsyncSession, tournament: Tournament, now: datetime) 
     if tournament.players >= 8:
         owner = await session.get(User, creator.user_id)
         kind, value = economy.TOURNAMENT_HOST_REWARD
-        await creators.grant_reward(
-            session, owner, creator, kind, value, f"tour:{tournament.id}:host"
-        )
+        await creators.grant_reward(session, owner, kind, value, f"tour:{tournament.id}:host")
     await notices.push(
         session, creator.user_id, "t_report", tournament_id=tournament.id, top=standings
     )

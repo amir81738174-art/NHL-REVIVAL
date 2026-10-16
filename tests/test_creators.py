@@ -29,6 +29,7 @@ from hockey_bot.game.errors import AlreadyDone, GameError
 from .test_game_services import TIMING, new_player, play_match_to_end
 
 NOW = datetime(2026, 10, 16, 12, 0, tzinfo=UTC)
+PROMO_CARD = "promo:KHL_SALAVAT_YULAEV_ZHAROVSKY"  # an exclusive (untradable) card
 
 
 def live_now() -> datetime:
@@ -76,8 +77,12 @@ def test_bracket_math():
     assert [tournaments.loser_place(r, 3) for r in (3, 2, 1)] == [2, 3, 5]
     assert tournaments.round_name(1, 3) == "1/4 финала" and tournaments.round_name(3, 3) == "Финал"
     # a small cup never pays the creator card, a full one does
-    assert all(k != "creator_card" for k, _ in tournaments.prizes_for(5, 1))
-    assert tournaments.prizes_for(8, 1)[0][0] == "creator_card"
+    # the creator card is never a prize: a Team of the Week choice tops a full tournament
+    tables = [places for _, places in economy.TOURNAMENT_PRIZES]
+    assert all(k != "creator_card" for t in tables for r in t.values() for k, _ in r)
+    assert all(k != "creator_card" for p in economy.GIVEAWAY_PRIZES.values() for k in p["reward"])
+    assert tournaments.prizes_for(8, 1)[0] == ("card", "totw")
+    assert ("card", "totw") not in tournaments.prizes_for(5, 1)
     assert tournaments.prizes_for(32, 9) and not tournaments.prizes_for(31, 9)
     assert tournaments.parse("t_12") == 12 and giveaways.parse("g_3") == 3
     assert creators.parse("c_7") == 7 and creators.parse("p_X") is None
@@ -395,25 +400,30 @@ async def test_tournament_cancelled_without_enough_players(session_factory):
 
 
 @pytest.mark.db
-async def test_creator_card_prize_and_duplicate(session_factory):
+async def test_creator_card_only_for_the_creator_and_creator_theme(session_factory):
+    from hockey_bot.game import themes
+
     sf = session_factory
-    _, cid = await make_creator(sf)
-    winner = await veteran(sf, 5701)
+    owner, cid = await make_creator(sf)
     async with sf() as s, s.begin():
-        creator = await s.get(Creator, cid)
-        template = await s.scalar(
-            select(UserCard.template_id).where(UserCard.user_id == winner).limit(1)
+        assert "creator" in await themes.owned(s, owner)
+        assert (await s.get(User, owner)).theme == "creator"
+        await creators.set_card(s, cid, PROMO_CARD)
+        await creators.set_card(s, cid, PROMO_CARD)  # binding again gives nothing more
+    async with sf() as s:
+        copies = await s.scalar(
+            select(func.count())
+            .select_from(UserCard)
+            .where(UserCard.user_id == owner, UserCard.template_id == PROMO_CARD)
         )
-        user = await s.get(User, winner)
-        # no card bound yet: a Team of the Week choice instead
-        assert "Team of the Week" in await creators.grant_reward(
-            s, user, creator, "creator_card", None, "k1"
+        assert copies == 1
+        assert await kinds(s, owner) == ["creator_card"]
+        card_id = await s.scalar(
+            select(UserCard.id).where(UserCard.user_id == owner, UserCard.template_id == PROMO_CARD)
         )
-        await creators.set_card(s, cid, template)
-        # the player already owns that card (it is from his line): coins instead
-        text = await creators.grant_reward(s, user, creator, "creator_card", None, "k2")
-        assert "монет" in text
-        assert await creators.grant_reward(s, user, creator, "creator_card", None, "k2") is None
+    async with sf() as s, s.begin():  # an exclusive card cannot go into a giveaway
+        with pytest.raises(GameError, match="эксклюзив"):
+            await giveaways.toggle_pick(s, await s.get(User, owner), card_id)
 
 
 # --- giveaways ---------------------------------------------------------------------------------
@@ -429,8 +439,9 @@ async def test_giveaway_join_rules_draw_once_and_notices(session_factory):
         with pytest.raises(GameError, match="не больше 1"):
             await giveaways.create(s, creator, "totw", 3, 24, NOW)
         g = await giveaways.create(s, creator, "coins1000", 3, 1, NOW)
-        with pytest.raises(GameError, match="уже идёт"):
-            await giveaways.create(s, creator, "pick74", 1, 1, NOW)
+        await giveaways.create(s, creator, "pick74", 1, 1, NOW)
+        with pytest.raises(GameError, match="активных розыгрыша"):
+            await giveaways.create(s, creator, "pick75", 1, 1, NOW)
         for uid in fans:
             await giveaways.join(s, await s.get(User, uid), g.id, NOW)
         with pytest.raises(AlreadyDone):
@@ -444,7 +455,7 @@ async def test_giveaway_join_rules_draw_once_and_notices(session_factory):
             await giveaways.join(s, await s.get(User, fresh), g.id, NOW)
     async with sf() as s, s.begin():
         assert await giveaways.tick(s, NOW + timedelta(minutes=30)) == 0
-        assert await giveaways.tick(s, NOW + timedelta(hours=1)) == 1
+        assert await giveaways.tick(s, NOW + timedelta(hours=1)) == 2  # both open ones
     async with sf() as s, s.begin():
         assert await giveaways.tick(s, NOW + timedelta(hours=2)) == 0
         g = await s.get(Giveaway, g.id)
@@ -460,6 +471,85 @@ async def test_giveaway_join_rules_draw_once_and_notices(session_factory):
             assert paid == 1000 and prize == "1000 монет"
             assert await kinds(s, user.id) == ["gw_won"]
         assert "gw_report" in await kinds(s, owner)
+
+
+@pytest.mark.db
+async def test_own_coins_held_paid_and_rest_returned(session_factory):
+    sf = session_factory
+    owner, cid = await make_creator(sf)
+    fans = [await veteran(sf, 5900 + i) for i in range(2)]
+    async with sf() as s, s.begin():
+        await s.execute(update(User).where(User.id == owner).values(coins=2000))
+        creator = await s.get(Creator, cid)
+        with pytest.raises(GameError, match="Не хватает монет"):
+            await giveaways.create_own_coins(s, creator, 1000, 3, 1, NOW)
+    async with sf() as s, s.begin():
+        creator = await s.get(Creator, cid)
+        g = await giveaways.create_own_coins(s, creator, 500, 3, 1, NOW)
+        assert g.prize_label == "500 монет от креатора"
+        assert (await s.get(User, owner)).coins == 500  # 3 × 500 held at once
+        for uid in fans:  # only 2 players for 3 prizes
+            await giveaways.join(s, await s.get(User, uid), g.id, NOW)
+        before = {uid: (await s.get(User, uid)).coins for uid in fans}
+    async with sf() as s, s.begin():
+        await giveaways.tick(s, NOW + timedelta(hours=1))
+    async with sf() as s:
+        for uid in fans:
+            assert (await s.get(User, uid)).coins == before[uid] + 500
+        assert (await s.get(User, owner)).coins == 1000  # the unused 500 came back
+    # a cancelled own giveaway returns everything
+    async with sf() as s, s.begin():
+        creator = await s.get(Creator, cid)
+        g2 = await giveaways.create_own_coins(s, creator, 100, 5, 1, NOW)
+        assert (await s.get(User, owner)).coins == 500
+        await giveaways.cancel(s, creator, g2.id)
+        assert (await s.get(User, owner)).coins == 1000
+
+
+@pytest.mark.db
+async def test_own_cards_go_to_escrow_then_to_winners(session_factory):
+    sf = session_factory
+    owner, cid = await make_creator(sf)
+    fan = await veteran(sf, 5951)
+    async with sf() as s, s.begin():
+        await s.execute(update(User).where(User.id == owner).values(matches_played=80))
+        ids = []
+        for tpl in (
+            await s.scalars(select(UserCard.template_id).where(UserCard.user_id == fan).limit(2))
+        ).all():
+            card = await cards.add_card(s, owner, tpl, "test")
+            ids.append(card.id)
+        await s.execute(update(UserCard).where(UserCard.id.in_(ids)).values(acquired_matches=0))
+    async with sf() as s, s.begin():
+        user = await s.get(User, owner)
+        assert await giveaways.toggle_pick(s, user, ids[0]) == [ids[0]]
+        assert await giveaways.toggle_pick(s, user, ids[1]) == ids
+        g = await giveaways.create_own_cards(
+            s, await s.get(Creator, cid), await giveaways.picked(s, owner), 1, NOW
+        )
+        assert g.winners == 2 and g.prize_label.startswith("Карты креатора: ")
+        escrow = await giveaways.escrow_user(s)
+        held = (await s.scalars(select(UserCard.user_id).where(UserCard.id.in_(ids)))).all()
+        assert set(held) == {escrow.id}
+        with pytest.raises(GameError):  # a held card cannot be put into a second giveaway
+            await giveaways.create_own_cards(s, await s.get(Creator, cid), [ids[0]], 1, NOW)
+    async with sf() as s, s.begin():
+        await giveaways.join(s, await s.get(User, fan), g.id, NOW)
+        await giveaways.tick(s, NOW + timedelta(hours=1))
+    async with sf() as s:
+        owners = {
+            uid: n
+            for uid, n in (
+                await s.execute(
+                    select(UserCard.user_id, func.count())
+                    .where(UserCard.id.in_(ids))
+                    .group_by(UserCard.user_id)
+                )
+            ).all()
+        }
+        assert owners == {fan: 1, owner: 1}  # one card won, the other came back
+        won = await giveaways.winners(s, g.id)
+        assert won[0][0].id == fan and "OVR" in won[0][1]
 
 
 @pytest.mark.db

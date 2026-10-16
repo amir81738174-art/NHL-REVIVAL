@@ -632,7 +632,7 @@ async def on_glist(query: CallbackQuery, sf) -> None:
         by_id = await _creators_by_id(session, [g.creator_id for g in rows])
     lines = [texts.icon("gift", "🎁") + "<b>Розыгрыши креаторов</b>", ""]
     lines += [
-        f"• {giveaways.prize_title(g.prize)} × {g.winners} · {ct.handle(by_id.get(g.creator_id))} · итоги {ct.when(g.ends_at)}"
+        f"• {g.prize_label} × {g.winners} · {ct.handle(by_id.get(g.creator_id))} · итоги {ct.when(g.ends_at)}"
         for g in rows
     ] or ["Сейчас розыгрышей нет. Следите за каналами креаторов."]
     await show(query, "\n".join(lines), kb.giveaway_list(rows), visual="list")
@@ -650,7 +650,7 @@ async def on_gmine(query: CallbackQuery, sf, user: User) -> None:
     status = {"open": "идёт", "drawn": "итоги подведены", "cancelled": "отменён"}
     lines = [texts.icon("gift", "🎁") + "<b>Мои розыгрыши</b>", ""]
     lines += [
-        f"• {giveaways.prize_title(g.prize)} × {g.winners} · {g.entries} участников · {status[g.status]}"
+        f"• {g.prize_label} × {g.winners} · {g.entries} участников · {status[g.status]}"
         for g in rows
     ] or ["Пока ни одного — создайте первый в панели."]
     await show(query, "\n".join(lines), kb.giveaway_list(rows, True), visual="list")
@@ -705,7 +705,7 @@ async def on_giveaway_owner(
         )
 
 
-@router.callback_query(CrCb.filter(F.action.in_({"gc", "gc_n", "gc_h"})))
+@router.callback_query(CrCb.filter(F.action.in_({"gc", "gc_coins", "gc_n", "gc_h"})))
 async def on_giveaway_wizard(query: CallbackQuery, callback_data: CrCb, sf, user: User) -> None:
     async with sf() as session:
         creator = await creators.active_by_user(session, user.id)
@@ -715,6 +715,8 @@ async def on_giveaway_wizard(query: CallbackQuery, callback_data: CrCb, sf, user
     await query.answer()
     if callback_data.action == "gc":
         await show(query, ct.create_prize(), kb.create_prize(), visual="cr_notice")
+    elif callback_data.action == "gc_coins":
+        await show(query, ct.create_own_coins(), kb.create_own_coins(), visual="cr_notice")
     elif callback_data.action == "gc_n":
         await show(
             query,
@@ -732,17 +734,77 @@ async def on_giveaway_wizard(query: CallbackQuery, callback_data: CrCb, sf, user
         )
 
 
+CARDS_PAGE = 8
+
+
+async def show_card_pick(target, sf, user: User, page: int) -> None:
+    """The creator's giveable cards, chosen with toggles; the choice lives on the server."""
+    async with sf() as session:
+        fresh = await session.get(User, user.id)
+        cards = await giveaways.giveable_cards(session, fresh)
+        ids = await giveaways.picked(session, user.id)
+    pages = max(1, (len(cards) + CARDS_PAGE - 1) // CARDS_PAGE)
+    page = min(max(page, 0), pages - 1)
+    by_id = {c.id: c for c in cards}
+    selected = [by_id[i] for i in ids if i in by_id]
+    text = ct.create_own_cards(selected, page, pages)
+    if not cards:
+        text += "\n\nПодходящих карт нет: карту можно отдать, когда она не в составе и с её "
+        text += "получения прошло достаточно матчей (как для обмена)."
+    markup = kb.create_own_cards(
+        cards[page * CARDS_PAGE : (page + 1) * CARDS_PAGE], {c.id for c in selected}, page, pages
+    )
+    if selected:
+        await show(target, text, markup, visual="pack", cards=selected)
+    else:
+        await show(target, text, markup, visual="cr_notice")
+
+
+@router.callback_query(CrCb.filter(F.action == "gc_cards"))
+async def on_card_pick(query: CallbackQuery, callback_data: CrCb, sf, user: User) -> None:
+    async with sf() as session:
+        creator = await creators.active_by_user(session, user.id)
+    if creator is None:
+        await query.answer("Это раздел официальных креаторов.", show_alert=True)
+        return
+    await query.answer()
+    await show_card_pick(query, sf, user, callback_data.ref)
+
+
+@router.callback_query(CrCb.filter(F.action == "gc_card"))
+async def on_card_toggle(query: CallbackQuery, callback_data: CrCb, sf, user: User) -> None:
+    try:
+        async with sf() as session, session.begin():
+            await creators.require_creator(session, user.id)
+            fresh = await session.get(User, user.id)
+            await giveaways.toggle_pick(session, fresh, callback_data.ref)
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer()
+    await show_card_pick(query, sf, user, int(callback_data.val or 0))
+
+
 @router.callback_query(CrCb.filter(F.action == "gc_go"))
 async def on_giveaway_create(
     query: CallbackQuery, callback_data: CrCb, sf, user: User, bot_username: str
 ) -> None:
     prize, count = callback_data.val.split("|")
+    hours = callback_data.ref
     try:
         async with sf() as session, session.begin():
             creator = await creators.require_creator(session, user.id)
-            g = await giveaways.create(
-                session, creator, prize, int(count), callback_data.ref, _now()
-            )
+            if prize == "own_cards":
+                ids = await giveaways.picked(session, user.id)
+                g = await giveaways.create_own_cards(session, creator, ids, hours, _now())
+                await giveaways.clear_pick(session, user.id)
+            elif prize.startswith("own_coins="):
+                each = int(prize.split("=")[1])
+                g = await giveaways.create_own_coins(
+                    session, creator, each, int(count), hours, _now()
+                )
+            else:
+                g = await giveaways.create(session, creator, prize, int(count), hours, _now())
             g_id = g.id
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)

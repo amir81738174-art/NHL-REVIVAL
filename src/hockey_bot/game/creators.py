@@ -27,7 +27,6 @@ from hockey_bot.db.models import (
     CreatorApplication,
     CreatorPoints,
     User,
-    UserCard,
 )
 from hockey_bot.game import economy, loot, notices
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound
@@ -199,7 +198,9 @@ async def decide(
 
 
 async def make_creator(session: AsyncSession, user_id: int, channel: str) -> Creator:
-    """Create (or switch back on) the creator of a player."""
+    """Create (or switch back on) the creator of a player; he gets the creator theme once."""
+    from hockey_bot.game import themes
+
     url, handle = parse_channel(channel)
     user = await session.get(User, user_id)
     if user is None:
@@ -211,11 +212,14 @@ async def make_creator(session: AsyncSession, user_id: int, channel: str) -> Cre
     creator.channel_url = url
     creator.handle = handle
     creator.status = "active"
+    await themes.grant(session, user_id, "creator", "creator")
     await session.flush()
     return creator
 
 
 async def set_card(session: AsyncSession, creator_id: int, template_id: str) -> Creator:
+    """Bind the creator's exclusive card and give it to the creator himself, once per card.
+    The card is never a prize: nobody else can get it."""
     creator = await session.get(Creator, creator_id)
     if creator is None:
         raise NotFound("Креатор не найден.")
@@ -223,46 +227,27 @@ async def set_card(session: AsyncSession, creator_id: int, template_id: str) -> 
     if tpl is None:
         raise NotFound("Такой карточки нет в каталоге.")
     creator.card_template_id = tpl.id
+    if await grant_once(session, creator.user_id, f"creator_card:{tpl.id}"):
+        owner = await session.get(User, creator.user_id)
+        got = await loot.grant(session, owner, "template", (tpl.id, 0), f"creator_card:{tpl.id}")
+        await notices.push(session, owner.id, "creator_card", card=got.text if got else tpl.id)
     await session.flush()
     return creator
 
 
-# --- the creator's card as a prize -------------------------------------------------------------
+# --- prizes ------------------------------------------------------------------------------------
 
 
 async def grant_reward(
-    session: AsyncSession, user: User, creator: Creator, kind: str, value: object, key: str
+    session: AsyncSession, user: User, kind: str, value: object, key: str
 ) -> str | None:
-    """Pay one prize; ("creator_card", None) is the creator's exclusive card. Returns its text,
-    or None if this key was paid before."""
-    if kind != "creator_card":
-        got = await loot.grant(session, user, kind, value, key)
-        return got.text if got else None
-    if creator.card_template_id is None:
-        kind, value = economy.CREATOR_CARD_FALLBACK
-        got = await loot.grant(session, user, kind, value, key)
-        return got.text if got else None
-    if not await grant_once(session, user.id, key):
-        return None
-    owned = await session.scalar(
-        select(UserCard.id).where(
-            UserCard.user_id == user.id, UserCard.template_id == creator.card_template_id
-        )
-    )
-    if owned is not None:  # one exclusive card per player: coins for a second one
-        kind, value = economy.CREATOR_CARD_DUPLICATE
-        got = await loot.grant(session, user, kind, value, key + ":dup")
-        return f"{got.text} (карта креатора у вас уже есть)" if got else None
-    got = await loot.grant(session, user, "template", (creator.card_template_id, 0), key)
+    """Pay one game-funded prize. Returns its text, or None if this key was paid before."""
+    got = await loot.grant(session, user, kind, value, key)
     return got.text if got else None
 
 
-def reward_title(kind: str, value: object, creator: Creator | None = None) -> str:
+def reward_title(kind: str, value: object) -> str:
     """How a prize reads before it is paid."""
-    if kind == "creator_card":
-        if creator is not None and creator.card_template_id is None:
-            return "Карта Team of the Week на выбор"
-        return "Эксклюзивная карта креатора"
     if kind == "coins":
         return f"{value} монет"
     if kind == "pack":
@@ -417,9 +402,7 @@ async def settle_month(session: AsyncSession, now: datetime) -> bool:
         owner = await session.get(User, standing.creator.user_id)
         got = []
         for i, (kind, value) in enumerate(rewards):
-            text = await grant_reward(
-                session, owner, standing.creator, kind, value, f"support:{month}:top:{i}"
-            )
+            text = await grant_reward(session, owner, kind, value, f"support:{month}:top:{i}")
             if text:
                 got.append(text)
         await notices.push(
@@ -446,9 +429,7 @@ async def settle_month(session: AsyncSession, now: datetime) -> bool:
             fan = await session.get(User, fan_id)
             got = []
             for i, (kind, value) in enumerate(economy.SUPPORT_FAN_REWARD):
-                text = await grant_reward(
-                    session, fan, winner, kind, value, f"support:{month}:fan:{i}"
-                )
+                text = await grant_reward(session, fan, kind, value, f"support:{month}:fan:{i}")
                 if text:
                     got.append(text)
             if got:

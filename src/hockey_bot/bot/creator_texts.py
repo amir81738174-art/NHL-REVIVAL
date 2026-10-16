@@ -43,8 +43,8 @@ def handle(creator: Creator | None) -> str:
     return escape(creator.handle) if creator else "креатор"
 
 
-def rewards_line(rewards, creator: Creator | None) -> str:
-    return " + ".join(creators.reward_title(kind, value, creator) for kind, value in rewards)
+def rewards_line(rewards) -> str:
+    return " + ".join(creators.reward_title(kind, value) for kind, value in rewards)
 
 
 def plural(n: int, one: str, few: str, many: str) -> str:
@@ -88,8 +88,7 @@ def hub(
         lines += ["", icon("gift", "🎁") + "<b>Розыгрыши</b>"]
         for g in open_giveaways[:4]:
             lines.append(
-                f"• {giveaways.prize_title(g.prize)} · {handle(by_id.get(g.creator_id))} · "
-                f"итоги {when(g.ends_at)}"
+                f"• {g.prize_label} · {handle(by_id.get(g.creator_id))} · итоги {when(g.ends_at)}"
             )
     ranked = [s for s in table if s.points > 0][:3]
     if ranked:
@@ -141,9 +140,7 @@ def creator_page(
         lines += [f"• {escape(t.title)} · {STATUS[t.status].lower()}" for t in live]
     if open_giveaways:
         lines += ["", "<b>Розыгрыши</b>"]
-        lines += [
-            f"• {giveaways.prize_title(g.prize)} · итоги {when(g.ends_at)}" for g in open_giveaways
-        ]
+        lines += [f"• {g.prize_label} · итоги {when(g.ends_at)}" for g in open_giveaways]
     lines.append("")
     if mine:
         lines.append(icon("check", "✅") + "Вы поддерживаете этого креатора.")
@@ -161,9 +158,11 @@ APPLY_INTRO = (
     icon("trophy", "🏆") + "<b>Стать официальным креатором</b>\n\n"
     "Креатор FACEOFF получает:\n"
     "• значок официального креатора и свою страницу в боте;\n"
-    "• свою эксклюзивную карту в зелёной коллекции Creators — главный приз его турниров;\n"
+    "• свою эксклюзивную карту в зелёной коллекции Creators — она есть только у него;\n"
+    "• креаторское оформление всех экранов бота;\n"
     "• турниры для зрителей в пару кнопок: сетка, матчи и призы — автоматически;\n"
-    "• розыгрыши: итоги и призы приходят победителям сами, вам — готовый пост для канала;\n"
+    "• розыгрыши призов от игры или своих монет и карт: итоги и призы приходят победителям "
+    "сами, вам — готовый пост для канала;\n"
     "• очки месяца от фанатов и награды лучшим креаторам месяца.\n\n"
     f"Кто может подать заявку: игрок с {economy.CREATOR_APPLY_MIN_MATCHES}+ матчами и своим "
     "каналом (Telegram, YouTube, TikTok, Twitch). Заявку рассматривает команда FACEOFF."
@@ -213,9 +212,9 @@ def application_decided(base: str, approved: bool, by: str) -> str:
 def panel(creator: Creator, stats: creators.PanelStats, link: str) -> str:
     place = f" · место #{stats.place} из {stats.creators}" if stats.place else ""
     card = (
-        "Ваша карта креатора готова — она главный приз турниров от 8 игроков."
+        "Ваша карта креатора в коллекции — она есть только у вас."
         if creator.card_template_id
-        else "Карта креатора в работе: пока её нет, за 1 место турнира — карта Team of the Week."
+        else "Ваша карта креатора в работе — она будет только у вас."
     )
     return "\n".join(
         [
@@ -277,13 +276,13 @@ def tournament(
     )
     lines += ["", icon("gift", "🎁") + "<b>Призы</b>"]
     for place, rewards in sorted(prizes.items()):
-        lines.append(f"• {place_name(place)}: {rewards_line(rewards, creator)}")
+        lines.append(f"• {place_name(place)}: {rewards_line(rewards)}")
     kind, value = economy.TOURNAMENT_PARTICIPATION
     lines.append(f"• Каждому участнику: {creators.reward_title(kind, value)}")
     if t.status in tournaments.OPEN:
         lines.append(
-            f"Карта креатора — при {economy.TOURNAMENT_PRIZES[1][0]}+ участниках; меньше "
-            f"{economy.TOURNAMENT_PRIZES[1][0]} — малый кубок."
+            f"Призы за полную сетку; если стартует меньше {economy.TOURNAMENT_PRIZES[1][0]} "
+            "игроков — призы малого кубка."
         )
     lines.append("")
     if entry is None:
@@ -371,7 +370,7 @@ def tournament_post(t: Tournament, creator: Creator | None, link: str) -> str:
             f"Старт: {when(t.starts_at)}",
             f"Места: {t.size} · вход бесплатный",
             f"Формат: {economy.TOURNAMENT_RULES[t.rule]}",
-            f"Главный приз: {rewards_line(first, creator)}",
+            f"Главный приз: {rewards_line(first)}",
             "",
             f"Организатор: {handle(creator)} · FACEOFF",
             f"Регистрация: {link}",
@@ -431,7 +430,7 @@ def create_confirm(size: int, rule: str, starts_at: datetime, creator: Creator) 
         "<b>Призы при полной сетке</b>",
     ]
     for place, rewards in sorted(prizes.items()):
-        lines.append(f"• {place_name(place)}: {rewards_line(rewards, creator)}")
+        lines.append(f"• {place_name(place)}: {rewards_line(rewards)}")
     return "\n".join(lines)
 
 
@@ -448,7 +447,7 @@ def giveaway(g: Giveaway, creator: Creator | None, joined: bool, link: str, is_o
     lines = [
         icon("gift", "🎁") + f"<b>Розыгрыш · {handle(creator)}</b>",
         "",
-        f"Приз: {giveaways.prize_title(g.prize)}",
+        f"Приз: {g.prize_label}",
         f"Победителей: {g.winners}",
         f"Итоги: {when(g.ends_at)}",
         f"Участников: {g.entries}",
@@ -463,8 +462,13 @@ def giveaway(g: Giveaway, creator: Creator | None, joined: bool, link: str, is_o
             icon("check", "✅") + "Вы участвуете. Если выиграете, бот напишет и сразу выдаст приз."
         )
     else:
+        payer = (
+            "его платит креатор, приз уже у бота"
+            if giveaways.funded_by_creator(g)
+            else ("его платит игра")
+        )
         lines.append(
-            "Нажмите «Участвовать». Приз выдаётся сразу после итогов, его платит игра. "
+            f"Нажмите «Участвовать». Приз выдаётся сразу после итогов, {payer}. "
             f"Нужно {economy.GIVEAWAY_ENTRY_MIN_MATCHES}+ матчей."
         )
     if g.status == "open":
@@ -479,7 +483,7 @@ def giveaway_post(g: Giveaway, creator: Creator | None, link: str) -> str:
         [
             icon("gift", "🎁") + f"<b>Розыгрыш от {handle(creator)}</b>",
             "",
-            f"Приз: {giveaways.prize_title(g.prize)}",
+            f"Приз: {g.prize_label}",
             f"Победителей: {g.winners}",
             f"Итоги: {when(g.ends_at)}",
             "",
@@ -493,7 +497,7 @@ def giveaway_result_post(g: Giveaway, creator: Creator | None, names: list[str])
     lines = [
         icon("trophy", "🏆") + f"<b>Итоги розыгрыша · {handle(creator)}</b>",
         "",
-        f"Приз: {giveaways.prize_title(g.prize)}",
+        f"Приз: {g.prize_label}",
         f"Участников: {g.entries}",
         "",
         "<b>Победители</b>",
@@ -503,35 +507,80 @@ def giveaway_result_post(g: Giveaway, creator: Creator | None, names: list[str])
     return "\n".join(lines)
 
 
+def wizard_prize(prize: str) -> str:
+    """The prize being set up: a GIVEAWAY_PRIZES code or «own_coins=<each>»."""
+    if prize.startswith("own_coins="):
+        return f"{prize.split('=')[1]} монет от креатора"
+    return giveaways.prize_title(prize)
+
+
 def create_prize() -> str:
     lines = [
         icon("gift", "🎁") + "<b>Новый розыгрыш · шаг 1 из 3</b>",
         "",
-        "Что разыгрываем? Приз платит игра.",
+        "<b>Призы от игры</b>",
     ]
     lines += [
         f"• {spec['title']} — до {spec['max_winners']} победителей"
         for spec in economy.GIVEAWAY_PRIZES.values()
     ]
-    lines.append(
-        f"Карту креатора — раз в месяц. Не больше {economy.GIVEAWAY_PER_WEEK} розыгрышей за неделю."
+    lines += [
+        f"Не больше {economy.GIVEAWAY_PER_WEEK} таких розыгрышей за неделю.",
+        "",
+        "<b>Ваши призы</b>",
+        "• Свои монеты — сумма каждому победителю, списывается сразу",
+        f"• Свои карты — до {economy.GIVEAWAY_OWN_CARDS_MAX} карт, по одной каждому победителю",
+        "Ваши призы бот держит у себя до итогов; что не разыграно, вернётся вам. "
+        "Сами вы в своём розыгрыше не участвуете.",
+    ]
+    return "\n".join(lines)
+
+
+def create_own_coins() -> str:
+    return (
+        icon("gift", "🎁")
+        + "<b>Свои монеты · шаг 2 из 4</b>\n\nСколько монет получит каждый победитель? "
+        "Вся сумма спишется с вашего баланса при запуске."
     )
+
+
+def create_own_cards(selected: list, page: int, pages: int) -> str:
+    lines = [
+        icon("cards", "🃏") + "<b>Свои карты · шаг 2 из 3</b>",
+        "",
+        f"Выберите до {economy.GIVEAWAY_OWN_CARDS_MAX} карт — по одной каждому победителю. "
+        "Подходят карты, которые можно обменять: не из состава, не эксклюзивы.",
+        "",
+    ]
+    if selected:
+        lines.append(f"<b>Выбрано: {len(selected)}</b>")
+        lines += [f"• {escape(c.short_name)} · OVR {c.ovr}" for c in selected]
+    else:
+        lines.append("Пока ничего не выбрано.")
+    if pages > 1:
+        lines.append(f"Страница {page + 1} из {pages}")
     return "\n".join(lines)
 
 
 def create_winners(prize: str) -> str:
+    step = "шаг 3 из 4" if prize.startswith("own_coins=") else "шаг 2 из 3"
     return (
-        icon("gift", "🎁")
-        + f"<b>Новый розыгрыш · шаг 2 из 3</b>\n\nПриз: {giveaways.prize_title(prize)}.\n"
+        icon("gift", "🎁") + f"<b>Новый розыгрыш · {step}</b>\n\nПриз: {wizard_prize(prize)}.\n"
         "Сколько победителей?"
     )
 
 
 def create_duration(prize: str, count: int) -> str:
+    if prize == "own_cards":
+        what = f"Карты креатора × {count}"
+    elif prize.startswith("own_coins="):
+        each = int(prize.split("=")[1])
+        what = f"{each} монет × {count} — спишется {each * count} монет"
+    else:
+        what = f"{wizard_prize(prize)} × {count}"
     return (
         icon("gift", "🎁")
-        + f"<b>Новый розыгрыш · шаг 3 из 3</b>\n\n{giveaways.prize_title(prize)} × {count}.\n"
-        "Сколько длится розыгрыш?"
+        + f"<b>Новый розыгрыш · последний шаг</b>\n\n{what}.\nСколько длится розыгрыш?"
     )
 
 
@@ -550,6 +599,7 @@ def notice(
     if kind == "creator_approved":
         return (
             icon("trophy", "🏆") + "<b>Вы — официальный креатор FACEOFF!</b>\n\n"
+            "Креаторское оформление уже включено на всех экранах (меню → «Оформление»). "
             "Откройте панель: турниры, розыгрыши, ссылка для зрителей и пост для канала. "
             "Свою эксклюзивную карту мы сделаем вместе — напишите в поддержку, какого игрока "
             "хотите на ней видеть."
@@ -597,6 +647,12 @@ def notice(
         got = ", ".join(escape(r) for r in p.get("rewards") or []) or "—"
         head = "Вы чемпион!" if p.get("place") == 1 else f"Ваш итог: {place_name(p.get('place'))}"
         return icon("trophy", "🏆") + f"<b>{title} завершён</b>\n\n{head}\nНаграды: {got}"
+    if kind == "creator_card":
+        return (
+            icon("trophy", "🏆") + "<b>Ваша карта креатора готова!</b>\n\n"
+            f"{escape(str(p.get('card', '')))} — уже в коллекции. Эта карта есть только у вас: "
+            "её нельзя выиграть, купить или обменять."
+        )
     if kind == "gw_won":
         return (
             icon("gift", "🎁") + f"<b>Вы выиграли в розыгрыше {handle(creator)}!</b>\n\n"

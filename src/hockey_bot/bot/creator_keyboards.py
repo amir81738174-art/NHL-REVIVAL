@@ -247,12 +247,11 @@ def create_confirm(size: int, rule: str, minute: int) -> InlineKeyboardMarkup:
 
 
 def giveaway_list(rows: list[Giveaway], back_to_panel_too: bool = False) -> InlineKeyboardMarkup:
-    from hockey_bot.game import giveaways
 
     buttons = [
         [
             _btn(
-                f"{giveaways.prize_title(g.prize)} · {hhmm(g.ends_at)}",
+                f"{g.prize_label} · {hhmm(g.ends_at)}",
                 CrCb(action="g", ref=g.id),
                 "gift",
             )
@@ -293,17 +292,70 @@ def create_prize() -> InlineKeyboardMarkup:
         [_btn(spec["title"], CrCb(action="gc_n", val=code), "gift")]
         for code, spec in economy.GIVEAWAY_PRIZES.items()
     ]
+    rows.append(
+        [
+            _btn("Свои монеты", CrCb(action="gc_coins"), "coin", "primary"),
+            _btn("Свои карты", CrCb(action="gc_cards"), "cards", "primary"),
+        ]
+    )
     return _kb(rows + [[_btn("Панель креатора", CrCb(action="panel"))]])
 
 
+def create_own_coins() -> InlineKeyboardMarkup:
+    buttons = [
+        _btn(f"{each} монет", CrCb(action="gc_n", val=f"own_coins={each}"))
+        for each in economy.GIVEAWAY_OWN_COINS_CHOICES
+    ]
+    rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
+    return _kb(rows + [[_btn("Назад", CrCb(action="gc"))]])
+
+
+def create_own_cards(
+    page_cards, selected_ids: set[int], page: int, pages: int
+) -> InlineKeyboardMarkup:
+    rows = [
+        [
+            InlineKeyboardButton(
+                text=("✓ " if c.id in selected_ids else "") + f"{c.short_name} · {c.ovr}",
+                callback_data=CrCb(action="gc_card", ref=c.id, val=str(page)).pack(),
+            )
+        ]
+        for c in page_cards
+    ]
+    nav = []
+    if page > 0:
+        nav.append(_btn("‹ Назад", CrCb(action="gc_cards", ref=page - 1)))
+    if page + 1 < pages:
+        nav.append(_btn("Дальше ›", CrCb(action="gc_cards", ref=page + 1)))
+    if nav:
+        rows.append(nav)
+    if selected_ids:
+        rows.append(
+            [
+                _btn(
+                    f"Разыграть {len(selected_ids)} · выбрать время",
+                    CrCb(action="gc_h", val=f"own_cards|{len(selected_ids)}"),
+                    "gift",
+                    "success",
+                )
+            ]
+        )
+    return _kb(rows + [[_btn("К призам", CrCb(action="gc"))]])
+
+
 def create_winners(prize: str) -> InlineKeyboardMarkup:
-    top = economy.GIVEAWAY_PRIZES[prize]["max_winners"]
+    if prize.startswith("own_coins="):
+        top = max(economy.GIVEAWAY_WINNER_CHOICES)
+        back = CrCb(action="gc_coins")
+    else:
+        top = economy.GIVEAWAY_PRIZES[prize]["max_winners"]
+        back = CrCb(action="gc")
     buttons = [
         _btn(str(n), CrCb(action="gc_h", val=f"{prize}|{n}"))
         for n in economy.GIVEAWAY_WINNER_CHOICES
         if n <= top
     ]
-    return _kb([buttons, [_btn("Назад", CrCb(action="gc"))]])
+    return _kb([buttons, [_btn("Назад", back)]])
 
 
 def create_duration(prize: str, count: int) -> InlineKeyboardMarkup:
@@ -312,7 +364,8 @@ def create_duration(prize: str, count: int) -> InlineKeyboardMarkup:
         _btn(names.get(h, f"{h} ч"), CrCb(action="gc_go", ref=h, val=f"{prize}|{count}"))
         for h in economy.GIVEAWAY_DURATIONS_HOURS
     ]
-    return _kb([buttons[:2], buttons[2:], [_btn("Назад", CrCb(action="gc_n", val=prize))]])
+    back = CrCb(action="gc_cards") if prize == "own_cards" else CrCb(action="gc_n", val=prize)
+    return _kb([buttons[:2], buttons[2:], [_btn("Назад", back)]])
 
 
 def won_prize() -> InlineKeyboardMarkup:
