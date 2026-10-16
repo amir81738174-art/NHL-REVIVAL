@@ -217,6 +217,11 @@ async def finalize_match(
     match.decided_in = state.decided_in
     winner_id = match.home_user_id if state.winner is Side.HOME else match.away_user_id
     match.winner_user_id = winner_id
+    if match.mode == "tournament":
+        # before any player row is locked: the tournament row always comes first
+        from hockey_bot.game import tournaments
+
+        await tournaments.on_match_finished(session, match, now)
     friendly = match.mode == "friendly"
     boss = match.mode == "boss"  # Halloween boss fight: no rating, half coins, double candles
     event = await get_active_event(session, now)
@@ -413,6 +418,10 @@ async def finalize_match(
                 )
                 if new
             ]
+            if not friendly and not boss:
+                from hockey_bot.game import creators
+
+                info["support"] = await creators.on_match(session, user, won, now)
             if not friendly and not boss and not opponent.is_bot:  # only games with people
                 bonus_text = await referrals.on_ranked_match(session, user, now)
                 if bonus_text:

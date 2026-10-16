@@ -2573,3 +2573,7 @@ def render_sbc(text: str) -> bytes:
 
 
 SCREENS["sbc"] = render_sbc
+
+
+# The creators section draws its covers in its own module and registers them here.
+from hockey_bot.bot import rendering_creators  # noqa: E402,F401

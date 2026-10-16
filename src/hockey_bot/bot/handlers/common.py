@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from html import escape
 
 from aiogram import F
 from aiogram.filters import Command, CommandObject, CommandStart
@@ -13,8 +14,21 @@ from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import MenuCb, SideCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
-from hockey_bot.db.models import User
-from hockey_bot.game import cards, contrib, packs, plus, promo, referrals, stats, trophies, users
+from hockey_bot.db.models import Creator, User
+from hockey_bot.game import (
+    cards,
+    contrib,
+    creators,
+    giveaways,
+    packs,
+    plus,
+    promo,
+    referrals,
+    stats,
+    tournaments,
+    trophies,
+    users,
+)
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
@@ -51,7 +65,9 @@ async def challenge_prompt(
 
 
 @router.message(CommandStart())
-async def cmd_start(message: Message, command: CommandObject, user: User, sf) -> None:
+async def cmd_start(
+    message: Message, command: CommandObject, user: User, sf, bot_username: str = ""
+) -> None:
     payload = (command.args or "").strip()
     token = payload[3:] if payload.startswith("ch_") else ""
     inviter_id = referrals.parse(payload)
@@ -65,10 +81,27 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
                 inviter = await session.get(User, inviter_id)
                 invited_by = inviter.display_name if inviter else None
     code = promo.parse(payload)
+    creator_id = creators.parse(payload)
+    creator_handle = None
+    if creator_id is not None:
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user.id, with_for_update=True)
+            if fresh is not None and await creators.attach_via_link(session, fresh, creator_id):
+                creator = await session.get(Creator, creator_id)
+                creator_handle = creator.handle if creator else None
     if user.side is None:
         welcome = texts.WELCOME
         if invited_by:
             welcome += texts.invited_line(invited_by)
+        if creator_handle:
+            welcome += (
+                f"\n\nВы пришли от креатора {escape(creator_handle)} — вы в его команде фанатов: "
+                "ваши матчи приносят ему очки месяца."
+            )
+        if tournaments.parse(payload) or giveaways.parse(payload):
+            welcome += (
+                "\n\nЧтобы открыть турнир или розыгрыш, выберите сторону и откройте ссылку ещё раз."
+            )
         if code:
             async with sf() as session, session.begin():
                 await promo.remember(session, user.id, code)
@@ -89,6 +122,21 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
         from hockey_bot.bot.handlers.trades import open_by_link
 
         await open_by_link(message, sf, user, payload[3:])
+        return
+    from hockey_bot.bot.handlers import creators as creator_screens
+
+    if creator_id is not None:
+        await creator_screens.show_page(message, sf, user, creator_id)
+        return
+    if tournaments.parse(payload) is not None:
+        await creator_screens.show_tournament(
+            message, sf, user, tournaments.parse(payload), bot_username
+        )
+        return
+    if giveaways.parse(payload) is not None:
+        await creator_screens.show_giveaway(
+            message, sf, user, giveaways.parse(payload), bot_username
+        )
         return
     await show(message, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
 

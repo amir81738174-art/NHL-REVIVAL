@@ -147,3 +147,32 @@ variable reopens access. Invalid values fail startup. No user rows are banned or
 Collection commands, pagination and post-sale returns all pass the current six-card page to the renderer. Player replacement candidates, welcome, starter lineup, main menu and pack inventory also render through the shared presentation layer.
 
 Shared `show()` now renders by default so new game screens cannot silently remain text-only. Explicit `visual=None` is reserved for intentional text-only messages; render failures still retain the text fallback. Rules, matchmaking and challenge screens use this path too.
+
+## Official creators
+
+Bloggers with a channel apply from the hub (menu → «Креаторы»): a channel link and a few words.
+Every admin gets the application as a picture with «Одобрить» / «Отклонить»; the row is locked,
+so the first decision wins. Services: `game/creators.py` (applications, support, month results),
+`game/tournaments.py`, `game/giveaways.py`; screens: `bot/handlers/creators.py`,
+`bot/creator_texts.py`, `bot/creator_keyboards.py`, covers in `bot/rendering_creators.py`.
+
+- Tournaments: single elimination for 8/16/32, free entry, prizes paid by the game
+  (`economy.TOURNAMENT_PRIZES`, by the number of players who really started). Check-in
+  15 minutes before the start freezes each line (`tournament_entries.lineup`); seeding by hidden
+  rating, byes for the top seeds. Games are normal matches of mode `tournament` (rating, card
+  points, coins, quests like the ladder). `MatchRunner.process_creators` (once a second) moves
+  tournaments through check-in and start and starts ready games; a player busy elsewhere for
+  5 minutes loses by walkover. `rewards.finalize_match` advances the bracket in the same
+  transaction, before any player row is locked (tournament row first, then players — the same
+  order as the runner, so no deadlock). A stuck match is replayed once, then the higher seed wins.
+- Giveaways: the prize comes from `economy.GIVEAWAY_PRIZES`; winners are drawn with
+  `secrets.SystemRandom` when the giveaway ends and paid at once (`gw:<id>` keys).
+- «Поддержи креатора»: rewarded ranked/tournament matches of a supporter add `creator_points`
+  for the Moscow month; on the 1st the runner pays the top 3 creators and the winner's most
+  active fans once (`app_settings` marker `creators:settled:<month>`).
+- Notices: background results (check-in, next game, elimination, prizes, decisions) are rows of
+  `notices` written in the transaction that made them and sent by the runner
+  (`TelegramNotifier.send_notices`), so a restart loses none.
+- The creator card is a `creator` collection card (Card Studio template «Creators · Green»,
+  `card-studio/dist/creator.js`, logo `brand/creator_mark.svg`), bound by `/creator_card`.
+  Until a creator has one, its prize is a Team of the Week choice; a second copy pays coins.

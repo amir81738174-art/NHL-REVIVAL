@@ -53,6 +53,7 @@ ADMIN_HELP = (
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/promo_stats — промокоды блогеров: активации и ссылки\n"
+    "/creators_admin — креаторы, заявки и команды для них\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
     "/real_result &lt;id&gt; &lt;хозяева&gt; &lt;гости&gt; — вписать итоговый счёт (с ОТ/буллитами)"
 )

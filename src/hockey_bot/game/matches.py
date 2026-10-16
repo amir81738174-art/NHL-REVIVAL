@@ -432,6 +432,11 @@ async def cancel_locked(session: AsyncSession, match: Match, reason: str) -> Non
     match.phase = "done"
     match.cancel_reason = reason[:200]
     match.finished_at = datetime.now(UTC)
+    if match.mode == "tournament":
+        # before the player rows: the tournament row always comes first
+        from hockey_bot.game import tournaments
+
+        await tournaments.on_match_cancelled(session, match, match.finished_at)
     await session.execute(
         update(User)
         .where(
