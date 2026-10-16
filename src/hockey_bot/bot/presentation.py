@@ -138,3 +138,29 @@ async def edit_screen(bot, chat_id: int, message_id: int, text, markup=None, *, 
     finally:
         if isinstance(media, BufferedInputFile):
             media.data = b""
+
+
+async def send_screen(bot, chat_id: int, text, markup=None, *, visual, cards=None):
+    """Send a new rendered screen to a chat (notices, admin cards). Falls back to plain text when
+    the render or the photo fails. Returns the sent message, or None if the chat is closed."""
+    from aiogram.exceptions import TelegramForbiddenError
+
+    data = await render(text, visual, cards) if visual else None
+    cap, mode = rich_caption(text)
+    try:
+        if data:
+            try:
+                return await bot.send_photo(
+                    chat_id,
+                    BufferedInputFile(data, filename="nhl-revival.jpg"),
+                    caption=cap,
+                    parse_mode=mode,
+                    reply_markup=markup,
+                )
+            except TelegramBadRequest:
+                log.warning("photo rejected; using text screen")
+        return await bot.send_message(chat_id, text, reply_markup=markup)
+    except TelegramForbiddenError:
+        return None  # the player blocked the bot
+    finally:
+        data = b""

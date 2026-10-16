@@ -80,6 +80,19 @@ class User(Base):
     credit_target: Mapped[str | None] = mapped_column(String(64))
     check_fails: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     match_block_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # creators: the creator this player supports (changed at most once per SUPPORT_LOCK_DAYS)
+    # and the creator whose link brought the account in
+    support_creator_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "creators.id", ondelete="SET NULL", use_alter=True, name="fk_users_support_creator"
+        )
+    )
+    support_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    came_via_creator_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "creators.id", ondelete="SET NULL", use_alter=True, name="fk_users_came_via_creator"
+        )
+    )
     created_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 
@@ -517,10 +530,11 @@ class Prediction(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "real_match_id", name="uq_prediction_user_match"),
         CheckConstraint("pick IN ('home','away')", name="prediction_pick"),
+        Index("ix_predictions_user", "user_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     real_match_id: Mapped[int] = mapped_column(ForeignKey("real_matches.id", ondelete="CASCADE"))
     pick: Mapped[str] = mapped_column(String(4))
     points: Mapped[int | None] = mapped_column(SmallInteger)
@@ -543,6 +557,7 @@ class Quest(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "kind", "period", "code", name="uq_quest"),
         CheckConstraint("kind IN ('daily','weekly','mega')", name="quest_kind"),
+        Index("ix_quests_user_period", "user_id", "period"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -643,3 +658,182 @@ class SteamGear(Base):
         ForeignKey("user_cards.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = _now()
+
+
+# --- Official creators: applications, tournaments, giveaways, support -------------------------
+
+
+class Creator(Base):
+    """An official creator, approved by an admin. `card_template_id` is his exclusive card."""
+
+    __tablename__ = "creators"
+    __table_args__ = (CheckConstraint("status IN ('active','off')", name="creator_status"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(64))
+    handle: Mapped[str] = mapped_column(String(64))  # @channel, shown on the card and posts
+    channel_url: Mapped[str] = mapped_column(String(200))
+    card_template_id: Mapped[str | None] = mapped_column(
+        String(96), ForeignKey("card_templates.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(String(8), default="active", server_default="active")
+    created_at: Mapped[datetime] = _now()
+
+
+class CreatorApplication(Base):
+    __tablename__ = "creator_applications"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','approved','declined')", name="creator_application_status"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    channel: Mapped[str] = mapped_column(String(200))  # link to the channel, «t.me/…»
+    subscribers: Mapped[int | None] = mapped_column(Integer)  # as the player stated it
+    text: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
+    decided_by_tg: Mapped[int | None] = mapped_column(BigInteger)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+
+
+class CreatorPoints(Base):
+    """Support points a player brought his creator in a month («2026-10»)."""
+
+    __tablename__ = "creator_points"
+
+    creator_id: Mapped[int] = mapped_column(
+        ForeignKey("creators.id", ondelete="CASCADE"), primary_key=True
+    )
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    points: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class Tournament(Base):
+    __tablename__ = "tournaments"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('registration','checkin','running','finished','cancelled')",
+            name="tournament_status",
+        ),
+        CheckConstraint("size IN (8, 16, 32)", name="tournament_size"),
+        Index("ix_tournaments_status", "status", "starts_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(64))
+    size: Mapped[int] = mapped_column(SmallInteger)
+    rule: Mapped[str] = mapped_column(String(16))  # open | ovr75 | nhl | khl
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(
+        String(16), default="registration", server_default="registration"
+    )
+    players: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = _now()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TournamentEntry(Base):
+    __tablename__ = "tournament_entries"
+
+    tournament_id: Mapped[int] = mapped_column(
+        ForeignKey("tournaments.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    seed: Mapped[int | None] = mapped_column(SmallInteger)  # 1 = the strongest
+    lineup: Mapped[list[Any] | None] = mapped_column(JSONB)  # frozen at the check-in
+    place: Mapped[int | None] = mapped_column(SmallInteger)  # 1, 2, 3 (3–4), 5 (5–8) ...
+    created_at: Mapped[datetime] = _now()
+
+
+class TournamentGame(Base):
+    """One game of the bracket: round 1 is the first round, slot is the position in it."""
+
+    __tablename__ = "tournament_games"
+    __table_args__ = (
+        UniqueConstraint("tournament_id", "round", "slot", name="uq_tournament_game"),
+        CheckConstraint(
+            "status IN ('waiting','ready','playing','done')", name="tournament_game_status"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    tournament_id: Mapped[int] = mapped_column(
+        ForeignKey("tournaments.id", ondelete="CASCADE"), index=True
+    )
+    round: Mapped[int] = mapped_column(SmallInteger)
+    slot: Mapped[int] = mapped_column(SmallInteger)
+    home_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    away_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(8), default="waiting", server_default="waiting")
+    match_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    winner_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    score: Mapped[str | None] = mapped_column(String(16))  # «3:2 ОТ», «тех.» for a walkover
+
+
+class Giveaway(Base):
+    __tablename__ = "giveaways"
+    __table_args__ = (
+        CheckConstraint("status IN ('open','drawn','cancelled')", name="giveaway_status"),
+        Index("ix_giveaways_status", "status", "ends_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"))
+    prize: Mapped[str] = mapped_column(String(24))  # GIVEAWAY_PRIZES key, own_coins, own_cards
+    prize_label: Mapped[str] = mapped_column(String(200))  # how the prize reads on every screen
+    coins_each: Mapped[int | None] = mapped_column(Integer)  # own_coins: per winner
+    card_ids: Mapped[list[Any] | None] = mapped_column(JSONB)  # own_cards: held by the bot
+    winners: Mapped[int] = mapped_column(SmallInteger)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), default="open", server_default="open")
+    entries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = _now()
+    drawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class GiveawayEntry(Base):
+    __tablename__ = "giveaway_entries"
+
+    giveaway_id: Mapped[int] = mapped_column(
+        ForeignKey("giveaways.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    won: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    prize_text: Mapped[str | None] = mapped_column(String(160))
+    created_at: Mapped[datetime] = _now()
+
+
+class Notice(Base):
+    """Outbox of personal messages from background work (tournaments, giveaways, creators).
+
+    Written in the same transaction as the change it reports, sent by the runner afterwards,
+    so a restart between the two loses nothing.
+    """
+
+    __tablename__ = "notices"
+    __table_args__ = (Index("ix_notices_unsent", "sent_at", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    created_at: Mapped[datetime] = _now()
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

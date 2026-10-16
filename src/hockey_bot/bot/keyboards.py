@@ -129,9 +129,10 @@ def main_menu(tutorial: str | None = None) -> InlineKeyboardMarkup:
             _btn("Наши соцсети", MenuCb(action="social"), "cards"),
         ],
         [
+            _btn("Креаторы", MenuCb(action="creators"), "trophy", "success"),
             _btn("Промокоды", MenuCb(action="promo"), "gift", "success"),
-            _btn("Цены и документы", MenuCb(action="docs"), "pass"),
         ],
+        [_btn("Цены и документы", MenuCb(action="docs"), "pass")],
     ]
     from hockey_bot.game import career
 
@@ -356,8 +357,18 @@ def claim_row(claims) -> list:
     ]
 
 
-def after_match(claims=()) -> InlineKeyboardMarkup:
+def after_match(claims=(), tournament_id: int | None = None) -> InlineKeyboardMarkup:
     rows = [[_btn("Ещё матч", MenuCb(action="play")), _btn("Меню", MenuCb(action="main"))]]
+    if tournament_id is not None:  # a tournament match: back to its bracket, not a new search
+        from hockey_bot.bot.callbacks import CrCb
+
+        rows = [
+            [_btn("Сетка турнира", CrCb(action="tbr", ref=tournament_id), "challenge", "primary")],
+            [
+                _btn("Турнир", CrCb(action="t", ref=tournament_id)),
+                _btn("Меню", MenuCb(action="main")),
+            ],
+        ]
     if claim_row(claims):
         rows.insert(0, claim_row(claims))
     return InlineKeyboardMarkup(inline_keyboard=rows)

@@ -88,3 +88,15 @@ class SbcCb(CallbackData, prefix="sbc"):
     action: str  # list | tlist (transfers) | view | done
     code: str = ""
     h: str = ""
+
+
+class CrCb(CallbackData, prefix="cr"):
+    """Creators section: hub, creator pages, panel, tournaments and giveaways.
+
+    `ref` is the id of the object (creator, tournament, giveaway, application); `val` carries the
+    wizard state (size|rule, prize|count). Every action re-checks the owner and state on the server.
+    """
+
+    action: str
+    ref: int = 0
+    val: str = ""

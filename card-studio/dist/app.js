@@ -72,6 +72,7 @@ function themeKit(){
   if(/^sp\d/.test(c))return {motif:drawSpMotif,header:drawSpHeader,front:drawSpFront,plate:drawSpPlate,frame:drawSpFrame};
   if(/^bs\d/.test(c))return {motif:drawBsMotif,header:drawBsHeader,front:drawBsFront,plate:drawBsPlate,frame:drawBsFrame};
   if(/^promo\d/.test(c))return PROMO_KITS.promo1;
+  if(/^cr\d/.test(c))return {motif:drawCrMotif,header:drawCrHeader,front:drawCrFront,plate:drawCrPlate,frame:drawCrFrame};
   if(/^trf\d/.test(c))return {motif:drawTrfMotif,header:drawTrfHeader,front:drawTrfFront,plate:drawTrfPlate,frame:drawTrfFrame};
   return null;
 }
@@ -178,8 +179,9 @@ function render(){
   $('cardCanvas').setAttribute('aria-label',`${state.firstName} ${state.lastName}, ${theme.name}, ${state.league}, ${state.position}, ${state.baseOvr+state.level} OVR, уровень ${state.level}`);
   $('collectionEyebrow').textContent=theme.eyebrow;$('collectionTitle').textContent=theme.title;$('collectionHint').textContent=theme.hint;$('stageWord').textContent=theme.label;
   const roster=collectionRosters[state.collection]||[];$('collectionRosterGroup').hidden=!roster.length;
-  const hasEditionLabel=(['caphit','newsmaker'].includes(state.collection)||state.collection.startsWith('trf')||state.collection.startsWith('promo'));$('editionLabelGroup').hidden=!hasEditionLabel;
+  const hasEditionLabel=(['caphit','newsmaker'].includes(state.collection)||state.collection.startsWith('trf')||state.collection.startsWith('promo')||state.collection.startsWith('cr'));$('editionLabelGroup').hidden=!hasEditionLabel;
   if(state.collection.startsWith('promo')){$('editionLabelTitle').textContent='Блогер';$('editionLabel').placeholder='@hockeyblog';$('editionLabelHint').textContent='Ник блогера: на купоне поверх фото.';}
+  else if(state.collection.startsWith('cr')){$('editionLabelTitle').textContent='Креатор';$('editionLabel').placeholder='@hockeychannel';$('editionLabelHint').textContent='Ник официального креатора: на белой плашке поверх фото.';}
   else if(state.collection.startsWith('trf')){$('editionLabelTitle').textContent='Прежний клуб';$('editionLabel').placeholder='AK BARS';$('editionLabelHint').textContent='Откуда перешёл игрок: слева на табло. Новый клуб берётся из поля «Клуб».';}
   else if(hasEditionLabel){const isNews=state.collection==='newsmaker';$('editionLabelTitle').textContent=isNews?'Заголовок новости':'Стоимость сезона';$('editionLabel').placeholder=isNews?'Рекорд, обмен или решающий момент':'$20.40M';$('editionLabelHint').textContent=isNews?'Короткая причина выпуска карты. Лучше 3–7 слов.':'Подпись появится на карточке. Можно изменить после выбора игрока.';}
   $('zoomOut').textContent=`${state.zoom}%`;

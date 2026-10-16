@@ -437,7 +437,9 @@ def match_board(
     score = {Side.HOME: home_score, Side.AWAY: away_score}
     my_shots = shots[0] if me is Side.HOME else shots[1]
     opp_shots = shots[1] if me is Side.HOME else shots[0]
-    mode = {"friendly": "товарищеский", "boss": "бой с боссом"}.get(match.mode, "рейтинговый")
+    mode = {"friendly": "товарищеский", "boss": "бой с боссом", "tournament": "турнирный"}.get(
+        match.mode, "рейтинговый"
+    )
     my_team, opp_team = state.team(my), state.team(opp)
     lineups = {
         Side.HOME: Lineup.from_list(match.home_lineup),

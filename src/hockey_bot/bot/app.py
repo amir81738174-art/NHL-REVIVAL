@@ -16,6 +16,7 @@ from hockey_bot.bot.handlers import (
     bashkortostan,
     collection,
     common,
+    creators,
     credits,
     halloween,
     legal,
@@ -51,6 +52,7 @@ COMMANDS = [
     BotCommand(command="packs", description="Магазин"),
     BotCommand(command="trades", description="Обмены карточками"),
     BotCommand(command="friends", description="Позови друзей"),
+    BotCommand(command="creators", description="Креаторы: турниры и розыгрыши"),
     BotCommand(command="themes", description="Оформление"),
     BotCommand(command="credits", description="Кредиты"),
     BotCommand(command="quests", description="Квесты"),
@@ -127,6 +129,7 @@ def build_dispatcher(
     dp.include_router(bashkortostan.router.build())
     dp.include_router(themes.router.build())
     dp.include_router(credits.router.build())
+    dp.include_router(creators.router.build())
     dp.include_router(common.router.build())
     dp.include_router(collection.router.build())
     dp.include_router(play.router.build())

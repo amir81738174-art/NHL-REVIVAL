@@ -226,6 +226,8 @@ THEME_ASSETS = {"halloween": ("halloween", "hw", "Хэллоуин в FACEOFF", 
 THEME_ASSETS["steampunk"] = ("steampunk_theme", "sp", "Стимпанк в FACEOFF", "#c9a85a")
 # art: scripts/render_bs_theme.cjs (shapes of the Card Studio collection)
 THEME_ASSETS["bashkortostan"] = ("bashkortostan_theme", "bs", "Башкортостан в FACEOFF", "#f2c230")
+# art: scripts/render_creator_theme.py (the creator mark of the Creators collection)
+THEME_ASSETS["creator"] = ("creator_theme", "cr", "Официальный креатор FACEOFF", "#4ade80")
 
 
 @lru_cache(maxsize=8)
@@ -2573,3 +2575,7 @@ def render_sbc(text: str) -> bytes:
 
 
 SCREENS["sbc"] = render_sbc
+
+
+# The creators section draws its covers in its own module and registers them here.
+from hockey_bot.bot import rendering_creators  # noqa: E402,F401
