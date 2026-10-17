@@ -49,6 +49,7 @@ async def run() -> None:
     runner = None
     social_sync = None
     chat_top = None
+    race = None
     community_sync = None
     announce_task = None
     realsync = None
@@ -73,6 +74,10 @@ async def run() -> None:
 
         chat_top = ChatTopSync(sf, bot, settings.admin_ids)
         chat_top.start()
+        from hockey_bot.bot.dayrace import RaceSync
+
+        race = RaceSync(sf, bot, settings, me.username or "nhlplay_bot")
+        race.start()
         from hockey_bot.bot.community_sync import CommunitySync
 
         community_sync = CommunitySync(sf, bot, settings.public_url)
@@ -107,6 +112,8 @@ async def run() -> None:
             await social_sync.stop()
         if chat_top is not None:
             await chat_top.stop()
+        if race is not None:
+            await race.stop()
         if community_sync is not None:
             await community_sync.stop()
         if announce_task is not None:

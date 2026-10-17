@@ -93,6 +93,9 @@ class User(Base):
             "creators.id", ondelete="SET NULL", use_alter=True, name="fk_users_came_via_creator"
         )
     )
+    # «Топ дня по матчам»: personal notices about a new leader (on by default) and the last one
+    race_notify: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    race_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 
@@ -837,3 +840,37 @@ class Notice(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(default=dict)
     created_at: Mapped[datetime] = _now()
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --- «Топ дня по матчам»: counted matches per Moscow day and leader changes --------------------
+
+
+class DailyMatches(Base):
+    """Counted matches of a player on a Moscow day. `reached_at` is when he reached `matches`:
+    of two players with the same number the one who got there first is higher."""
+
+    __tablename__ = "daily_matches"
+    __table_args__ = (Index("ix_daily_matches_rank", "day", "matches", "reached_at"),)
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    matches: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reached_at: Mapped[datetime] = _now()
+
+
+class RaceEvent(Base):
+    """A new leader of the day. Written in the transaction of the match that made him (user ids
+    without foreign keys: no lock on other players' rows there), sent by bot/dayrace.py."""
+
+    __tablename__ = "race_events"
+    __table_args__ = (Index("ix_race_events_pending", "dm_done_at", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
+    leader_id: Mapped[int] = mapped_column(BigInteger)
+    prev_leader_id: Mapped[int | None] = mapped_column(BigInteger)
+    matches: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = _now()
+    dm_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

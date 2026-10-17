@@ -3,6 +3,8 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- «Топ дня» by matches instead of chat messages: rewarded matches of today (MSK) count, except friendly and too short ones; of equal counts the one who got there first is higher. The same prizes at 00:00 MSK (from 3 matches), titles «Железный человек», «Марафонец», «Без выходных». «топ» in the chat, /daytop and the «Топ дня» tab in the ratings: top-20 and your own place. Counting chat messages and the message events are switched off (economy.CHAT_MESSAGE_TOP / CHAT_MESSAGE_EVENTS).
+- A new leader of the day: a post in @nhl_card (at most every 10 minutes, with an «Играть» button) and personal notices to the top-20 (at most every 30 minutes per player, none 00:00–09:00 MSK, «Уведомления о топе» switch in the profile and «Не присылать» under a notice). Settings: RACE_* variables.
 - Admin /stats [days]: players (total, new, came in, played), finished matches by mode, matches with bots, coins given and spent with their main sources, creators, tournaments and giveaways — a picture and the numbers.
 - Launch post of the creators section (picture in the Creators green): to every player, the chat and the channel right after the release.
 - Official creators (menu button «Креаторы», /creators): a hub with tournaments, giveaways and the creators of the month; creator pages with «Поддержать». A player with 10+ matches applies with his channel and its number of subscribers (12000, 12 000, 12к, 2 млн); admins approve or decline with buttons; the creator gets a panel (/creator) with his stats, a link that makes newcomers his fans, a post for his channel.

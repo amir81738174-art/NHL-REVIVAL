@@ -330,8 +330,21 @@ COMMUNITY_EVENTS: tuple[dict, ...] = (
         ),
     },
 )
-# Daily top-3 of our chat by messages (Moscow day). A message counts if it has 3+ characters
-# (or media) and comes CHAT_TOP_GAP_SECONDS after the author's previous counted one.
+# «Топ дня»: counted matches per Moscow day (game/dayrace.py). A match counts when the bot pays
+# its match reward (rewards.finalize_match `granted`), it is not a friendly one and it lasted at
+# least RACE_MIN_MATCH_SECONDS. Ties: the one who reached the number first is higher.
+# The top-3 get CHAT_TOP_REWARDS at 00:00 MSK (from RACE_MIN_MATCHES matches). Delivery of the
+# leader notices (chat id, cooldowns, quiet hours, on/off) is in config.Settings (RACE_* env).
+RACE_TOP_SIZE = 20
+RACE_MIN_MATCHES = 3
+RACE_MIN_MATCH_SECONDS = 20
+RACE_TITLES = {1: "Железный человек", 2: "Марафонец", 3: "Без выходных"}
+# The old message-based mechanics stay in the code behind these flags: the daily top by chat
+# messages and the community events (Bye Bye Packs style) are off.
+CHAT_MESSAGE_TOP = False
+CHAT_MESSAGE_EVENTS = False
+# Daily top-3 of our chat by messages (Moscow day, only with CHAT_MESSAGE_TOP). A message counts
+# if it has 3+ characters (or media) and comes CHAT_TOP_GAP_SECONDS after the previous one.
 CHAT_TOP_MIN_MESSAGES = 10
 CHAT_TOP_GAP_SECONDS = 15
 # place -> rewards (loot kinds)
