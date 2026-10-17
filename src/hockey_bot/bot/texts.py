@@ -1463,3 +1463,60 @@ def tutorial_text(view, note: str = "") -> str:
         lines.append(icon("gift", "🎁") + f"Награда за шаг: {reward}.")
     lines.append("Обучение можно пропустить в любой момент.")
     return "\n".join(lines)
+
+
+# --- admin: /stats -----------------------------------------------------------------------------
+
+COIN_REASONS = {
+    "match": "матчи",
+    "reward": "награды",
+    "giveaway": "розыгрыши",
+    "quick_sell": "продажа карт",
+    "event_task": "задания ивента",
+    "nhl_plus": "FACEOFF+",
+    "admin": "админ",
+}
+MATCH_MODES = {
+    "ranked": "рейтинг",
+    "friendly": "товарищ.",
+    "tournament": "турниры",
+    "boss": "боссы",
+}
+
+
+def _n(value: int) -> str:
+    return f"{value:,}".replace(",", " ")
+
+
+def admin_stats_text(report, days: int) -> str:
+    since = report.since + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)
+    title = "сегодня" if days == 1 else f"за {days} дн."
+    total = sum(report.matches.values())
+    modes = " · ".join(
+        f"{MATCH_MODES.get(mode, mode)} {_n(n)}" for mode, n in sorted(report.matches.items())
+    )
+    reasons = " · ".join(
+        f"{COIN_REASONS.get(reason, reason)} {_n(total_)}" for reason, total_ in report.coin_reasons
+    )
+    t, g = report.tournaments, report.giveaways
+    lines = [
+        icon("top", "📊") + f"<b>Статистика · {title}</b>",
+        f"с {since:%d.%m %H:%M} МСК",
+        "",
+        f"Игроков: {_n(report.players)} · новых: {_n(report.new)}",
+        f"Заходили: {_n(report.active)} · играли: {_n(report.played)}",
+        f"Матчей: {_n(total)}" + (f" ({modes})" if modes else ""),
+        f"С ботами: {_n(report.vs_bots)} · отменено: {_n(report.cancelled)}",
+        "",
+        f"Монет выдано: {_n(report.coins_in)} · потрачено: {_n(report.coins_out)}",
+    ]
+    if reasons:
+        lines.append(f"Откуда: {reasons}")
+    lines += [
+        "",
+        f"Креаторов: {report.creators} · заявок ждут: {report.applications}",
+        f"Турниры: идут {t.get('registration', 0) + t.get('checkin', 0) + t.get('running', 0)}"
+        f" · завершено {t.get('finished', 0)} · отменено {t.get('cancelled', 0)}",
+        f"Розыгрыши: идут {g.get('open', 0)} · подведено {g.get('drawn', 0)}",
+    ]
+    return "\n".join(lines)
