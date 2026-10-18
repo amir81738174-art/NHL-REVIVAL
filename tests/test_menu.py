@@ -44,6 +44,22 @@ def test_main_menu_is_short_and_nothing_is_lost():
     assert all(b.text in labels(keyboards.play_more()) for b in events)
 
 
+def test_labels_fit_on_a_phone():
+    """On a phone a third of the row shows ~5 letters («Магаз…»), a half ~12 («Земля Сала…»)."""
+    for markup in (
+        keyboards.main_menu("Обучение · шаг 1 из 5"),
+        keyboards.play_more(),
+        keyboards.tasks_menu(),
+        keyboards.more_menu(),
+    ):
+        for row in markup.inline_keyboard:
+            assert len(row) <= 2, [b.text for b in row]
+            if len(row) == 2:
+                assert all(len(b.text) <= 12 for b in row), [b.text for b in row]
+    shop_rows = keyboards.shop(_shop_view(), []).inline_keyboard
+    assert all(len(row) <= 2 for row in shop_rows)
+
+
 def _shop_view():
     from types import SimpleNamespace
 

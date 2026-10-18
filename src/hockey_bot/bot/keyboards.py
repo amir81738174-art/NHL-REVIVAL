@@ -141,8 +141,7 @@ def play_more() -> InlineKeyboardMarkup:
         ),
         [_btn("Турниры креаторов", CrCb(action="tlist"), "challenge", "success")],
     ]
-    events = _event_buttons(now)
-    rows += [events[i : i + 2] for i in range(0, len(events), 2)]
+    rows += [[b] for b in _event_buttons(now)]  # event names are long: one per row
     rows += [
         [_btn("История матчей", MenuCb(action="history"), "history")],
         [_btn("Меню", MenuCb(action="main"))],
@@ -172,12 +171,12 @@ def more_menu() -> InlineKeyboardMarkup:
         ],
         [
             _btn("Креаторы", MenuCb(action="creators"), "trophy", "success"),
-            _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
-        ],
-        [_btn("Наши соцсети", MenuCb(action="social"), "cards")],
-        [
-            _btn("Правила", MenuCb(action="help"), "help"),
             _btn("Поддержка", MenuCb(action="support"), "help"),
+        ],
+        [_btn("Позови друзей", MenuCb(action="friends"), "challenge")],
+        [
+            _btn("Наши соцсети", MenuCb(action="social"), "cards"),
+            _btn("Правила", MenuCb(action="help"), "help"),
         ],
         [_btn("Цены и документы", MenuCb(action="docs"), "pass")],
         [_btn("Меню", MenuCb(action="main"))],
@@ -1152,8 +1151,8 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     kb.row(
         _btn("Кредиты", MenuCb(action="credits"), "credits"),
         _btn("Оформление", MenuCb(action="themes"), "predict"),
-        _btn("Промокоды", MenuCb(action="promo"), "gift"),
     )
+    kb.row(_btn("Промокоды", MenuCb(action="promo"), "gift"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
