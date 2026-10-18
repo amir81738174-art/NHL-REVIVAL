@@ -13,6 +13,7 @@ from hockey_bot.bot.callbacks import (
     CardCb,
     CardsCb,
     ChallengeCb,
+    CrCb,
     MenuCb,
     PackCb,
     PickCb,
@@ -61,35 +62,48 @@ def _steampunk_btn(now) -> list:
     ]
 
 
-def main_menu(tutorial: str | None = None) -> InlineKeyboardMarkup:
-    """Rows of 1, 2 and 3 buttons in a rhythm: wide rows for the key actions, short labels in 3s.
+def _event_buttons(now) -> list:
+    """Buttons of the events running now, the most important first: the chat event, the
+    sold events (Salavat, Steampunk), Halloween, then the season NHL vs KHL event."""
+    from hockey_bot.game import community, halloween
 
-    Colour only where it guides: play (green), the road and the subscription (blue).
+    found = []
+    if community.is_visible(now):
+        found.append(
+            _btn(
+                "Ивент чата",
+                MenuCb(action="community"),
+                "challenge",
+                "success" if community.is_active(now) else None,
+            )
+        )
+    found += _bashkortostan_btn(now)
+    found += _steampunk_btn(now)
+    if halloween.bundle_state(now) != "soon" and now < halloween.END + timedelta(days=3):
+        found.append(
+            _btn(
+                "Хэллоуин",
+                MenuCb(action="hw"),
+                "event",
+                "success" if halloween.is_active(now) else None,
+            )
+        )
+    # an event that is running beats one that only shows its results
+    found.sort(key=lambda b: b.style != "success")
+    return [*found, _btn("NHL vs KHL", MenuCb(action="event"), "event")]
+
+
+def main_menu(tutorial: str | None = None) -> InlineKeyboardMarkup:
+    """Eight buttons: play first, then the team, the tasks and the shop, one event (the most
+    important one running now), and three sections with everything else.
+
+    Colour only where it guides: play (green), the tutorial and the event (blue).
     """
     from datetime import UTC, datetime
 
-    from hockey_bot.game import halloween
-
     now = datetime.now(UTC)
-    from hockey_bot.game import community
-
-    if community.is_visible(now):
-        event = _btn(
-            "Ивент чата",
-            MenuCb(action="community"),
-            "challenge",
-            "success" if community.is_active(now) else None,
-        )
-    elif halloween.bundle_state(now) != "soon" and now < halloween.END + timedelta(days=3):
-        # the NHL vs KHL button gives way to the Halloween event
-        event = _btn(
-            "Хэллоуин",
-            MenuCb(action="hw"),
-            "event",
-            "success" if halloween.is_active(now) else None,
-        )
-    else:
-        event = _btn("NHL vs KHL", MenuCb(action="event"), "event")
+    event = _event_buttons(now)[0]
+    event = event.model_copy(update={"style": event.style or "primary"})
     rows = [
         [_btn("Найти соперника", MenuCb(action="play"), "play", "success")],
         *([[_btn(tutorial, MenuCb(action="tut"), "help", "primary")]] if tutorial else []),
@@ -98,48 +112,75 @@ def main_menu(tutorial: str | None = None) -> InlineKeyboardMarkup:
             _btn("Коллекция", CardsCb(page=0), "cards"),
         ],
         [
-            _btn("Магазин", MenuCb(action="packs"), "packs"),
-            _btn("Сборки", MenuCb(action="sbc"), "cards", "success"),
-            _btn("Квесты", MenuCb(action="quests"), "trophy"),
+            _btn("Задания", MenuCb(action="tasks"), "trophy"),
+            _btn("Магазин", MenuCb(action="packs"), "shop"),
         ],
-        [_btn("Путь в Зал славы", MenuCb(action="career"), "trophy", "primary")],
+        [event],
         [
-            _btn("Вызвать друга", MenuCb(action="challenge"), "challenge"),
-            _btn("Кредиты", MenuCb(action="credits"), "trophy"),
-            _btn("Оформление", MenuCb(action="themes"), "predict"),
-        ],
-        [event, *_steampunk_btn(now), *_bashkortostan_btn(now)],
-        [
-            _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),
-            _btn("FACEOFF+", MenuCb(action="plus"), "plus", "primary"),
-        ],
-        [
-            _btn("Профиль", MenuCb(action="profile"), "profile"),
-            _btn("Ачивки", MenuCb(action="ach"), "trophy"),
+            _btn("Играть ещё", MenuCb(action="play_more"), "challenge"),
             _btn("Рейтинги", MenuCb(action="top"), "top"),
         ],
+        [_btn("Ещё…", MenuCb(action="more"), "help")],
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def play_more() -> InlineKeyboardMarkup:
+    """«Играть ещё»: other ways to play, every event running now, the match history."""
+    from datetime import UTC, datetime
+
+    from hockey_bot.game import career
+
+    now = datetime.now(UTC)
+    rows = [
+        [_btn("Вызвать друга", MenuCb(action="challenge"), "challenge")],
+        *(
+            [[_btn("Путь в Зал славы", MenuCb(action="career"), "trophy", "primary")]]
+            if career.is_open(now)
+            else []
+        ),
+        [_btn("Турниры креаторов", CrCb(action="tlist"), "challenge", "success")],
+    ]
+    rows += [[b] for b in _event_buttons(now)]  # event names are long: one per row
+    rows += [
+        [_btn("История матчей", MenuCb(action="history"), "history")],
+        [_btn("Меню", MenuCb(action="main"))],
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def tasks_menu() -> InlineKeyboardMarkup:
+    """«Задания»: quests, squad building challenges, achievements (after the road opens)."""
+    from hockey_bot.game import achievements
+
+    rows = [
+        [_btn("Квесты", MenuCb(action="quests"), "trophy")],
+        [_btn("Сборки", MenuCb(action="sbc"), "cards", "success")],
+        *([[_btn("Ачивки", MenuCb(action="ach"), "trophy")]] if achievements.is_open() else []),
+        [_btn("Меню", MenuCb(action="main"))],
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def more_menu() -> InlineKeyboardMarkup:
+    """«Ещё…»: the profile, trades, creators, friends, socials, rules, support, documents."""
+    rows = [
         [
-            _btn("История", MenuCb(action="history"), "history"),
-            _btn("Правила", MenuCb(action="help"), "help"),
-            _btn("Поддержка", MenuCb(action="support"), "help"),
-        ],
-        [
+            _btn("Профиль", MenuCb(action="profile"), "profile"),
             _btn("Обмены", MenuCb(action="trades"), "cards"),
-            _btn("Позови друзей", MenuCb(action="friends"), "challenge"),
-            _btn("Наши соцсети", MenuCb(action="social"), "cards"),
         ],
         [
             _btn("Креаторы", MenuCb(action="creators"), "trophy", "success"),
-            _btn("Промокоды", MenuCb(action="promo"), "gift", "success"),
+            _btn("Поддержка", MenuCb(action="support"), "help"),
+        ],
+        [_btn("Позови друзей", MenuCb(action="friends"), "challenge")],
+        [
+            _btn("Наши соцсети", MenuCb(action="social"), "cards"),
+            _btn("Правила", MenuCb(action="help"), "help"),
         ],
         [_btn("Цены и документы", MenuCb(action="docs"), "pass")],
+        [_btn("Меню", MenuCb(action="main"))],
     ]
-    from hockey_bot.game import career
-
-    if not career.is_open(now):
-        # the road row stays hidden until the release
-        rows = [r for r in rows if not any(b.text == "Путь в Зал славы" for b in r)]
-        rows = [[b for b in r if b.text != "Ачивки"] for r in rows]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -1120,6 +1161,16 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     for pack_id, title in unopened:
         kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
     kb.row(_btn("Карты на выбор за монеты", MenuCb(action="shop_tiers"), "cards"))
+    # what used to sit in the main menu: the pass, the subscription, credits, themes, promo codes
+    kb.row(
+        _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),
+        _btn("FACEOFF+", MenuCb(action="plus"), "plus", "primary"),
+    )
+    kb.row(
+        _btn("Кредиты", MenuCb(action="credits"), "credits"),
+        _btn("Оформление", MenuCb(action="themes"), "predict"),
+    )
+    kb.row(_btn("Промокоды", MenuCb(action="promo"), "gift"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 

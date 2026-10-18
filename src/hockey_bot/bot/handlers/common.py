@@ -20,6 +20,7 @@ from hockey_bot.game import (
     contrib,
     creators,
     giveaways,
+    nextstep,
     packs,
     plus,
     promo,
@@ -36,13 +37,16 @@ from hockey_bot.game.matchmaking import get_challenge
 router = RouteTable("common")
 
 
-def main_menu_text(user: User, cups: int = 0) -> str:
+def main_menu_text(user: User, cups: int = 0, hint: str | None = None) -> str:
     side = users.SIDE_NAMES.get(user.side or "", "—")
-    return (
+    text = (
         texts.icon("play", "🏒")
         + f"<b>Главное меню</b>\n\n{texts.name(user)} · {side} · очки {cups} · "
-        f"{user.coins} монет\n\nВыберите действие:"
+        f"{user.coins} монет"
     )
+    if hint:
+        text += "\n\n" + texts.icon("help", "👉") + f"<b>Сейчас:</b> {hint}"
+    return text
 
 
 async def challenge_prompt(
@@ -151,7 +155,8 @@ async def _menu_text(sf, user: User) -> str:
     async with sf() as session:
         fresh = await session.get(User, user.id)
         cups = await trophies.total(session, user.id)
-    return main_menu_text(fresh or user, cups)
+        hint = await nextstep.hint(session, fresh or user, datetime.now(UTC))
+    return main_menu_text(fresh or user, cups, hint)
 
 
 @router.callback_query(SideCb.filter())
@@ -203,6 +208,43 @@ async def cmd_menu(message: Message, sf, user: User) -> None:
 async def on_menu(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
     await show(query, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
+
+
+# Sections of the main menu: everything that is not played every day, one line on each button.
+SECTIONS = {
+    "play_more": (
+        texts.icon("challenge", "⚔️")
+        + "<b>Играть ещё</b>\n\n"
+        + "• <b>Вызвать друга</b> — товарищеский матч по ссылке.\n"
+        + "• <b>Путь в Зал славы</b> — карьера с наградами за каждую ступень.\n"
+        + "• <b>Турниры креаторов</b> — сетки с призами от авторов.\n"
+        + "• <b>События</b> — всё, что идёт сейчас.\n"
+        + "• <b>История матчей</b> — ваши последние игры.",
+        keyboards.play_more,
+    ),
+    "tasks": (
+        texts.icon("trophy", "🏆")
+        + "<b>Задания</b>\n\n"
+        + "• <b>Квесты</b> — на день, неделю и сезон: монеты и опыт Pass.\n"
+        + "• <b>Сборки</b> — сдайте карты по условию и получите карту лучше.\n"
+        + "• <b>Ачивки</b> — награды за достижения.",
+        keyboards.tasks_menu,
+    ),
+    "more": (
+        texts.icon("help", "❓")
+        + "<b>Ещё</b>\n\n"
+        + "Профиль и уведомления, обмены карт, креаторы, приглашения друзей, наши соцсети, "
+        + "правила, поддержка и документы.",
+        keyboards.more_menu,
+    ),
+}
+
+
+@router.callback_query(MenuCb.filter(F.action.in_(set(SECTIONS))))
+async def on_section(query: CallbackQuery, callback_data: MenuCb) -> None:
+    await query.answer()
+    text, markup = SECTIONS[callback_data.action]
+    await show(query, text, markup())
 
 
 async def _friends(sf, user: User, bot_username: str):

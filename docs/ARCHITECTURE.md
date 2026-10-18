@@ -199,3 +199,13 @@ on other players inside finalize, so no deadlock with the players' row locks).
 between messages, 403 skipped). `ChatTopSync` pays the top-3 by matches at 00:00 MSK through
 `dayrace.finish` (same `chattop_done:<day>` marker, paid once). The old message top and the
 message events stay in the code behind `economy.CHAT_MESSAGE_TOP` / `CHAT_MESSAGE_EVENTS`.
+
+## Main menu
+
+`keyboards.main_menu` keeps nine buttons: play, the line, the collection, «Задания», the shop, one
+event (`keyboards._event_buttons`: running events first, NHL vs KHL last), «Играть ещё»,
+the ratings and «Ещё…». The sections (`play_more`, `tasks_menu`, `more_menu`, MenuCb actions
+`play_more` / `tasks` / `more`, handler `common.on_section`) and the bottom rows of the shop hold
+every other screen; their callbacks did not change. `game/nextstep.hint` picks the one line
+«Сейчас: …» of the menu (empty slot → card to choose → daily gift → daily quests → a match); it only
+reads.
