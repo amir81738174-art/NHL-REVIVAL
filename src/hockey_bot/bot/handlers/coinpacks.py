@@ -17,7 +17,13 @@ from hockey_bot.game import coinpacks, economy
 from hockey_bot.game.errors import GameError
 
 router = RouteTable("coinpacks")
-TIER_MARK = {"common": "", "rare": " · редкая", "elite": " · ЭЛИТНАЯ"}
+TIER_MARK = {
+    "common": "",
+    "rare": " · редкая",
+    "elite": " · ЭЛИТНАЯ",
+    "totw": " · TEAM OF THE WEEK",
+    "tots": " · TEAM OF THE SEASON",
+}
 
 
 def screen_text(coins: int, pity: int) -> str:
@@ -31,7 +37,8 @@ def screen_text(coins: int, pity: int) -> str:
         lines.append(f"<b>{pack['title']}</b> — {pack['price']} монет")
         lines.append(coinpacks.odds_text(kind))
     tiers = " · ".join(
-        f"{title} — OVR {low}–{high}" for title, _, low, high in economy.PACK_TIERS.values()
+        f"{title} — OVR {low}–{high}" if collection == "default" else f"{title} — любая карта"
+        for title, collection, low, high in economy.PACK_TIERS.values()
     )
     lines += [
         "",

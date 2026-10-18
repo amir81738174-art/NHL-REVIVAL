@@ -19,9 +19,12 @@ from .test_game_services import TIMING, new_player, play_match_to_end
 
 def test_odds_add_up_and_are_shown():
     for kind, pack in economy.COIN_PACKS.items():
-        assert sum(pack["odds"].values()) == 100, kind
+        assert abs(sum(pack["odds"].values()) - 100) < 1e-9, kind
         assert set(pack["odds"]) <= set(economy.PACK_TIERS)
-    assert coinpacks.odds_text("common") == "обычная 80 % · редкая 18 % · элитная 2 %"
+    assert coinpacks.odds_text("common") == (
+        "обычная 79,5 % · редкая 18 % · элитная 2 % · Team of the Week 0,5 %"
+    )
+    assert "Team of the Season 1 %" in coinpacks.odds_text("elite")
     assert "обычная" not in coinpacks.odds_text("elite")  # 0 % is not shown
 
 
@@ -162,3 +165,19 @@ async def test_daily_cup_once_reminder_prizes_no_host(session_factory):
                 select(func.count()).where(Tournament.kind == "daily", Tournament.id != tid)
             )
         ) == 1
+
+
+class Top(random.Random):
+    def random(self) -> float:  # the highest roll: the last tier with a chance
+        return 0.999999
+
+
+@pytest.mark.db
+async def test_totw_and_tots_come_from_their_collections(session_factory):
+    sf = session_factory
+    uid = await _rich(sf, 8103)
+    async with sf() as s, s.begin():
+        opened = await coinpacks.open_pack(s, uid, "elite", f"{uid}:t1", Top())
+        assert opened.tiers == ["tots"] * 3
+        assert {c.collection for c in opened.cards} == {"tots"}
+        assert (await s.get(User, uid)).pack_pity == 0  # better than elite resets the pity

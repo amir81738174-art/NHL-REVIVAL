@@ -980,17 +980,19 @@ PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collecti
     "common": ("обычная", "default", 65, 69),
     "rare": ("редкая", "default", 70, 72),
     "elite": ("элитная", "default", 73, 75),
+    "totw": ("Team of the Week", "totw", 0, 99),
+    "tots": ("Team of the Season", "tots", 0, 99),
 }
 COIN_PACKS: dict[str, dict] = {  # odds per card, in percent; they add up to 100
     "common": {"title": "Обычный пак", "price": 450, "cards": 3,
-               "odds": {"common": 80, "rare": 18, "elite": 2}},
+               "odds": {"common": 79.5, "rare": 18, "elite": 2, "totw": 0.5}},
     "rare": {"title": "Редкий пак", "price": 1200, "cards": 3,
-             "odds": {"common": 40, "rare": 50, "elite": 10}},
+             "odds": {"common": 38, "rare": 50, "elite": 10, "totw": 1.8, "tots": 0.2}},
     "elite": {"title": "Элитный пак", "price": 3000, "cards": 3,
-              "odds": {"common": 0, "rare": 70, "elite": 30}},
+              "odds": {"common": 0, "rare": 64, "elite": 30, "totw": 5, "tots": 1}},
 }  # fmt: skip
 PACK_PITY_TIER = "elite"
-PACK_PITY_EVERY = 10  # the 10th pack in a row without an elite card has one for sure
+PACK_PITY_EVERY = 10  # the 10th pack in a row without an elite (or better) card has one for sure
 
 
 # --- Daily tournament of FACEOFF (no creator): every day at 21:00 MSK, free --------------------
