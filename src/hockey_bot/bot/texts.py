@@ -720,9 +720,12 @@ def pass_text(view, got: list[str] | None = None) -> str:
         f"До {_date(s.ends_at)} · уровень {view.level}/{economy.PASS_MAX_LEVEL} · "
         f"{view.in_level}/{economy.PASS_LEVEL_XP} опыта",
         (
-            f"FACEOFF Pass+ активен до {_date(view.plus_until)}"
+            (
+                "FACEOFF Pass+ открыт"
+                + (f" · FACEOFF+ до {_date(view.plus_until)}" if view.plus_until else "")
+            )
             if view.is_plus
-            else "FACEOFF Pass+ открывается с подпиской FACEOFF+"
+            else f"FACEOFF Pass+ — {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон или с FACEOFF+"
         ),
         "",
         *_claim_lines(got, view.pending),
@@ -735,9 +738,26 @@ def pass_text(view, got: list[str] | None = None) -> str:
         f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
         f"трофей +{economy.PASS_XP_TROPHY}.",
         "FACEOFF Pass+: 17 карт за сезон. 10 карт на выбор до 75, на 1/5/15/25 карта "
-        "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80.",
+        "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80; на остальных уровнях — "
+        "опыт карточкам звена. Все награды видны заранее, ничего случайного.",
     ]
     return "\n".join(lines)
+
+
+def pass_plus_offer_text() -> str:
+    return (
+        icon("pass", "🎟")
+        + f"<b>FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон</b>\n\n"
+        + "Платная линия пасса текущего сезона, без подписки FACEOFF+:\n"
+        + "• эксклюзивы Бёзер 77, Хинц 78 и Таварес 80 (уровни 10/20/30)\n"
+        + "• 4 карты Team of the Week на выбор (уровни 1/5/15/25)\n"
+        + "• 10 карт на выбор до 75\n"
+        + "• опыт карточкам звена на остальных уровнях\n\n"
+        + "Все награды видны заранее, ничего случайного, без монет. Уже набранные уровни "
+        + "можно забрать сразу после покупки.\n\n"
+        + "Покупка через продавца: кнопка «Купить» откроет с ним чат, Pass+ выдают на ваш "
+        + "аккаунт вручную."
+    )
 
 
 def _left(until) -> str:
@@ -1352,6 +1372,8 @@ def offer_text(code: str) -> str:
         return "Акция: hw_bundle\n" + halloween_bundle_text(halloween.bundle_state())
     if code == "sp_bundle":
         return "Акция: sp_bundle\n" + steampunk_bundle_text(steampunk.bundle_state())
+    if code == "pass_plus":
+        return "Акция: pass_plus\n" + pass_plus_offer_text()
     if code == "cap_hit":
         return (
             "Акция: cap_hit\n" + icon("plus", "💎") + "<b>Карта Cap Hit на выбор</b>\n\n"

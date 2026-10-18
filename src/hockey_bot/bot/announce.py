@@ -80,6 +80,22 @@ def salavat_bundle_text() -> str:
     )
 
 
+def halloween_bundle_post_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy
+
+    return (
+        icon("packs", "🎁")
+        + f"<b>Хэллоуин · Ранний доступ — теперь {economy.HW_BUNDLE_PRICE_RUB} ₽</b>\n\n"
+        + f"• {economy.HW_BUNDLE_PICKS} карты Haunted Ice — выбираете сами\n"
+        + "• <b>Брэд Маршан</b>, OVR 78 — огненный эксклюзив, только в этом наборе\n"
+        + "• оформление «Хэллоуин» для всех экранов бота\n"
+        + f"• {economy.HW_BUNDLE_CANDLES} свечей для личного трека\n\n"
+        + "Ничего случайного: всё, что в наборе, видно заранее. В продаже до 01.11.\n"
+        + f"Купить: напишите @{economy.BS_BUNDLE_SELLER} — кнопка ниже откроет чат."
+    )
+
+
 def transfers_text() -> str:
     from hockey_bot.bot.texts import icon
     from hockey_bot.game import economy
@@ -176,6 +192,18 @@ def _bundle_picture() -> bytes:
     return rendering.render_summary(texts.offer_text("bs_bundle"), "offer")
 
 
+def _hw_bundle_picture() -> bytes:
+    from hockey_bot.bot import rendering, texts
+
+    return rendering.render_summary(texts.offer_text("hw_bundle"), "offer")
+
+
+def _hw_seller() -> str:
+    from hockey_bot.bot.keyboards import seller_url_for
+
+    return seller_url_for("hw_bundle")
+
+
 def _button(text: str, url: str | None = None, action: str | None = None) -> InlineKeyboardButton:
     if url:
         return InlineKeyboardButton(text=text, url=url)
@@ -244,6 +272,17 @@ POSTS: tuple[Post, ...] = (
         creators_text,
         lambda bot: [_button("Открыть «Креаторы»", action="creators")],
         lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+    ),
+    # Halloween early access at the new price (480 ₽), sold by the seller: players, chat, channel
+    Post(
+        "hw_bundle_480",
+        _hw_bundle_picture,
+        halloween_bundle_post_text,
+        lambda bot: [
+            _button("Купить", url=_hw_seller()),
+            _button("Что в наборе", action="offer_hw_bundle"),
+        ],
+        lambda bot: [_button("Купить", url=_hw_seller())],
     ),
     # «Неделя подарков»: players only, the moment the first gift opens (13.10 12:00 MSK).
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.

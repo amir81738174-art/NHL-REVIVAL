@@ -203,6 +203,16 @@ async def give_bs_bundle(
     return user, await bashkortostan.grant_bundle(session, user, f"admin:{action.id}")
 
 
+async def give_pass(session: AsyncSession, admin_tg_id: int, ref: str, now) -> tuple[User, bool]:
+    """FACEOFF Pass+ of the current season by hand (sold by the seller until payments are on).
+    False if the player has it already: a repeated command gives nothing."""
+    from hockey_bot.game import nhlpass
+
+    user = await find_user(session, ref)
+    action = await audit(session, admin_tg_id, "give_pass", user.id, {})
+    return user, await nhlpass.grant_pass(session, user.id, now, {"admin_action": action.id})
+
+
 async def give_hw_bundle(
     session: AsyncSession, admin_tg_id: int, ref: str
 ) -> tuple[User, list[str]]:

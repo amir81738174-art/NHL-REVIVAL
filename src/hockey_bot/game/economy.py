@@ -189,10 +189,9 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
     if level in PASS_PLUS_TOTW_LEVELS:
         return "card", "totw"
     if level in PASS_PLUS_PICK_LEVELS:
-        return "pack", "pick75"
-    if level % 2 == 0:
-        return "lineup_xp", 300
-    return "coins", 500
+        return "pack", "pick75"  # a card the player chooses himself from the full list
+    # no coins on the paid track (it is sold for money): card XP for the line instead
+    return "lineup_xp", 300
 
 
 # --- FACEOFF+ subscription (like GTA+): every part of the game a little better -----------------
@@ -512,7 +511,7 @@ HW_FINAL_WIN_COINS = 300  # everyone who beat the Fog King at least once
 HW_LEGEND_TEMPLATE = "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK"
 # Halloween early access, on sale a week before the start: 2 Haunted Ice cards the player chooses,
 # an exclusive card (only in this bundle), the Halloween theme and candles. Nothing random.
-HW_BUNDLE_PRICE_RUB = 800
+HW_BUNDLE_PRICE_RUB = 480  # was 800; the same cut as «Земля Салавата» (500 → 300)
 HW_BUNDLE_SALE = ("2026-10-10T21:00:00+00:00", HALLOWEEN_EVENT_END)  # 11.10 00:00 MSK – 02.11
 HW_BUNDLE_PICKS = 2
 HW_BUNDLE_EXCLUSIVE: str | None = (
@@ -608,7 +607,7 @@ SP_BUNDLE_BLUEPRINTS = 3
 # «Земля Салавата»: two exclusive fire cards (only in this bundle), the Bashkortostan theme and
 # coins. Not tied to an event. Nothing random.
 BS_BUNDLE_TITLE = "Земля Салавата"
-BS_BUNDLE_PRICE_RUB = 500
+BS_BUNDLE_PRICE_RUB = 300  # was 500
 BS_BUNDLE_SALE = ("2026-10-11T21:00:00+00:00", "2026-11-30T21:00:00+00:00")  # 12.10 – 30.11 MSK
 BS_BUNDLE_EXCLUSIVES: tuple[str, ...] = (
     "bashkortostan_exclusive:NHL_TAMPA_BAY_88_VASILEVSKIY",
@@ -686,6 +685,15 @@ GIFT_WEEK: tuple[tuple[str, object], ...] = (
 # until payments are on, «Купить» opens a chat with the seller with this text typed in
 BS_BUNDLE_SELLER = "IMAGOD3"
 BS_BUNDLE_SELLER_TEXT = "Привет. Хочу купить башкирский бандл!"
+# FACEOFF Pass+ alone (without FACEOFF+), for the current pass season; sold by hand like the
+# bundles until the provider is on, given with /give_pass. Nothing random and no coins in it.
+PASS_PLUS_PRICE_RUB = 500
+# what «Купить» types in the chat with the seller, per offer sold by hand
+SELLER_TEXTS = {
+    "bs_bundle": BS_BUNDLE_SELLER_TEXT,
+    "hw_bundle": "Привет. Хочу купить набор «Хэллоуин · Ранний доступ»!",
+    "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
+}
 
 
 # --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------

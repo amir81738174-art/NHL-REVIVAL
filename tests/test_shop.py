@@ -123,15 +123,15 @@ async def test_daily_gift_is_a_calendar(session_factory):
 
 def test_shop_screens_render(monkeypatch):
     when = datetime(2026, 10, 12, tzinfo=UTC)
-    # only the hand-sold bundle is shown while the payment provider is off
-    assert [o.code for o in shop.offers(when)] == ["bs_bundle"]
-    assert "Ранний доступ" not in str(keyboards.halloween(False, False, "on"))
+    # only what the seller sells by hand is shown while the payment provider is off
+    assert [o.code for o in shop.offers(when)] == ["bs_bundle", "pass_plus", "hw_bundle"]
+    assert "offer_hw_bundle" in str(keyboards.halloween(False, False, "on"))
     monkeypatch.setattr(economy, "PAYMENTS_ON", True)
     offers = shop.offers(when)
-    assert [o.code for o in offers] == ["bs_bundle", "hw_bundle", "plus"]
-    for code in ("hw_bundle", "sp_bundle", "bs_bundle", "plus", "cap_hit"):
+    assert [o.code for o in offers] == ["bs_bundle", "pass_plus", "hw_bundle", "plus"]
+    for code in ("hw_bundle", "sp_bundle", "bs_bundle", "pass_plus", "plus", "cap_hit"):
         assert rendering.render_summary(texts.offer_text(code), "offer")[:2] == b"\xff\xd8"
-        assert "доступно позже" in str(keyboards.offer(code)) or code == "plus"
+        assert "доступно позже" in str(keyboards.offer(code)) or code in ("plus", "pass_plus")
     assert "больше" in texts.plus_text(None)
 
 
