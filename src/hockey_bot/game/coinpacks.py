@@ -22,7 +22,7 @@ from hockey_bot.db.models import CardTemplate
 from hockey_bot.game import economy
 from hockey_bot.game.cards import OwnedCard, add_card
 from hockey_bot.game.errors import AlreadyDone, GameError
-from hockey_bot.game.ledger import change_coins, lock_user
+from hockey_bot.game.ledger import change_coins, grant_once, lock_user
 
 TIER_ORDER = ("common", "rare", "elite", "totw", "tots")  # from the weakest
 _SYSTEM = random.SystemRandom()
@@ -92,13 +92,17 @@ async def open_pack(
     kind: str,
     key: str,
     rng: random.Random | None = None,
+    free: bool = False,
 ) -> Opened:
     pack = economy.COIN_PACKS.get(kind)
     if pack is None:
         raise GameError("Такого пака нет.")
     rng = rng or _SYSTEM
     user = await lock_user(session, user_id)
-    if not await change_coins(session, user.id, -pack["price"], "coin_pack", f"cpack:{key}"):
+    if free:  # a reward (an event step): once per key, no charge
+        if not await grant_once(session, user.id, f"cpack:{key}", {"kind": kind}):
+            raise AlreadyDone("Этот пак уже открыт.")
+    elif not await change_coins(session, user.id, -pack["price"], "coin_pack", f"cpack:{key}"):
         raise AlreadyDone("Этот пак уже открыт.")
     tiers = [roll_tier(kind, rng) for _ in range(pack["cards"])]
     pity_used = False
@@ -118,4 +122,5 @@ async def open_pack(
         tpl = rng.choice(pools[tier])
         cards.append(await add_card(session, user.id, tpl.id, source=f"cpack:{kind}"[:48]))
     await session.flush()
-    return Opened(kind, cards, tiers, pack["price"], pity_used, pity_left(user.pack_pity))
+    price = 0 if free else pack["price"]
+    return Opened(kind, cards, tiers, price, pity_used, pity_left(user.pack_pity))

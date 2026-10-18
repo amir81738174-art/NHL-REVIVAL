@@ -563,6 +563,17 @@ async def _start(session: AsyncSession, tournament: Tournament, now: datetime) -
         entry.seed = number
     tournament.players = len(confirmed)
     tournament.status = "running"
+    if tournament.kind == "daily":  # «Охота за элитой»: tokens for playing the evening cup
+        from hockey_bot.game import hunt
+
+        for entry in confirmed:
+            await hunt.add(
+                session,
+                entry.user_id,
+                economy.HUNT_TOKENS_CUP,
+                f"hunt:cup:{tournament.id}",
+                now,
+            )
     bracket = bracket_size(len(confirmed))
     total = rounds_of(bracket)
     by_seed = {e.seed: e.user_id for e in confirmed}
@@ -770,6 +781,12 @@ async def _finish(session: AsyncSession, tournament: Tournament, now: datetime) 
         )
         if place and place <= 3:
             standings.append({"place": place, "user_id": user.id})
+        if place == 1 and tournament.kind == "daily":
+            from hockey_bot.game import hunt
+
+            await hunt.add(
+                session, user.id, economy.HUNT_TOKENS_CUP_WIN, f"hunt:cupwin:{tournament.id}", now
+            )
     if creator is None:  # the daily cup has no host
         await session.flush()
         return

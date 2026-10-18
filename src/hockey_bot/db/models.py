@@ -853,3 +853,16 @@ class Notice(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(default=dict)
     created_at: Mapped[datetime] = _now()
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class HuntTokens(Base):
+    """«Охота за элитой»: tokens of a player (one row per player, upserted)."""
+
+    __tablename__ = "hunt_tokens"
+    __table_args__ = (Index("ix_hunt_tokens_rank", "tokens", "reached_at"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reached_at: Mapped[datetime] = _now()  # when the current number was reached (ties)

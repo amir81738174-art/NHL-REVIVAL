@@ -109,3 +109,10 @@ class CPackCb(CallbackData, prefix="cpk"):
     action: str  # buy
     kind: str = ""
     key: str = ""
+
+
+class HuntCb(CallbackData, prefix="hunt"):
+    """«Охота за элитой»: claim a reached step (`step` = its number of tokens)."""
+
+    action: str  # claim
+    step: int = 0

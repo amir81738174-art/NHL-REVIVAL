@@ -1008,3 +1008,21 @@ DAILY_TOURNAMENT_PRIZES: dict[int, tuple[tuple[str, object], ...]] = {
     3: (("coins", 600),),
     5: (("coins", 300),),  # places 5–8
 }
+
+
+# --- Event «Охота за элитой»: tokens for playing, steps with free packs, top-10 ------------------
+HUNT_TITLE = "Охота за элитой"
+HUNT_START = "2026-10-20T21:00:00+00:00"  # 21.10 00:00 MSK
+HUNT_END = "2026-10-27T21:00:00+00:00"  # 28.10 00:00 MSK (7 days)
+HUNT_TOKENS_WIN = 1  # a rewarded ranked win
+HUNT_TOKENS_CUP = 3  # played in «Вечерний кубок FACEOFF»
+HUNT_TOKENS_CUP_WIN = 10  # won it
+# (tokens, reward kind, value): coins, or a free pack with chances (coin pack kind)
+HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
+    (5, "coins", 300),
+    (15, "coin_pack", "common"),
+    (30, "coin_pack", "rare"),
+    (50, "coin_pack", "elite"),
+)
+HUNT_TOP = 10
+HUNT_TOP_REWARD: tuple[str, object] = ("card", "tots")  # a Team of the Season card to choose

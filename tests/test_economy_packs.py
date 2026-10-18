@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 
 from hockey_bot.db.models import CoinLedger, Notice, Tournament, User, UserCard
 from hockey_bot.game import coinpacks, economy, tournaments
-from hockey_bot.game.errors import AlreadyDone, NotEnoughCoins
+from hockey_bot.game.errors import AlreadyDone, GameError, NotEnoughCoins
 
 from .test_creators import live_now, veteran
 from .test_game_services import TIMING, new_player, play_match_to_end
@@ -106,7 +106,7 @@ def test_next_daily_start():
 
 
 @pytest.mark.db
-async def test_daily_cup_once_reminder_prizes_no_host(session_factory):
+async def test_daily_cup_once_reminder_prizes_no_host(session_factory, hunt_now):
     sf = session_factory
     now = live_now()
     start = tournaments.next_daily_start(now)
@@ -159,6 +159,14 @@ async def test_daily_cup_once_reminder_prizes_no_host(session_factory):
         prize = dict(economy.DAILY_TOURNAMENT_PRIZES[1])["coins"]
         assert paid == prize + economy.TOURNAMENT_PARTICIPATION[1]
         assert not (await s.scalars(select(Notice).where(Notice.kind == "t_report"))).all()
+        # «Охота за элитой»: 3 tokens for playing the cup, 10 more for winning it, plus wins
+        from hockey_bot.game import hunt
+
+        assert await hunt.tokens_of(s, champion) >= (
+            economy.HUNT_TOKENS_CUP + economy.HUNT_TOKENS_CUP_WIN
+        )
+        loser = next(e.user_id for e in await tournaments.entries(s, tid) if e.place == 3)
+        assert await hunt.tokens_of(s, loser) >= economy.HUNT_TOKENS_CUP
         # the next evening's cup already exists
         assert (
             await s.scalar(
@@ -181,3 +189,61 @@ async def test_totw_and_tots_come_from_their_collections(session_factory):
         assert opened.tiers == ["tots"] * 3
         assert {c.collection for c in opened.cards} == {"tots"}
         assert (await s.get(User, uid)).pack_pity == 0  # better than elite resets the pity
+
+
+# --- «Охота за элитой» --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def hunt_now(monkeypatch):
+    from hockey_bot.game import hunt
+
+    now = datetime.now(UTC)
+    monkeypatch.setattr(hunt, "START", now - timedelta(days=1))
+    monkeypatch.setattr(hunt, "END", now + timedelta(days=6))
+    return now
+
+
+@pytest.mark.db
+async def test_hunt_tokens_steps_and_top(session_factory, hunt_now, monkeypatch):
+    from hockey_bot.game import hunt
+    from hockey_bot.game.matches import create_match
+
+    sf = session_factory
+    a, b = await new_player(sf, 8301), await new_player(sf, 8302)
+    # a ranked win gives a token; a friendly win does not
+    for mode in ("ranked", "friendly"):
+        async with sf() as s, s.begin():
+            match = await create_match(s, a, b, mode, TIMING, hunt_now)
+        await play_match_to_end(sf, match.id, hunt_now)
+    async with sf() as s:
+        total = await hunt.tokens_of(s, a) + await hunt.tokens_of(s, b)
+        assert total == 1  # exactly one ranked winner
+    # keyed: the same key never counts twice; outside the dates nothing counts
+    async with sf() as s, s.begin():
+        assert await hunt.add(s, a, 10, "hunt:test:1", hunt_now)
+        assert not await hunt.add(s, a, 10, "hunt:test:1", hunt_now)
+        assert not await hunt.add(s, a, 10, "hunt:test:2", hunt.END + timedelta(seconds=1))
+    async with sf() as s, s.begin():
+        tokens = await hunt.tokens_of(s, a)
+        assert tokens >= 10
+        got = await hunt.claim(s, a, 5, hunt_now)
+        assert got == 300
+    with pytest.raises(AlreadyDone):
+        async with sf() as s, s.begin():
+            await hunt.claim(s, a, 5, hunt_now)
+    async with sf() as s, s.begin():
+        await hunt.add(s, a, 10, "hunt:test:3", hunt_now)
+        opened = await hunt.claim(s, a, 15, hunt_now)  # a free «Обычный пак»
+        assert opened.price == 0 and len(opened.cards) == 3
+    with pytest.raises(GameError):  # 30 not reached
+        async with sf() as s, s.begin():
+            await hunt.claim(s, a, 30, hunt_now)
+    # after the end the top is rewarded once
+    monkeypatch.setattr(hunt, "END", hunt_now - timedelta(seconds=1))
+    async with sf() as s, s.begin():
+        winners = await hunt.finish(s, hunt_now)
+        assert winners and winners[0].user_id == a
+        assert await hunt.finish(s, hunt_now) is None
+    async with sf() as s:
+        assert await s.scalar(select(func.count()).where(Notice.kind == "hunt_top")) == len(winners)

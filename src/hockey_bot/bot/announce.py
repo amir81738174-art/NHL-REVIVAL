@@ -132,6 +132,36 @@ def _creators_picture() -> bytes:
     return render_announce()
 
 
+def hunt_text() -> str:
+    """«Охота за элитой»: the start post (players, the chat, the channel)."""
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import hunt
+
+    end = (hunt.END + timedelta(hours=3) - timedelta(minutes=1)).strftime("%d.%m")
+    steps = " · ".join(
+        f"{n} — {f'{v} монет' if k == 'coins' else economy.COIN_PACKS[str(v)]['title']}"
+        for n, k, v in economy.HUNT_STEPS
+    )
+    return (
+        icon("trophy", "🎯")
+        + f"<b>Ивент «{economy.HUNT_TITLE}» — до {end}</b>\n\n"
+        + "Неделя охоты: играйте и собирайте жетоны.\n"
+        + f"• победа в рейтинговом матче — {economy.HUNT_TOKENS_WIN}\n"
+        + f"• «Вечерний кубок FACEOFF» в 21:00 МСК — {economy.HUNT_TOKENS_CUP}, "
+        + f"победа в нём — {economy.HUNT_TOKENS_CUP_WIN}\n\n"
+        + f"Ступени: {steps}.\n"
+        + f"Топ-{economy.HUNT_TOP} охотников получает карту Team of the Season на выбор.\n\n"
+        + "Новое в магазине — «Паки с шансами» с Team of the Week и Team of the Season. "
+        + "Только за монеты из матчей."
+    )
+
+
+def _hunt_picture() -> bytes:
+    from hockey_bot.bot.rendering import render_summary
+
+    return render_summary(hunt_text(), "screen")
+
+
 GIFT_ICONS = {
     "coins": ("coin", "🪙"),
     "pack": ("packs", "🎁"),
@@ -253,6 +283,15 @@ POSTS: tuple[Post, ...] = (
         gift_week_text,
         lambda bot: [_button("Забрать подарок", action="packs")],
         at=economy.GIFT_WEEK_START,
+    ),
+    # «Охота за элитой»: players, the chat and the channel at the start
+    Post(
+        "hunt_start",
+        _hunt_picture,
+        hunt_text,
+        lambda bot: [_button("Открыть ивент", action="hunt")],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        at=economy.HUNT_START,
     ),
 )
 

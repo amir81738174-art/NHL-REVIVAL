@@ -1,4 +1,5 @@
-"""Packs for coins with chances (pity counter per player) and the daily FACEOFF tournament.
+"""Packs for coins with chances (pity counter per player), the daily FACEOFF tournament and the
+tokens of the event «Охота за элитой».
 
 Revision ID: 0029
 Revises: 0026
@@ -44,7 +45,24 @@ def upgrade() -> None:
     )
 
 
+    op.create_table(
+        "hunt_tokens",
+        sa.Column(
+            "user_id",
+            sa.BigInteger,
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
+        sa.Column("tokens", sa.Integer, nullable=False, server_default="0"),
+        sa.Column(
+            "reached_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+    )
+    op.create_index("ix_hunt_tokens_rank", "hunt_tokens", ["tokens", "reached_at"])
+
+
 def downgrade() -> None:
+    op.drop_table("hunt_tokens")
     op.drop_index("uq_tournaments_daily_start", table_name="tournaments")
     op.execute("DELETE FROM tournaments WHERE kind = 'daily'")
     op.drop_constraint("tournament_owner", "tournaments", type_="check")

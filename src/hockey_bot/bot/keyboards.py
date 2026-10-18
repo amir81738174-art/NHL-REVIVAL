@@ -68,6 +68,17 @@ def _event_buttons(now) -> list:
     from hockey_bot.game import community, halloween
 
     found = []
+    from hockey_bot.game import hunt
+
+    if hunt.is_visible(now):
+        found.append(
+            _btn(
+                "Охота за элитой",
+                MenuCb(action="hunt"),
+                "trophy",
+                "success" if hunt.is_active(now) else None,
+            )
+        )
     if community.is_visible(now):
         found.append(
             _btn(
