@@ -334,7 +334,7 @@ class TelegramNotifier:
         markup = None
         if kind == "creator_approved":
             markup = ckb.to_panel()
-        elif kind == "t_checkin":
+        elif kind in ("t_checkin", "t_remind"):
             markup = ckb.checkin(t.id)
         elif kind in ("t_started", "t_out", "t_result"):
             markup = ckb.to_tournament(t.id)

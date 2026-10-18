@@ -139,7 +139,7 @@ def play_more() -> InlineKeyboardMarkup:
             if career.is_open(now)
             else []
         ),
-        [_btn("Турниры креаторов", CrCb(action="tlist"), "challenge", "success")],
+        [_btn("Турниры", CrCb(action="tlist"), "challenge", "success")],
     ]
     rows += [[b] for b in _event_buttons(now)]  # event names are long: one per row
     rows += [
@@ -1143,6 +1143,7 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     for pack_id, title in unopened:
         kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
     kb.row(_btn("Карты на выбор за монеты", MenuCb(action="shop_tiers"), "cards"))
+    kb.row(_btn("Паки с шансами", MenuCb(action="cpacks"), "packs", "success"))
     # what used to sit in the main menu: the pass, the subscription, credits, themes, promo codes
     kb.row(
         _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),

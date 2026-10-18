@@ -40,7 +40,7 @@ def place_name(place: int | None) -> str:
 
 
 def handle(creator: Creator | None) -> str:
-    return escape(creator.handle) if creator else "креатор"
+    return escape(creator.handle) if creator else "FACEOFF"
 
 
 def rewards_line(rewards) -> str:
@@ -291,9 +291,9 @@ def tournament(
     if t.status == "cancelled" and t.cancel_reason:
         lines.append(f"Причина: {escape(t.cancel_reason)}")
     prizes = (
-        tournaments.planned_prizes(t.size)
+        tournaments.planned_prizes(t.size, t.kind)
         if t.status in tournaments.OPEN
-        else (tournaments.prize_table(t.players))
+        else tournaments.planned_prizes(t.players, t.kind)
     )
     lines += ["", icon("gift", "🎁") + "<b>Призы</b>"]
     for place, rewards in sorted(prizes.items()):
@@ -383,7 +383,7 @@ def bracket(b: tournaments.Bracket) -> str:
 
 def tournament_post(t: Tournament, creator: Creator | None, link: str) -> str:
     """Announcement for the creator's channel: forward it as is."""
-    first = tournaments.planned_prizes(t.size).get(1, ())
+    first = tournaments.planned_prizes(t.size, t.kind).get(1, ())
     return "\n".join(
         [
             icon("challenge", "⚔️") + f"<b>Турнир {escape(t.title)}</b>",
@@ -630,6 +630,13 @@ def notice(
             icon("help", "❓") + "<b>Заявка в креаторы отклонена</b>\n\n"
             f"Можно подать новую через {economy.CREATOR_APPLY_COOLDOWN_DAYS} дней — когда канал "
             "подрастёт. Спасибо, что играете в FACEOFF!"
+        )
+    if kind == "t_remind":
+        return (
+            icon("challenge", "⚔️") + f"<b>{title}: старт через "
+            f"{economy.DAILY_TOURNAMENT_REMIND_MINUTES} минут</b>\n\n"
+            "Вы записаны, но ещё не подтвердили участие. Нажмите «Подтвердить участие» — "
+            "иначе турнир начнётся без вас."
         )
     if kind == "t_checkin":
         return (

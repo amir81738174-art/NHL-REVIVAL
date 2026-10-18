@@ -100,3 +100,12 @@ class CrCb(CallbackData, prefix="cr"):
     action: str
     ref: int = 0
     val: str = ""
+
+
+class CPackCb(CallbackData, prefix="cpk"):
+    """Packs for coins with chances: buy one (`key` is a one-time token: a double press never
+    charges twice)."""
+
+    action: str  # buy
+    kind: str = ""
+    key: str = ""

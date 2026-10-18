@@ -19,6 +19,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -77,6 +78,10 @@ class User(Base):
     theme: Mapped[str | None] = mapped_column(String(32))
     # credits (earned by playing) and the road card they are saved for
     credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    # packs for coins: packs opened in a row without an elite card (the pity counter)
+    pack_pity: Mapped[int] = mapped_column(
+        SmallInteger, default=0, server_default="0", nullable=False
+    )
     credit_target: Mapped[str | None] = mapped_column(String(64))
     check_fails: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     match_block_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -725,11 +730,21 @@ class Tournament(Base):
             name="tournament_status",
         ),
         CheckConstraint("size IN (8, 16, 32)", name="tournament_size"),
+        CheckConstraint("kind IN ('creator','daily')", name="tournament_kind"),
+        CheckConstraint("(kind = 'daily') = (creator_id IS NULL)", name="tournament_owner"),
         Index("ix_tournaments_status", "status", "starts_at"),
+        Index(
+            "uq_tournaments_daily_start",
+            "starts_at",
+            unique=True,
+            postgresql_where=text("kind = 'daily'"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    creator_id: Mapped[int] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"))
+    # creator: made by an official creator; daily: the FACEOFF evening cup (no creator)
+    kind: Mapped[str] = mapped_column(String(12), default="creator", server_default="creator")
+    creator_id: Mapped[int | None] = mapped_column(ForeignKey("creators.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(String(64))
     size: Mapped[int] = mapped_column(SmallInteger)
     rule: Mapped[str] = mapped_column(String(16))  # open | ovr75 | nhl | khl
@@ -739,6 +754,7 @@ class Tournament(Base):
     )
     players: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

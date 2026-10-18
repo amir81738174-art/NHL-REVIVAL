@@ -969,3 +969,40 @@ SUPPORT_MONTH_TOP: tuple[tuple[tuple[str, object], ...], ...] = (
 )
 SUPPORT_FAN_MIN_POINTS = 20
 SUPPORT_FAN_REWARD = (("pack", "pick74"),)
+
+
+# --- Packs for coins with chances (only coins earned by playing; never sold for money) ---------
+# Every card of a pack is drawn by its own roll: first the tier by the pack's odds (shown to the
+# player in full), then a card of that tier. Pools are the usual pack cards by base OVR (stand-ins
+# until the pack series is drawn). Pity: a pack after PACK_PITY_EVERY - 1 packs in a row without
+# an elite card always has one; the counter is shown in the shop.
+PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collection, min, max OVR)
+    "common": ("обычная", "default", 65, 69),
+    "rare": ("редкая", "default", 70, 72),
+    "elite": ("элитная", "default", 73, 75),
+}
+COIN_PACKS: dict[str, dict] = {  # odds per card, in percent; they add up to 100
+    "common": {"title": "Обычный пак", "price": 450, "cards": 3,
+               "odds": {"common": 80, "rare": 18, "elite": 2}},
+    "rare": {"title": "Редкий пак", "price": 1200, "cards": 3,
+             "odds": {"common": 40, "rare": 50, "elite": 10}},
+    "elite": {"title": "Элитный пак", "price": 3000, "cards": 3,
+              "odds": {"common": 0, "rare": 70, "elite": 30}},
+}  # fmt: skip
+PACK_PITY_TIER = "elite"
+PACK_PITY_EVERY = 10  # the 10th pack in a row without an elite card has one for sure
+
+
+# --- Daily tournament of FACEOFF (no creator): every day at 21:00 MSK, free --------------------
+DAILY_TOURNAMENT_HOUR_MSK = 21
+DAILY_TOURNAMENT_SIZE = 16
+DAILY_TOURNAMENT_RULE = "open"
+DAILY_TOURNAMENT_TITLE = "Вечерний кубок FACEOFF"
+DAILY_TOURNAMENT_REMIND_MINUTES = 10  # a reminder to every entrant before the start
+# places -> rewards (same kinds as creator tournaments: coins, pack, card, totw)
+DAILY_TOURNAMENT_PRIZES: dict[int, tuple[tuple[str, object], ...]] = {
+    1: (("coins", 1500), ("pack", "pick74")),
+    2: (("coins", 1000),),
+    3: (("coins", 600),),
+    5: (("coins", 300),),  # places 5–8
+}

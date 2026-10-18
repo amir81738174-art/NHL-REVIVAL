@@ -1,0 +1,164 @@
+"""Packs for coins with chances (odds, a charge once per press, pity) and the daily FACEOFF cup
+(one per evening, reminders, its own prizes, no host)."""
+
+from __future__ import annotations
+
+import random
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import func, select, update
+
+from hockey_bot.db.models import CoinLedger, Notice, Tournament, User, UserCard
+from hockey_bot.game import coinpacks, economy, tournaments
+from hockey_bot.game.errors import AlreadyDone, NotEnoughCoins
+
+from .test_creators import live_now, veteran
+from .test_game_services import TIMING, new_player, play_match_to_end
+
+
+def test_odds_add_up_and_are_shown():
+    for kind, pack in economy.COIN_PACKS.items():
+        assert sum(pack["odds"].values()) == 100, kind
+        assert set(pack["odds"]) <= set(economy.PACK_TIERS)
+    assert coinpacks.odds_text("common") == "обычная 80 % · редкая 18 % · элитная 2 %"
+    assert "обычная" not in coinpacks.odds_text("elite")  # 0 % is not shown
+
+
+def test_rolls_follow_the_odds():
+    rng = random.Random(7)
+    got = [coinpacks.roll_tier("rare", rng) for _ in range(20000)]
+    share = {t: got.count(t) / len(got) for t in coinpacks.TIER_ORDER}
+    for tier, percent in economy.COIN_PACKS["rare"]["odds"].items():
+        assert abs(share[tier] * 100 - percent) < 1.5, (tier, share[tier])
+
+
+async def _rich(sf, tg_id: int, coins: int = 100_000) -> int:
+    uid = await new_player(sf, tg_id)
+    async with sf() as s, s.begin():
+        await s.execute(update(User).where(User.id == uid).values(coins=coins))
+    return uid
+
+
+@pytest.mark.db
+async def test_open_pack_charges_once_and_gives_cards_of_the_tiers(session_factory):
+    sf = session_factory
+    uid = await _rich(sf, 8101, coins=1000)
+    async with sf() as s:
+        before = await s.scalar(select(func.count()).where(UserCard.user_id == uid))
+    async with sf() as s, s.begin():
+        opened = await coinpacks.open_pack(s, uid, "common", f"{uid}:k1", random.Random(1))
+    assert len(opened.cards) == 3 and opened.price == economy.COIN_PACKS["common"]["price"]
+    for card, tier in zip(opened.cards, opened.tiers, strict=True):
+        _, _, low, high = economy.PACK_TIERS[tier]
+        assert low <= card.base_ovr <= high
+    with pytest.raises(AlreadyDone):  # the same button pressed again
+        async with sf() as s, s.begin():
+            await coinpacks.open_pack(s, uid, "common", f"{uid}:k1", random.Random(1))
+    with pytest.raises(NotEnoughCoins):  # 1000 - 450 = 550 < 1200
+        async with sf() as s, s.begin():
+            await coinpacks.open_pack(s, uid, "rare", f"{uid}:k2", random.Random(1))
+    async with sf() as s:
+        user = await s.get(User, uid)
+        assert user.coins == 1000 - economy.COIN_PACKS["common"]["price"]
+        assert await s.scalar(select(func.count()).where(UserCard.user_id == uid)) == before + 3
+        charges = await s.scalar(
+            select(func.count()).where(
+                CoinLedger.user_id == uid, CoinLedger.source_key.like("cpack:%")
+            )
+        )
+        assert charges == 1
+
+
+class AlwaysCommon(random.Random):
+    def random(self) -> float:  # the lowest roll: the first tier with a chance
+        return 0.0
+
+
+@pytest.mark.db
+async def test_pity_gives_an_elite_card_every_n_packs(session_factory):
+    sf = session_factory
+    uid = await _rich(sf, 8102)
+    tiers = []
+    for i in range(economy.PACK_PITY_EVERY * 2):
+        async with sf() as s, s.begin():
+            opened = await coinpacks.open_pack(s, uid, "common", f"{uid}:p{i}", AlwaysCommon())
+        tiers.append(opened.tiers)
+        if i < economy.PACK_PITY_EVERY - 1:
+            assert opened.pity_left == economy.PACK_PITY_EVERY - 1 - i
+    # packs 10 and 20 have exactly one elite card (the guarantee), the others none
+    with_elite = [i + 1 for i, t in enumerate(tiers) if "elite" in t]
+    assert with_elite == [economy.PACK_PITY_EVERY, economy.PACK_PITY_EVERY * 2]
+    assert all(t.count("elite") == 1 for t in tiers if "elite" in t)
+    async with sf() as s:
+        assert (await s.get(User, uid)).pack_pity == 0
+
+
+def test_next_daily_start():
+    msk = timedelta(hours=3)
+    noon = datetime(2026, 10, 20, 12, 0, tzinfo=UTC) - msk  # 12:00 MSK
+    assert tournaments.next_daily_start(noon) + msk == datetime(2026, 10, 20, 21, tzinfo=UTC)
+    late = datetime(2026, 10, 20, 20, 50, tzinfo=UTC) - msk  # 20:50 MSK: too late to join
+    assert tournaments.next_daily_start(late) + msk == datetime(2026, 10, 21, 21, tzinfo=UTC)
+
+
+@pytest.mark.db
+async def test_daily_cup_once_reminder_prizes_no_host(session_factory):
+    sf = session_factory
+    now = live_now()
+    start = tournaments.next_daily_start(now)
+    async with sf() as s, s.begin():
+        await tournaments.ensure_daily(s, now)
+        await tournaments.ensure_daily(s, now)  # idempotent
+    async with sf() as s:
+        daily = (await s.scalars(select(Tournament).where(Tournament.kind == "daily"))).all()
+        assert len(daily) == 1 and daily[0].creator_id is None
+        assert daily[0].size == economy.DAILY_TOURNAMENT_SIZE and daily[0].starts_at == start
+        tid = daily[0].id
+    # matches take created_at from the database clock: play the cup an hour from now
+    start = now + timedelta(hours=1)
+    async with sf() as s, s.begin():
+        await s.execute(update(Tournament).where(Tournament.id == tid).values(starts_at=start))
+    players = [await veteran(sf, 8200 + i, rating=1500 - i * 10) for i in range(4)]
+    async with sf() as s, s.begin():
+        for uid in players:
+            await tournaments.join(s, await s.get(User, uid), tid, now)
+    # check-in at 15 minutes; two confirm; at 10 minutes the other two get one reminder
+    async with sf() as s, s.begin():
+        await tournaments.tick(s, TIMING, start - timedelta(minutes=14))
+        for uid in players[:2]:
+            await tournaments.confirm(s, await s.get(User, uid), tid, start - timedelta(minutes=14))
+    for _ in range(2):
+        async with sf() as s, s.begin():
+            await tournaments.tick(s, TIMING, start - timedelta(minutes=9))
+    async with sf() as s, s.begin():
+        reminded = (await s.scalars(select(Notice.user_id).where(Notice.kind == "t_remind"))).all()
+        assert sorted(reminded) == sorted(players[2:])
+        for uid in players[2:]:
+            await tournaments.confirm(s, await s.get(User, uid), tid, start - timedelta(minutes=9))
+    # the cup is played like any tournament and pays DAILY_TOURNAMENT_PRIZES, no host report
+    async with sf() as s, s.begin():
+        result = await tournaments.tick(s, TIMING, start)
+    for match_id in result.started_matches:
+        await play_match_to_end(sf, match_id, start)
+    async with sf() as s, s.begin():
+        final = await tournaments.tick(s, TIMING, start + timedelta(minutes=5))
+    await play_match_to_end(sf, final.started_matches[0], start + timedelta(minutes=5))
+    async with sf() as s:
+        t = await s.get(Tournament, tid)
+        assert t.status == "finished"
+        champion = next(e.user_id for e in await tournaments.entries(s, tid) if e.place == 1)
+        paid = await s.scalar(
+            select(func.sum(CoinLedger.delta)).where(
+                CoinLedger.user_id == champion, CoinLedger.source_key.like(f"tour:{tid}:%")
+            )
+        )
+        prize = dict(economy.DAILY_TOURNAMENT_PRIZES[1])["coins"]
+        assert paid == prize + economy.TOURNAMENT_PARTICIPATION[1]
+        assert not (await s.scalars(select(Notice).where(Notice.kind == "t_report"))).all()
+        # the next evening's cup already exists
+        assert (
+            await s.scalar(
+                select(func.count()).where(Tournament.kind == "daily", Tournament.id != tid)
+            )
+        ) == 1

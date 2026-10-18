@@ -15,6 +15,11 @@ points, coins, quests). A player still busy in another match after TOURNAMENT_WA
 loses the game by walkover; a match cancelled twice (stuck) goes to the higher seed. Advancing
 happens in the transaction that finishes the match (rewards.finalize_match → on_match_finished).
 
+The daily FACEOFF cup (kind «daily», no creator) is created by tick() for the next
+DAILY_TOURNAMENT_HOUR_MSK: one per start time (a partial unique index), free, the same bracket;
+DAILY_TOURNAMENT_REMIND_MINUTES before the start every entrant who has not confirmed yet gets a
+reminder. Its prizes are economy.DAILY_TOURNAMENT_PRIZES.
+
 Prizes depend on how many players really started (economy.TOURNAMENT_PRIZES); every reward
 goes through grant_once / change_coins / grant_pack with a key «tour:<id>:…», so a repeated
 finish pays nothing twice. Personal messages go through the notices outbox.
@@ -26,7 +31,8 @@ import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import (
@@ -93,14 +99,58 @@ def prize_table(players: int) -> dict[int, tuple[tuple[str, object], ...]]:
     return table
 
 
-def prizes_for(players: int, place: int) -> tuple[tuple[str, object], ...]:
+def prizes_for(players: int, place: int, kind: str = "creator") -> tuple[tuple[str, object], ...]:
+    if kind == "daily":
+        return economy.DAILY_TOURNAMENT_PRIZES.get(place, ())
     table = prize_table(players)
     return table.get(place, ())
 
 
-def planned_prizes(size: int) -> dict[int, tuple[tuple[str, object], ...]]:
+def planned_prizes(size: int, kind: str = "creator") -> dict[int, tuple[tuple[str, object], ...]]:
     """Prizes shown before the start: the table of a full bracket."""
+    if kind == "daily":
+        return dict(economy.DAILY_TOURNAMENT_PRIZES)
     return prize_table(size)
+
+
+# --- the daily FACEOFF cup ---------------------------------------------------------------------
+
+
+def next_daily_start(now: datetime) -> datetime:
+    """The next DAILY_TOURNAMENT_HOUR_MSK that is still open for joining (UTC)."""
+    local = now + MSK
+    slot = local.replace(hour=economy.DAILY_TOURNAMENT_HOUR_MSK, minute=0, second=0, microsecond=0)
+    if slot - local <= timedelta(minutes=economy.TOURNAMENT_CHECKIN_MINUTES):
+        slot += timedelta(days=1)
+    return slot - MSK
+
+
+async def ensure_daily(session: AsyncSession, now: datetime) -> None:
+    """Create the next evening cup if it does not exist yet (idempotent, safe for two bots)."""
+    starts_at = next_daily_start(now)
+    await session.execute(
+        insert(Tournament)
+        .values(
+            kind="daily",
+            creator_id=None,
+            title=economy.DAILY_TOURNAMENT_TITLE,
+            size=economy.DAILY_TOURNAMENT_SIZE,
+            rule=economy.DAILY_TOURNAMENT_RULE,
+            starts_at=starts_at,
+            status="registration",
+        )
+        .on_conflict_do_nothing(index_elements=["starts_at"], index_where=text("kind = 'daily'"))
+    )
+
+
+async def daily(session: AsyncSession, now: datetime) -> Tournament | None:
+    """The evening cup players can join now (or the one running)."""
+    return await session.scalar(
+        select(Tournament)
+        .where(Tournament.kind == "daily", Tournament.status.in_(LIVE))
+        .order_by(Tournament.starts_at)
+        .limit(1)
+    )
 
 
 # --- reading -----------------------------------------------------------------------------------
@@ -436,6 +486,24 @@ class TickResult:
 
 async def tick(session: AsyncSession, timing: Timing, now: datetime) -> TickResult:
     started: list[int] = []
+    await ensure_daily(session, now)
+    remind_at = now + timedelta(minutes=economy.DAILY_TOURNAMENT_REMIND_MINUTES)
+    for tournament in (
+        await session.scalars(
+            select(Tournament)
+            .where(
+                Tournament.kind == "daily",
+                Tournament.status.in_(OPEN),
+                Tournament.reminded_at.is_(None),
+                Tournament.starts_at <= remind_at,
+            )
+            .with_for_update(skip_locked=True)
+        )
+    ).all():
+        tournament.reminded_at = now
+        for entry in await entries(session, tournament.id):
+            if entry.confirmed_at is None:
+                await notices.push(session, entry.user_id, "t_remind", tournament_id=tournament.id)
     checkin_at = now + timedelta(minutes=economy.TOURNAMENT_CHECKIN_MINUTES)
     for tournament in (
         await session.scalars(
@@ -678,13 +746,13 @@ async def _finish_game(
 async def _finish(session: AsyncSession, tournament: Tournament, now: datetime) -> None:
     tournament.status = "finished"
     tournament.finished_at = now
-    creator = await session.get(Creator, tournament.creator_id)
+    creator = await session.get(Creator, tournament.creator_id) if tournament.creator_id else None
     standings: list[dict] = []
     for entry in await entries(session, tournament.id):
         user = await session.get(User, entry.user_id)
         got: list[str] = []
         place = entry.place
-        rewards = list(prizes_for(tournament.players, place)) if place else []
+        rewards = list(prizes_for(tournament.players, place, tournament.kind)) if place else []
         rewards.append(economy.TOURNAMENT_PARTICIPATION)
         for i, (kind, value) in enumerate(rewards):
             text = await creators.grant_reward(
@@ -702,6 +770,9 @@ async def _finish(session: AsyncSession, tournament: Tournament, now: datetime) 
         )
         if place and place <= 3:
             standings.append({"place": place, "user_id": user.id})
+    if creator is None:  # the daily cup has no host
+        await session.flush()
+        return
     if tournament.players >= 8:
         owner = await session.get(User, creator.user_id)
         kind, value = economy.TOURNAMENT_HOST_REWARD

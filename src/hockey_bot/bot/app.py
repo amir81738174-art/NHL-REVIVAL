@@ -138,6 +138,9 @@ def build_dispatcher(
     dp.include_router(tutorial.router.build())
     dp.include_router(sbc.router.build())
     dp.include_router(shop.router.build())
+    from hockey_bot.bot.handlers import coinpacks as coinpack_handlers
+
+    dp.include_router(coinpack_handlers.router.build())
     dp.include_router(trades.router.build())
     dp.include_router(fallback_router())
 
