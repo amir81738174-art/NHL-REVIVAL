@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import func, select, update
 
@@ -99,5 +101,20 @@ async def test_screen_renders(session_factory):
     cards = [_owned(UserCard(id=0, template_id=t.id, level=0, source=""), t) for t in tpls]
     assert rendering.render_cards(text, cards[::-1], "credits")[:2] == b"\xff\xd8"
     assert "cr_p_3" in str(keyboards.credits(view))
-    assert "Кредиты" in str(keyboards.main_menu())
+    assert "m:credits" in str(
+        keyboards.shop(
+            SimpleNamespace(
+                gift_ready=False,
+                gift_week=None,
+                transfer_gift=None,
+                plus_ready=False,
+                offers=[],
+                promo_left=None,
+                cards=[],
+                prices=[],
+                bought=set(),
+            ),
+            [],
+        )
+    )
     assert "Цель: McDavid" in str(keyboards.credits(view))

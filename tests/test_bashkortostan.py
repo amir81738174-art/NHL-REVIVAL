@@ -106,7 +106,7 @@ def test_event_screen_and_menu_button():
     with Image.open(BytesIO(rendering.render_summary(text, "bashkortostan"))) as image:
         assert image.width == rendering.WIDTH
     if bashkortostan.is_active():
-        assert "action=bs" in str(keyboards.main_menu()) or ":bs" in str(keyboards.main_menu())
+        assert "m:bs" in str(keyboards.play_more())
 
 
 @pytest.mark.db

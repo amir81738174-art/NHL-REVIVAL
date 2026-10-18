@@ -105,5 +105,5 @@ def test_hidden_before_release(monkeypatch):
 
     monkeypatch.setattr(economy, "CAREER_START", "2999-01-01T00:00:00+00:00")
     assert not career.is_open()
-    assert "Путь в Зал славы" not in str(keyboards.main_menu())
+    assert "Путь в Зал славы" not in str(keyboards.play_more())
     assert "top_career" not in str(keyboards.tops("top"))

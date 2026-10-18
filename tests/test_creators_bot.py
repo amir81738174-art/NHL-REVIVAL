@@ -45,8 +45,9 @@ async def test_application_panel_tournament_and_giveaway(session_factory):
         await make_veteran(session_factory, 311)
         await make_veteran(session_factory, 322)
 
-        # the menu button opens the hub; a player applies in two messages
+        # «Ещё…» in the menu opens the hub; a player applies in two messages
         await anna.send("/menu")
+        await anna.press_button("m:more")
         await anna.press_button("m:creators")
         hub = tg.last(311)
         assert hub.photo and "Креаторы FACEOFF" in hub.text

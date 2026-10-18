@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
@@ -94,7 +95,22 @@ def test_menu_button_and_post_code():
     from hockey_bot.bot import keyboards
     from hockey_bot.bot.handlers import promo as promo_handlers
 
-    assert "action=promo" in str(keyboards.main_menu()) or ":promo" in str(keyboards.main_menu())
+    assert "m:promo" in str(
+        keyboards.shop(
+            SimpleNamespace(
+                gift_ready=False,
+                gift_week=None,
+                transfer_gift=None,
+                plus_ready=False,
+                offers=[],
+                promo_left=None,
+                cards=[],
+                prices=[],
+                bought=set(),
+            ),
+            [],
+        )
+    )
     assert economy.PROMO_CODES["ZHAR97"]["card"] == CARD
     assert economy.PROMO_CODES["ZHAR97"]["limit"] == 100
     assert "<tg-emoji" in promo_handlers.ASK and "ZHAR97" in promo_handlers.ASK

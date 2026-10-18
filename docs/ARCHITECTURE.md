@@ -183,3 +183,13 @@ so the first decision wins. Services: `game/creators.py` (applications, support,
   which gives it to the creator himself once. It is never a prize and cannot be traded or put
   into a giveaway. Creators also get the interface theme «Креатор» (art from
   `scripts/render_creator_theme.py`).
+
+## Main menu
+
+`keyboards.main_menu` keeps nine buttons: play, the line, the collection, «Задания», the shop, one
+event (`keyboards._event_buttons`: running events first, NHL vs KHL last), «Играть ещё»,
+the ratings and «Ещё…». The sections (`play_more`, `tasks_menu`, `more_menu`, MenuCb actions
+`play_more` / `tasks` / `more`, handler `common.on_section`) and the bottom rows of the shop hold
+every other screen; their callbacks did not change. `game/nextstep.hint` picks the one line
+«Сейчас: …» of the menu (empty slot → card to choose → daily gift → daily quests → a match); it only
+reads.

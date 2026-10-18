@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Simpler main menu: 9 buttons instead of 27 (Найти соперника, Состав, Коллекция, Задания, Магазин, one current event, Играть ещё, Рейтинги, Ещё…; «Обучение» for newcomers). Nothing is removed: «Задания» holds quests, squad building challenges and achievements; «Играть ещё» — a friendly match, the road to the Hall of Fame, creator tournaments, every running event, the match history; «Ещё…» — profile, trades, creators, friends, socials, rules, support, documents; the shop gets FACEOFF Pass, FACEOFF+, credits, themes and promo codes. The menu shows one hint «Сейчас: …» with the next step: an empty slot in the line, a card to choose, the daily gift, the daily quests left, or a match.
 - Admin /stats [days]: players (total, new, came in, played), finished matches by mode, matches with bots, coins given and spent with their main sources, creators, tournaments and giveaways — a picture and the numbers.
 - Launch post of the creators section (picture in the Creators green): to every player, the chat and the channel right after the release.
 - Official creators (menu button «Креаторы», /creators): a hub with tournaments, giveaways and the creators of the month; creator pages with «Поддержать». A player with 10+ matches applies with his channel and its number of subscribers (12000, 12 000, 12к, 2 млн); admins approve or decline with buttons; the creator gets a panel (/creator) with his stats, a link that makes newcomers his fans, a post for his channel.
