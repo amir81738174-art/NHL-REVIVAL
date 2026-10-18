@@ -223,6 +223,7 @@ class Trade(Base):
             "status IN ('invited','open','proposed','done','declined','cancelled')",
             name="trade_status",
         ),
+        CheckConstraint("from_coins >= 0 AND to_coins >= 0", name="trade_coins"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -232,6 +233,9 @@ class Trade(Base):
     status: Mapped[str] = mapped_column(String(16), default="open")
     from_ready: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     to_ready: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # coins each side adds to its cards (card ↔ coins; no commission)
+    from_coins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    to_coins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = _now()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

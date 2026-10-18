@@ -1,5 +1,5 @@
-"""Packs for coins with chances (pity counter per player), the daily FACEOFF tournament and the
-tokens of the event «Охота за элитой».
+"""Packs for coins with chances (pity counter per player), the daily FACEOFF tournament, the
+tokens of the event «Охота за элитой» and coins in trades (card ↔ coins).
 
 Revision ID: 0029
 Revises: 0026
@@ -45,6 +45,13 @@ def upgrade() -> None:
     )
 
 
+    for column in ("from_coins", "to_coins"):
+        op.add_column(
+            "trades", sa.Column(column, sa.Integer, nullable=False, server_default="0")
+        )
+    op.create_check_constraint(
+        "trade_coins", "trades", "from_coins >= 0 AND to_coins >= 0"
+    )
     op.create_table(
         "hunt_tokens",
         sa.Column(
@@ -63,6 +70,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("hunt_tokens")
+    op.drop_constraint("trade_coins", "trades", type_="check")
+    op.drop_column("trades", "to_coins")
+    op.drop_column("trades", "from_coins")
     op.drop_index("uq_tournaments_daily_start", table_name="tournaments")
     op.execute("DELETE FROM tournaments WHERE kind = 'daily'")
     op.drop_constraint("tournament_owner", "tournaments", type_="check")

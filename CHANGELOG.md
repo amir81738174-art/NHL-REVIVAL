@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Trades: coins next to cards — a side can add coins (+100 / +1000 / +10000) or give only coins for the other side's cards; card ↔ card or card ↔ coins, never coins ↔ coins, no commission. Coins move with the cards in one transaction and are checked against the balance at the swap.
 - Event «Охота за элитой» (21.10–27.10 MSK, economy.HUNT_*): tokens for a rewarded ranked win (1), a game in «Вечерний кубок FACEOFF» (3) and winning it (10); steps 5 / 15 / 30 / 50 tokens: 300 coins, a free Обычный, Редкий and Элитный pack with chances; the top-10 by tokens gets a Team of the Season card to choose. Event button in the menu, /hunt, a post to players, the chat and the channel at the start.
 - «Паки с шансами» in the shop (economy.COIN_PACKS): Обычный 450, Редкий 1200, Элитный 3000 coins, 3 cards each, every card drawn by the odds shown on the screen (обычная 65–69 / редкая 70–72 / элитная 73–75 OVR from the usual pack cards, plus Team of the Week and Team of the Season cards with small odds). Only coins from playing pay for them. Pity: an elite card at least once in 10 packs, the counter is on the screen. A double press never charges twice.
 - «Вечерний кубок FACEOFF»: every day at 21:00 MSK a free tournament for 16 players (the creator tournament engine, no creator); registration opens a day ahead, check-in at 15 minutes, a reminder at 10 minutes to those who have not confirmed; prizes from economy.DAILY_TOURNAMENT_PRIZES. «Турниры» in «Играть ещё».

@@ -735,7 +735,13 @@ def trade_waiting(trade_id: int) -> InlineKeyboardMarkup:
 
 
 def trade_room(
-    trade_id: int, cards: list, chosen: set[int], my_ready: bool, chatting: bool, version: int = 0
+    trade_id: int,
+    cards: list,
+    chosen: set[int],
+    my_ready: bool,
+    chatting: bool,
+    version: int = 0,
+    my_coins: int = 0,
 ) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     if my_ready:
@@ -758,6 +764,15 @@ def trade_room(
                 _pos(card.position),
             )
         )
+    # card_id carries the coins to add (0: take my coins back)
+    kb.row(
+        *(
+            _btn(f"+{step}", TradeCb(action="coins", trade_id=trade_id, card_id=step), "coin")
+            for step in economy.TRADE_COIN_STEPS
+        )
+    )
+    if my_coins:
+        kb.row(_btn(f"Убрать монеты ({my_coins})", TradeCb(action="coins", trade_id=trade_id)))
     kb.row(
         _btn("Выйти из чата", TradeCb(action="unchat", trade_id=trade_id))
         if chatting

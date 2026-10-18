@@ -1026,3 +1026,8 @@ HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
 )
 HUNT_TOP = 10
 HUNT_TOP_REWARD: tuple[str, object] = ("card", "tots")  # a Team of the Season card to choose
+
+
+# Trades: card ↔ card or card ↔ coins (at least one card in a deal), no commission.
+TRADE_MAX_COINS = 100_000  # one side at most
+TRADE_COIN_STEPS = (100, 1000, 10_000)  # buttons in the trade room
