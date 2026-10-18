@@ -126,11 +126,14 @@ async def on_match(session: AsyncSession, user: User, match: Match, now: datetim
     await session.execute(
         text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK_BASE + day.toordinal()}
     )
-    stmt = insert(DailyMatches).values(day=day, user_id=user.id, matches=1, reached_at=now)
+    # the order of arrival is the database clock under the lock, not the caller's `now`:
+    # matches finishing «at the same moment» still get distinct times in the order they count
+    reached = func.clock_timestamp()
+    stmt = insert(DailyMatches).values(day=day, user_id=user.id, matches=1, reached_at=reached)
     count = await session.scalar(
         stmt.on_conflict_do_update(
             index_elements=["day", "user_id"],
-            set_={"matches": DailyMatches.matches + 1, "reached_at": now},
+            set_={"matches": DailyMatches.matches + 1, "reached_at": reached},
         ).returning(DailyMatches.matches)
     )
     await session.flush()
