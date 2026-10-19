@@ -301,9 +301,12 @@ def tournament(
     kind, value = economy.TOURNAMENT_PARTICIPATION
     lines.append(f"• Каждому участнику: {creators.reward_title(kind, value)}")
     if t.status in tournaments.OPEN:
+        if t.kind == "daily":
+            full = economy.DAILY_TOURNAMENT_PRIZES[-1][0]
+        else:
+            full = economy.TOURNAMENT_PRIZES[1][0]
         lines.append(
-            f"Призы за полную сетку; если стартует меньше {economy.TOURNAMENT_PRIZES[1][0]} "
-            "игроков — призы малого кубка."
+            f"Призы за полную сетку; если стартует меньше {full} игроков — призы малого кубка."
         )
     lines.append("")
     if entry is None:

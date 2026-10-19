@@ -225,7 +225,8 @@ The daily FACEOFF cup is a `tournaments` row of kind `daily` without a creator (
 `creator_id` nullable, `kind`, `reminded_at`, a partial unique index on `starts_at` for daily
 cups). `tournaments.tick` calls `ensure_daily` (insert … on conflict do nothing) and sends
 `t_remind` to unconfirmed entrants DAILY_TOURNAMENT_REMIND_MINUTES before the start; `_finish`
-pays `DAILY_TOURNAMENT_PRIZES` and skips the host reward and report.
+pays `DAILY_TOURNAMENT_PRIZES` by the number of players who started (`prize_table(players, "daily")`)
+and skips the host reward and report.
 
 `game/hunt.py` («Охота за элитой»): tokens in `hunt_tokens` (one row per player, upserted), every
 grant keyed with grant_once `hunt:<source>:<id>` (ranked win in `rewards.finalize_match`, the

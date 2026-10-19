@@ -221,7 +221,7 @@ async def test_an_admin_is_never_announced_as_the_leader(session_factory):
     await sync(sf, bot, NOON + timedelta(minutes=2), admin_ids=frozenset({ta})).step()
     post = bot.to("@nhl_card")
     assert len(post) == 1 and "3 матча" in post[0]
-    assert not bot.to(ta)
+    assert not bot.to(ta) and not bot.to(tb)  # the event names the admin: dropped
 
 
 async def test_quiet_hours_and_opt_out(session_factory):

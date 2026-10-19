@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -79,11 +79,17 @@ async def steps(session: AsyncSession, user_id: int) -> list[Step]:
         (
             await session.scalars(
                 select(RewardGrant.source_key).where(
-                    RewardGrant.user_id == user_id, RewardGrant.source_key.like("hunt:step:%")
+                    RewardGrant.user_id == user_id,
+                    or_(
+                        RewardGrant.source_key.like("hunt:step:%"),
+                        RewardGrant.source_key.like(f"cpack:{user_id}:hunt:step:%"),
+                    ),
                 )
             )
         ).all()
     )
+    # coin steps are granted as «hunt:step:N», free packs as «cpack:<user>:hunt:step:N»
+    taken = {key.removeprefix(f"cpack:{user_id}:") for key in taken}
     return [
         Step(n, kind, value, f"hunt:step:{n}" in taken) for n, kind, value in economy.HUNT_STEPS
     ]

@@ -30,7 +30,7 @@ def screen_text(coins: int, pity: int) -> str:
     lines = [
         texts.icon("packs", "🎁") + "<b>Паки с шансами</b>",
         "",
-        "Только за монеты из матчей. В паке 3 карты, каждая выпадает по шансам ниже.",
+        "Только за монеты. В паке 3 карты, каждая выпадает по шансам ниже.",
         "",
     ]
     for kind, pack in economy.COIN_PACKS.items():

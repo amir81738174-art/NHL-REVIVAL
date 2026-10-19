@@ -990,7 +990,7 @@ SUPPORT_FAN_MIN_POINTS = 20
 SUPPORT_FAN_REWARD = (("pack", "pick74"),)
 
 
-# --- Packs for coins with chances (only coins earned by playing; never sold for money) ---------
+# --- Packs for coins with chances (paid only with coins, never with rubles or Stars) -----------
 # Every card of a pack is drawn by its own roll: first the tier by the pack's odds (shown to the
 # player in full), then a card of that tier. Pools are the usual pack cards by base OVR (stand-ins
 # until the pack series is drawn). Pity: a pack after PACK_PITY_EVERY - 1 packs in a row without
@@ -1020,19 +1020,28 @@ DAILY_TOURNAMENT_SIZE = 16
 DAILY_TOURNAMENT_RULE = "open"
 DAILY_TOURNAMENT_TITLE = "Вечерний кубок FACEOFF"
 DAILY_TOURNAMENT_REMIND_MINUTES = 10  # a reminder to every entrant before the start
-# places -> rewards (same kinds as creator tournaments: coins, pack, card, totw)
-DAILY_TOURNAMENT_PRIZES: dict[int, tuple[tuple[str, object], ...]] = {
-    1: (("coins", 1500), ("pack", "pick74")),
-    2: (("coins", 1000),),
-    3: (("coins", 600),),
-    5: (("coins", 300),),  # places 5–8
-}
+# (min players who started, places -> rewards), like TOURNAMENT_PRIZES: a small cup pays little,
+# so a few accounts cannot share the full prizes every evening
+DAILY_TOURNAMENT_PRIZES: tuple[tuple[int, dict[int, tuple[tuple[str, object], ...]]], ...] = (
+    (4, {1: (("coins", 600),), 2: (("coins", 300),)}),
+    (8, {1: (("coins", 1000),), 2: (("coins", 600),), 3: (("coins", 300),)}),
+    (
+        12,
+        {
+            1: (("coins", 1500), ("pack", "pick74")),
+            2: (("coins", 1000),),
+            3: (("coins", 600),),
+            5: (("coins", 300),),  # places 5–8
+        },
+    ),
+)
 
 
 # --- Event «Охота за элитой»: tokens for playing, steps with free packs, top-10 ------------------
 HUNT_TITLE = "Охота за элитой"
 HUNT_START = "2026-10-20T21:00:00+00:00"  # 21.10 00:00 MSK
 HUNT_END = "2026-10-27T21:00:00+00:00"  # 28.10 00:00 MSK (7 days)
+HUNT_POST_AT = "2026-10-21T09:00:00+00:00"  # the start post at 21.10 12:00 MSK, not at midnight
 HUNT_TOKENS_WIN = 1  # a rewarded ranked win
 HUNT_TOKENS_CUP = 3  # played in «Вечерний кубок FACEOFF»
 HUNT_TOKENS_CUP_WIN = 10  # won it
@@ -1048,5 +1057,8 @@ HUNT_TOP_REWARD: tuple[str, object] = ("card", "tots")  # a Team of the Season c
 
 
 # Trades: card ↔ card or card ↔ coins (at least one card in a deal), no commission.
-TRADE_MAX_COINS = 100_000  # one side at most
-TRADE_COIN_STEPS = (100, 1000, 10_000)  # buttons in the trade room
+TRADE_MAX_COINS = 20_000  # one side at most
+TRADE_COIN_STEPS = (100, 1000, 5000)  # buttons in the trade room
+# who may pay coins in a trade: no fresh accounts pouring their coins into a main one
+TRADE_COINS_MIN_MATCHES = 50
+TRADE_COINS_MIN_DAYS = 7

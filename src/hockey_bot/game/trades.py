@@ -286,6 +286,14 @@ async def set_coins(
         raise GameError("Сначала игрок должен принять приглашение.")
     amount = max(0, min(int(amount), economy.TRADE_MAX_COINS))
     user = await lock_user(session, user_id)
+    if amount > 0 and (
+        user.matches_played < economy.TRADE_COINS_MIN_MATCHES
+        or now - user.created_at < timedelta(days=economy.TRADE_COINS_MIN_DAYS)
+    ):
+        raise Forbidden(
+            f"Платить монетами в обменах можно после {economy.TRADE_COINS_MIN_MATCHES} матчей "
+            f"и {economy.TRADE_COINS_MIN_DAYS} дней в игре."
+        )
     if amount > user.coins:
         raise NotEnoughCoins(f"Не хватает монет: у вас {user.coins}.")
     if trade.from_user_id == user_id:

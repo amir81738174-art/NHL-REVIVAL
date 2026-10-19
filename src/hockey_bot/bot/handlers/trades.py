@@ -368,7 +368,7 @@ async def on_give(query: CallbackQuery, callback_data: TradeCb, sf, user: User) 
 
 @router.callback_query(TradeCb.filter(F.action == "coins"))
 async def on_coins(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
-    """+100 / +1000 / +10000 coins to my side, or 0: take my coins back."""
+    """+100 / +1000 / +5000 coins to my side, or 0: take my coins back."""
     now = datetime.now(UTC)
     try:
         async with sf() as session:

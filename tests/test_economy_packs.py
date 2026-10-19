@@ -156,7 +156,8 @@ async def test_daily_cup_once_reminder_prizes_no_host(session_factory, hunt_now)
                 CoinLedger.user_id == champion, CoinLedger.source_key.like(f"tour:{tid}:%")
             )
         )
-        prize = dict(economy.DAILY_TOURNAMENT_PRIZES[1])["coins"]
+        prize = dict(tournaments.prizes_for(4, 1, "daily"))["coins"]
+        assert prize == 600  # a cup of 4 pays the small table
         assert paid == prize + economy.TOURNAMENT_PARTICIPATION[1]
         assert not (await s.scalars(select(Notice).where(Notice.kind == "t_report"))).all()
         # «Охота за элитой»: 3 tokens for playing the cup, 10 more for winning it, plus wins
@@ -236,6 +237,8 @@ async def test_hunt_tokens_steps_and_top(session_factory, hunt_now, monkeypatch)
         await hunt.add(s, a, 10, "hunt:test:3", hunt_now)
         opened = await hunt.claim(s, a, 15, hunt_now)  # a free «Обычный пак»
         assert opened.price == 0 and len(opened.cards) == 3
+        taken = {st.tokens: st.claimed for st in await hunt.steps(s, a)}
+        assert taken[5] and taken[15] and not taken[30]  # pack steps show as taken too
     with pytest.raises(GameError):  # 30 not reached
         async with sf() as s, s.begin():
             await hunt.claim(s, a, 30, hunt_now)

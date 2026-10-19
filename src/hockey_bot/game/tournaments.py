@@ -18,7 +18,7 @@ happens in the transaction that finishes the match (rewards.finalize_match → o
 The daily FACEOFF cup (kind «daily», no creator) is created by tick() for the next
 DAILY_TOURNAMENT_HOUR_MSK: one per start time (a partial unique index), free, the same bracket;
 DAILY_TOURNAMENT_REMIND_MINUTES before the start every entrant who has not confirmed yet gets a
-reminder. Its prizes are economy.DAILY_TOURNAMENT_PRIZES.
+reminder. Its prizes are economy.DAILY_TOURNAMENT_PRIZES, by the number of players who started.
 
 Prizes depend on how many players really started (economy.TOURNAMENT_PRIZES); every reward
 goes through grant_once / change_coins / grant_pack with a key «tour:<id>:…», so a repeated
@@ -91,26 +91,22 @@ def seed_order(bracket: int) -> list[int]:
     return order
 
 
-def prize_table(players: int) -> dict[int, tuple[tuple[str, object], ...]]:
+def prize_table(players: int, kind: str = "creator") -> dict[int, tuple[tuple[str, object], ...]]:
     table: dict[int, tuple[tuple[str, object], ...]] = {}
-    for minimum, places in economy.TOURNAMENT_PRIZES:
+    tables = economy.DAILY_TOURNAMENT_PRIZES if kind == "daily" else economy.TOURNAMENT_PRIZES
+    for minimum, places in tables:
         if players >= minimum:
             table = places
     return table
 
 
 def prizes_for(players: int, place: int, kind: str = "creator") -> tuple[tuple[str, object], ...]:
-    if kind == "daily":
-        return economy.DAILY_TOURNAMENT_PRIZES.get(place, ())
-    table = prize_table(players)
-    return table.get(place, ())
+    return prize_table(players, kind).get(place, ())
 
 
 def planned_prizes(size: int, kind: str = "creator") -> dict[int, tuple[tuple[str, object], ...]]:
     """Prizes shown before the start: the table of a full bracket."""
-    if kind == "daily":
-        return dict(economy.DAILY_TOURNAMENT_PRIZES)
-    return prize_table(size)
+    return prize_table(size, kind)
 
 
 # --- the daily FACEOFF cup ---------------------------------------------------------------------

@@ -29,6 +29,16 @@ async def played(sf, uid: int, n: int) -> None:
         await s.execute(update(User).where(User.id == uid).values(matches_played=n))
 
 
+async def can_pay_coins(sf, uid: int) -> None:
+    """An older account with enough matches: may pay coins in a trade."""
+    async with sf() as s, s.begin():
+        await s.execute(
+            update(User)
+            .where(User.id == uid)
+            .values(matches_played=100, created_at=datetime.now(UTC) - timedelta(days=30))
+        )
+
+
 async def test_room_flow_many_for_one(session_factory):
     sf = session_factory
     now = datetime.now(UTC)
@@ -188,6 +198,10 @@ async def test_card_for_coins_without_commission(session_factory):
     async with sf() as s, s.begin():
         await trades.toggle(s, a, tid, card, now)
     async with sf() as s, s.begin():
+        with pytest.raises(GameError, match="после 50 матчей"):  # a fresh account
+            await trades.set_coins(s, b, tid, 1500, now)
+    await can_pay_coins(sf, b)
+    async with sf() as s, s.begin():
         with pytest.raises(GameError, match="Не хватает"):  # more than the balance
             await trades.set_coins(s, b, tid, 6000, now)
     async with sf() as s, s.begin():
@@ -210,7 +224,8 @@ async def test_coins_for_coins_and_spent_coins_are_refused(session_factory):
     a = await new_player(sf, 9611)
     b = await new_player(sf, 9612, "KHL")
     card = await extra_card(sf, a)
-    await played(sf, a, 100)
+    await can_pay_coins(sf, a)
+    await can_pay_coins(sf, b)
     async with sf() as s, s.begin():
         await s.execute(update(User).where(User.id.in_([a, b])).values(coins=1000))
     tid = await _open_room(sf, a, b, 9612, now)

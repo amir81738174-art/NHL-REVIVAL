@@ -1,6 +1,6 @@
 """Packs for coins with chances: «Обычный», «Редкий», «Элитный» (economy.COIN_PACKS).
 
-Only coins pay for them, and coins come only from playing: nothing here is sold for money.
+Only coins pay for them (never rubles or Stars directly).
 Each card of a pack is drawn by its own roll: first the tier by the pack's odds (the shop shows
 them in full), then a card of that tier from its pool (economy.PACK_TIERS). Pity: users.pack_pity
 counts packs in a row without an elite card; the PACK_PITY_EVERY-th such pack turns its weakest
@@ -65,6 +65,7 @@ async def pool(session: AsyncSession, tier: str) -> list[CardTemplate]:
                     CardTemplate.collection == collection,
                     CardTemplate.enabled.is_(True),
                     CardTemplate.base_ovr.between(low, high),
+                    CardTemplate.id.not_in(economy.RETIRED_TEMPLATES),
                 )
                 .order_by(CardTemplate.id)
             )
