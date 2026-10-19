@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Team of the Week · Week 03 (12–18.10): NHL Brady Tkachuk, McDavid, Stone, Seth Jones, Pionk, Sorokin (boxscores of all 50 games); KHL Sprong, McLeod, Rempal, Zagrebin, Orekhov, Shutov (the league's players of the week and the week review), OVR 75–77. Shop promo moves to Week 03 (19.10–25.10, 5000 coins, at most 2 per player); buttons of a past week's promo no longer sell.
 - Announcements go only to accounts that existed when the post started: newcomers no longer get all old posts after every restart.
 - Tutorial (game/tutorial.py, /tutorial, menu button «Обучение · шаг N из 5»): first match (100 coins), daily gift (100), a new card in the line (150), a squad building challenge (150), a card upgrade (a choice up to 74). Each step is checked against what the player really did, rewards once, steps in order; «Пропустить обучение» at every step hides it for good. Suggested on the side choice screen; offered to players who joined from 14.10 or have played fewer than 10 matches.
 - After a promo code: the card goes straight into the line (its own position first) when it is stronger there, the screen shows the card and a big «Сыграть первый матч» button with the first win bonus. First win of a new player in a match with a rating (not a friendly): 500 coins and a card to choose up to 72, once (economy.FIRST_WIN_REWARD, shown in the match result).

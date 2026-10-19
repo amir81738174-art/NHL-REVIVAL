@@ -74,15 +74,18 @@ PICKS: dict[str, tuple[str, int, str, int | None]] = {
     "pick75": ("Карта на выбор · до 75", 1, "default", 75),
     "bye5": ("Bye Bye Pack · 5 карт до 74", 5, "default", 74),
     "totw2": ("Team of the Week · Week 02 на выбор", 1, "totw", None),
+    "totw3": ("Team of the Week · Week 03 на выбор", 1, "totw", None),
 }
 # choices limited to the cards whose template id ends with this (one TOTW week of the collection)
-PICK_ID_SUFFIX = {"totw2": "_W02"}
+PICK_ID_SUFFIX = {"totw2": "_W02", "totw3": "_W03"}
 # Coin promo in the shop: one card of a TOTW week to choose, at most `limit` per player.
 TOTW_PROMO = {
-    "kind": "totw2",
+    "kind": "totw3",
+    "week": "03",
+    "week_ru": "третьей недели",
     "price": 5_000,
     "limit": 2,
-    "sale": ("2026-10-11T21:00:00+00:00", "2026-10-18T21:00:00+00:00"),  # 12.10 – 18.10 MSK
+    "sale": ("2026-10-18T21:00:00+00:00", "2026-10-25T21:00:00+00:00"),  # 19.10 – 25.10 MSK
 }
 # coin shop: type -> price
 # Prices of 12.10 (real players play ~3-10 matches a day, not 33): a choice up to 75 is ~4 days of

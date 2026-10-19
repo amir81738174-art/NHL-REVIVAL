@@ -1071,7 +1071,8 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         kind = economy.TOTW_PROMO["kind"]
         kb.row(
             _btn(
-                f"TOTW Week 02 · {_sale_price(economy.TOTW_PROMO['price'])} монет"
+                f"TOTW Week {economy.TOTW_PROMO['week']} · "
+                f"{_sale_price(economy.TOTW_PROMO['price'])} монет"
                 f" · осталось {view.promo_left}",
                 PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
                 "trophy",
