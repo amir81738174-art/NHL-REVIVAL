@@ -232,6 +232,7 @@ async def finalize_match(
     }
     ratings_before = {side: users[side].rating for side in Side}
     summary: dict[str, dict] = {}
+    day_race: list[tuple[User, dict]] = []  # counted last: its day lock is held until commit
 
     for side in Side:
         user, opponent = users[side], users[side.other]
@@ -422,9 +423,7 @@ async def finalize_match(
                 from hockey_bot.game import creators
 
                 info["support"] = await creators.on_match(session, user, won, now)
-            from hockey_bot.game import dayrace
-
-            info["day_matches"] = await dayrace.on_match(session, user, match, now)
+            day_race.append((user, info))
             if not friendly and not boss and not opponent.is_bot:  # only games with people
                 bonus_text = await referrals.on_ranked_match(session, user, now)
                 if bonus_text:
@@ -434,6 +433,11 @@ async def finalize_match(
         await antibot.after_match(session, user, now)
         summary[side.value] = info
 
+    if day_race:
+        from hockey_bot.game import dayrace
+
+        for user, info in day_race:
+            info["day_matches"] = await dayrace.on_match(session, user, match, now)
     match.home_rating_delta = summary["home"]["rating"]
     match.away_rating_delta = summary["away"]["rating"]
     match.rewards = summary

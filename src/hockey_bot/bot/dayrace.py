@@ -3,9 +3,11 @@
 RaceSync (a background loop, like ChatTopSync) reads race_events written by game/dayrace.py:
 - a post «Новый лидер дня» to our chat, at most one per RACE_CHAT_COOLDOWN_MINUTES; when the
   leader changed several times meanwhile, the current one is posted;
-- personal notices to the current top-20 (the former leader, the others, «Ты на 1 месте!» to the
-  new one): at most one per player per RACE_DM_COOLDOWN_MINUTES, none in the quiet hours (MSK),
-  only to players with notices on, one by one with a pause; a blocked bot (403) is skipped.
+- personal notices to the current top-RACE_DM_TOP with at least RACE_MIN_MATCHES (the former
+  leader, the others, «Ты на 1 месте!» to the new one): at most one per player per
+  RACE_DM_COOLDOWN_MINUTES and RACE_DM_DAILY a day, only to players with notices on, one by one
+  with a pause; a blocked bot (403) is skipped.
+Neither goes out in the quiet hours (MSK). Admins never count as the leader (they get no prize).
 Every event is taken once (FOR UPDATE SKIP LOCKED + dm_done_at), so a restart repeats nothing.
 """
 
@@ -28,6 +30,10 @@ from hockey_bot.game import dayrace, economy
 log = logging.getLogger(__name__)
 PERIOD_SECONDS = 15
 CHAT_KEY = "race:chat"  # {"leader_id", "day", "at"} of the last chat post
+
+
+def _dm_key(day) -> str:
+    return f"race:dms:{day.isoformat()}"  # {user_id: personal notices sent that day}
 
 
 def matches_word(n: int) -> str:
@@ -211,11 +217,14 @@ class RaceSync:
         if not self.settings.race_chat_posts or not self.settings.race_chat:
             return False
         now = self.clock()
+        if quiet(now, self.settings):
+            return False
         day = dayrace.day_of(now)
+        admins = set(self.settings.admin_ids)
         async with self.sf() as session, session.begin():
             row = await session.get(AppSetting, CHAT_KEY, with_for_update=True)
             last = row.value if row else {}
-            top = await dayrace.leader(session, day)
+            top = await dayrace.leader(session, day, admins)
             if top is None:
                 return False
             same_day = last.get("day") == day.isoformat()
@@ -259,12 +268,20 @@ class RaceSync:
             if latest is None or not self.settings.race_dms or quiet(now, self.settings):
                 return 0  # quiet hours: personal notices are skipped, not postponed
             day = latest.day
-            top = await dayrace.standings(session, day)
+            top = await dayrace.standings(
+                session,
+                day,
+                self.settings.race_dm_top,
+                set(self.settings.admin_ids),
+                economy.RACE_MIN_MATCHES,
+            )
             if not top or top[0].user_id != latest.leader_id or day != dayrace.day_of(now):
-                return 0  # the event is stale: someone else leads already
+                return 0  # the event is stale: someone else leads already (or an admin)
             leader = top[0]
             former = latest.prev_leader_id
             cooldown = now - timedelta(minutes=self.settings.race_dm_cooldown_minutes)
+            counter = await session.get(AppSetting, _dm_key(day), with_for_update=True)
+            sent_today = dict(counter.value) if counter else {}
             users = {
                 u.id: u
                 for u in (
@@ -278,6 +295,9 @@ class RaceSync:
                     continue
                 if user.race_notified_at is not None and user.race_notified_at > cooldown:
                     continue
+                if sent_today.get(str(r.user_id), 0) >= self.settings.race_dm_daily:
+                    continue
+                sent_today[str(r.user_id)] = sent_today.get(str(r.user_id), 0) + 1
                 if r.user_id == leader.user_id:
                     text = dm_you_lead(r.matches)
                 elif r.user_id == former:
@@ -286,6 +306,14 @@ class RaceSync:
                     text = dm_new_leader(leader.name, leader.matches, r.place)
                 user.race_notified_at = now  # set before sending: never twice in the window
                 plan.append((r.user_id, r.tg_id, text))
+            if plan:
+                await session.execute(
+                    insert(AppSetting)
+                    .values(key=_dm_key(day), value=sent_today)
+                    .on_conflict_do_update(
+                        index_elements=[AppSetting.key], set_={"value": sent_today}
+                    )
+                )
         sent = 0
         for _, tg_id, text in plan:
             if await send(self.bot, tg_id, text, dm_markup()):

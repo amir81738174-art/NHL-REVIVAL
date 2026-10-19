@@ -161,39 +161,67 @@ async def tg_of(sf, uid: int) -> int:
 
 async def test_leader_notices_chat_and_personal(session_factory):
     sf = session_factory
-    a, b, c = [await new_player(sf, 9700 + i) for i in range(3)]
-    ta, tb, tc = [await tg_of(sf, u) for u in (a, b, c)]
+    a, b, c, d = [await new_player(sf, 9700 + i) for i in range(4)]
+    ta, tb, tc, td = [await tg_of(sf, u) for u in (a, b, c, d)]
     bot = FakeBot(blocked={tc})  # C blocked the bot: no crash, the others still get theirs
-    await play(sf, a, NOON, 2)
-    await play(sf, c, NOON + timedelta(minutes=1))
+    await play(sf, a, NOON, 3)
+    await play(sf, c, NOON + timedelta(minutes=1), 3)
+    await play(sf, d, NOON + timedelta(minutes=1))  # 1 match: below the prize line, no notices
     race = sync(sf, bot, NOON + timedelta(minutes=2))
     await race.step()
     chat = bot.to("@nhl_card")
     assert len(chat) == 1 and "Новый лидер дня" in chat[0] and "опустился" not in chat[0]
     assert "Ты на 1 месте!" in bot.to(ta)[0]
+    assert not bot.to(td)
 
-    # B overtakes A three minutes later: the chat waits for its 10 minutes, personal notices
-    # go at once to those who had none in 30 minutes
-    await play(sf, b, NOON + timedelta(minutes=3), 3)
+    # B overtakes A three minutes later: the chat waits for its 30 minutes, personal notices
+    # go at once to those who had none in 60 minutes
+    await play(sf, b, NOON + timedelta(minutes=3), 4)
     race.clock = lambda: NOON + timedelta(minutes=5)
     await race.step()
     assert len(bot.to("@nhl_card")) == 1
     assert "Ты на 1 месте!" in bot.to(tb)[0]
-    assert len(bot.to(ta)) == 1  # A was told 3 minutes ago: nothing more for 30 minutes
+    assert len(bot.to(ta)) == 1  # A was told 3 minutes ago: nothing more for 60 minutes
+    assert not bot.to(td)
 
     # after the chat cooldown the current leader is posted, with A's new place
-    race.clock = lambda: NOON + timedelta(minutes=13)
+    race.clock = lambda: NOON + timedelta(minutes=33)
     await race.step()
     post = bot.to("@nhl_card")[-1]
-    assert "3 матча" in post and "опустился на 2 место" in post
+    assert "4 матча" in post and "опустился на 2 место" in post
 
     # A takes the lead back after his personal cooldown: told how many he was behind
-    await play(sf, a, NOON + timedelta(minutes=40), 2)
-    await play(sf, b, NOON + timedelta(minutes=41), 1)  # B 4, A 4: A got there first
-    await play(sf, a, NOON + timedelta(minutes=42), 1)  # A 5 > B 4 → A leads
-    race.clock = lambda: NOON + timedelta(minutes=45)
+    await play(sf, a, NOON + timedelta(minutes=70), 2)  # A 5 > B 4 → A leads
+    race.clock = lambda: NOON + timedelta(minutes=75)
     await race.step()
     assert "Тебя обогнал" in bot.to(tb)[-1] and "Сыграй ещё 2 матча" in bot.to(tb)[-1]
+
+
+async def test_personal_notices_have_a_daily_cap(session_factory):
+    sf = session_factory
+    a, b = await new_player(sf, 9750), await new_player(sf, 9751)
+    ta = await tg_of(sf, a)
+    bot = FakeBot()
+    at = NOON
+    turns = [(a, 3), (b, 4)] + [(a, 2), (b, 2)] * 3  # the lead changes 8 times, no cooldown
+    for who, n in turns:
+        await play(sf, who, at, n)
+        at += timedelta(minutes=2)
+        await sync(sf, bot, at, race_dm_cooldown_minutes=0, race_chat_posts=False).step()
+    assert len(bot.to(ta)) == 3
+
+
+async def test_an_admin_is_never_announced_as_the_leader(session_factory):
+    sf = session_factory
+    a, b = await new_player(sf, 9760), await new_player(sf, 9761)
+    ta, tb = await tg_of(sf, a), await tg_of(sf, b)
+    await play(sf, b, NOON, 3)
+    await play(sf, a, NOON + timedelta(minutes=1), 5)  # the admin plays more
+    bot = FakeBot()
+    await sync(sf, bot, NOON + timedelta(minutes=2), admin_ids=frozenset({ta})).step()
+    post = bot.to("@nhl_card")
+    assert len(post) == 1 and "3 матча" in post[0]
+    assert not bot.to(ta)
 
 
 async def test_quiet_hours_and_opt_out(session_factory):
@@ -201,10 +229,10 @@ async def test_quiet_hours_and_opt_out(session_factory):
     a, b = await new_player(sf, 9801), await new_player(sf, 9802)
     ta, tb = await tg_of(sf, a), await tg_of(sf, b)
     night = datetime(2026, 10, 18, 2, 0, tzinfo=UTC)  # 05:00 MSK
-    await play(sf, a, night)
+    await play(sf, a, night, 3)
     bot = FakeBot()
     await sync(sf, bot, night + timedelta(minutes=1)).step()
-    assert bot.to("@nhl_card") and not bot.to(ta)  # the chat yes, personal notices no
+    assert bot.sent == []  # neither the chat nor personal notices at night
     async with sf() as s, s.begin():
         assert (
             await s.scalar(
@@ -212,7 +240,7 @@ async def test_quiet_hours_and_opt_out(session_factory):
             )
         ) == 0  # skipped, not postponed to the morning
         await s.execute(update(User).where(User.id == b).values(race_notify=False))
-    await play(sf, b, NOON, 2)
+    await play(sf, b, NOON, 4)
     await sync(sf, bot, NOON + timedelta(minutes=1)).step()
     assert not bot.to(tb)  # notices off
     assert "Тебя обогнал" in bot.to(ta)[-1]  # A led the day: he is the one overtaken

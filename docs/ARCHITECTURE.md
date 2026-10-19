@@ -194,9 +194,12 @@ the leader check; ties go to the earlier `reached_at`. A new leader is stored in
 (`race:leader:<day>`) and written to `race_events` (user ids without foreign keys: no row locks
 on other players inside finalize, so no deadlock with the players' row locks).
 `bot/dayrace.py` `RaceSync` (every 15 s) posts the current leader to `RACE_CHAT` at most once per
-`RACE_CHAT_COOLDOWN_MINUTES` and sends personal notices to the top-20 (`users.race_notify`,
-`users.race_notified_at` cooldown, quiet hours `RACE_QUIET_FROM_MSK`–`RACE_QUIET_TO_MSK`, a pause
-between messages, 403 skipped). `ChatTopSync` pays the top-3 by matches at 00:00 MSK through
+`RACE_CHAT_COOLDOWN_MINUTES` (30) and sends personal notices to the top-`RACE_DM_TOP` (5) with at
+least `economy.RACE_MIN_MATCHES` (`users.race_notify`, `users.race_notified_at` cooldown
+`RACE_DM_COOLDOWN_MINUTES` (60), at most `RACE_DM_DAILY` (3) a day per player counted in
+`app_settings` `race:dms:<day>`, a pause between messages, 403 skipped). Neither the post nor the
+notices go out in the quiet hours `RACE_QUIET_FROM_MSK`–`RACE_QUIET_TO_MSK`; admins are never the
+announced leader. `dayrace.on_match` runs last in `finalize_match`, after every other row lock. `ChatTopSync` pays the top-3 by matches at 00:00 MSK through
 `dayrace.finish` (same `chattop_done:<day>` marker, paid once). The old message top and the
 message events stay in the code behind `economy.CHAT_MESSAGE_TOP` / `CHAT_MESSAGE_EVENTS`.
 

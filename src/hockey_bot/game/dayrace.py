@@ -112,8 +112,10 @@ async def place_of(session: AsyncSession, day: date, user_id: int) -> Row | None
     return Row(int(ahead or 0) + 1, user_id, user.tg_id, user.display_name, mine.matches)
 
 
-async def leader(session: AsyncSession, day: date) -> Row | None:
-    top = await standings(session, day, 1)
+async def leader(
+    session: AsyncSession, day: date, exclude_tg: set[int] = frozenset()
+) -> Row | None:
+    top = await standings(session, day, 1, exclude_tg)
     return top[0] if top else None
 
 

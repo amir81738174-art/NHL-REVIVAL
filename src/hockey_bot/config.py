@@ -78,10 +78,12 @@ class Settings:
     race_chat: str = "@nhl_card"  # where the «Новый лидер дня» post goes
     race_chat_posts: bool = True
     race_dms: bool = True
-    race_chat_cooldown_minutes: float = 10.0  # at most one chat post per this time
-    race_dm_cooldown_minutes: float = 30.0  # at most one personal notice per player
-    race_quiet_from_msk: int = 0  # no personal notices from this hour (MSK) ...
-    race_quiet_to_msk: int = 9  # ... to this hour; the chat post is still allowed
+    race_chat_cooldown_minutes: float = 30.0  # at most one chat post per this time
+    race_dm_cooldown_minutes: float = 60.0  # at most one personal notice per player
+    race_dm_top: int = 5  # personal notices only to the top-N of the day
+    race_dm_daily: int = 3  # at most this many personal notices per player a day
+    race_quiet_from_msk: int = 0  # no notices and no chat posts from this hour (MSK) ...
+    race_quiet_to_msk: int = 9  # ... to this hour
     race_dm_pause_seconds: float = 0.05  # between personal notices (Telegram limits)
 
     @property
@@ -135,8 +137,10 @@ def load_settings() -> Settings:
         race_chat=getenv("RACE_CHAT", "@nhl_card").strip(),
         race_chat_posts=_bool("RACE_CHAT_POSTS", True),
         race_dms=_bool("RACE_DMS", True),
-        race_chat_cooldown_minutes=_float("RACE_CHAT_COOLDOWN_MINUTES", 10.0),
-        race_dm_cooldown_minutes=_float("RACE_DM_COOLDOWN_MINUTES", 30.0),
+        race_chat_cooldown_minutes=_float("RACE_CHAT_COOLDOWN_MINUTES", 30.0),
+        race_dm_cooldown_minutes=_float("RACE_DM_COOLDOWN_MINUTES", 60.0),
+        race_dm_top=_int("RACE_DM_TOP", 5),
+        race_dm_daily=_int("RACE_DM_DAILY", 3),
         race_quiet_from_msk=_int("RACE_QUIET_FROM_MSK", 0),
         race_quiet_to_msk=_int("RACE_QUIET_TO_MSK", 9),
         race_dm_pause_seconds=_float("RACE_DM_PAUSE_SECONDS", 0.05),
