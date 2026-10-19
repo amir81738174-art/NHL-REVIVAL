@@ -53,6 +53,10 @@ async def run() -> None:
     community_sync = None
     announce_task = None
     realsync = None
+    from hockey_bot.loop_watchdog import LoopWatchdog
+
+    watchdog = LoopWatchdog()
+    watchdog.start()
     try:
         me = await bot.get_me()
         dp, runner, _ = build_dispatcher(bot, settings, sf, me.username or "")
@@ -122,6 +126,7 @@ async def run() -> None:
             await realsync.stop()
         if runner is not None:
             await runner.stop()
+        await watchdog.stop()
         await bot.session.close()
         await engine.dispose()
 

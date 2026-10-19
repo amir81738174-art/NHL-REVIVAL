@@ -27,6 +27,7 @@ _EXTRA_FIELDS = (
     "cached",
     "render_ms",
     "send_ms",
+    "stack",
 )
 
 
