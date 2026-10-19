@@ -1039,9 +1039,9 @@ DAILY_TOURNAMENT_PRIZES: tuple[tuple[int, dict[int, tuple[tuple[str, object], ..
 
 # --- Event «Охота за элитой»: tokens for playing, steps with free packs, top-10 ------------------
 HUNT_TITLE = "Охота за элитой"
-HUNT_START = "2026-10-20T21:00:00+00:00"  # 21.10 00:00 MSK
+HUNT_START = "2026-10-19T16:00:00+00:00"  # 19.10 19:00 MSK, before the evening cup
 HUNT_END = "2026-10-27T21:00:00+00:00"  # 28.10 00:00 MSK (7 days)
-HUNT_POST_AT = "2026-10-21T09:00:00+00:00"  # the start post at 21.10 12:00 MSK, not at midnight
+HUNT_POST_AT = HUNT_START  # the start post goes out at the start
 HUNT_TOKENS_WIN = 1  # a rewarded ranked win
 HUNT_TOKENS_CUP = 3  # played in «Вечерний кубок FACEOFF»
 HUNT_TOKENS_CUP_WIN = 10  # won it

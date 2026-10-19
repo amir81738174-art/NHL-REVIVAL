@@ -165,14 +165,14 @@ def hunt_text() -> str:
     return (
         icon("trophy", "🎯")
         + f"<b>Ивент «{economy.HUNT_TITLE}» — до {end}</b>\n\n"
-        + "Неделя охоты: играйте и собирайте жетоны.\n"
+        + "Охота началась — играйте и собирайте жетоны:\n"
         + f"• победа в рейтинговом матче — {economy.HUNT_TOKENS_WIN}\n"
         + f"• «Вечерний кубок FACEOFF» в 21:00 МСК — {economy.HUNT_TOKENS_CUP}, "
         + f"победа в нём — {economy.HUNT_TOKENS_CUP_WIN}\n\n"
         + f"Ступени: {steps}.\n"
         + f"Топ-{economy.HUNT_TOP} охотников получает карту Team of the Season на выбор.\n\n"
-        + "Новое в магазине — «Паки с шансами» за монеты, "
-        + "в них есть Team of the Week и Team of the Season."
+        + "Паки на ступенях — те самые «Паки с шансами»: "
+        + "в них может выпасть Team of the Week и Team of the Season."
     )
 
 
@@ -435,7 +435,7 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Забрать подарок", action="packs")],
         at=economy.GIFT_WEEK_START,
     ),
-    # «Охота за элитой»: players, the chat and the channel at noon of the first day
+    # «Охота за элитой»: players, the chat and the channel at the start
     Post(
         "hunt_start",
         _hunt_picture,
