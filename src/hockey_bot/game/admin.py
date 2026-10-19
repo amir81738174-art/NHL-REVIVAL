@@ -234,7 +234,7 @@ async def give_pass(session: AsyncSession, admin_tg_id: int, ref: str, now) -> t
 async def give_hw_bundle(
     session: AsyncSession, admin_tg_id: int, ref: str
 ) -> tuple[User, list[str]]:
-    """«Ранний доступ» (Halloween) by hand while payments are not connected."""
+    """The Halloween bundle by hand while payments are not connected."""
     from hockey_bot.game import halloween
 
     user = await lock_user(session, (await find_user(session, ref)).id)

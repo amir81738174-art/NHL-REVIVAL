@@ -891,7 +891,7 @@ def halloween_text(view) -> str:
         start = (halloween.START + timedelta(hours=3)).strftime("%d.%m %H:%M")
         lines += ["", f"Ивент начнётся {start} МСК — сразу после NHL vs KHL."]
         if halloween.bundle_state() == "on" and economy.PAYMENTS_ON:
-            lines.append("Уже открыт ранний доступ: карты на выбор, эксклюзив и оформление.")
+            lines.append("Уже в продаже набор ивента: карты на выбор, эксклюзив и оформление.")
     elif view.state == "over":
         lines += ["", "Ивент завершён. Карты Haunted Ice теперь можно обменивать."]
     if view.act is not None:
@@ -1276,7 +1276,7 @@ def bashkortostan_bundle_text(state: str) -> str:
 
 def halloween_bundle_text(state: str) -> str:
     lines = [
-        icon("packs", "🎁") + "<b>Хэллоуин · Ранний доступ</b>",
+        icon("packs", "🎁") + "<b>Набор Хэллоуина</b>",
         "",
         f"{economy.HW_BUNDLE_PICKS} карты Haunted Ice: выбираете сами.",
         "Эксклюзив: Брэд Маршан, OVR 78, огненная карта только из этого набора.",

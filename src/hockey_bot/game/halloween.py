@@ -521,9 +521,9 @@ def reward_name(kind: str, value) -> str:
     return "карта Haunted Ice"
 
 
-# --- «Ранний доступ»: 2 Haunted Ice cards to choose + an exclusive card + the theme + candles ----
+# --- «Набор Хэллоуина», an offer of the event: 2 Haunted Ice cards, exclusive, theme, candles
 def bundle_state(now: datetime | None = None) -> str:
-    """soon | on | over for the early access bundle."""
+    """soon | on | over for the Halloween bundle."""
     now = now or datetime.now(UTC)
     a, b = (_t(x) for x in economy.HW_BUNDLE_SALE)
     return "soon" if now < a else ("on" if now < b else "over")
