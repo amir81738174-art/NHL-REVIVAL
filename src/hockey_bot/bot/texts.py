@@ -784,15 +784,18 @@ def pass_text(view, got: list[str] | None = None) -> str:
 
 
 def starter_offer_text() -> str:
+    from hockey_bot.game import coinpacks
+
+    pack = economy.COIN_PACKS[economy.STARTER_PACK]
     return (
         icon("gift", "🎁")
         + f"<b>{economy.STARTER_TITLE} · {economy.STARTER_PRICE_RUB} ₽</b>\n\n"
         + "Только для первой покупки — один раз на аккаунт:\n"
-        + "• <b>Кирилл Капризов</b>, TOTS Rebirth, OVR 79 — эксклюзив, есть только "
-        + "в этом наборе\n"
+        + "• <b>Кирилл Капризов</b>, TOTS Rebirth, OVR 79 — огненный эксклюзив, есть "
+        + "только в этом наборе\n"
         + "• карта Team of the Week на выбор\n"
-        + "• 3 карты на выбор до 75\n\n"
-        + "5 сильных карт сразу. Всё видно заранее, ничего случайного.\n\n"
+        + f"• {pack['title']}: {pack['cards']} карты, шансы — {coinpacks.odds_text(economy.STARTER_PACK)}\n"
+        + f"• {economy.STARTER_COINS} монет\n\n"
         + "Покупка через продавца: кнопка «Купить» откроет с ним чат, набор выдают на ваш "
         + "аккаунт вручную."
     )

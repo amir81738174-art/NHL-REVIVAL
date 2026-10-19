@@ -14,6 +14,7 @@ from aiogram.filters import Command, CommandObject
 from aiogram.types import (
     BufferedInputFile,
     CallbackQuery,
+    ForceReply,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
@@ -139,6 +140,12 @@ def build_giver_router() -> Router:
     return router
 
 
+STARTER_ASK = (
+    f"«{economy.STARTER_TITLE}»: ответьте на это сообщение tg_id игрока или его #id — "
+    "набор выдастся сразу."
+)
+
+
 def starter_given_text(user_id: int, got: list[str]) -> str:
     return f"«{economy.STARTER_TITLE}» игроку #{user_id}: " + escape("; ".join(got) or "уже выдан")
 
@@ -171,7 +178,37 @@ def build_router(admin_ids: frozenset[int]) -> Router:
 
     @router.message(Command("admin"))
     async def cmd_admin(message: Message) -> None:
-        await message.answer(ADMIN_HELP)
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=f"Выдать «{economy.STARTER_TITLE}»",
+                        callback_data=AdminCb(action="starter").pack(),
+                    )
+                ]
+            ]
+        )
+        await message.answer(ADMIN_HELP, reply_markup=kb)
+
+    @router.callback_query(AdminCb.filter(F.action == "starter"))
+    async def on_starter_button(query: CallbackQuery) -> None:
+        """The panel button: ask for the player; the reply to this exact message gives the set."""
+        await query.answer()
+        await query.message.answer(
+            STARTER_ASK,
+            reply_markup=ForceReply(input_field_placeholder="tg_id или #id"),
+        )
+
+    @router.message(F.reply_to_message.text == STARTER_ASK, F.text)
+    async def on_starter_reply(message: Message, sf) -> None:
+        ref = message.text.strip().split()[0]
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_starter(s, message.from_user.id, ref)
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(starter_given_text(user.id, got))
 
     @router.message(Command("stats"))
     async def cmd_stats(message: Message, command: CommandObject, sf) -> None:

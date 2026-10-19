@@ -621,10 +621,12 @@ def notice(
 ) -> str:
     title = escape(t.title) if t else ""
     if kind == "starter_given":
+        pack = ", ".join(escape(c) for c in p.get("pack") or [])
         return (
             icon("gift", "🎁") + f"<b>«{economy.STARTER_TITLE}» ваш!</b>\n\n"
-            "Эксклюзивная карта TOTS Rebirth уже в коллекции. Карту Team of the Week и три "
-            "карты до 75 выберите сами — они ждут в «Магазине»."
+            "Огненный эксклюзив TOTS Rebirth и монеты уже у вас."
+            + (f" Из пака: {pack}." if pack else "")
+            + " Карту Team of the Week выберите сами — она ждёт в «Магазине»."
         )
     if kind == "pass_given":
         return (

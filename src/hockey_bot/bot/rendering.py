@@ -2140,8 +2140,8 @@ def _offer_items(code: str) -> list[tuple[str, str, str]]:
         return [
             ("79", "Капризов TOTS · эксклюзив", "fire"),
             ("1", "карта TOTW на выбор", "cards"),
-            ("3", "карты на выбор до 75", "cards"),
-            ("0", "случайных карт", "theme"),
+            ("1", economy.COIN_PACKS[economy.STARTER_PACK]["title"].lower(), "cards"),
+            (str(economy.STARTER_COINS), "монет", "coin"),
         ]
     if code == "pass_plus":
         return [

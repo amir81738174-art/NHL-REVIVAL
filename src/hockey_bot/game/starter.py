@@ -3,7 +3,8 @@
 An account is a first buyer while it has no grant of anything sold for money
 (economy.PAID_GRANT_PREFIXES: the bundles, FACEOFF Pass+, this set) and no paid purchase.
 Sold by hand like the bundles until the provider is on: the seller gives it with /starter.
-Nothing random and no coins: the exclusive TOTS card and cards the player chooses himself.
+The fire exclusive TOTS card, a TOTW card to choose, an Elite pack with chances (its odds are
+shown, opened at once) and coins.
 """
 
 from __future__ import annotations
@@ -65,8 +66,11 @@ async def available(session: AsyncSession, user_id: int, now: datetime) -> bool:
 
 
 async def grant(session: AsyncSession, user: User) -> list[str]:
-    """The exclusive and the choices. An empty list if this account got the set before.
-    The caller checks bought_before() first: the set is for the first purchase only."""
+    """The exclusive, the TOTW choice, the Elite pack (opened at once) and the coins.
+    An empty list if this account got the set before. The caller checks bought_before() first:
+    the set is for the first purchase only."""
+    from hockey_bot.game import coinpacks
+
     if not await grant_once(session, user.id, KEY):
         return []
     out = []
@@ -75,9 +79,18 @@ async def grant(session: AsyncSession, user: User) -> list[str]:
     )
     if got:
         out.append(f"Эксклюзив: {got.text}")
-    for i, (kind, value) in enumerate(economy.STARTER_PICKS):
-        got = await loot.grant(session, user, kind, value, f"{KEY}:pick{i}")
-        if got:
-            out.append(got.text)
-    await notices.push(session, user.id, "starter_given")
+    kind, value = economy.STARTER_TOTW
+    got = await loot.grant(session, user, kind, value, f"{KEY}:totw")
+    if got:
+        out.append(got.text)
+    opened = await coinpacks.open_pack(
+        session, user.id, economy.STARTER_PACK, f"{user.id}:{KEY}", free=True
+    )
+    title = economy.COIN_PACKS[economy.STARTER_PACK]["title"]
+    pack_cards = [f"{c.name} · OVR {c.ovr}" for c in opened.cards]
+    out.append(f"{title}: " + ", ".join(pack_cards))
+    got = await loot.grant(session, user, "coins", economy.STARTER_COINS, f"{KEY}:coins")
+    if got:
+        out.append(got.text)
+    await notices.push(session, user.id, "starter_given", pack=pack_cards)
     return out

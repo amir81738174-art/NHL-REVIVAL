@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from build_season_cards import OUT, asset_name  # noqa: E402
+from build_season_cards import OUT, H, W, asset_name  # noqa: E402
 
 FONTS = ROOT / "src/hockey_bot/bot/assets"
 BASE = "tots:NHL_EDMONTON_97_MCDAVID"  # its levels are the canvas
@@ -104,6 +104,90 @@ def text_mask(rgb: np.ndarray, box: tuple[int, int, int, int], thr: float, grow:
     return np.asarray(img) > 0
 
 
+# Fire of the exclusives, ported from card-studio/dist/fire.js (same seeds and colours), drawn
+# in Card Studio units (900×1260) and scaled down to the card.
+FIRE_LAYERS = ("#7a1608", "#d8341a", "#ff7a1a", "#ffc23a")
+FIRE_SPARKS = ("#ffb03a", "#ff7a1a")
+FIRE_FRAME = ("#ffb03a", "#ff7a1a", "#ff5a1a")
+FIRE_PILL = "#ff8c1a"
+STUDIO = (900, 1260)
+
+
+def s_rand(seed: int):
+    state = seed & 0xFFFFFFFF
+
+    def r() -> float:
+        nonlocal state
+        state = (state * 1664525 + 1013904223) & 0xFFFFFFFF
+        return state / 4294967296
+
+    return r
+
+
+def fire_peaks(seed: int, scale: float) -> list[tuple[float, float]]:
+    r, peaks, px = s_rand(seed), [], -20.0
+    while px <= 920:
+        peaks.append((px, (28 + (max(0.0, px) / 900) ** 1.5 * 150) * scale * (0.55 + r() * 0.6)))
+        px += 26 + r() * 34
+    return peaks
+
+
+def hex_rgb(value: str) -> tuple[int, int, int]:
+    return tuple(int(value[i : i + 2], 16) for i in (1, 3, 5))
+
+
+def fire_overlay() -> Image.Image:
+    """Flames behind the name band, the orange frame and the EXCLUSIVE pill."""
+    w, h = STUDIO
+    top, base = 850, 1065
+    layer = Image.new("RGBA", STUDIO, (0, 0, 0, 0))
+    band = Image.new("RGBA", STUDIO, (0, 0, 0, 0))
+    wash = np.zeros((base - top, w, 4), dtype=np.uint8)
+    wash[..., :3] = hex_rgb("#ff7a1a")
+    x = np.arange(w) / (w - 1)
+    wash[..., 3] = np.interp(x, (0, 0.45, 1), (0, 0x33, 0xAA)).astype(np.uint8)
+    band.alpha_composite(Image.fromarray(wash, "RGBA"), (0, top))
+    draw = ImageDraw.Draw(band)
+    for (seed, scale), color in zip(
+        ((11, 1.05), (23, 0.85), (37, 0.62), (51, 0.36)), FIRE_LAYERS, strict=True
+    ):
+        peaks = fire_peaks(seed, scale)
+        points = [(-20, base)]
+        for i, (px, ph) in enumerate(peaks):
+            points.append((px, base - ph))
+            if i + 1 < len(peaks):
+                nx, nh = peaks[i + 1]
+                points.append(((px + nx) / 2, base - min(ph, nh) * 0.45))
+        points.append((920, base))
+        draw.polygon(points, fill=color)
+    r = s_rand(77)
+    for _ in range(46):
+        sx, sy = 430 + r() * 450, top + 12 + r() * 150
+        alpha = round((0.45 + r() * 0.5) * 255)
+        color = FIRE_SPARKS[0] if r() < 0.5 else FIRE_SPARKS[1]
+        radius = 1.5 + r() * 2.5
+        dot = Image.new("RGBA", STUDIO, (0, 0, 0, 0))
+        ImageDraw.Draw(dot).ellipse(
+            (sx - radius, sy - radius, sx + radius, sy + radius), fill=hex_rgb(color) + (alpha,)
+        )
+        band.alpha_composite(dot)
+    clip = Image.new("L", STUDIO, 0)
+    ImageDraw.Draw(clip).rectangle((0, top, w, base), fill=255)
+    layer.paste(
+        band, (0, 0), Image.composite(band, Image.new("RGBA", STUDIO), clip).getchannel("A")
+    )
+    # the orange frame: a diagonal gradient stroke
+    t = (np.add.outer(np.arange(h) / h, np.arange(w) / w) / 2)[..., None]
+    a, b, c = (np.array(hex_rgb(v), dtype=float) for v in FIRE_FRAME)
+    grad = np.where(t < 0.5, a + (b - a) * (t / 0.5), b + (c - b) * ((t - 0.5) / 0.5))
+    ring = Image.new("L", STUDIO, 0)
+    ImageDraw.Draw(ring).rounded_rectangle((5, 5, 895, 1255), 24, outline=255, width=10)
+    frame = Image.fromarray(grad.astype("uint8"), "RGB").convert("RGBA")
+    frame.putalpha(ring)
+    layer.alpha_composite(frame)
+    return layer.resize((W, H), Image.LANCZOS)
+
+
 def glow_text(card: Image.Image, xy, text, fnt, fill, glow, radius=6, anchor="la") -> None:
     layer = Image.new("RGBA", card.size, (0, 0, 0, 0))
     ImageDraw.Draw(layer).text(xy, text, font=fnt, fill=glow + (200,), anchor=anchor)
@@ -127,6 +211,8 @@ def render(level: int, background: np.ndarray, photo: Image.Image) -> Image.Imag
     ):
         rgb = harmonic_fill(rgb, text_mask(rgb, box, thr, grow))
     card = Image.fromarray(rgb.clip(0, 255).astype("uint8")).convert("RGBA")
+    # fire of the exclusives: flames behind the name band, the orange frame
+    card.alpha_composite(fire_overlay())
     # the photo, bottom aligned on the panel like the other TOTS cards
     pw = 440
     p = photo.resize((pw, round(photo.height * pw / photo.width)), Image.LANCZOS)
@@ -149,10 +235,15 @@ def render(level: int, background: np.ndarray, photo: Image.Image) -> Image.Imag
     glow_text(card, (28, 512), CARD["first"], font("Termina-Black.otf", 15), LAVENDER, PINK, 4)
     glow_text(card, (26, 536), CARD["last"], font("Termina-Black.otf", 38), WHITE, PINK, 8)
     draw.text((28, 589), CARD["club"], font=font("Inter-SemiBold.ttf", 12), fill=(200, 196, 220))
-    # «EXCLUSIVE»: this card exists only in the starter set
-    draw.rounded_rectangle((388, 510, 492, 530), 10, fill=PINK)
+    # «EXCLUSIVE» pill of the fire exclusives: this card exists only in the starter set
+    k = W / STUDIO[0]
+    draw.rounded_rectangle((636 * k, 872 * k, 852 * k, 920 * k), 24 * k, fill=FIRE_PILL)
     draw.text(
-        (440, 520), "EXCLUSIVE", font=font("Termina-Black.otf", 11), fill=(20, 4, 30), anchor="mm"
+        (744 * k, 896 * k),
+        "EXCLUSIVE",
+        font=font("Termina-Black.otf", 13),
+        fill=(16, 16, 16),
+        anchor="mm",
     )
     for x, value in zip(STAT_X, CARD["stats"].values(), strict=True):
         draw.text(

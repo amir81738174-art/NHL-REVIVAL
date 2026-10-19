@@ -227,7 +227,9 @@ and `pending`, `claim` and `view` use it. The paid track gives no coins.
 «Стартовый набор» (`game/starter.py`) is for the first purchase only: `bought_before` looks for a
 grant under `economy.PAID_GRANT_PREFIXES` (bundles, Pass+, the set itself) or a paid purchase.
 `shop.view` puts the offer first while the player is a first buyer; the offer screen re-checks it
-on every press and `admin.give_starter` refuses an account that bought before. Its exclusive card
+on every press and `admin.give_starter` refuses an account that bought before. Under /admin a
+button asks for the player with a ForceReply; the reply to that exact message gives the set (no
+stored state). The set's Elite pack is opened at once through `coinpacks.open_pack(free=True)`. Its exclusive card
 (collection `tots_exclusive`) is drawn by `scripts/render_tots_exclusive.py` from the levels of a
 TOTS Rebirth card, since the template itself is not in the repository.
 ## Packs with chances and the daily cup
