@@ -89,7 +89,10 @@ def cmd_replay(args: argparse.Namespace) -> None:
         print(f"WARNING: match engine {data.get('engine_version')} != current {ENGINE_VERSION}")
     home = Lineup.from_list(data["home_lineup"])
     away = Lineup.from_list(data["away_lineup"])
-    tactics = [(Tactic(h), Tactic(a)) for h, a in data["tactics"]]
+    tactics = [
+        (Tactic(t[0]), Tactic(t[1]), {Side(s) for s in t[2]} if len(t) > 2 else ())
+        for t in data["tactics"]
+    ]
     state, _ = replay(int(data["seed"]), home, away, tactics)
     expected = data.get("final_score")
     got = [state.home.score, state.away.score]

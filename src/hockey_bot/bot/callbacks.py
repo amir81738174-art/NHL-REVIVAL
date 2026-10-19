@@ -50,7 +50,7 @@ class PackCb(CallbackData, prefix="pack"):
 class TacticCb(CallbackData, prefix="t"):
     match_id: int
     stage: int
-    tactic: str  # p | b | d
+    tactic: str  # p | b | d, or x: switch the HYPER ability on
 
 
 class ChallengeCb(CallbackData, prefix="ch"):

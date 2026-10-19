@@ -1058,8 +1058,8 @@ HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
 # every HYPER_MATCHES_PER_LEVEL matches of its owner since he took it, up to +HYPER_MAX_LEVEL.
 # At that level the owner can buy HYPER: +2 OVR more (level HYPER_LEVEL) and its ability (a
 # team-wide match effect, sim gear code in sim/engine.py). Coins and card XP never upgrade it.
-# Measured on 12 000 simulated matches of equal lines: «Железный капитан» gives +2.5 % wins,
-# about as much as +4 OVR on one card.
+# The ability is a button in the match, once per match, for one period (sim/engine.py
+# IRON_CAPTAIN_*): about +2.5 % wins, as much as +4 OVR on one card.
 HYPER_MAX_LEVEL = 10  # growth by matches: 70 -> 80
 HYPER_MATCHES_PER_LEVEL = 100  # 1000 matches from 70 to 80 (Panin's 1000 KHL games)
 HYPER_LEVEL = 12  # HYPER: +2 OVR over the top level
@@ -1071,10 +1071,16 @@ HYPER_CARDS: dict[str, dict] = {
         "price": 15_000,
         "ability": "iron_captain",
         "ability_title": "Железный капитан",
-        "ability_text": "команда устаёт на 15 % медленнее, а соперник на 8 % реже забивает "
-        "в большинстве",
+        "ability_text": "раз за матч, на выбранный период: команда устаёт вдвое медленнее, "
+        "а соперник на 25 % реже забивает в большинстве",
     },
 }
+
+
+def ability_title(code: str) -> str:
+    """«Железный капитан» for "iron_captain" (the title of the HYPER card that has it)."""
+    return next((c["ability_title"] for c in HYPER_CARDS.values() if c["ability"] == code), code)
+
 
 HUNT_TOP = 10
 HUNT_TOP_REWARD: tuple[str, object] = ("card", "totw")  # a Team of the Week card to choose

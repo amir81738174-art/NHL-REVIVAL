@@ -116,7 +116,11 @@ class TelegramNotifier:
                 if match.status != "active":
                     markup = keyboards.after_match(claims, tournament_id)
                 elif match.phase == "decide" and side not in decisions:
-                    markup = keyboards.tactics(match.id, match.stage, side.value)
+                    from hockey_bot.game.matches import ability_of
+
+                    markup = keyboards.tactics(
+                        match.id, match.stage, side.value, ability_of(match, side)
+                    )
                 else:
                     markup = None
                 from hockey_bot.bot.rendering import CURRENT_THEME

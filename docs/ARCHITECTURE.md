@@ -246,8 +246,13 @@ Coins and card XP never upgrade it (`cards.upgrade_card` refuses). At +10 the ow
 and the ability turns on. Migration 0030 widens `user_cards.level_range` to 0..12. Pictures are
 one per level (0..10 exclusive with orange fire, 12 HYPER in violet; Card Studio «Гиперзаряд»).
 
-The ability reaches the match the same way as the Steampunk gear: `OwnedCard.ability` puts a
-`code:tier` on the player (`PlayerCard.gear`), `Lineup.gear` collects it and `sim/engine.py` reads
-it. «Железный капитан» (`iron_captain`): the team's fatigue grows 15 % slower and the opponent's
-power-play goal chance is 8 % lower. A line without it plays exactly as before (no RNG draw added,
-same stored lineup shape), so `ENGINE_VERSION` stays and old matches replay unchanged.
+The ability is a button in the match, once per match: `OwnedCard.ability` puts a `code:tier` on
+the player (`PlayerCard.gear`, like the Steampunk gear), so the stored lineup knows it. On the
+tactic screen `matches.ability_of` offers it (`TacticCb` tactic `x`); `matches.use_ability`
+re-checks the owner, the stage and that it was not used, and writes `matches.abilities`
+(side -> segment index, migration 0031). `_resolve_segment` passes the sides that switched it on
+for that segment to `simulate_segment(abilities=...)`; the export for `/replay` adds them as the
+third item of each segment. «Железный капитан» (`iron_captain`) for that segment: fatigue grows
+half as fast and the opponent's power-play goal chance is 25 % lower (about +2.5 % wins when used
+early, +4 OVR on one card). Without a switch nothing changes (no RNG draw added, same lineup
+shape), so `ENGINE_VERSION` stays and old matches replay unchanged.

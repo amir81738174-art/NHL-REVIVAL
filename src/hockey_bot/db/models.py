@@ -307,6 +307,10 @@ class Match(Base):
     slot_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     playback: Mapped[dict[str, Any]] = mapped_column(default=dict)
     recent_events: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    # HYPER abilities switched on: side -> segment index (once per match and side)
+    abilities: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
     home_chat_id: Mapped[int] = mapped_column(BigInteger)
     away_chat_id: Mapped[int] = mapped_column(BigInteger)
     home_message_id: Mapped[int | None] = mapped_column(Integer)

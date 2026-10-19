@@ -14,7 +14,7 @@ import dataclasses
 import hashlib
 import math
 import random
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from hockey_bot.sim.ratings import (
     TeamRatings,
@@ -71,10 +71,15 @@ GEAR_LATE_SKATING = {1: 2, 2: 3, 3: 4}  # clockwork: skating points in segments 
 GEAR_OT_GOALIE = {1: 2, 2: 3, 3: 4}  # boiler_mask: goalie rating in overtime and shootout
 SKATING_POINT = 0.006  # +1 skating ~ +0.6 % to attack and defense
 
-# HYPER card abilities: the same team-wide mechanism as the gear ("code:tier" on the player).
-# A line without them plays exactly as before, so replays of older matches do not change.
-IRON_CAPTAIN_FATIGUE = 0.15  # Panin «Железный капитан»: the team tires 15 % slower
-IRON_CAPTAIN_PK = 0.08  # ... and the opponent scores 8 % less often on the power play
+# HYPER card abilities: the card carries a gear code ("iron_captain:1"); the player switches the
+# ability on once per match, for the segment he chooses (simulate_segment `abilities`). Without a
+# switch nothing changes, so replays of older matches stay the same.
+# Panin «Железный капитан» for that segment: the team tires half as fast and the opponent scores
+# 25 % less often on the power play. 10 000 simulated matches of equal lines: +2.5 % wins when
+# switched on in the 1st period (about +4 OVR on one card), +1.2 % in the 4th.
+IRON_CAPTAIN_PK = 0.25
+IRON_CAPTAIN_FATIGUE = 0.5  # share of the usual fatigue growth in that segment
+ABILITY_CODES = ("iron_captain",)
 
 
 def derive_seed(seed: int, *parts: object) -> int:
@@ -132,6 +137,7 @@ class _SegmentSim:
         lineups: dict[Side, Lineup],
         tactics: dict[Side, Tactic],
         rng: random.Random,
+        abilities: Collection[Side] = (),
     ) -> None:
         self.state = state
         self.lineups = lineups
@@ -142,6 +148,8 @@ class _SegmentSim:
         self.highlight_saves = {Side.HOME: 0, Side.AWAY: 0}
         self.gear = {s: lineups[s].gear for s in Side}
         self.late = False  # segments 3 and 4 (clockwork)
+        # «Железный капитан» switched on for this segment by the side that has it
+        self.captain = {s: s in abilities and bool(self.gear[s].get("iron_captain")) for s in Side}
 
     # --- helpers -----------------------------------------------------------------------------
     def score(self) -> tuple[int, int]:
@@ -248,7 +256,7 @@ class _SegmentSim:
                 if strength == "PP":
                     p_goal *= 1 + GEAR_PP_GOAL.get(self.gear[side].get("steam_shot", 0), 0)
                     p_goal *= 1 - GEAR_PK_GOAL.get(self.gear[opp].get("brass_pads", 0), 0)
-                    if self.gear[opp].get("iron_captain"):
+                    if self.captain[opp]:
                         p_goal *= 1 - IRON_CAPTAIN_PK
                 p_goal = min(0.45, max(0.01, p_goal))
             roll = self.rng.random()
@@ -359,8 +367,8 @@ class _SegmentSim:
             valve = self.gear[side].get("pressure_valve")
             if valve and tactic is Tactic.PRESSURE:
                 fatigue *= 1 - GEAR_PRESSURE_FATIGUE[valve]
-            if self.gear[side].get("iron_captain"):
-                fatigue *= 1 - IRON_CAPTAIN_FATIGUE
+            if self.captain[side]:
+                fatigue *= IRON_CAPTAIN_FATIGUE
             team.fatigue = min(0.95, team.fatigue + fatigue)
             now = minute + 1.0
             for end in [p for p in team.penalties if p <= now]:
@@ -375,8 +383,10 @@ def simulate_segment(
     home_tactic: Tactic,
     away_tactic: Tactic,
     seed: int,
+    abilities: Collection[Side] = (),
 ) -> SegmentResult:
-    """Play the next segment. Returns a NEW state; the input state is not modified."""
+    """Play the next segment. Returns a NEW state; the input state is not modified.
+    `abilities`: sides that switched their HYPER ability on for this segment."""
     if state.finished:
         raise ValueError("Match is already finished")
     new_state = copy.deepcopy(state)
@@ -387,6 +397,7 @@ def simulate_segment(
         {Side.HOME: home, Side.AWAY: away},
         {Side.HOME: home_tactic, Side.AWAY: away_tactic},
         rng,
+        abilities,
     )
     if new_state.phase is Phase.REGULATION:
         sim.run_regulation(index)
@@ -497,15 +508,18 @@ def replay(
     seed: int,
     home: Lineup,
     away: Lineup,
-    tactics: Sequence[tuple[Tactic, Tactic]],
+    tactics: Sequence[tuple],
 ) -> tuple[MatchState, list[SegmentResult]]:
-    """Recompute a whole match from its seed, lineups and the tactics of every segment."""
+    """Recompute a whole match from its seed, lineups and the tactics of every segment.
+    An item is (home tactic, away tactic) or (home, away, sides with the ability on)."""
     state = new_match_state()
     results: list[SegmentResult] = []
-    for home_tactic, away_tactic in tactics:
+    for item in tactics:
         if state.finished:
             break
-        result = simulate_segment(state, home, away, home_tactic, away_tactic, seed)
+        home_tactic, away_tactic = item[0], item[1]
+        abilities = item[2] if len(item) > 2 else ()
+        result = simulate_segment(state, home, away, home_tactic, away_tactic, seed, abilities)
         results.append(result)
         state = result.state
     return state, results

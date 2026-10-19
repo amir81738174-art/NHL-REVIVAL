@@ -147,6 +147,24 @@ async def on_accept(
 async def on_tactic(
     query: CallbackQuery, callback_data: TacticCb, sf, runner, notifier, user: User
 ) -> None:
+    if callback_data.tactic == "x":
+        from hockey_bot.game import economy
+        from hockey_bot.game.matches import use_ability
+
+        try:
+            async with sf() as session, session.begin():
+                code = await use_ability(
+                    session, callback_data.match_id, user.id, callback_data.stage, _now()
+                )
+        except GameError as exc:
+            await query.answer(exc.message, show_alert=True)
+            return
+        await query.answer(
+            f"«{economy.ability_title(code)}» включён на этот период. Выберите тактику.",
+            show_alert=True,
+        )
+        await notifier.match_updated(callback_data.match_id)
+        return
     tactic_name = TACTIC_CODES.get(callback_data.tactic)
     if tactic_name is None:
         await query.answer("Неизвестная тактика.", show_alert=True)

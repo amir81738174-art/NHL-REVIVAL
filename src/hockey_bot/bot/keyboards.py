@@ -444,20 +444,33 @@ def _claim_btn(count: int, action: str) -> list:
     return [[_btn(f"Забрать награды · {count}", MenuCb(action=action), "packs", "success")]]
 
 
-def tactics(match_id: int, stage: int, side: str = "") -> InlineKeyboardMarkup:
-    """Button order changes every segment, so tapping fixed screen spots does not work."""
+def tactics(
+    match_id: int, stage: int, side: str = "", ability: str | None = None
+) -> InlineKeyboardMarkup:
+    """Button order changes every segment, so tapping fixed screen spots does not work.
+    `ability`: a HYPER ability the side can still switch on (once per match)."""
     import random
 
     items = list(TACTIC_CODES.items())
     random.Random(f"{match_id}:{stage}:{side}").shuffle(items)
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                _btn(TACTIC_LABELS[name], TacticCb(match_id=match_id, stage=stage, tactic=code))
-                for code, name in items
-            ]
+    rows = [
+        [
+            _btn(TACTIC_LABELS[name], TacticCb(match_id=match_id, stage=stage, tactic=code))
+            for code, name in items
         ]
-    )
+    ]
+    if ability:
+        rows.append(
+            [
+                _btn(
+                    f"HYPER: {economy.ability_title(ability)} · на этот период",
+                    TacticCb(match_id=match_id, stage=stage, tactic="x"),
+                    "challenge",
+                    "primary",
+                )
+            ]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def human_check(url: str) -> InlineKeyboardMarkup:

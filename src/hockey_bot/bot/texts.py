@@ -13,7 +13,7 @@ from hockey_bot.game.career import rank_of as career_rank
 from hockey_bot.game.events import FINAL_REWARD_TEXT, EventView
 from hockey_bot.game.stats import HistoryRow
 from hockey_bot.game.users import SIDE_NAMES
-from hockey_bot.sim.engine import REGULATION_SEGMENTS, SEGMENT_MINUTES
+from hockey_bot.sim.engine import ABILITY_CODES, REGULATION_SEGMENTS, SEGMENT_MINUTES
 from hockey_bot.sim.ratings import team_ratings
 from hockey_bot.sim.types import Lineup, MatchState, Side, SimEvent
 
@@ -508,6 +508,14 @@ def match_board(
         auto = " (авто)" if pb["sources"].get(my.value) == "timeout" else ""
         lines.append(f"<b>{_segment_title(pb['segment_index'])}</b>")
         lines.append(f"Тактики: вы {t_my}{auto} — соперник {t_opp}")
+        for side in pb.get("abilities", []):
+            who = "у вас" if side == my.value else "у соперника"
+            code = next((c for c in lineups[Side(side)].gear if c in ABILITY_CODES), "")
+            lines.append(icon("challenge", "⚡") + f"HYPER {who}: «{economy.ability_title(code)}»")
+    if match.status == "active" and match.phase == "decide":
+        used = (match.abilities or {}).get(my.value)
+        if used == match.segment_index:
+            lines.append(icon("challenge", "⚡") + "HYPER включён на этот период.")
     return "\n".join(lines)
 
 
