@@ -279,6 +279,12 @@ async def finalize_match(
             session, user.id, f"match:{match.id}", {"won": won}
         )
         if granted:
+            if won and match.mode == "ranked":
+                from hockey_bot.game import hunt
+
+                await hunt.add(
+                    session, user.id, economy.HUNT_TOKENS_WIN, f"hunt:win:{match.id}", now
+                )
             bonus_matches = (
                 economy.PLUS_DAILY_BONUS_MATCHES if member else economy.DAILY_BONUS_MATCHES
             )

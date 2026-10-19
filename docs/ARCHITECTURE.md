@@ -212,3 +212,23 @@ the ratings and «Ещё…». The sections (`play_more`, `tasks_menu`, `more_me
 every other screen; their callbacks did not change. `game/nextstep.hint` picks the one line
 «Сейчас: …» of the menu (empty slot → card to choose → daily gift → daily quests → a match); it only
 reads.
+
+## Packs with chances and the daily cup
+
+`game/coinpacks.py` opens a pack for coins in one transaction under the player's row lock: the
+price is charged with the button's one-time key (`cpack:<user>:<key>`), each card is a roll of
+the tier by `economy.COIN_PACKS[kind]["odds"]`, then a card of `economy.PACK_TIERS[tier]`;
+`users.pack_pity` makes the PACK_PITY_EVERY-th pack without an elite card elite. Screen and
+purchase: `bot/handlers/coinpacks.py` (`CPackCb`).
+
+The daily FACEOFF cup is a `tournaments` row of kind `daily` without a creator (migration 0029:
+`creator_id` nullable, `kind`, `reminded_at`, a partial unique index on `starts_at` for daily
+cups). `tournaments.tick` calls `ensure_daily` (insert … on conflict do nothing) and sends
+`t_remind` to unconfirmed entrants DAILY_TOURNAMENT_REMIND_MINUTES before the start; `_finish`
+pays `DAILY_TOURNAMENT_PRIZES` and skips the host reward and report.
+
+`game/hunt.py` («Охота за элитой»): tokens in `hunt_tokens` (one row per player, upserted), every
+grant keyed with grant_once `hunt:<source>:<id>` (ranked win in `rewards.finalize_match`, the
+daily cup start and win in `tournaments`); steps are claimed once (`hunt:step:<n>`, free packs via
+`coinpacks.open_pack(..., free=True)`); `hunt.finish` (runner, after the end) rewards the top once
+behind the `hunt:finished` marker. Screen: `bot/handlers/hunt.py`.

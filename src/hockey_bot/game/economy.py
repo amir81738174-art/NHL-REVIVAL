@@ -988,3 +988,65 @@ SUPPORT_MONTH_TOP: tuple[tuple[tuple[str, object], ...], ...] = (
 )
 SUPPORT_FAN_MIN_POINTS = 20
 SUPPORT_FAN_REWARD = (("pack", "pick74"),)
+
+
+# --- Packs for coins with chances (only coins earned by playing; never sold for money) ---------
+# Every card of a pack is drawn by its own roll: first the tier by the pack's odds (shown to the
+# player in full), then a card of that tier. Pools are the usual pack cards by base OVR (stand-ins
+# until the pack series is drawn). Pity: a pack after PACK_PITY_EVERY - 1 packs in a row without
+# an elite card always has one; the counter is shown in the shop.
+PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collection, min, max OVR)
+    "common": ("обычная", "default", 65, 69),
+    "rare": ("редкая", "default", 70, 72),
+    "elite": ("элитная", "default", 73, 75),
+    "totw": ("Team of the Week", "totw", 0, 99),
+    "tots": ("Team of the Season", "tots", 0, 99),
+}
+COIN_PACKS: dict[str, dict] = {  # odds per card, in percent; they add up to 100
+    "common": {"title": "Обычный пак", "price": 450, "cards": 3,
+               "odds": {"common": 79.5, "rare": 18, "elite": 2, "totw": 0.5}},
+    "rare": {"title": "Редкий пак", "price": 1200, "cards": 3,
+             "odds": {"common": 38, "rare": 50, "elite": 10, "totw": 1.8, "tots": 0.2}},
+    "elite": {"title": "Элитный пак", "price": 3000, "cards": 3,
+              "odds": {"common": 0, "rare": 64, "elite": 30, "totw": 5, "tots": 1}},
+}  # fmt: skip
+PACK_PITY_TIER = "elite"
+PACK_PITY_EVERY = 10  # the 10th pack in a row without an elite (or better) card has one for sure
+
+
+# --- Daily tournament of FACEOFF (no creator): every day at 21:00 MSK, free --------------------
+DAILY_TOURNAMENT_HOUR_MSK = 21
+DAILY_TOURNAMENT_SIZE = 16
+DAILY_TOURNAMENT_RULE = "open"
+DAILY_TOURNAMENT_TITLE = "Вечерний кубок FACEOFF"
+DAILY_TOURNAMENT_REMIND_MINUTES = 10  # a reminder to every entrant before the start
+# places -> rewards (same kinds as creator tournaments: coins, pack, card, totw)
+DAILY_TOURNAMENT_PRIZES: dict[int, tuple[tuple[str, object], ...]] = {
+    1: (("coins", 1500), ("pack", "pick74")),
+    2: (("coins", 1000),),
+    3: (("coins", 600),),
+    5: (("coins", 300),),  # places 5–8
+}
+
+
+# --- Event «Охота за элитой»: tokens for playing, steps with free packs, top-10 ------------------
+HUNT_TITLE = "Охота за элитой"
+HUNT_START = "2026-10-20T21:00:00+00:00"  # 21.10 00:00 MSK
+HUNT_END = "2026-10-27T21:00:00+00:00"  # 28.10 00:00 MSK (7 days)
+HUNT_TOKENS_WIN = 1  # a rewarded ranked win
+HUNT_TOKENS_CUP = 3  # played in «Вечерний кубок FACEOFF»
+HUNT_TOKENS_CUP_WIN = 10  # won it
+# (tokens, reward kind, value): coins, or a free pack with chances (coin pack kind)
+HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
+    (5, "coins", 300),
+    (15, "coin_pack", "common"),
+    (30, "coin_pack", "rare"),
+    (50, "coin_pack", "elite"),
+)
+HUNT_TOP = 10
+HUNT_TOP_REWARD: tuple[str, object] = ("card", "tots")  # a Team of the Season card to choose
+
+
+# Trades: card ↔ card or card ↔ coins (at least one card in a deal), no commission.
+TRADE_MAX_COINS = 100_000  # one side at most
+TRADE_COIN_STEPS = (100, 1000, 10_000)  # buttons in the trade room
