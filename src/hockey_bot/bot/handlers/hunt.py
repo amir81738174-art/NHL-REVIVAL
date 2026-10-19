@@ -43,7 +43,7 @@ def screen_text(tokens: int, steps: list[hunt.Step], top: list[hunt.Place], plac
         lines.append(f"• {s.tokens} жетонов — {s.title}" + (f" · {mark}" if mark else ""))
     lines += [
         "",
-        f"Топ-{economy.HUNT_TOP} по жетонам в конце получает карту Team of the Season на выбор.",
+        f"Топ-{economy.HUNT_TOP} по жетонам в конце получает {economy.HUNT_TOP_REWARD_TITLE}.",
     ]
     if top:
         lines.append("")
@@ -119,6 +119,6 @@ def top_notice(place: int, tokens: int) -> str:
     return (
         texts.icon("trophy", "🏆")
         + f"<b>{economy.HUNT_TITLE}: {place} место!</b>\n\n"
-        + f"{tokens} жетонов за неделю. Награда — карта Team of the Season на выбор: "
+        + f"{tokens} жетонов за неделю. Награда — {economy.HUNT_TOP_REWARD_TITLE}: "
         + "она уже ждёт в «Магазине»."
     )

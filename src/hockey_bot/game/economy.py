@@ -1053,7 +1053,8 @@ HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
     (50, "coin_pack", "elite"),
 )
 HUNT_TOP = 10
-HUNT_TOP_REWARD: tuple[str, object] = ("card", "tots")  # a Team of the Season card to choose
+HUNT_TOP_REWARD: tuple[str, object] = ("card", "totw")  # a Team of the Week card to choose
+HUNT_TOP_REWARD_TITLE = "карта Team of the Week на выбор"
 
 
 # Trades: card ↔ card or card ↔ coins (at least one card in a deal), no commission.

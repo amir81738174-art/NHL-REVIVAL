@@ -170,7 +170,7 @@ def hunt_text() -> str:
         + f"• «Вечерний кубок FACEOFF» в 21:00 МСК — {economy.HUNT_TOKENS_CUP}, "
         + f"победа в нём — {economy.HUNT_TOKENS_CUP_WIN}\n\n"
         + f"Ступени: {steps}.\n"
-        + f"Топ-{economy.HUNT_TOP} охотников получает карту Team of the Season на выбор.\n\n"
+        + f"Топ-{economy.HUNT_TOP} охотников получает {economy.HUNT_TOP_REWARD_TITLE}.\n\n"
         + "Паки на ступенях — те самые «Паки с шансами»: "
         + "в них может выпасть Team of the Week и Team of the Season."
     )
