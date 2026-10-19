@@ -13,7 +13,7 @@ from hockey_bot.game.career import rank_of as career_rank
 from hockey_bot.game.events import FINAL_REWARD_TEXT, EventView
 from hockey_bot.game.stats import HistoryRow
 from hockey_bot.game.users import SIDE_NAMES
-from hockey_bot.sim.engine import REGULATION_SEGMENTS, SEGMENT_MINUTES
+from hockey_bot.sim.engine import ABILITY_CODES, REGULATION_SEGMENTS, SEGMENT_MINUTES
 from hockey_bot.sim.ratings import team_ratings
 from hockey_bot.sim.types import Lineup, MatchState, Side, SimEvent
 
@@ -109,15 +109,46 @@ def card_line(card: OwnedCard) -> str:
     )
 
 
-def card_details(card: OwnedCard, in_lineup: bool, trade_note: str | None = None) -> str:
+def hyper_note(card: OwnedCard, spec: dict, matches_played: int | None) -> str:
+    """The growth and the HYPER step of a HYPER card on its screen."""
+    from hockey_bot.game import hyper
+
+    ability = f"«{spec['ability_title']}»: {spec['ability_text']}"
+    if card.hyper_ready:
+        return icon("challenge", "⚡") + f"<b>HYPER</b> · способность {ability}."
+    if card.level >= economy.HYPER_MAX_LEVEL:
+        return (
+            icon("challenge", "⚡")
+            + f"Карта на максимуме. <b>HYPER</b> за {spec['price']} монет: +2 OVR "
+            + f"и способность {ability}."
+        )
+    left = hyper.matches_to_next(card, matches_played or 0)
+    tail = f" До +{card.level + 1}: {left} матч." if left is not None and matches_played else ""
+    return (
+        icon("challenge", "⚡")
+        + "Растёт сама с каждым матчем: до +5 — по +1 за 25 матчей, дальше +1 за 100, до "
+        + f"+{economy.HYPER_MAX_LEVEL}.{tail} Потом — <b>HYPER</b>: +2 OVR и способность {ability}."
+    )
+
+
+def card_details(
+    card: OwnedCard,
+    in_lineup: bool,
+    trade_note: str | None = None,
+    matches_played: int | None = None,
+) -> str:
     stats = " · ".join(f"{STAT_SHORT[k]} {v}" for k, v in card.stats.items())
     lines = [
         f"🃏 <b>{escape(card.name)}</b>",
         f"{card.collection_name} · {SIDE_NAMES.get(card.league, card.league)} · {escape(card.club_ru)}",
         pos_icon(card.position)
-        + f"Позиция: {card.position} · OVR <b>{card.ovr}</b> · уровень +{card.level} из +5",
+        + f"Позиция: {card.position} · OVR <b>{card.ovr}</b> · "
+        + ("HYPER" if card.hyper_ready else f"уровень +{card.level} из +{card.max_level}"),
         stats,
     ]
+    spec = economy.HYPER_CARDS.get(card.template_id)
+    if spec:
+        lines.append(hyper_note(card, spec, matches_played))
     win, loss = economy.trophy_band(card.trophies)
     lines.append(
         f"Очки карты: <b>{card.trophies}</b> из {economy.TROPHY_MAX} · победа +{win} · поражение −{loss}"
@@ -477,6 +508,14 @@ def match_board(
         auto = " (авто)" if pb["sources"].get(my.value) == "timeout" else ""
         lines.append(f"<b>{_segment_title(pb['segment_index'])}</b>")
         lines.append(f"Тактики: вы {t_my}{auto} — соперник {t_opp}")
+        for side in pb.get("abilities", []):
+            who = "у вас" if side == my.value else "у соперника"
+            code = next((c for c in lineups[Side(side)].gear if c in ABILITY_CODES), "")
+            lines.append(icon("challenge", "⚡") + f"HYPER {who}: «{economy.ability_title(code)}»")
+    if match.status == "active" and match.phase == "decide":
+        used = (match.abilities or {}).get(my.value)
+        if used == match.segment_index:
+            lines.append(icon("challenge", "⚡") + "HYPER включён на этот период.")
     return "\n".join(lines)
 
 

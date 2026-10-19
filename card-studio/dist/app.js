@@ -162,9 +162,11 @@ function drawCard(canvas,level=state.level){
   const codes=state.statCodes||(state.position==='G'?goalieCodes:skaterCodes);
   activeStats().forEach((v,i)=>{const x=48+i*137;drawText(ctx,codes[i],x,1111,17,theme.muted,118);drawText(ctx,String(Math.min(99,v+level)),x,1157,34,theme.statInk,118);if(i<5){ctx.fillStyle=theme.dark?'#303852':'#d6dfea';ctx.fillRect(x+119,1090,1,75);}});
   ctx.fillStyle=theme.dark?'#343d59':'#d1dbe7';ctx.fillRect(48,1184,804,1);
-  drawText(ctx,level===0?'BASE CARD':`UPGRADE +${level}`,48,1223,16,theme.statInk,370);
+  const steps=state.hyperSteps||5;  // HYPER cards grow +1 per 100 matches up to +10
+  drawText(ctx,level===0?'BASE CARD':state.hyperSteps&&level>state.hyperSteps?'HYPER':`UPGRADE +${level}`,48,1223,16,theme.statInk,370);
   drawText(ctx,theme.label.replaceAll(' ', '_'),620,1223,13,theme.muted,210,'Termina','right');
-  for(let i=0;i<5;i++){roundRect(ctx,662+i*39,1208,28,8,4,i<level?(theme.accentA||state.accent):(theme.dark?'#343d59':'#d6dfeb'));}
+  const dot=steps>5?16:28,gap=steps>5?20:39;
+  for(let i=0;i<steps;i++){roundRect(ctx,662+i*gap,1208,dot,8,4,i<level?(theme.accentA||state.accent):(theme.dark?'#343d59':'#d6dfeb'));}
   if(isS)kit.frame(ctx,theme);
   if(state.exclusive)drawExclusiveFrame(ctx,theme);
   ctx.restore();
@@ -207,6 +209,7 @@ function setup(){
   document.querySelectorAll('.swatch').forEach(b=>b.addEventListener('click',()=>{state.accent=b.dataset.color;$('accent').value=state.accent;render();}));
   $('accent').addEventListener('input',()=>{state.accent=$('accent').value;render();});
   $('exclusive').addEventListener('change',()=>{state.exclusive=$('exclusive').checked;render();});
+  $('exclusiveStyle').addEventListener('change',()=>{state.exclusiveStyle=$('exclusiveStyle').value;render();});
   $('cardForm').addEventListener('submit',e=>e.preventDefault());populateCollectionRoster();createStatFields();render();
 }
 function populateCollectionRoster(){

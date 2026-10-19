@@ -96,6 +96,26 @@ def halloween_bundle_post_text() -> str:
     )
 
 
+def packs_back_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy
+
+    packs = economy.COIN_PACKS
+    return (
+        icon("packs", "🎁")
+        + "<b>Паки вернулись!</b>\n\n"
+        + "В магазине — «Паки с шансами»: 3 карты в каждом и шанс на Team of the Week, "
+        + "а в Редком и Элитном — ещё и на Team of the Season.\n\n"
+        + "".join(
+            icon("coin", "🪙") + f"{p['title']} — {p['price']} монет\n" for p in packs.values()
+        )
+        + "\n"
+        + icon("trophy", "🏆")
+        + f"{economy.PACK_PITY_EVERY} паков подряд без элитной карты? "
+        + f"{economy.PACK_PITY_EVERY}-й — точно с элитной 73–75. Все шансы — на экране паков."
+    )
+
+
 def transfers_text() -> str:
     from hockey_bot.bot.texts import icon
     from hockey_bot.game import economy
@@ -161,14 +181,14 @@ def hunt_text() -> str:
     return (
         icon("trophy", "🎯")
         + f"<b>Ивент «{economy.HUNT_TITLE}» — до {end}</b>\n\n"
-        + "Неделя охоты: играйте и собирайте жетоны.\n"
+        + "Охота началась — играйте и собирайте жетоны:\n"
         + f"• победа в рейтинговом матче — {economy.HUNT_TOKENS_WIN}\n"
         + f"• «Вечерний кубок FACEOFF» в 21:00 МСК — {economy.HUNT_TOKENS_CUP}, "
         + f"победа в нём — {economy.HUNT_TOKENS_CUP_WIN}\n\n"
         + f"Ступени: {steps}.\n"
-        + f"Топ-{economy.HUNT_TOP} охотников получает карту Team of the Season на выбор.\n\n"
-        + "Новое в магазине — «Паки с шансами» за монеты, "
-        + "в них есть Team of the Week и Team of the Season."
+        + f"Топ-{economy.HUNT_TOP} охотников получает {economy.HUNT_TOP_REWARD_TITLE}.\n\n"
+        + "Паки на ступенях — те самые «Паки с шансами»: "
+        + "в них может выпасть Team of the Week и Team of the Season."
     )
 
 
@@ -438,6 +458,14 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Купить", url=_hw_seller())],
     ),
     # «Неделя подарков»: players only, the moment the first gift opens (13.10 12:00 MSK).
+    # Packs with chances are back: players, the chat and the channel right after the release
+    Post(
+        "packs_back",
+        "announce/packs_back.jpg",
+        packs_back_text,
+        lambda bot: [_button("Открыть паки", action="cpacks")],
+        lambda bot: [_button("Открыть пак", url=f"https://t.me/{bot}")],
+    ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(
         "gift_week",
@@ -446,7 +474,7 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Забрать подарок", action="packs")],
         at=economy.GIFT_WEEK_START,
     ),
-    # «Охота за элитой»: players, the chat and the channel at noon of the first day
+    # «Охота за элитой»: players, the chat and the channel at the start
     Post(
         "hunt_start",
         _hunt_picture,

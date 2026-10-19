@@ -452,20 +452,33 @@ def _claim_btn(count: int, action: str) -> list:
     return [[_btn(f"Забрать награды · {count}", MenuCb(action=action), "packs", "success")]]
 
 
-def tactics(match_id: int, stage: int, side: str = "") -> InlineKeyboardMarkup:
-    """Button order changes every segment, so tapping fixed screen spots does not work."""
+def tactics(
+    match_id: int, stage: int, side: str = "", ability: str | None = None
+) -> InlineKeyboardMarkup:
+    """Button order changes every segment, so tapping fixed screen spots does not work.
+    `ability`: a HYPER ability the side can still switch on (once per match)."""
     import random
 
     items = list(TACTIC_CODES.items())
     random.Random(f"{match_id}:{stage}:{side}").shuffle(items)
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                _btn(TACTIC_LABELS[name], TacticCb(match_id=match_id, stage=stage, tactic=code))
-                for code, name in items
-            ]
+    rows = [
+        [
+            _btn(TACTIC_LABELS[name], TacticCb(match_id=match_id, stage=stage, tactic=code))
+            for code, name in items
         ]
-    )
+    ]
+    if ability:
+        rows.append(
+            [
+                _btn(
+                    f"HYPER: {economy.ability_title(ability)} · на этот период",
+                    TacticCb(match_id=match_id, stage=stage, tactic="x"),
+                    "challenge",
+                    "primary",
+                )
+            ]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def human_check(url: str) -> InlineKeyboardMarkup:
@@ -539,7 +552,17 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
     kb = InlineKeyboardBuilder()
     if can_trade:
         kb.row(_btn("Обменять", MenuCb(action="trades"), "cards", "primary"))
-    if card.level < economy.MAX_LEVEL:
+    spec = economy.HYPER_CARDS.get(card.template_id)
+    if spec and card.level == economy.HYPER_MAX_LEVEL:
+        kb.row(
+            _btn(
+                f"HYPER за {spec['price']} монет",
+                CardCb(card_id=card.id, action="hyper", level=card.level),
+                "challenge",
+                "primary",
+            )
+        )
+    if card.level < economy.MAX_LEVEL and not card.is_hyper:
         from hockey_bot.game.cards import upgrade_cost
 
         cost = upgrade_cost(card.level)
@@ -1167,6 +1190,8 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
                 "success",
             )
         )
+    for i, title in view.hyper:
+        kb.row(_btn(f"{title}: забрать", MenuCb(action=f"shop_hy{i}"), "challenge", "success"))
     if view.plus_ready:
         kb.row(_btn("Бонус FACEOFF+: забрать", MenuCb(action="shop_plus"), "plus", "primary"))
     for o in view.offers:

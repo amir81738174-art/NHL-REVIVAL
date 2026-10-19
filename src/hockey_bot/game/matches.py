@@ -26,7 +26,7 @@ from hockey_bot.config import Settings
 from hockey_bot.db.models import Match, MatchDecision, MatchSegment, User
 from hockey_bot.game.cards import require_full_lineup
 from hockey_bot.game.errors import AlreadyDone, Forbidden, GameError, NotFound, StaleAction
-from hockey_bot.sim.engine import ENGINE_VERSION, simulate_segment
+from hockey_bot.sim.engine import ABILITY_CODES, ENGINE_VERSION, simulate_segment
 from hockey_bot.sim.types import Lineup, MatchState, Side, SimEvent, Tactic
 
 MAX_MATCH_AGE = timedelta(minutes=15)
@@ -215,6 +215,37 @@ async def submit_decision(
     return DecisionOutcome(match.id, both)
 
 
+def ability_of(match: Match, side: Side) -> str | None:
+    """The HYPER ability code the side can still switch on in this match, or None."""
+    if (match.abilities or {}).get(side.value) is not None:
+        return None
+    lineup = match.home_lineup if side is Side.HOME else match.away_lineup
+    gear = Lineup.from_list(lineup).gear
+    return next((code for code in ABILITY_CODES if gear.get(code)), None)
+
+
+async def use_ability(
+    session: AsyncSession, match_id: int, user_id: int, stage: int, now: datetime
+) -> str:
+    """Switch the side's HYPER ability on for the segment being chosen; once per match."""
+    match = await lock_match(session, match_id)
+    if match is None:
+        raise NotFound("Матч не найден.")
+    side = side_of(match, user_id)
+    if match.status != "active":
+        raise StaleAction("Матч уже завершён.")
+    if match.phase != "decide" or match.stage != stage:
+        raise StaleAction("Этот выбор уже неактуален: отрезок сменился.")
+    if (match.abilities or {}).get(side.value) is not None:
+        raise AlreadyDone("Способность уже использована в этом матче.")
+    code = ability_of(match, side)
+    if code is None:
+        raise Forbidden("В звене нет карты со способностью.")
+    match.abilities = {**(match.abilities or {}), side.value: match.segment_index}
+    await session.flush()
+    return code
+
+
 async def decisions_for(
     session: AsyncSession, match_id: int, segment_index: int
 ) -> dict[Side, MatchDecision]:
@@ -327,6 +358,7 @@ async def _resolve_segment(
                 .on_conflict_do_nothing()
             )
     state = MatchState.from_dict(match.state)
+    abilities = {Side(s) for s, i in (match.abilities or {}).items() if i == index}
     result = simulate_segment(
         state,
         Lineup.from_list(match.home_lineup),
@@ -334,6 +366,7 @@ async def _resolve_segment(
         tactics[Side.HOME],
         tactics[Side.AWAY],
         match.seed,
+        abilities,
     )
     events = [e.to_dict() for e in result.events]
     session.add(
@@ -374,6 +407,7 @@ async def _resolve_segment(
         "started_at": now.isoformat(),
         "ends_at": slot_end.isoformat(),
         "tactics": {"home": tactics[Side.HOME].value, "away": tactics[Side.AWAY].value},
+        "abilities": sorted(s.value for s in abilities),
         "sources": sources,
         "before": {
             "home_score": state.home.score,
@@ -479,7 +513,13 @@ def export_for_replay(match: Match, segments: list[MatchSegment]) -> dict[str, A
         "home_lineup": match.home_lineup,
         "away_lineup": match.away_lineup,
         "tactics": [
-            [s.home_tactic, s.away_tactic] for s in sorted(segments, key=lambda s: s.segment_index)
+            [s.home_tactic, s.away_tactic]
+            + (
+                [[side for side, i in (match.abilities or {}).items() if i == s.segment_index]]
+                if match.abilities
+                else []
+            )
+            for s in sorted(segments, key=lambda s: s.segment_index)
         ],
         "final_score": [match.home_score, match.away_score] if match.status == "finished" else None,
     }

@@ -257,11 +257,12 @@ class ShopView:
     promo_left: int | None = None  # TOTW coin promo: cards the player may still buy, None if off
     transfer_gift: str | None = None  # name of the player's free Transfers card while not taken
     gift_week: tuple[int, bool] | None = None  # «Неделя подарков»: (day index, still to take)
+    hyper: tuple[tuple[int, str], ...] = ()  # free HYPER cards to take: (index, title)
 
 
 async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
     # local: packs and shop import each other
-    from hockey_bot.game import giftweek, packs, transfers
+    from hockey_bot.game import giftweek, hyper, packs, transfers
 
     is_plus = await plus.is_plus(session, user.id, now)
     cards = await daily_cards(session, now, is_plus)
@@ -297,6 +298,10 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
             (week_day, await giftweek.ready(session, user.id, now))
             if (week_day := giftweek.day_index(now)) is not None
             else None
+        ),
+        hyper=tuple(
+            (list(economy.HYPER_CARDS).index(o.template_id), o.title)
+            for o in await hyper.to_take(session, user.id)
         ),
         transfer_gift=(
             transfers.gift_name(user.id)

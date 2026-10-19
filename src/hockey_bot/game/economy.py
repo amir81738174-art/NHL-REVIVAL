@@ -263,6 +263,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "promo",
     "creator",
     "newsmaker",
+    "hyper",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -1047,9 +1048,9 @@ DAILY_TOURNAMENT_PRIZES: tuple[tuple[int, dict[int, tuple[tuple[str, object], ..
 
 # --- Event «Охота за элитой»: tokens for playing, steps with free packs, top-10 ------------------
 HUNT_TITLE = "Охота за элитой"
-HUNT_START = "2026-10-20T21:00:00+00:00"  # 21.10 00:00 MSK
+HUNT_START = "2026-10-19T16:00:00+00:00"  # 19.10 19:00 MSK, before the evening cup
 HUNT_END = "2026-10-27T21:00:00+00:00"  # 28.10 00:00 MSK (7 days)
-HUNT_POST_AT = "2026-10-21T09:00:00+00:00"  # the start post at 21.10 12:00 MSK, not at midnight
+HUNT_POST_AT = HUNT_START  # the start post goes out at the start
 HUNT_TOKENS_WIN = 1  # a rewarded ranked win
 HUNT_TOKENS_CUP = 3  # played in «Вечерний кубок FACEOFF»
 HUNT_TOKENS_CUP_WIN = 10  # won it
@@ -1060,8 +1061,40 @@ HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
     (30, "coin_pack", "rare"),
     (50, "coin_pack", "elite"),
 )
+# --- HYPER cards: an exclusive that grows with matches, then a super version for coins ---------
+# Every player takes the exclusive card once for free. It starts at its base OVR and grows +1
+# at the HYPER_LEVEL_MATCHES of its owner since he took it, up to +HYPER_MAX_LEVEL.
+# At that level the owner can buy HYPER: +2 OVR more (level HYPER_LEVEL) and its ability (a
+# team-wide match effect, sim gear code in sim/engine.py). Coins and card XP never upgrade it.
+# The ability is a button in the match, once per match, for one period (sim/engine.py
+# IRON_CAPTAIN_*): about +2.5 % wins, as much as +4 OVR on one card.
+HYPER_MAX_LEVEL = 10  # growth by matches: 70 -> 80
+# matches since taking the card for +1..+10: a quick start (+1 every 25 matches up to +5, about a
+# week of play) to get the player hooked, then +1 every 100 matches
+HYPER_LEVEL_MATCHES = (25, 50, 75, 100, 125, 225, 325, 425, 525, 625)
+HYPER_LEVEL = 12  # HYPER: +2 OVR over the top level
+HYPER_CARDS: dict[str, dict] = {
+    "hyper:KHL_SALAVAT_YULAEV_11_PANIN": {
+        "title": "Панин · 1000 матчей в КХЛ",
+        # a player at +10 earned about 35 000 coins on those 1000 matches; a TOTW card upgraded to
+        # +5 costs about 9 000; HYPER gives +2 OVR and the ability (about +4 OVR more)
+        "price": 15_000,
+        "ability": "iron_captain",
+        "ability_title": "Железный капитан",
+        "ability_text": "раз за матч, на выбранный период: команда устаёт вдвое медленнее, "
+        "а соперник на 25 % реже забивает в большинстве",
+    },
+}
+
+
+def ability_title(code: str) -> str:
+    """«Железный капитан» for "iron_captain" (the title of the HYPER card that has it)."""
+    return next((c["ability_title"] for c in HYPER_CARDS.values() if c["ability"] == code), code)
+
+
 HUNT_TOP = 10
-HUNT_TOP_REWARD: tuple[str, object] = ("card", "tots")  # a Team of the Season card to choose
+HUNT_TOP_REWARD: tuple[str, object] = ("card", "totw")  # a Team of the Week card to choose
+HUNT_TOP_REWARD_TITLE = "карта Team of the Week на выбор"
 
 
 # Trades: card ↔ card or card ↔ coins (at least one card in a deal), no commission.
