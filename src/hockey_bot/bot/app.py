@@ -61,6 +61,7 @@ COMMANDS = [
     BotCommand(command="event", description="Событие NHL vs KHL"),
     BotCommand(command="profile", description="Профиль"),
     BotCommand(command="top", description="Таблица лидеров"),
+    BotCommand(command="daytop", description="Топ дня по матчам"),
     BotCommand(command="history", description="Последние матчи"),
     BotCommand(command="help", description="Правила"),
     BotCommand(command="prices", description="Цены"),

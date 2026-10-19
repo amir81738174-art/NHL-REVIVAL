@@ -361,6 +361,16 @@ def launch() -> InlineKeyboardMarkup:
     )
 
 
+def profile(race_notify: bool) -> InlineKeyboardMarkup:
+    state = "вкл" if race_notify else "выкл"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn(f"Уведомления о топе: {state}", MenuCb(action="race_toggle"))],
+            [_btn("Меню", MenuCb(action="main"))],
+        ]
+    )
+
+
 def back_to_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_btn("Меню", MenuCb(action="main"))]])
 
@@ -824,8 +834,16 @@ def tops(active: str) -> InlineKeyboardMarkup:
     from hockey_bot.game import career
 
     if not career.is_open():
-        return back_to_menu()
-    tabs = [("top", "Очки карт"), ("top_career", "Карьера")]
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    _btn(("• " if a == active else "") + t, MenuCb(action=a))
+                    for a, t in (("top", "Очки карт"), ("top_day", "Топ дня"))
+                ],
+                [_btn("Меню", MenuCb(action="main"))],
+            ]
+        )
+    tabs = [("top", "Очки карт"), ("top_day", "Топ дня"), ("top_career", "Карьера")]
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [_btn(("• " if a == active else "") + t, MenuCb(action=a)) for a, t in tabs],

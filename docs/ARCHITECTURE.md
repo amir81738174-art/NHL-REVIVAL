@@ -184,6 +184,22 @@ so the first decision wins. Services: `game/creators.py` (applications, support,
   into a giveaway. Creators also get the interface theme «Креатор» (art from
   `scripts/render_creator_theme.py`).
 
+## «Топ дня» по матчам
+
+`game/dayrace.py` counts matches per Moscow day in `daily_matches` (day, user_id, matches,
+reached_at). `rewards.finalize_match` calls `dayrace.on_match` for a granted (rewarded),
+non-friendly match that lasted `economy.RACE_MIN_MATCH_SECONDS`. A transaction-level advisory
+lock per day (`pg_advisory_xact_lock(7_700_000_000 + day ordinal)`) serialises the counter and
+the leader check; ties go to the earlier `reached_at`. A new leader is stored in `app_settings`
+(`race:leader:<day>`) and written to `race_events` (user ids without foreign keys: no row locks
+on other players inside finalize, so no deadlock with the players' row locks).
+`bot/dayrace.py` `RaceSync` (every 15 s) posts the current leader to `RACE_CHAT` at most once per
+`RACE_CHAT_COOLDOWN_MINUTES` and sends personal notices to the top-20 (`users.race_notify`,
+`users.race_notified_at` cooldown, quiet hours `RACE_QUIET_FROM_MSK`–`RACE_QUIET_TO_MSK`, a pause
+between messages, 403 skipped). `ChatTopSync` pays the top-3 by matches at 00:00 MSK through
+`dayrace.finish` (same `chattop_done:<day>` marker, paid once). The old message top and the
+message events stay in the code behind `economy.CHAT_MESSAGE_TOP` / `CHAT_MESSAGE_EVENTS`.
+
 ## Main menu
 
 `keyboards.main_menu` keeps nine buttons: play, the line, the collection, «Задания», the shop, one
