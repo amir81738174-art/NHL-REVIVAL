@@ -207,6 +207,7 @@ function setup(){
   document.querySelectorAll('.swatch').forEach(b=>b.addEventListener('click',()=>{state.accent=b.dataset.color;$('accent').value=state.accent;render();}));
   $('accent').addEventListener('input',()=>{state.accent=$('accent').value;render();});
   $('exclusive').addEventListener('change',()=>{state.exclusive=$('exclusive').checked;render();});
+  $('exclusiveStyle').addEventListener('change',()=>{state.exclusiveStyle=$('exclusiveStyle').value;render();});
   $('cardForm').addEventListener('submit',e=>e.preventDefault());populateCollectionRoster();createStatFields();render();
 }
 function populateCollectionRoster(){
