@@ -131,3 +131,14 @@ async def test_totw_posts_to_players_with_the_shop_button(session_factory, monke
     assert (await announce.send_post(bot, sf, khl))[0] >= 1
     assert (await announce.send_post(bot, sf, nhl))[0] >= 1
     assert all(isinstance(chat, int) for chat, _ in bot.sent)  # no chat, no channel
+
+
+def test_packs_back_post_opens_the_packs_and_comes_before_timed_posts():
+    codes = [p.code for p in announce.POSTS]
+    post = announce.POSTS[codes.index("packs_back")]
+    assert post.at is None and codes.index("packs_back") < codes.index("hunt_start")
+    assert "cpacks" in post.dm_buttons("nhlplay_bot")[0].callback_data
+    assert post.public_buttons is not None  # the chat and the channel too
+    text = announce.packs_back_text()
+    assert "Паки вернулись" in text and "<tg-emoji" in text
+    assert announce._photo(post) is not None

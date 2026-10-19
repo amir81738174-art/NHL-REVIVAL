@@ -80,6 +80,26 @@ def salavat_bundle_text() -> str:
     )
 
 
+def packs_back_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy
+
+    packs = economy.COIN_PACKS
+    return (
+        icon("packs", "🎁")
+        + "<b>Паки вернулись!</b>\n\n"
+        + "В магазине — «Паки с шансами»: 3 карты в каждом и шанс на Team of the Week, "
+        + "а в Редком и Элитном — ещё и на Team of the Season.\n\n"
+        + "".join(
+            icon("coin", "🪙") + f"{p['title']} — {p['price']} монет\n" for p in packs.values()
+        )
+        + "\n"
+        + icon("trophy", "🏆")
+        + f"{economy.PACK_PITY_EVERY} паков подряд без элитной карты? "
+        + f"{economy.PACK_PITY_EVERY}-й — точно с элитной 73–75. Все шансы — на экране паков."
+    )
+
+
 def transfers_text() -> str:
     from hockey_bot.bot.texts import icon
     from hockey_bot.game import economy
@@ -399,6 +419,14 @@ POSTS: tuple[Post, ...] = (
         after=("totw3_khl_dm", 60),
     ),
     # «Неделя подарков»: players only, the moment the first gift opens (13.10 12:00 MSK).
+    # Packs with chances are back: players, the chat and the channel right after the release
+    Post(
+        "packs_back",
+        "announce/packs_back.jpg",
+        packs_back_text,
+        lambda bot: [_button("Открыть паки", action="cpacks")],
+        lambda bot: [_button("Открыть пак", url=f"https://t.me/{bot}")],
+    ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(
         "gift_week",

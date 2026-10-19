@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Post «Паки вернулись!» (poster data/announce/packs_back.jpg): the three packs with chances and their prices, to every player (button «Открыть паки»), the chat and the channel.
 - The TOTW Week 03 posts (KHL, then NHL a minute later) also go to every player, with a «Взять карту недели» button to the shop.
 - Channel posts «Команда недели КХЛ / НХЛ · Week 03» with the reason for every player (premium emoji, posters), channel only: announce posts can skip the players (dm=False) and the chat (channel_only).
 - Team of the Week · Week 03: ratings one higher (76–78); McDavid (already TOTW in Week 01) replaced by Sam Reinhart; McDavid W03 stays only for players who already got him (economy.RETIRED_TEMPLATES, out of choices and rewards).
