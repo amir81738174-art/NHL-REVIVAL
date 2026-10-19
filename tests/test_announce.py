@@ -114,3 +114,20 @@ async def test_totw_posts_go_to_the_channel_only(session_factory, monkeypatch):
     bot.sent.clear()
     await announce.send_post(bot, sf, khl)
     assert bot.sent == []  # once
+
+
+async def test_totw_posts_to_players_with_the_shop_button(session_factory, monkeypatch):
+    sf = session_factory
+    await new_player(sf, 7540)
+    khl, nhl = (p for p in announce.POSTS if p.code in ("totw3_khl_dm", "totw3_nhl_dm"))
+    assert khl.public_buttons is None and nhl.public_buttons is None  # players only
+    assert "packs" in khl.dm_buttons("nhlplay_bot")[0].callback_data
+
+    async def fake_sleep(seconds):
+        return None
+
+    monkeypatch.setattr(announce.asyncio, "sleep", fake_sleep)
+    bot = FakeBot()
+    assert (await announce.send_post(bot, sf, khl))[0] >= 1
+    assert (await announce.send_post(bot, sf, nhl))[0] >= 1
+    assert all(isinstance(chat, int) for chat, _ in bot.sent)  # no chat, no channel

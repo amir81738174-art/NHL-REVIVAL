@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- The TOTW Week 03 posts (KHL, then NHL a minute later) also go to every player, with a «Взять карту недели» button to the shop.
 - Channel posts «Команда недели КХЛ / НХЛ · Week 03» with the reason for every player (premium emoji, posters), channel only: announce posts can skip the players (dm=False) and the chat (channel_only).
 - Team of the Week · Week 03: ratings one higher (76–78); McDavid (already TOTW in Week 01) replaced by Sam Reinhart; McDavid W03 stays only for players who already got him (economy.RETIRED_TEMPLATES, out of choices and rewards).
 - Team of the Week · Week 03 (12–18.10): NHL Brady Tkachuk, McDavid, Stone, Seth Jones, Pionk, Sorokin (boxscores of all 50 games); KHL Sprong, McLeod, Rempal, Zagrebin, Orekhov, Shutov (the league's players of the week and the week review), OVR 75–77. Shop promo moves to Week 03 (19.10–25.10, 5000 coins, at most 2 per player); buttons of a past week's promo no longer sell.

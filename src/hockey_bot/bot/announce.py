@@ -354,6 +354,20 @@ POSTS: tuple[Post, ...] = (
         dm=False,
         channel_only=True,
     ),
+    # the same TOTW Week 03 posts to every player, with a button to the week's offer
+    Post(
+        "totw3_khl_dm",
+        "announce/totw_03_khl.jpg",
+        totw3_khl_text,
+        lambda bot: [_button("Взять карту недели", action="packs")],
+    ),
+    Post(
+        "totw3_nhl_dm",
+        "announce/totw_03_nhl.jpg",
+        totw3_nhl_text,
+        lambda bot: [_button("Взять карту недели", action="packs")],
+        after=("totw3_khl_dm", 60),
+    ),
     # «Неделя подарков»: players only, the moment the first gift opens (13.10 12:00 MSK).
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(
