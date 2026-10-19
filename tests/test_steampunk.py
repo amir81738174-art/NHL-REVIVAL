@@ -225,5 +225,5 @@ def test_screens_render(live):
         (texts.steampunk_bundle_text("on"), "steampunk"),
     ):
         assert rendering.render_summary(text, kind)[:2] == b"\xff\xd8"
-    assert "Стимпанк" in str(keyboards.main_menu())
+    assert "Стимпанк" in str(keyboards.play_more())
     assert "Чертёж" in str(keyboards.steampunk(True, "on"))

@@ -259,6 +259,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "bashkortostan_exclusive",
     "bashkortostan",
     "promo",
+    "creator",
     "newsmaker",
     "career",
     "achievements",
@@ -867,3 +868,107 @@ SALES: tuple[tuple[str, str, int, str, str], ...] = (
         "upgrade",
     ),
 )
+
+# --- Official creators (game/creators.py, tournaments.py, giveaways.py) --------------------------
+# Prizes in these tables are paid by the game; a creator only picks from them. Rewards are
+# (kind, value) pairs for loot.grant. The creator's exclusive card (Creators · Green) is never a
+# prize: only the creator himself gets it, when an admin binds it (/creator_card). Giveaways can
+# also be funded by the creator himself: his own coins or cards (GIVEAWAY_OWN_*), held by the bot
+# from the creation until the draw.
+CREATOR_APPLY_MIN_MATCHES = 10  # who may apply: a real player of the bot
+CREATOR_APPLY_COOLDOWN_DAYS = 7  # after a declined application
+CREATOR_APPLICATION_MAX_CHARS = 700
+
+# Tournaments: single elimination, free entry, the bracket of 8, 16 or 32 players.
+TOURNAMENT_SIZES = (8, 16, 32)
+TOURNAMENT_MIN_PLAYERS = 4  # fewer confirmed at the start → the tournament is cancelled
+TOURNAMENT_CHECKIN_MINUTES = 15  # check-in opens this long before the start
+TOURNAMENT_ENTRY_MIN_MATCHES = 10  # anti multi-account: a played account
+TOURNAMENT_ENTRY_MIN_AGE_DAYS = 2
+TOURNAMENT_WALKOVER_MINUTES = 5  # a player busy in another match this long loses the game
+TOURNAMENT_PER_WEEK = 3  # per creator, by start time within 7 days
+TOURNAMENT_OPEN_AT_ONCE = 2  # per creator: not started yet or running
+TOURNAMENT_START_CHOICES = (30, 60, 120, 180)  # minutes from now, plus the evening slots below
+TOURNAMENT_EVENING_SLOTS_MSK = (19, 20, 21)  # today (or tomorrow if passed) at HH:00 MSK
+TOURNAMENT_RULES = {
+    "open": "Открытый: любое звено",
+    "ovr75": "Звено до OVR 75: каждая карта не выше 75",
+    "nhl": "Только НХЛ: все 6 карт из НХЛ",
+    "khl": "Только КХЛ: все 6 карт из КХЛ",
+}
+TOURNAMENT_RULE_MAX_OVR = 75
+# Prize table by the number of players who really started (not the planned size), so a small
+# tournament never pays a big prize. Places: 1, 2, 3 (both semi-final losers), 5 (quarter-final
+# losers), 9 (round of 16 losers). Every player who started also gets TOURNAMENT_PARTICIPATION.
+TOURNAMENT_PRIZES: tuple[tuple[int, dict[int, tuple[tuple[str, object], ...]]], ...] = (
+    (
+        4,  # 4–7 players: a small cup
+        {
+            1: (("pack", "pick75"), ("coins", 1000)),
+            2: (("pack", "pick74"), ("coins", 500)),
+            3: (("coins", 300),),
+        },
+    ),
+    (
+        8,
+        {
+            1: (("card", "totw"), ("coins", 1500)),
+            2: (("pack", "pick75"), ("coins", 800)),
+            3: (("pack", "pick74"), ("coins", 400)),
+        },
+    ),
+    (
+        16,
+        {
+            1: (("card", "totw"), ("coins", 2500)),
+            2: (("pack", "pick75"), ("coins", 1200)),
+            3: (("pack", "pick75"), ("coins", 600)),
+            5: (("pack", "pick74"), ("coins", 300)),
+        },
+    ),
+    (
+        32,
+        {
+            1: (("card", "totw"), ("pack", "pick75"), ("coins", 4000)),
+            2: (("card", "totw"), ("coins", 2000)),
+            3: (("pack", "pick75"), ("coins", 1000)),
+            5: (("pack", "pick74"), ("coins", 500)),
+            9: (("pack", "pick72"), ("coins", 250)),
+        },
+    ),
+)
+TOURNAMENT_PARTICIPATION = ("coins", 150)
+TOURNAMENT_HOST_REWARD = ("coins", 500)  # the creator, for a tournament of 8+ that finished
+
+# Giveaways: the creator picks a prize, the number of winners and the duration.
+GIVEAWAY_PRIZES: dict[str, dict] = {
+    "coins1000": {"title": "1000 монет", "reward": ("coins", 1000), "max_winners": 10},
+    "pick74": {"title": "Карта на выбор до 74", "reward": ("pack", "pick74"), "max_winners": 5},
+    "pick75": {"title": "Карта на выбор до 75", "reward": ("pack", "pick75"), "max_winners": 3},
+    "totw": {"title": "Карта Team of the Week", "reward": ("card", "totw"), "max_winners": 1},
+}
+# Funded by the creator: «own_coins» (an amount per winner, taken from his balance at creation)
+# and «own_cards» (1 to GIVEAWAY_OWN_CARDS_MAX of his tradable cards, one per winner). What is
+# not won (fewer players than prizes, a cancel) goes back to him.
+GIVEAWAY_OWN_COINS_CHOICES = (100, 300, 500, 1000, 3000)
+GIVEAWAY_OWN_CARDS_MAX = 5
+GIVEAWAY_OWN_TITLES = {"own_coins": "Монеты креатора", "own_cards": "Карты креатора"}
+GIVEAWAY_WINNER_CHOICES = (1, 3, 5, 10)
+GIVEAWAY_DURATIONS_HOURS = (1, 6, 24, 72)
+GIVEAWAY_PER_WEEK = 2  # game-funded giveaways per creator, by creation time
+GIVEAWAY_OPEN_AT_ONCE = 2  # open giveaways per creator, any funding
+GIVEAWAY_ENTRY_MIN_MATCHES = 3  # and the account existed before the giveaway was created
+
+# «Поддержи креатора»: every rewarded match of a supporter gives his creator points.
+SUPPORT_POINTS_MATCH = 1
+SUPPORT_POINTS_WIN = 2  # instead of SUPPORT_POINTS_MATCH for a win
+SUPPORT_LOCK_DAYS = 7  # the supported creator can be changed once a week
+# Month results (Moscow month), paid on the 1st: the creator accounts of the top 3 and every
+# supporter of the winner who brought him at least SUPPORT_FAN_MIN_POINTS that month.
+SUPPORT_MONTH_TOP: tuple[tuple[tuple[str, object], ...], ...] = (
+    (("coins", 5000), ("card", "totw")),
+    (("coins", 3000), ("pack", "pick75")),
+    (("coins", 2000), ("pack", "pick74")),
+)
+SUPPORT_FAN_MIN_POINTS = 20
+SUPPORT_FAN_REWARD = (("pack", "pick74"),)

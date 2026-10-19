@@ -9,6 +9,7 @@ import asyncio
 import logging
 from collections import defaultdict
 from datetime import UTC, datetime
+from html import escape
 
 from aiogram import Bot
 from aiogram.exceptions import (
@@ -63,6 +64,12 @@ class TelegramNotifier:
                     if match.phase == "decide"
                     else {}
                 )
+                tournament_id = None
+                if match.mode == "tournament":
+                    from hockey_bot.game.tournaments import game_of_match
+
+                    game = await game_of_match(session, match.id)
+                    tournament_id = game.tournament_id if game else None
             events = visible_events(match)
             now = datetime.now(UTC)
             shown = [e for e in events if e.kind in SHOWN_EVENTS]
@@ -107,7 +114,7 @@ class TelegramNotifier:
                 )
                 claims = ((match.rewards or {}).get(side.value) or {}).get("claim") or []
                 if match.status != "active":
-                    markup = keyboards.after_match(claims)
+                    markup = keyboards.after_match(claims, tournament_id)
                 elif match.phase == "decide" and side not in decisions:
                     markup = keyboards.tactics(match.id, match.stage, side.value)
                 else:
@@ -236,3 +243,103 @@ class TelegramNotifier:
         except TelegramRetryAfter as exc:
             await asyncio.sleep(exc.retry_after)
             return await factory()
+
+    # --- creators: personal notices from the outbox (game/notices.py) --------------------------
+
+    async def send_notices(self) -> None:
+        """Send unsent notices (tournaments, giveaways, creator decisions). A notice is marked sent
+        in the same transaction that took it, after its message went out (or the chat is closed)."""
+        from hockey_bot.db.models import Creator, Giveaway, Tournament
+        from hockey_bot.game import notices
+
+        async with self.session_factory() as session, session.begin():
+            batch = await notices.take_unsent(session)
+            for notice in batch:
+                user = await session.get(User, notice.user_id)
+                p = notice.payload or {}
+                t = (
+                    await session.get(Tournament, p["tournament_id"])
+                    if "tournament_id" in p
+                    else None
+                )
+                g = await session.get(Giveaway, p["giveaway_id"]) if "giveaway_id" in p else None
+                creator_id = (
+                    p.get("creator_id")
+                    or (t.creator_id if t else None)
+                    or (g.creator_id if g else None)
+                )
+                creator = await session.get(Creator, creator_id) if creator_id else None
+                names = {}
+                if "rival_id" in p:
+                    rival = await session.get(User, p["rival_id"])
+                    names[p["rival_id"]] = rival.display_name if rival else "Игрок"
+                if user is not None and not user.is_bot:
+                    try:
+                        await self._send_notice(user, notice.kind, p, t, g, creator, names, session)
+                    except Exception:
+                        log.exception("notice failed", extra={"notice_id": notice.id})
+                notices.mark_sent(notice, datetime.now(UTC))
+
+    async def _send_notice(self, user, kind, p, t, g, creator, names, session) -> None:
+        from hockey_bot.bot import creator_keyboards as ckb
+        from hockey_bot.bot import creator_texts as ct
+        from hockey_bot.bot.presentation import send_screen
+        from hockey_bot.game import giveaways
+
+        chat = user.tg_id
+        if kind == "t_report":  # the creator gets the result post, ready to forward
+            top = []
+            for row in p.get("top") or []:
+                member = await session.get(User, row["user_id"])
+                top.append((row["place"], member.display_name if member else "Игрок"))
+            await send_screen(
+                self.bot,
+                chat,
+                texts.icon("trophy", "🏆")
+                + f"<b>{escape(t.title)} завершён</b>\n\nПост с итогами для канала — ниже, "
+                "его можно переслать как есть.",
+                ckb.to_tournament(t.id),
+                visual="cr_notice",
+            )
+            await send_screen(
+                self.bot,
+                chat,
+                ct.tournament_result_post(t, creator, sorted(top)),
+                None,
+                visual="post_t_result",
+            )
+            return
+        if kind == "gw_report":
+            winners = [u.display_name for u, _ in await giveaways.winners(session, g.id)]
+            await send_screen(
+                self.bot,
+                chat,
+                texts.icon("gift", "🎁")
+                + f"<b>Итоги розыгрыша подведены</b>\n\nПобедителей: {len(winners)}, призы уже у них. "
+                "Пост для канала — ниже.",
+                None,
+                visual="cr_notice",
+            )
+            await send_screen(
+                self.bot,
+                chat,
+                ct.giveaway_result_post(g, creator, winners),
+                None,
+                visual="post_g_result",
+            )
+            return
+        text = ct.notice(kind, p, t, g, creator, names)
+        if not text:
+            return
+        markup = None
+        if kind == "creator_approved":
+            markup = ckb.to_panel()
+        elif kind == "t_checkin":
+            markup = ckb.checkin(t.id)
+        elif kind in ("t_started", "t_out", "t_result"):
+            markup = ckb.to_tournament(t.id)
+        elif kind in ("t_missed", "t_cancelled", "t_match"):
+            markup = ckb.to_tournament(t.id, bracket_first=False) if kind != "t_match" else None
+        elif kind in ("gw_won", "support_top", "support_fan"):
+            markup = ckb.won_prize()
+        await send_screen(self.bot, chat, text, markup, visual="cr_notice")

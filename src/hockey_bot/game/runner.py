@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -20,6 +20,7 @@ from hockey_bot.game.matches import Timing, advance, due_match_ids, lock_match
 from hockey_bot.game.matchmaking import sweep_queue
 
 log = logging.getLogger(__name__)
+CREATORS_EVERY = timedelta(seconds=1)
 
 
 class Notifier(Protocol):
@@ -28,6 +29,8 @@ class Notifier(Protocol):
     async def match_updated(self, match_id: int) -> None: ...
 
     async def queue_timeout(self, chat_id: int) -> None: ...
+
+    async def send_notices(self) -> None: ...
 
 
 class MatchRunner:
@@ -46,6 +49,8 @@ class MatchRunner:
         self._wake = asyncio.Event()
         self._stop = asyncio.Event()
         self._task: asyncio.Task | None = None
+        self._creators_at: datetime | None = None
+        self._settled: str | None = None
 
     def wake(self) -> None:
         self._wake.set()
@@ -81,6 +86,7 @@ class MatchRunner:
         for match_id in ids:
             await self.process_match(match_id)
         await self.process_queue()
+        await self.process_creators()
 
     async def process_match(self, match_id: int) -> str:
         now = self.clock()
@@ -112,3 +118,23 @@ class MatchRunner:
             await self.notifier.match_started(match_id)
         for chat_id in sweep.timed_out:
             await self.notifier.queue_timeout(chat_id)
+
+    async def process_creators(self) -> None:
+        """Tournaments (check-in, start, next games), giveaway draws, month results, notices.
+        Runs at most once per CREATORS_EVERY; every step is idempotent and restart-safe."""
+        from hockey_bot.game import creators, giveaways, tournaments
+
+        now = self.clock()
+        if self._creators_at is not None and now - self._creators_at < CREATORS_EVERY:
+            return
+        self._creators_at = now
+        async with self.session_factory() as session, session.begin():
+            result = await tournaments.tick(session, self.timing, now)
+            await giveaways.tick(session, now)
+            month = creators.month_of(now)
+            if self._settled != month:
+                await creators.settle_month(session, now)
+                self._settled = month
+        for match_id in result.started_matches:
+            await self.notifier.match_started(match_id)
+        await self.notifier.send_notices()

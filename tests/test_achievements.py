@@ -97,7 +97,7 @@ async def _const(v):
 
 
 def test_menu_button_hidden_before_release(monkeypatch):
-    assert "Ачивки" in str(keyboards.main_menu())
+    assert "Ачивки" in str(keyboards.tasks_menu())
     monkeypatch.setattr(economy, "CAREER_START", "2999-01-01T00:00:00+00:00")
-    assert "Ачивки" not in str(keyboards.main_menu())
+    assert "Ачивки" not in str(keyboards.tasks_menu())
     assert not achievements.is_open()

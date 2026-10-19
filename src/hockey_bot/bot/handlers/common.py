@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from html import escape
 
 from aiogram import F
 from aiogram.filters import Command, CommandObject, CommandStart
@@ -13,8 +14,22 @@ from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import MenuCb, SideCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
-from hockey_bot.db.models import User
-from hockey_bot.game import cards, contrib, packs, plus, promo, referrals, stats, trophies, users
+from hockey_bot.db.models import Creator, User
+from hockey_bot.game import (
+    cards,
+    contrib,
+    creators,
+    giveaways,
+    nextstep,
+    packs,
+    plus,
+    promo,
+    referrals,
+    stats,
+    tournaments,
+    trophies,
+    users,
+)
 from hockey_bot.game.errors import GameError
 from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
@@ -22,13 +37,16 @@ from hockey_bot.game.matchmaking import get_challenge
 router = RouteTable("common")
 
 
-def main_menu_text(user: User, cups: int = 0) -> str:
+def main_menu_text(user: User, cups: int = 0, hint: str | None = None) -> str:
     side = users.SIDE_NAMES.get(user.side or "", "—")
-    return (
+    text = (
         texts.icon("play", "🏒")
         + f"<b>Главное меню</b>\n\n{texts.name(user)} · {side} · очки {cups} · "
-        f"{user.coins} монет\n\nВыберите действие:"
+        f"{user.coins} монет"
     )
+    if hint:
+        text += "\n\n" + texts.icon("help", "👉") + f"<b>Сейчас:</b> {hint}"
+    return text
 
 
 async def challenge_prompt(
@@ -51,7 +69,9 @@ async def challenge_prompt(
 
 
 @router.message(CommandStart())
-async def cmd_start(message: Message, command: CommandObject, user: User, sf) -> None:
+async def cmd_start(
+    message: Message, command: CommandObject, user: User, sf, bot_username: str = ""
+) -> None:
     payload = (command.args or "").strip()
     token = payload[3:] if payload.startswith("ch_") else ""
     inviter_id = referrals.parse(payload)
@@ -65,10 +85,27 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
                 inviter = await session.get(User, inviter_id)
                 invited_by = inviter.display_name if inviter else None
     code = promo.parse(payload)
+    creator_id = creators.parse(payload)
+    creator_handle = None
+    if creator_id is not None:
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user.id, with_for_update=True)
+            if fresh is not None and await creators.attach_via_link(session, fresh, creator_id):
+                creator = await session.get(Creator, creator_id)
+                creator_handle = creator.handle if creator else None
     if user.side is None:
         welcome = texts.WELCOME
         if invited_by:
             welcome += texts.invited_line(invited_by)
+        if creator_handle:
+            welcome += (
+                f"\n\nВы пришли от креатора {escape(creator_handle)} — вы в его команде фанатов: "
+                "ваши матчи приносят ему очки месяца."
+            )
+        if tournaments.parse(payload) or giveaways.parse(payload):
+            welcome += (
+                "\n\nЧтобы открыть турнир или розыгрыш, выберите сторону и откройте ссылку ещё раз."
+            )
         if code:
             async with sf() as session, session.begin():
                 await promo.remember(session, user.id, code)
@@ -90,6 +127,21 @@ async def cmd_start(message: Message, command: CommandObject, user: User, sf) ->
 
         await open_by_link(message, sf, user, payload[3:])
         return
+    from hockey_bot.bot.handlers import creators as creator_screens
+
+    if creator_id is not None:
+        await creator_screens.show_page(message, sf, user, creator_id)
+        return
+    if tournaments.parse(payload) is not None:
+        await creator_screens.show_tournament(
+            message, sf, user, tournaments.parse(payload), bot_username
+        )
+        return
+    if giveaways.parse(payload) is not None:
+        await creator_screens.show_giveaway(
+            message, sf, user, giveaways.parse(payload), bot_username
+        )
+        return
     await show(message, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
 
 
@@ -103,7 +155,8 @@ async def _menu_text(sf, user: User) -> str:
     async with sf() as session:
         fresh = await session.get(User, user.id)
         cups = await trophies.total(session, user.id)
-    return main_menu_text(fresh or user, cups)
+        hint = await nextstep.hint(session, fresh or user, datetime.now(UTC))
+    return main_menu_text(fresh or user, cups, hint)
 
 
 @router.callback_query(SideCb.filter())
@@ -155,6 +208,43 @@ async def cmd_menu(message: Message, sf, user: User) -> None:
 async def on_menu(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
     await show(query, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
+
+
+# Sections of the main menu: everything that is not played every day, one line on each button.
+SECTIONS = {
+    "play_more": (
+        texts.icon("challenge", "⚔️")
+        + "<b>Играть ещё</b>\n\n"
+        + "• <b>Вызвать друга</b> — товарищеский матч по ссылке.\n"
+        + "• <b>Путь в Зал славы</b> — карьера с наградами за каждую ступень.\n"
+        + "• <b>Турниры креаторов</b> — сетки с призами от авторов.\n"
+        + "• <b>События</b> — всё, что идёт сейчас.\n"
+        + "• <b>История матчей</b> — ваши последние игры.",
+        keyboards.play_more,
+    ),
+    "tasks": (
+        texts.icon("trophy", "🏆")
+        + "<b>Задания</b>\n\n"
+        + "• <b>Квесты</b> — на день, неделю и сезон: монеты и опыт Pass.\n"
+        + "• <b>Сборки</b> — сдайте карты по условию и получите карту лучше.\n"
+        + "• <b>Ачивки</b> — награды за достижения.",
+        keyboards.tasks_menu,
+    ),
+    "more": (
+        texts.icon("help", "❓")
+        + "<b>Ещё</b>\n\n"
+        + "Профиль и уведомления, обмены карт, креаторы, приглашения друзей, наши соцсети, "
+        + "правила, поддержка и документы.",
+        keyboards.more_menu,
+    ),
+}
+
+
+@router.callback_query(MenuCb.filter(F.action.in_(set(SECTIONS))))
+async def on_section(query: CallbackQuery, callback_data: MenuCb) -> None:
+    await query.answer()
+    text, markup = SECTIONS[callback_data.action]
+    await show(query, text, markup())
 
 
 async def _friends(sf, user: User, bot_username: str):

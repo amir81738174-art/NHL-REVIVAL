@@ -1,6 +1,7 @@
 """Interface themes: decorations over every rendered screen of the player who chose one.
 
-A theme is owned once (RewardGrant «theme:<code>»), for now only from paid early access bundles.
+A theme is owned once (RewardGrant «theme:<code>»): from paid early access bundles, the creator
+theme from becoming an official creator (game/creators.make_creator).
 The player switches between his themes and the usual look; the choice is users.theme.
 """
 
@@ -29,6 +30,11 @@ THEMES: dict[str, tuple[str, str, str]] = {
         "Башкортостан",
         "Флаг с кураем, памятник Салавату Юлаеву и башкирский орнамент на всех экранах",
         "Земля Салавата",
+    ),
+    "creator": (
+        "Креатор",
+        "Зелёные кольца и знак креатора на всех экранах",
+        "Только официальные креаторы",
     ),
 }
 
@@ -60,5 +66,5 @@ async def owned(session: AsyncSession, user_id: int) -> list[str]:
 async def choose(session: AsyncSession, user: User, code: str | None) -> None:
     """Switch to an owned theme, or back to the usual look with None."""
     if code is not None and code not in await owned(session, user.id):
-        raise GameError("Это оформление можно получить только в раннем доступе.")
+        raise GameError(f"Это оформление пока не ваше: {THEMES[code][2].lower()}.")
     user.theme = code

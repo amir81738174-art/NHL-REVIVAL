@@ -14,7 +14,7 @@ pytestmark = pytest.mark.db
 
 
 def test_buttons():
-    assert "Наши соцсети" in str(keyboards.main_menu())
+    assert "Наши соцсети" in str(keyboards.more_menu())
     kb = str(keyboards.social(set()))
     assert "https://t.me/nexcoreteam" in kb and "https://t.me/nhl_card" in kb
     assert "Я подписался" in kb
