@@ -373,6 +373,17 @@ async def on_tiers(query: CallbackQuery, sf, user: User) -> None:
 @router.callback_query(MenuCb.filter(F.action.startswith("offer_")))
 async def on_offer(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
     code = callback_data.action[6:]
+    if code == "starter":  # the first purchase only: re-checked on every press
+        from hockey_bot.game import starter
+
+        async with sf() as session:
+            ok = await starter.available(session, user.id, datetime.now(UTC))
+        if not ok:
+            await query.answer(
+                f"«{economy.STARTER_TITLE}» — только для первой покупки, один раз на аккаунт.",
+                show_alert=True,
+            )
+            return
     await query.answer()
     await show(query, texts.offer_text(code), keyboards.offer(code), visual="offer")
 

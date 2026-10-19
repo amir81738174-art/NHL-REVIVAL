@@ -51,6 +51,7 @@ ADMIN_HELP = (
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
     "/give_pass &lt;tg_id|#id&gt; — выдать FACEOFF Pass+ на текущий сезон\n"
+    "/starter &lt;tg_id|#id&gt; — выдать «Стартовый набор» (только первая покупка)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/stats [дни] — статистика бота за сегодня или за N дней\n"
@@ -62,8 +63,9 @@ ADMIN_HELP = (
 
 
 def build_giver_router() -> Router:
-    """/bs_bundle, /hw_bundle and /give_pass <tg_id|#id>: what the seller sells by hand
-    («Земля Салавата», Halloween early access, FACEOFF Pass+), for one account only.
+    """/bs_bundle, /hw_bundle, /give_pass and /starter <tg_id|#id>: what the seller sells by
+    hand («Земля Салавата», Halloween early access, FACEOFF Pass+, «Стартовый набор»), for one
+    account only.
 
     The seller takes the payment himself until the provider is on, so only his Telegram id
     may give it (economy.BS_BUNDLE_GIVER_TG_ID), whether he is in ADMIN_IDS or not.
@@ -120,7 +122,25 @@ def build_giver_router() -> Router:
             return
         await message.answer(pass_given_text(user.id, new))
 
+    @router.message(Command("starter"))
+    async def cmd_starter(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /starter &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_starter(s, message.from_user.id, parts[0])
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(starter_given_text(user.id, got))
+
     return router
+
+
+def starter_given_text(user_id: int, got: list[str]) -> str:
+    return f"«{economy.STARTER_TITLE}» игроку #{user_id}: " + escape("; ".join(got) or "уже выдан")
 
 
 def pass_given_text(user_id: int, new: bool) -> str:
@@ -271,6 +291,16 @@ def build_router(admin_ids: frozenset[int]) -> Router:
                     s, message.from_user.id, parts[0], datetime.now(UTC)
                 )
             return pass_given_text(user.id, new)
+
+        await run(message, do)
+
+    @router.message(Command("starter"))
+    async def cmd_starter(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, got = await admin.give_starter(s, message.from_user.id, parts[0])
+            return starter_given_text(user.id, got)
 
         await run(message, do)
 

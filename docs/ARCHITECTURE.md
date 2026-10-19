@@ -219,10 +219,17 @@ Until the payment provider is on, fixed-content offers are sold by one seller
 (`economy.BS_BUNDLE_SELLER`): «Купить» is a URL button to his chat with
 `economy.SELLER_TEXTS[code]` typed in (`keyboards.seller_url_for`), and the seller or an admin gives
 the goods with a command (`build_giver_router`, filtered by `BS_BUNDLE_GIVER_TG_ID`, is included
-before the admin router): `/bs_bundle`, `/hw_bundle`, `/give_pass`. Each goes through
+before the admin router): `/bs_bundle`, `/hw_bundle`, `/give_pass`, `/starter`. Each goes through
 `game/admin.py` with an audit row and is idempotent (`grant_once`). FACEOFF Pass+ bought alone is
 the grant `passplus:<season>`; `nhlpass.paid_track` opens the paid track for it or for FACEOFF+,
 and `pending`, `claim` and `view` use it. The paid track gives no coins.
+
+«Стартовый набор» (`game/starter.py`) is for the first purchase only: `bought_before` looks for a
+grant under `economy.PAID_GRANT_PREFIXES` (bundles, Pass+, the set itself) or a paid purchase.
+`shop.view` puts the offer first while the player is a first buyer; the offer screen re-checks it
+on every press and `admin.give_starter` refuses an account that bought before. Its exclusive card
+(collection `tots_exclusive`) is drawn by `scripts/render_tots_exclusive.py` from the levels of a
+TOTS Rebirth card, since the template itself is not in the repository.
 ## Packs with chances and the daily cup
 
 `game/coinpacks.py` opens a pack for coins in one transaction under the player's row lock: the

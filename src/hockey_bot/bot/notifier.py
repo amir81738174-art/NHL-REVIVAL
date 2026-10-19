@@ -351,7 +351,7 @@ class TelegramNotifier:
             markup = ckb.to_tournament(t.id)
         elif kind in ("t_missed", "t_cancelled", "t_match"):
             markup = ckb.to_tournament(t.id, bracket_first=False) if kind != "t_match" else None
-        elif kind in ("gw_won", "support_top", "support_fan"):
+        elif kind in ("gw_won", "support_top", "support_fan", "starter_given"):
             markup = ckb.won_prize()
         elif kind == "pass_given":
             markup = ckb.to_pass()
