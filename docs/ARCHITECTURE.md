@@ -240,7 +240,8 @@ behind the `hunt:finished` marker. Screen: `bot/handlers/hunt.py`.
 takes the exclusive card once for free in the shop (`grant_once("hyper:take:<template>")`). Its
 level grows with the owner's matches since he took it: `hyper.on_match` runs in
 `rewards.finalize_match` right after `matches_played += 1` and raises the level to
-`(matches_played - acquired_matches) // HYPER_MATCHES_PER_LEVEL`, at most `HYPER_MAX_LEVEL` (+10).
+the number of `HYPER_LEVEL_MATCHES` thresholds reached by `matches_played - acquired_matches`
+(+1 every 25 matches up to +5, then every 100), at most `HYPER_MAX_LEVEL` (+10).
 Coins and card XP never upgrade it (`cards.upgrade_card` refuses). At +10 the owner buys HYPER
 (`hyper.hypercharge`, ledger key `hyper:<card id>`): the level jumps to `HYPER_LEVEL` (+12, so +2 OVR)
 and the ability turns on. Migration 0030 widens `user_cards.level_range` to 0..12. Pictures are

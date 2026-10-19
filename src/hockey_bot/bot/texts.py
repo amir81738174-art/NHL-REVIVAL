@@ -126,7 +126,7 @@ def hyper_note(card: OwnedCard, spec: dict, matches_played: int | None) -> str:
     tail = f" До +{card.level + 1}: {left} матч." if left is not None and matches_played else ""
     return (
         icon("challenge", "⚡")
-        + f"Растёт сама: +1 за каждые {economy.HYPER_MATCHES_PER_LEVEL} матчей, до "
+        + "Растёт сама с каждым матчем: до +5 — по +1 за 25 матчей, дальше +1 за 100, до "
         + f"+{economy.HYPER_MAX_LEVEL}.{tail} Потом — <b>HYPER</b>: +2 OVR и способность {ability}."
     )
 

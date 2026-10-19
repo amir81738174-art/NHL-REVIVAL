@@ -62,11 +62,11 @@ async def test_take_once_grow_by_matches_then_hyper_for_coins(session_factory):
         assert (await shop.view(s, await s.get(User, uid), now)).hyper == ()
 
     # +1 per 100 matches after taking it, never above +10; coins and XP do not upgrade it
-    await played(sf, uid, 250)
+    await played(sf, uid, 60)
     async with sf() as s:
         card = await cards.get_card(s, uid, card.id)
         assert card.level == 2 and card.ovr == 72 and card.xp_needed is None
-        assert "До +3: 50" in texts.card_details(card, False, None, 250)
+        assert "До +3: 15" in texts.card_details(card, False, None, 60)
         labels = [
             b.text for row in keyboards.card_actions(card, False).inline_keyboard for b in row
         ]
@@ -161,3 +161,18 @@ async def test_once_per_match_button_and_replay(session_factory):
     items = [(Tactic(t[0]), Tactic(t[1]), {Side(x) for x in t[2]}) for t in data["tactics"]]
     state, _ = replay(data["seed"], home, away, items)
     assert [state.home.score, state.away.score] == data["final_score"]
+
+
+def test_quick_start_then_slow_growth():
+    assert [hyper.level_for(n) for n in (0, 24, 25, 124, 125, 224, 225, 624, 625, 5000)] == [
+        0,
+        0,
+        1,
+        4,
+        5,
+        5,
+        6,
+        9,
+        10,
+        10,
+    ]
