@@ -137,7 +137,12 @@ async def test_event_collection_trade_lock_and_no_duplicates(session_factory, mo
         from .picks import take_all
 
         size = await s.scalar(
-            select(func.count()).select_from(CardTemplate).where(CardTemplate.collection == "totw")
+            select(func.count())
+            .select_from(CardTemplate)
+            .where(
+                CardTemplate.collection == "totw",
+                CardTemplate.id.not_in(economy.RETIRED_TEMPLATES),  # out of choices
+            )
         )
         for i in range(size):  # each choice offers only the TOTW cards not owned yet
             await loot.grant(s, user, "card", "totw", f"t:{i}")
