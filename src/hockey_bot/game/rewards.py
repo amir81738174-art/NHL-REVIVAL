@@ -258,6 +258,9 @@ async def finalize_match(
             continue
 
         user.matches_played += 1
+        from hockey_bot.game import hyper
+
+        await hyper.on_match(session, user.id, user.matches_played)
         user.goals_for += team.score
         user.goals_against += opp_team.score
         if won:

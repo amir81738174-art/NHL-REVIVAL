@@ -101,6 +101,7 @@ def test_menu_button_and_post_code():
                 gift_ready=False,
                 gift_week=None,
                 transfer_gift=None,
+                hyper=(),
                 plus_ready=False,
                 offers=[],
                 promo_left=None,

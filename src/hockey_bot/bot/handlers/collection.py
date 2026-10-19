@@ -135,6 +135,12 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
                 )
                 await quests.track(session, user, datetime.now(UTC), {"upgrades": 1})
             await query.answer(f"Карточка улучшена до +{card.level}")
+        elif action == "hyper":
+            from hockey_bot.game import hyper
+
+            async with sf() as session, session.begin():
+                card = await hyper.hypercharge(session, user.id, callback_data.card_id)
+            await query.answer(f"{card.short_name} теперь HYPER · {card.ovr} OVR", show_alert=True)
         elif action == "sellok":
             async with sf() as session, session.begin():
                 price = await cards.quick_sell(session, user.id, callback_data.card_id)
@@ -199,7 +205,7 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
         await query.answer()
     await show(
         query,
-        texts.card_details(card, in_lineup, trade_note),
+        texts.card_details(card, in_lineup, trade_note, (owner or user).matches_played),
         keyboards.card_actions(card, in_lineup, can_trade),
         visual="card",
         cards=[card],
@@ -287,6 +293,31 @@ async def on_transfer_gift(query: CallbackQuery, sf, user: User) -> None:
         return
     await query.answer(f"Подарок Transfers: {got}", show_alert=True)
     await _show_shop(query, sf, user, f"Подарок Transfers: {got}")
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("shop_hy")))
+async def on_hyper_take(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    from hockey_bot.game import hyper
+
+    ids = list(economy.HYPER_CARDS)
+    index = callback_data.action.removeprefix("shop_hy")
+    if not index.isdigit() or int(index) >= len(ids):
+        await query.answer("Карта недоступна.", show_alert=True)
+        return
+    try:
+        async with sf() as session, session.begin():
+            card = await hyper.take(session, user.id, ids[int(index)])
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer(f"{card.name} · {card.ovr} — в коллекции", show_alert=True)
+    await show(
+        query,
+        texts.card_details(card, False, None, user.matches_played),
+        keyboards.card_actions(card, False),
+        visual="card",
+        cards=[card],
+    )
 
 
 @router.callback_query(MenuCb.filter(F.action == "shop_plus"))

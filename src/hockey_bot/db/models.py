@@ -129,7 +129,7 @@ class CardTemplate(Base):
 class UserCard(Base):
     __tablename__ = "user_cards"
     __table_args__ = (
-        CheckConstraint("level BETWEEN 0 AND 5", name="level_range"),
+        CheckConstraint("level BETWEEN 0 AND 12", name="level_range"),  # HYPER: +12
         CheckConstraint("trophies BETWEEN 0 AND 1000", name="trophies_range"),
     )
 

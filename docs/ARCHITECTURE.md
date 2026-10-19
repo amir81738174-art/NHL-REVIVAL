@@ -233,3 +233,21 @@ grant keyed with grant_once `hunt:<source>:<id>` (ranked win in `rewards.finaliz
 daily cup start and win in `tournaments`); steps are claimed once (`hunt:step:<n>`, free packs via
 `coinpacks.open_pack(..., free=True)`); `hunt.finish` (runner, after the end) rewards the top once
 behind the `hunt:finished` marker. Screen: `bot/handlers/hunt.py`.
+
+## HYPER cards
+
+`game/hyper.py`, collection `hyper` (trade-locked), listed in `economy.HYPER_CARDS`. Every player
+takes the exclusive card once for free in the shop (`grant_once("hyper:take:<template>")`). Its
+level grows with the owner's matches since he took it: `hyper.on_match` runs in
+`rewards.finalize_match` right after `matches_played += 1` and raises the level to
+`(matches_played - acquired_matches) // HYPER_MATCHES_PER_LEVEL`, at most `HYPER_MAX_LEVEL` (+10).
+Coins and card XP never upgrade it (`cards.upgrade_card` refuses). At +10 the owner buys HYPER
+(`hyper.hypercharge`, ledger key `hyper:<card id>`): the level jumps to `HYPER_LEVEL` (+12, so +2 OVR)
+and the ability turns on. Migration 0030 widens `user_cards.level_range` to 0..12. Pictures are
+one per level (0..10 exclusive with orange fire, 12 HYPER in violet; Card Studio «Гиперзаряд»).
+
+The ability reaches the match the same way as the Steampunk gear: `OwnedCard.ability` puts a
+`code:tier` on the player (`PlayerCard.gear`), `Lineup.gear` collects it and `sim/engine.py` reads
+it. «Железный капитан» (`iron_captain`): the team's fatigue grows 15 % slower and the opponent's
+power-play goal chance is 8 % lower. A line without it plays exactly as before (no RNG draw added,
+same stored lineup shape), so `ENGINE_VERSION` stays and old matches replay unchanged.

@@ -20,7 +20,7 @@ function drawExclusiveBand(ctx,theme){
   ctx.restore();
 }
 function drawExclusiveFrame(ctx,theme){
-  const st=exStyle();ctx.save();roundRect(ctx,636,872,216,48,24,st.pill);drawText(ctx,'EXCLUSIVE',744,906,23,st.pillInk,190,'Termina','center');
+  const st=exStyle();ctx.save();roundRect(ctx,636,872,216,48,24,st.pill);drawText(ctx,state.exclusiveLabel||'EXCLUSIVE',744,906,23,st.pillInk,190,'Termina','center');
   const g=ctx.createLinearGradient(0,0,900,1260);g.addColorStop(0,st.frame[0]);g.addColorStop(.5,st.frame[1]);g.addColorStop(1,st.frame[2]);ctx.strokeStyle=g;ctx.lineWidth=10;sRound(ctx,5,5,890,1250,24);ctx.stroke();
   ctx.restore();
 }

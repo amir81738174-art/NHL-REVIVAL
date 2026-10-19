@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- HYPER cards: Григорий Панин «1000 матчей в КХЛ» (Newsmaker · Exclusive) — free for every player in the shop, OVR 70, +1 for every 100 matches played after taking it up to 80 (coins and card XP do not upgrade it). At 80 the card can be turned HYPER for 15 000 coins: 82 OVR, the violet «Гиперзаряд» picture and the ability «Железный капитан» (the team tires 15 % slower, the opponent scores 8 % less often on the power play; about +4 OVR on one card in simulations). Untradable.
 - Post «Паки вернулись!» (poster data/announce/packs_back.jpg): the three packs with chances and their prices, to every player (button «Открыть паки»), the chat and the channel.
 - The TOTW Week 03 posts (KHL, then NHL a minute later) also go to every player, with a «Взять карту недели» button to the shop.
 - Channel posts «Команда недели КХЛ / НХЛ · Week 03» with the reason for every player (premium emoji, posters), channel only: announce posts can skip the players (dm=False) and the chat (channel_only).

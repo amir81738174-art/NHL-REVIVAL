@@ -71,6 +71,11 @@ GEAR_LATE_SKATING = {1: 2, 2: 3, 3: 4}  # clockwork: skating points in segments 
 GEAR_OT_GOALIE = {1: 2, 2: 3, 3: 4}  # boiler_mask: goalie rating in overtime and shootout
 SKATING_POINT = 0.006  # +1 skating ~ +0.6 % to attack and defense
 
+# HYPER card abilities: the same team-wide mechanism as the gear ("code:tier" on the player).
+# A line without them plays exactly as before, so replays of older matches do not change.
+IRON_CAPTAIN_FATIGUE = 0.15  # Panin «Железный капитан»: the team tires 15 % slower
+IRON_CAPTAIN_PK = 0.08  # ... and the opponent scores 8 % less often on the power play
+
 
 def derive_seed(seed: int, *parts: object) -> int:
     raw = ":".join([ENGINE_VERSION, str(seed), *map(str, parts)]).encode()
@@ -243,6 +248,8 @@ class _SegmentSim:
                 if strength == "PP":
                     p_goal *= 1 + GEAR_PP_GOAL.get(self.gear[side].get("steam_shot", 0), 0)
                     p_goal *= 1 - GEAR_PK_GOAL.get(self.gear[opp].get("brass_pads", 0), 0)
+                    if self.gear[opp].get("iron_captain"):
+                        p_goal *= 1 - IRON_CAPTAIN_PK
                 p_goal = min(0.45, max(0.01, p_goal))
             roll = self.rng.random()
             if roll < p_goal:
@@ -352,6 +359,8 @@ class _SegmentSim:
             valve = self.gear[side].get("pressure_valve")
             if valve and tactic is Tactic.PRESSURE:
                 fatigue *= 1 - GEAR_PRESSURE_FATIGUE[valve]
+            if self.gear[side].get("iron_captain"):
+                fatigue *= 1 - IRON_CAPTAIN_FATIGUE
             team.fatigue = min(0.95, team.fatigue + fatigue)
             now = minute + 1.0
             for end in [p for p in team.penalties if p <= now]:

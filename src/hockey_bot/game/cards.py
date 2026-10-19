@@ -35,6 +35,7 @@ COLLECTION_NAMES = {
     "creator": "Creators",
     "pass_plus": "FACEOFF Pass+",
     "tots": "TOTS Rebirth",
+    "hyper": "HYPER",
 }
 
 
@@ -64,9 +65,30 @@ class OwnedCard:
         return min(99, self.base_ovr + self.level)
 
     @property
+    def is_hyper(self) -> bool:
+        """A HYPER card grows with the owner's matches (game/hyper.py), never by upgrades."""
+        return self.collection == "hyper"
+
+    @property
+    def max_level(self) -> int:
+        """The top of the growth: +5 by upgrades, +10 by matches for HYPER cards."""
+        return economy.HYPER_MAX_LEVEL if self.is_hyper else economy.MAX_LEVEL
+
+    @property
+    def hyper_ready(self) -> bool:
+        """A card bought into HYPER (game/hyper.hypercharge): +2 OVR and its ability."""
+        return self.is_hyper and self.level >= economy.HYPER_LEVEL
+
+    @property
+    def ability(self) -> str:
+        """The sim gear code of a HYPER card's ability once it is HYPER, "" otherwise."""
+        spec = economy.HYPER_CARDS.get(self.template_id)
+        return f"{spec['ability']}:1" if spec and self.hyper_ready else ""
+
+    @property
     def xp_needed(self) -> int | None:
         """Card XP required for the next level, or None at the maximum level."""
-        if self.level >= economy.MAX_LEVEL:
+        if self.is_hyper or self.level >= economy.MAX_LEVEL:
             return None
         return economy.UPGRADE_XP[self.level]
 
@@ -96,7 +118,7 @@ class OwnedCard:
             stats=self.stats,
             club=self.club,
             league=self.league,
-            gear=self.gear,
+            gear=self.gear or self.ability,
         )
 
 
@@ -288,6 +310,8 @@ async def upgrade_card(
     card = await get_card(session, user_id, card_id)
     if card.level != from_level:
         raise AlreadyDone("Карточка уже улучшена.")
+    if card.is_hyper:
+        raise GameError("HYPER-карта растёт сама: +1 за каждые 100 матчей.")
     if card.level >= economy.MAX_LEVEL:
         raise GameError("Карточка уже на максимальном уровне +5.")
     need = economy.UPGRADE_XP[card.level]

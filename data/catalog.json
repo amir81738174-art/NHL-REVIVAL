@@ -15226,6 +15226,33 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "hyper:KHL_SALAVAT_YULAEV_11_PANIN",
+      "collection": "hyper",
+      "league": "KHL",
+      "club": "SALAVAT YULAEV",
+      "club_ru": "Салават Юлаев",
+      "first_name": "GRIGORY",
+      "last_name": "PANIN",
+      "number": 11,
+      "position": "D",
+      "base_ovr": 70,
+      "stats": {
+        "SKT": 67,
+        "SHT": 65,
+        "PAS": 70,
+        "HND": 69,
+        "DEF": 73,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "PANIN",
+      "accent": "#00843D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

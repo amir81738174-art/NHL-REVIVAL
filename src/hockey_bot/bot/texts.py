@@ -109,15 +109,46 @@ def card_line(card: OwnedCard) -> str:
     )
 
 
-def card_details(card: OwnedCard, in_lineup: bool, trade_note: str | None = None) -> str:
+def hyper_note(card: OwnedCard, spec: dict, matches_played: int | None) -> str:
+    """The growth and the HYPER step of a HYPER card on its screen."""
+    from hockey_bot.game import hyper
+
+    ability = f"«{spec['ability_title']}»: {spec['ability_text']}"
+    if card.hyper_ready:
+        return icon("challenge", "⚡") + f"<b>HYPER</b> · способность {ability}."
+    if card.level >= economy.HYPER_MAX_LEVEL:
+        return (
+            icon("challenge", "⚡")
+            + f"Карта на максимуме. <b>HYPER</b> за {spec['price']} монет: +2 OVR "
+            + f"и способность {ability}."
+        )
+    left = hyper.matches_to_next(card, matches_played or 0)
+    tail = f" До +{card.level + 1}: {left} матч." if left is not None and matches_played else ""
+    return (
+        icon("challenge", "⚡")
+        + f"Растёт сама: +1 за каждые {economy.HYPER_MATCHES_PER_LEVEL} матчей, до "
+        + f"+{economy.HYPER_MAX_LEVEL}.{tail} Потом — <b>HYPER</b>: +2 OVR и способность {ability}."
+    )
+
+
+def card_details(
+    card: OwnedCard,
+    in_lineup: bool,
+    trade_note: str | None = None,
+    matches_played: int | None = None,
+) -> str:
     stats = " · ".join(f"{STAT_SHORT[k]} {v}" for k, v in card.stats.items())
     lines = [
         f"🃏 <b>{escape(card.name)}</b>",
         f"{card.collection_name} · {SIDE_NAMES.get(card.league, card.league)} · {escape(card.club_ru)}",
         pos_icon(card.position)
-        + f"Позиция: {card.position} · OVR <b>{card.ovr}</b> · уровень +{card.level} из +5",
+        + f"Позиция: {card.position} · OVR <b>{card.ovr}</b> · "
+        + ("HYPER" if card.hyper_ready else f"уровень +{card.level} из +{card.max_level}"),
         stats,
     ]
+    spec = economy.HYPER_CARDS.get(card.template_id)
+    if spec:
+        lines.append(hyper_note(card, spec, matches_played))
     win, loss = economy.trophy_band(card.trophies)
     lines.append(
         f"Очки карты: <b>{card.trophies}</b> из {economy.TROPHY_MAX} · победа +{win} · поражение −{loss}"
