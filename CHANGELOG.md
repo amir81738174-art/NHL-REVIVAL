@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Channel posts «Команда недели КХЛ / НХЛ · Week 03» with the reason for every player (premium emoji, posters), channel only: announce posts can skip the players (dm=False) and the chat (channel_only).
 - Team of the Week · Week 03: ratings one higher (76–78); McDavid (already TOTW in Week 01) replaced by Sam Reinhart; McDavid W03 stays only for players who already got him (economy.RETIRED_TEMPLATES, out of choices and rewards).
 - Team of the Week · Week 03 (12–18.10): NHL Brady Tkachuk, McDavid, Stone, Seth Jones, Pionk, Sorokin (boxscores of all 50 games); KHL Sprong, McLeod, Rempal, Zagrebin, Orekhov, Shutov (the league's players of the week and the week review), OVR 75–77. Shop promo moves to Week 03 (19.10–25.10, 5000 coins, at most 2 per player); buttons of a past week's promo no longer sell.
 - Simpler main menu: 9 buttons instead of 27 (Найти соперника, Состав, Коллекция, Задания, Магазин, one current event, Играть ещё, Рейтинги, Ещё…; «Обучение» for newcomers). Nothing is removed: «Задания» holds quests, squad building challenges and achievements; «Играть ещё» — a friendly match, the road to the Hall of Fame, creator tournaments, every running event, the match history; «Ещё…» — profile, trades, creators, friends, socials, rules, support, documents; the shop gets FACEOFF Pass, FACEOFF+, credits, themes and promo codes. The menu shows one hint «Сейчас: …» with the next step: an empty slot in the line, a card to choose, the daily gift, the daily quests left, or a match.

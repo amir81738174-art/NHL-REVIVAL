@@ -162,6 +162,93 @@ def gift_week_text() -> str:
     return "\n".join(lines)
 
 
+def _totw_lines(rows: list[tuple[str, str, str]]) -> str:
+    from hockey_bot.bot.texts import icon
+
+    icons = {"G": ("goalie", "🥅"), "D": ("defense", "🛡")}
+    return "\n".join(
+        icon(*icons.get(pos, ("forward", "🏒"))) + f"<b>{name}</b> · {why}"
+        for pos, name, why in rows
+    )
+
+
+def _totw_tail() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        "\n\n"
+        + icon("shop", "🛒")
+        + "Все шесть — уже в боте. Любую карту недели можно взять за 5000 монет, "
+        + "не больше двух, до 25.10 — @nhlplay_bot"
+    )
+
+
+def totw3_khl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда недели КХЛ · Week 03</b> (12–18 октября)\n\n"
+        + _totw_lines(
+            [
+                (
+                    "G",
+                    "Андрей Шутов (Барыс) · 77",
+                    "лучший вратарь недели: 98,3% отражённых "
+                    "бросков, «сухарь» против «Сибири» (1:0)",
+                ),
+                (
+                    "D",
+                    "Валерий Орехов (Металлург) · 77",
+                    "лучший защитник недели: 5 (2+3) очков "
+                    "за 3 матча и победный гол в овертайме против «Торпедо»",
+                ),
+                (
+                    "RW",
+                    "Шелдон Ремпал (Салават Юлаев) · 78",
+                    "лучший нападающий недели: 4 (3+1) очка за 3 матча",
+                ),
+                (
+                    "C",
+                    "Майкл Маклауд (Авангард) · 76",
+                    "первый хет-трик в КХЛ, «Автомобилисту» (4:2)",
+                ),
+                ("LW", "Даниэль Спронг (Автомобилист) · 76", "дубль против «Металлурга»"),
+                (
+                    "C",
+                    "Максим Загребин (Салават Юлаев) · 76",
+                    "лучший новичок недели: 3 (1+2) очка и победная шайба «Нефтехимику»",
+                ),
+            ]
+        )
+        + _totw_tail()
+    )
+
+
+def totw3_nhl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда недели НХЛ · Week 03</b> (12–18 октября)\n\n"
+        + _totw_lines(
+            [
+                (
+                    "LW",
+                    "Брэди Ткачук (Флорида) · 78",
+                    "10 (6+4) очков, лучший нападающий недели в лиге",
+                ),
+                ("C", "Сэм Райнхарт (Флорида) · 78", "8 (5+3) очков"),
+                ("RW", "Марк Стоун (Вегас) · 77", "7 (4+3) очков"),
+                ("D", "Сет Джонс (Флорида) · 77", "9 передач, лучший защитник недели"),
+                ("D", "Нил Пионк (Виннипег) · 76", "5 (1+4) очков, «+4»"),
+                ("G", "Илья Сорокин (Айлендерс) · 76", "2 победы из 2, 94,5% отражённых бросков"),
+            ]
+        )
+        + _totw_tail()
+    )
+
+
 def _event_picture() -> bytes:
     from hockey_bot.bot import rendering, texts
     from hockey_bot.game import bashkortostan, economy
@@ -199,6 +286,8 @@ class Post:
     public_buttons: Callable[[str], list[InlineKeyboardButton]] | None = None  # chat + channel
     after: tuple[str, int] | None = None  # (code of an earlier post, seconds after it started)
     at: str | None = None  # not before this moment (UTC, ISO); a later post waits for it
+    dm: bool = True  # False: only the public post, no message to the players
+    channel_only: bool = False  # the public post goes to the channel, not to the chat
 
 
 POSTS: tuple[Post, ...] = (
@@ -244,6 +333,26 @@ POSTS: tuple[Post, ...] = (
         creators_text,
         lambda bot: [_button("Открыть «Креаторы»", action="creators")],
         lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+    ),
+    # TOTW Week 03: the channel only, KHL first and NHL a minute later
+    Post(
+        "totw3_khl",
+        "announce/totw_03_khl.jpg",
+        totw3_khl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totw3_nhl",
+        "announce/totw_03_nhl.jpg",
+        totw3_nhl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        after=("totw3_khl", 60),
+        dm=False,
+        channel_only=True,
     ),
     # «Неделя подарков»: players only, the moment the first gift opens (13.10 12:00 MSK).
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
@@ -302,7 +411,7 @@ async def _public(bot, sf, post: Post, text: str, username: str) -> None:
     if not first:
         return
     markup = InlineKeyboardMarkup(inline_keyboard=[[b] for b in post.public_buttons(username)])
-    for target in targets():
+    for target in [economy.SOCIAL_CARDS["channel"][1]] if post.channel_only else targets():
         try:
             await bot.send_photo(
                 target, _photo(post), caption=text, parse_mode="HTML", reply_markup=markup
@@ -327,6 +436,9 @@ async def send_post(bot, sf, post: Post, username: str = "nhlplay_bot") -> tuple
     started = await _started(sf, post.code, mark=True)
     text = post.text() if callable(post.text) else post.text
     await _public(bot, sf, post, text, username)
+    if not post.dm:
+        log.info(f"announce {post.code}: public only")
+        return 0, 0
     markup = InlineKeyboardMarkup(inline_keyboard=[[b] for b in post.dm_buttons(username)])
     photo: object = _photo(post)
     sent = failed = 0
