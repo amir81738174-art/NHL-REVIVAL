@@ -68,6 +68,17 @@ def _event_buttons(now) -> list:
     from hockey_bot.game import community, halloween
 
     found = []
+    from hockey_bot.game import hunt
+
+    if hunt.is_visible(now):
+        found.append(
+            _btn(
+                "Охота за элитой",
+                MenuCb(action="hunt"),
+                "trophy",
+                "success" if hunt.is_active(now) else None,
+            )
+        )
     if community.is_visible(now):
         found.append(
             _btn(
@@ -139,7 +150,7 @@ def play_more() -> InlineKeyboardMarkup:
             if career.is_open(now)
             else []
         ),
-        [_btn("Турниры креаторов", CrCb(action="tlist"), "challenge", "success")],
+        [_btn("Турниры", CrCb(action="tlist"), "challenge", "success")],
     ]
     rows += [[b] for b in _event_buttons(now)]  # event names are long: one per row
     rows += [
@@ -366,6 +377,16 @@ def nhl_plus(active: bool) -> InlineKeyboardMarkup:
 def launch() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[[_btn("Обновить отсчёт", MenuCb(action="main"), "history")]]
+    )
+
+
+def profile(race_notify: bool) -> InlineKeyboardMarkup:
+    state = "вкл" if race_notify else "выкл"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn(f"Уведомления о топе: {state}", MenuCb(action="race_toggle"))],
+            [_btn("Меню", MenuCb(action="main"))],
+        ]
     )
 
 
@@ -732,7 +753,13 @@ def trade_waiting(trade_id: int) -> InlineKeyboardMarkup:
 
 
 def trade_room(
-    trade_id: int, cards: list, chosen: set[int], my_ready: bool, chatting: bool, version: int = 0
+    trade_id: int,
+    cards: list,
+    chosen: set[int],
+    my_ready: bool,
+    chatting: bool,
+    version: int = 0,
+    my_coins: int = 0,
 ) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     if my_ready:
@@ -755,6 +782,15 @@ def trade_room(
                 _pos(card.position),
             )
         )
+    # card_id carries the coins to add (0: take my coins back)
+    kb.row(
+        *(
+            _btn(f"+{step}", TradeCb(action="coins", trade_id=trade_id, card_id=step), "coin")
+            for step in economy.TRADE_COIN_STEPS
+        )
+    )
+    if my_coins:
+        kb.row(_btn(f"Убрать монеты ({my_coins})", TradeCb(action="coins", trade_id=trade_id)))
     kb.row(
         _btn("Выйти из чата", TradeCb(action="unchat", trade_id=trade_id))
         if chatting
@@ -832,8 +868,16 @@ def tops(active: str) -> InlineKeyboardMarkup:
     from hockey_bot.game import career
 
     if not career.is_open():
-        return back_to_menu()
-    tabs = [("top", "Очки карт"), ("top_career", "Карьера")]
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    _btn(("• " if a == active else "") + t, MenuCb(action=a))
+                    for a, t in (("top", "Очки карт"), ("top_day", "Топ дня"))
+                ],
+                [_btn("Меню", MenuCb(action="main"))],
+            ]
+        )
+    tabs = [("top", "Очки карт"), ("top_day", "Топ дня"), ("top_career", "Карьера")]
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [_btn(("• " if a == active else "") + t, MenuCb(action=a)) for a, t in tabs],
@@ -1131,7 +1175,8 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         kind = economy.TOTW_PROMO["kind"]
         kb.row(
             _btn(
-                f"TOTW Week 02 · {_sale_price(economy.TOTW_PROMO['price'])} монет"
+                f"TOTW Week {economy.TOTW_PROMO['week']} · "
+                f"{_sale_price(economy.TOTW_PROMO['price'])} монет"
                 f" · осталось {view.promo_left}",
                 PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
                 "trophy",
@@ -1151,6 +1196,7 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     for pack_id, title in unopened:
         kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
     kb.row(_btn("Карты на выбор за монеты", MenuCb(action="shop_tiers"), "cards"))
+    kb.row(_btn("Паки с шансами", MenuCb(action="cpacks"), "packs", "success"))
     # what used to sit in the main menu: the pass, the subscription, credits, themes, promo codes
     kb.row(
         _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),
