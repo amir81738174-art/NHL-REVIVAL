@@ -1137,14 +1137,32 @@ def render_match(text: str) -> bytes:
 # --- cards ------------------------------------------------------------------------------------
 
 
-def card_tile(card, width: int, height: int) -> Image.Image:
-    name = asset_name(card.template_id, card.level)
+@lru_cache(maxsize=128)
+def _tile_bytes(name: str, width: int, height: int) -> tuple[bytes, tuple[int, int]] | None:
+    """A card picture decoded and fitted once (raw RGB): screens reuse it instead of decoding
+    the JPEG again on every render (a lineup of 280x392 tiles: about 2 MB for six cards;
+    128 tiles stay under 90 MB even at the largest tile size)."""
     path = project_root() / "data" / "render_cards" / name
     if not path.is_file():  # season collections ship their images in the repository
         path = project_root() / "data" / "season_cards" / name
     try:
         with Image.open(path) as source:
+            source.draft("RGB", (width, height))  # JPEG: decode at a reduced scale
             tile = ImageOps.pad(source.convert("RGB"), (width, height), color=BG)
+    except (OSError, ValueError):
+        return None
+    try:
+        return tile.tobytes(), tile.size
+    finally:
+        tile.close()
+
+
+def card_tile(card, width: int, height: int) -> Image.Image:
+    cached = _tile_bytes(asset_name(card.template_id, card.level), width, height)
+    try:
+        if cached is None:
+            raise OSError("no picture")
+        tile = Image.frombytes("RGB", cached[1], cached[0])
         if getattr(card, "gear", ""):
             _wear(tile, card.gear)
         return tile

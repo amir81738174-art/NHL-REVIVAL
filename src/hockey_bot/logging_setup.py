@@ -15,7 +15,19 @@ from datetime import UTC, datetime
 _TOKEN_RE = re.compile(r"\b\d{6,12}:[A-Za-z0-9_-]{30,}\b")
 _URL_PASSWORD_RE = re.compile(r"(\w+://[^:/\s]+:)([^@\s]+)(@)")
 _BOT_URL_RE = re.compile(r"(/bot)[^/\s]+(/)")
-_EXTRA_FIELDS = ("user_id", "match_id", "kind", "update_type", "handler", "duration_ms", "count")
+_EXTRA_FIELDS = (
+    "user_id",
+    "match_id",
+    "kind",
+    "update_type",
+    "handler",
+    "duration_ms",
+    "count",
+    "screen",
+    "cached",
+    "render_ms",
+    "send_ms",
+)
 
 
 def redact(text: str) -> str:
