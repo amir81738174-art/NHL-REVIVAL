@@ -50,6 +50,7 @@ ADMIN_HELP = (
     "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать FACEOFF+ для теста\n"
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
+    "/give_pass &lt;tg_id|#id&gt; — выдать FACEOFF Pass+ на текущий сезон\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/stats [дни] — статистика бота за сегодня или за N дней\n"
@@ -61,7 +62,8 @@ ADMIN_HELP = (
 
 
 def build_giver_router() -> Router:
-    """/bs_bundle <tg_id|#id>: the bundle «Земля Салавата» by hand, for one account only.
+    """/bs_bundle, /hw_bundle and /give_pass <tg_id|#id>: what the seller sells by hand
+    («Земля Салавата», Halloween early access, FACEOFF Pass+), for one account only.
 
     The seller takes the payment himself until the provider is on, so only his Telegram id
     may give it (economy.BS_BUNDLE_GIVER_TG_ID), whether he is in ADMIN_IDS or not.
@@ -86,7 +88,45 @@ def build_giver_router() -> Router:
             + escape("; ".join(got) or "уже выдан")
         )
 
+    @router.message(Command("hw_bundle"))
+    async def cmd_hw_bundle(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /hw_bundle &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_hw_bundle(s, message.from_user.id, parts[0])
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(
+            f"Ранний доступ (Хэллоуин) игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
+        )
+
+    @router.message(Command("give_pass"))
+    async def cmd_give_pass(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /give_pass &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, new = await admin.give_pass(
+                    s, message.from_user.id, parts[0], datetime.now(UTC)
+                )
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(pass_given_text(user.id, new))
+
     return router
+
+
+def pass_given_text(user_id: int, new: bool) -> str:
+    if not new:
+        return f"FACEOFF Pass+ у игрока #{user_id} уже есть на этот сезон."
+    return f"FACEOFF Pass+ выдан игроку #{user_id} на текущий сезон."
 
 
 def build_router(admin_ids: frozenset[int]) -> Router:
@@ -219,6 +259,18 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             return f"Ранний доступ (Хэллоуин) игроку #{user.id}: " + escape(
                 "; ".join(got) or "уже выдан"
             )
+
+        await run(message, do)
+
+    @router.message(Command("give_pass"))
+    async def cmd_give_pass(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, new = await admin.give_pass(
+                    s, message.from_user.id, parts[0], datetime.now(UTC)
+                )
+            return pass_given_text(user.id, new)
 
         await run(message, do)
 

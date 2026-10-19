@@ -241,12 +241,12 @@ def promo_success(first_match: bool) -> InlineKeyboardMarkup:
 
 def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKeyboardMarkup:
     rows = []
-    if bundle == "on" and economy.PAYMENTS_ON:
+    if bundle == "on":
         rows.append(
             [
                 _btn(
                     f"Ранний доступ · {economy.HW_BUNDLE_PRICE_RUB} ₽",
-                    MenuCb(action="hw_bundle"),
+                    MenuCb(action="hw_bundle" if economy.PAYMENTS_ON else "offer_hw_bundle"),
                     "plus",
                     "primary",
                 )
@@ -342,7 +342,15 @@ def nhl_pass(is_plus: bool, pending: int = 0) -> InlineKeyboardMarkup:
         []
         if is_plus
         else [
-            [_btn("FACEOFF Pass+ с подпиской FACEOFF+", ShopCb(action="plus"), "plus", "primary")]
+            [
+                _btn(
+                    f"FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽",
+                    MenuCb(action="offer_pass_plus"),
+                    "pass",
+                    "primary",
+                )
+            ],
+            [_btn("Или с подпиской FACEOFF+", ShopCb(action="plus"), "plus")],
         ]
     )
     rows.append([_btn("Меню", MenuCb(action="main"))])
@@ -1281,30 +1289,36 @@ def _bashkortostan_btn(now) -> list:
 
 def seller_url() -> str:
     """A chat with the seller of «Земля Салавата», the message already typed in."""
-    from urllib.parse import quote
+    return seller_url_for("bs_bundle")
 
-    return f"https://t.me/{economy.BS_BUNDLE_SELLER}?text={quote(economy.BS_BUNDLE_SELLER_TEXT)}"
+
+def seller_url_for(code: str) -> str:
+    """A chat with the seller, the message for this offer already typed in."""
+    text = economy.SELLER_TEXTS.get(code, economy.BS_BUNDLE_SELLER_TEXT)
+    return f"https://t.me/{economy.BS_BUNDLE_SELLER}?text={quote(text)}"
 
 
 def offer(code: str) -> InlineKeyboardMarkup:
     if code == "plus":
         return nhl_plus(False)
-    if code == "bs_bundle" and not economy.PAYMENTS_ON:
+    price = {
+        "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
+        "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
+        "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
+        "pass_plus": economy.PASS_PLUS_PRICE_RUB,
+        "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
+    }.get(code, 0)
+    # sold by hand (a chat with the seller): Pass+ always, the bundles until the provider is on
+    if code == "pass_plus" or (code in economy.SELLER_TEXTS and not economy.PAYMENTS_ON):
         buy = InlineKeyboardButton(
-            text=f"Купить за {economy.BS_BUNDLE_PRICE_RUB} ₽",
-            url=seller_url(),
+            text=f"Купить за {price} ₽",
+            url=seller_url_for(code),
             icon_custom_emoji_id=ui_emoji("plus"),
             style="success",
         )
         return InlineKeyboardMarkup(
             inline_keyboard=[[buy], [_btn("Магазин", MenuCb(action="packs"), "packs")]]
         )
-    price = {
-        "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
-        "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
-        "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
-        "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
-    }.get(code, 0)
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [

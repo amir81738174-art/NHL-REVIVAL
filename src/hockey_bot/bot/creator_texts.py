@@ -620,6 +620,12 @@ def notice(
     names: dict[int, str],
 ) -> str:
     title = escape(t.title) if t else ""
+    if kind == "pass_given":
+        return (
+            icon("pass", "🎟") + "<b>FACEOFF Pass+ открыт!</b>\n\n"
+            "Платная линия пасса этого сезона ваша: эксклюзивы, карты TOTW и карты на выбор. "
+            "Уже набранные уровни можно забрать сразу — откройте «FACEOFF Pass»."
+        )
     if kind == "creator_approved":
         return (
             icon("trophy", "🏆") + "<b>Вы — официальный креатор FACEOFF!</b>\n\n"

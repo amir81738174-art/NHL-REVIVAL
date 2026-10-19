@@ -3,6 +3,9 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- FACEOFF Pass+ alone for 500 ₽ a season, without FACEOFF+: sold by the seller (button «Купить за 500 ₽» opens his chat with the text typed in), given by hand with /give_pass <tg_id|#id> (admins and the seller), once per season; the player gets a message «FACEOFF Pass+ открыт!» and claims the levels he already has. Offer screen and picture «FACEOFF Pass+» (Boeser, Tavares, Hintz), offer in the shop for the whole season, button on the pass screen; FACEOFF+ still opens the track too.
+- Pass+ track has no coins any more (it is sold for rubles): the levels that gave 500 coins give +300 XP to the line; 17 cards a season, all rewards visible in advance.
+- «Земля Салавата» 300 ₽ instead of 500. Halloween early access 480 ₽ instead of 800, sold by the seller until payments are on (button in the Halloween event and an offer in the shop); post about the new price to every player, the chat and the channel. The seller can give it himself: /hw_bundle.
 - HYPER cards: Григорий Панин «1000 матчей в КХЛ» (Newsmaker · Exclusive) — free for every player in the shop, OVR 70, growing with the matches played after taking it: +1 every 25 matches up to 75, then +1 every 100 up to 80 (625 matches in all) (coins and card XP do not upgrade it). At 80 the card can be turned HYPER for 15 000 coins: 82 OVR, the violet «Гиперзаряд» picture and the ability «Железный капитан» — a button on the tactic screen, once per match, for the period being chosen: the team tires half as fast and the opponent scores 25 % less often on the power play (about +2.5 % wins in simulations when used early). Untradable.
 - Post «Паки вернулись!» (poster data/announce/packs_back.jpg): the three packs with chances and their prices, to every player (button «Открыть паки»), the chat and the channel.
 - The TOTW Week 03 posts (KHL, then NHL a minute later) also go to every player, with a «Взять карту недели» button to the shop.

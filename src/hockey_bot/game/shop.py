@@ -187,7 +187,27 @@ def offers(now: datetime) -> list[Offer]:
                 datetime.fromisoformat(economy.BS_BUNDLE_SALE[1]),
             )
         )
-    if not economy.PAYMENTS_ON:  # nothing else is sold for money until the provider is on
+    from hockey_bot.game import nhlpass
+
+    if nhlpass.season_at(now) is not None:  # FACEOFF Pass+ alone, sold by hand for now
+        out.append(
+            Offer(
+                "pass_plus",
+                "FACEOFF Pass+",
+                economy.PASS_PLUS_PRICE_RUB,
+                nhlpass.season_at(now).ends_at,
+            )
+        )
+    if not economy.PAYMENTS_ON:  # by hand: the Halloween bundle; nothing else for money
+        if halloween.bundle_state(now) == "on":
+            out.append(
+                Offer(
+                    "hw_bundle",
+                    "Хэллоуин · Ранний доступ",
+                    economy.HW_BUNDLE_PRICE_RUB,
+                    datetime.fromisoformat(economy.HW_BUNDLE_SALE[1]),
+                )
+            )
         return out
     if halloween.bundle_state(now) == "on":
         out.append(

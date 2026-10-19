@@ -372,5 +372,9 @@ def won_prize() -> InlineKeyboardMarkup:
     return _kb([[_btn("Магазин", MenuCb(action="packs"), "packs", "success"), MENU]])
 
 
+def to_pass() -> InlineKeyboardMarkup:
+    return _kb([[_btn("FACEOFF Pass", MenuCb(action="pass"), "pass", "success"), MENU]])
+
+
 def to_panel() -> InlineKeyboardMarkup:
     return _kb([[_btn("Открыть панель креатора", CrCb(action="panel"), "trophy", "success")]])

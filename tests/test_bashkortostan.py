@@ -110,7 +110,7 @@ def test_buy_opens_the_seller_chat_and_only_the_giver_may_give(monkeypatch):
 
     monkeypatch.setattr(economy, "PAYMENTS_ON", False)
     when = datetime.fromisoformat(economy.BS_BUNDLE_SALE[0])
-    assert [o.code for o in shop.offers(when)] == ["bs_bundle"]  # sold by hand meanwhile
+    assert "bs_bundle" in [o.code for o in shop.offers(when)]  # sold by hand meanwhile
     markup = keyboards.offer("bs_bundle")
     buy = markup.inline_keyboard[0][0]
     assert buy.url == keyboards.seller_url()

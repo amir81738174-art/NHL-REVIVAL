@@ -353,4 +353,6 @@ class TelegramNotifier:
             markup = ckb.to_tournament(t.id, bracket_first=False) if kind != "t_match" else None
         elif kind in ("gw_won", "support_top", "support_fan"):
             markup = ckb.won_prize()
+        elif kind == "pass_given":
+            markup = ckb.to_pass()
         await send_screen(self.bot, chat, text, markup, visual="cr_notice")
