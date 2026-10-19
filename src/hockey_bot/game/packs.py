@@ -166,7 +166,9 @@ async def eligible(
     _, _, col, max_ovr = spec(pack.pack_type)
     for attempt in (0, 1):
         q = select(CardTemplate).where(
-            CardTemplate.collection == col, CardTemplate.enabled.is_(True)
+            CardTemplate.collection == col,
+            CardTemplate.enabled.is_(True),
+            CardTemplate.id.not_in(economy.RETIRED_TEMPLATES),
         )
         if max_ovr is not None:
             if col == "default" and is_free(pack) and not attempt:

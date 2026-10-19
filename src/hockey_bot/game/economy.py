@@ -78,6 +78,9 @@ PICKS: dict[str, tuple[str, int, str, int | None]] = {
 }
 # choices limited to the cards whose template id ends with this (one TOTW week of the collection)
 PICK_ID_SUFFIX = {"totw2": "_W02", "totw3": "_W03"}
+# Cards taken out of choices and rewards (kept in the catalog for players who already have them):
+# McDavid was TOTW in Week 01, Week 03 has Reinhart instead.
+RETIRED_TEMPLATES = frozenset({"totw:NHL_EDMONTON_MCDAVID_W03"})
 # Coin promo in the shop: one card of a TOTW week to choose, at most `limit` per player.
 TOTW_PROMO = {
     "kind": "totw3",
