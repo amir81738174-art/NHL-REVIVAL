@@ -783,6 +783,24 @@ def pass_text(view, got: list[str] | None = None) -> str:
     return "\n".join(lines)
 
 
+def starter_offer_text() -> str:
+    from hockey_bot.game import coinpacks
+
+    pack = economy.COIN_PACKS[economy.STARTER_PACK]
+    return (
+        icon("gift", "🎁")
+        + f"<b>{economy.STARTER_TITLE} · {economy.STARTER_PRICE_RUB} ₽</b>\n\n"
+        + "Только для первой покупки — один раз на аккаунт:\n"
+        + "• <b>Кирилл Капризов</b>, TOTS Rebirth, OVR 79 — огненный эксклюзив, есть "
+        + "только в этом наборе\n"
+        + "• карта Team of the Week на выбор\n"
+        + f"• {pack['title']}: {pack['cards']} карты, шансы — {coinpacks.odds_text(economy.STARTER_PACK)}\n"
+        + f"• {economy.STARTER_COINS} монет\n\n"
+        + "Покупка через продавца: кнопка «Купить» откроет с ним чат, набор выдают на ваш "
+        + "аккаунт вручную."
+    )
+
+
 def pass_plus_offer_text() -> str:
     return (
         icon("pass", "🎟")
@@ -1414,6 +1432,8 @@ def offer_text(code: str) -> str:
         return "Акция: sp_bundle\n" + steampunk_bundle_text(steampunk.bundle_state())
     if code == "pass_plus":
         return "Акция: pass_plus\n" + pass_plus_offer_text()
+    if code == "starter":
+        return "Акция: starter\n" + starter_offer_text()
     if code == "cap_hit":
         return (
             "Акция: cap_hit\n" + icon("plus", "💎") + "<b>Карта Cap Hit на выбор</b>\n\n"

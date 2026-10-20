@@ -231,6 +231,22 @@ async def give_pass(session: AsyncSession, admin_tg_id: int, ref: str, now) -> t
     return user, await nhlpass.grant_pass(session, user.id, now, {"admin_action": action.id})
 
 
+async def give_starter(session: AsyncSession, admin_tg_id: int, ref: str) -> tuple[User, list[str]]:
+    """«Стартовый набор» by hand: only to an account that has bought nothing yet, once."""
+    from hockey_bot.game import economy, starter
+
+    user = await lock_user(session, (await find_user(session, ref)).id)
+    await audit(session, admin_tg_id, "give_starter", user.id, {})
+    if await starter.got_it(session, user.id):
+        return user, []  # a repeated command gives nothing
+    if await starter.bought_before(session, user.id):
+        raise GameError(
+            f"Игрок #{user.id} уже что-то покупал: «{economy.STARTER_TITLE}» только для "
+            "первой покупки. Деньги не берите."
+        )
+    return user, await starter.grant(session, user)
+
+
 async def give_hw_bundle(
     session: AsyncSession, admin_tg_id: int, ref: str
 ) -> tuple[User, list[str]]:

@@ -329,6 +329,37 @@ def _bundle_picture() -> bytes:
     return rendering.render_summary(texts.offer_text("bs_bundle"), "offer")
 
 
+def starter_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import coinpacks
+
+    pack = economy.COIN_PACKS[economy.STARTER_PACK]
+    return (
+        icon("gift", "🎁")
+        + f"<b>{economy.STARTER_TITLE} — {economy.STARTER_PRICE_RUB} ₽</b>\n\n"
+        + "Самое выгодное предложение в FACEOFF — только для первой покупки:\n"
+        + "• <b>Кирилл Капризов</b>, TOTS Rebirth, OVR 79 — огненный эксклюзив, есть "
+        + "только в этом наборе\n"
+        + "• карта Team of the Week на выбор\n"
+        + f"• {pack['title']} ({coinpacks.odds_text(economy.STARTER_PACK)})\n"
+        + f"• {economy.STARTER_COINS} монет\n\n"
+        + "Один раз на аккаунт.\n"
+        + f"Купить: напишите @{economy.BS_BUNDLE_SELLER} — кнопка ниже откроет чат."
+    )
+
+
+def _starter_picture() -> bytes:
+    from hockey_bot.bot import rendering, texts
+
+    return rendering.render_summary(texts.offer_text("starter"), "offer")
+
+
+def _seller_for(code: str) -> str:
+    from hockey_bot.bot.keyboards import seller_url_for
+
+    return seller_url_for(code)
+
+
 def _hw_bundle_picture() -> bytes:
     from hockey_bot.bot import rendering, texts
 
@@ -482,6 +513,18 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Открыть ивент", action="hunt")],
         lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
         at=economy.HUNT_POST_AT,
+    ),
+    # «Стартовый набор»: players, the chat and the channel at 12:00 MSK on 20.10
+    Post(
+        "starter_launch",
+        _starter_picture,
+        starter_text,
+        lambda bot: [
+            _button("Купить", url=_seller_for("starter")),
+            _button("Что в наборе", action="offer_starter"),
+        ],
+        lambda bot: [_button("Открыть бота", url=f"https://t.me/{bot}")],
+        at=economy.STARTER_POST_AT,
     ),
 )
 

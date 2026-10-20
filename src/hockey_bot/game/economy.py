@@ -256,6 +256,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "steampunk_craft",
     "pass_plus",
     "tots",
+    "tots_exclusive",
     "haunted_ice_exclusive",
     "steampunk_exclusive",
     "bashkortostan_exclusive",
@@ -713,7 +714,21 @@ SELLER_TEXTS = {
     "bs_bundle": BS_BUNDLE_SELLER_TEXT,
     "hw_bundle": "Привет. Хочу купить «Набор Хэллоуина»!",
     "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
+    "starter": "Привет. Хочу купить «Стартовый набор»!",
 }
+# «Стартовый набор»: the first purchase only (an account that has bought nothing yet), once.
+# Sold by hand like the bundles, given with /starter: the fire exclusive, a TOTW card to choose,
+# an Elite pack with chances (opened at once, its odds are shown) and coins.
+STARTER_TITLE = "Стартовый набор"
+STARTER_PRICE_RUB = 199
+STARTER_SALE_START = "2026-10-19T21:00:00+00:00"  # 20.10 00:00 MSK, no end
+STARTER_POST_AT = "2026-10-20T09:00:00+00:00"  # the launch post, 20.10 12:00 MSK
+STARTER_EXCLUSIVE = "tots_exclusive:NHL_MINNESOTA_97_KAPRIZOV"  # TOTS Rebirth 79, only here
+STARTER_TOTW = ("card", "totw")  # a Team of the Week card to choose
+STARTER_PACK = "elite"  # a pack with chances of COIN_PACKS
+STARTER_COINS = 2000
+# grant keys of what was bought for money: such an account is no longer a first buyer
+PAID_GRANT_PREFIXES = ("bs:bundle:", "hw:bundle:", "sp:bundle:", "passplus:", "starter:")
 
 
 # --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------

@@ -1305,10 +1305,14 @@ def offer(code: str) -> InlineKeyboardMarkup:
         "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
         "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
         "pass_plus": economy.PASS_PLUS_PRICE_RUB,
+        "starter": economy.STARTER_PRICE_RUB,
         "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
     }.get(code, 0)
-    # sold by hand (a chat with the seller): Pass+ always, the bundles until the provider is on
-    if code == "pass_plus" or (code in economy.SELLER_TEXTS and not economy.PAYMENTS_ON):
+    # sold by hand (a chat with the seller): Pass+ and the starter set always, the bundles
+    # until the provider is on
+    if code in ("pass_plus", "starter") or (
+        code in economy.SELLER_TEXTS and not economy.PAYMENTS_ON
+    ):
         buy = InlineKeyboardButton(
             text=f"Купить за {price} ₽",
             url=seller_url_for(code),

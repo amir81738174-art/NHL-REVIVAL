@@ -242,6 +242,16 @@ def offers(now: datetime) -> list[Offer]:
     return out
 
 
+async def _offers_for(session: AsyncSession, user_id: int, now: datetime) -> list[Offer]:
+    """The offers of everyone, and «Стартовый набор» first while the player is a first buyer."""
+    from hockey_bot.game import starter
+
+    out = offers(now)
+    if await starter.available(session, user_id, now):
+        out.insert(0, Offer("starter", economy.STARTER_TITLE, economy.STARTER_PRICE_RUB, None))
+    return out
+
+
 @dataclass(frozen=True, slots=True)
 class ShopView:
     day: date
@@ -288,7 +298,7 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
         bought=await bought_today(session, user.id, now),
         gift_ready=gift_ready(keys, now),
         plus_ready=is_plus and await plus_bonus_ready(session, user.id, now),
-        offers=offers(now),
+        offers=await _offers_for(session, user.id, now),
         promo_left=(
             max(0, economy.TOTW_PROMO["limit"] - await packs.promo_bought(session, user.id))
             if packs.promo_on(now)

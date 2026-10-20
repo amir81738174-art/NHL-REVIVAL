@@ -186,7 +186,7 @@ class FakePlayer:
     def _user(self) -> dict:
         return {"id": self.user_id, "is_bot": False, "first_name": self.first_name}
 
-    async def send(self, text: str) -> None:
+    async def send(self, text: str, reply_to: StoredMessage | None = None) -> None:
         update = {
             "update_id": next(self.tg._updates),
             "message": {
@@ -197,6 +197,15 @@ class FakePlayer:
                 "text": text,
                 "entities": [{"type": "bot_command", "offset": 0, "length": len(text.split()[0])}]
                 if text.startswith("/")
+                else None,
+                "reply_to_message": {
+                    "message_id": reply_to.message_id,
+                    "date": int(datetime.now(UTC).timestamp()),
+                    "chat": {"id": reply_to.chat_id, "type": "private"},
+                    "from": BOT_USER.model_dump(),
+                    "text": reply_to.text,
+                }
+                if reply_to
                 else None,
             },
         }

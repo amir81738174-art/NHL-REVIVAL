@@ -44,6 +44,7 @@ COLLECTION_TITLES = {
     "creator": "Creators",
     "pass_plus": "FACEOFF Pass+",
     "tots": "TOTS Rebirth",
+    "tots_exclusive": "TOTS Rebirth · Эксклюзив",
     "hyper": "HYPER",
 }
 PACK_PRODUCTS = {
