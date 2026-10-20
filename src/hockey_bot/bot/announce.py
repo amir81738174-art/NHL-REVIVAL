@@ -96,6 +96,33 @@ def halloween_bundle_post_text() -> str:
     )
 
 
+def contest_fphl_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game.contest import C
+
+    names = [chat for _, chat in C["chats"]]
+    chats = ", ".join(names[:-1]) + " и " + names[-1]
+    return (
+        icon("gift", "🎁")
+        + "<b>Розыгрыш FPHL × FACEOFF</b>\n\n"
+        + f"Разыгрываем {C['winners']} приза. В каждом — коллаб-карта "
+        + "<b>Максим Комтуа · 76</b> и <b>обмотка в игре Puck</b>. "
+        + "Карту можно получить только в этом розыгрыше.\n\n"
+        + "<b>Как участвовать</b>\n"
+        + icon("check", "✅")
+        + f"подпишись на {chats}\n"
+        + icon("play", "🏒")
+        + f"сыграй {C['min_matches']} матча в @nhlplay_bot\n"
+        + icon("gift", "🎁")
+        + "нажми «Участвую» в боте\n\n"
+        + icon("cards", "🃏")
+        + f"Каждые {C['matches_per_ticket']} матчей после входа дают +1 билет, максимум "
+        + f"{C['max_tickets']}. Больше билетов — больше шанс.\n"
+        + icon("trophy", "🏆")
+        + "Итоги 25.10 в 12:00 МСК, победителей выберет бот."
+    )
+
+
 def packs_back_text() -> str:
     from hockey_bot.bot.texts import icon
     from hockey_bot.game import economy
@@ -489,6 +516,16 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Купить", url=_hw_seller())],
     ),
     # «Неделя подарков»: players only, the moment the first gift opens (13.10 12:00 MSK).
+    # Partner contest FPHL × FACEOFF: our channel only, FPHL forwards it from there
+    Post(
+        "contest_fphl",
+        "announce/contest_fphl.jpg",
+        contest_fphl_text,
+        lambda bot: [],
+        lambda bot: [_button("Участвовать", url=f"https://t.me/{bot}?start=c_fphl")],
+        dm=False,
+        channel_only=True,
+    ),
     # Packs with chances are back: players, the chat and the channel right after the release
     Post(
         "packs_back",

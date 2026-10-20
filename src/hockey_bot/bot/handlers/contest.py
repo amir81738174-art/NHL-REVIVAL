@@ -142,5 +142,7 @@ def win_text(place: int) -> str:
     return (
         texts.icon("trophy", "🏆")
         + f"<b>{C['title']}: вы выиграли!</b>\n\n"
-        + f"Ваш приз — <b>{C['prize_title']}</b>, карта уже в коллекции."
+        + f"Карта <b>{C['card_title']}</b> уже в коллекции.\n\n"
+        + "Обмотку в игре Puck выдаёт лига FPHL: напиши админу "
+        + f"{C['partner_admin']} и пришли этот экран."
     )

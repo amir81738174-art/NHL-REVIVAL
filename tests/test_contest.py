@@ -85,3 +85,15 @@ async def test_draw_once_two_winners_get_the_card(session_factory):
 async def _finish(sf, now):
     async with sf() as s, s.begin():
         return await contest.finish(s, now, random.Random(3))
+
+
+def test_the_channel_post_and_the_win_text():
+    from hockey_bot.bot import announce
+
+    post = next(p for p in announce.POSTS if p.code == "contest_fphl")
+    assert post.channel_only and not post.dm and post.at is None
+    assert "start=c_fphl" in post.public_buttons("nhlplay_bot")[0].url
+    text = announce.contest_fphl_text()
+    assert "@FPHL_PUCK, @nexcoreteam и @nhl_card" in text and "обмотка в игре Puck" in text
+    assert text.count("<tg-emoji") == 6
+    assert "@mbmbmb82" in screens.win_text(1)

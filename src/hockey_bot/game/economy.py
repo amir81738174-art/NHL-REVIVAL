@@ -1122,11 +1122,13 @@ CONTEST: dict = {
         ("Чат FACEOFF", "@nhl_card"),
     ),
     # the bot must be an admin of every channel above before the start (getChatMember)
-    "start": "2026-10-21T09:00:00+00:00",  # 21.10 12:00 MSK
-    "end": "2026-10-25T09:00:00+00:00",  # 25.10 12:00 MSK, 4 days
+    "start": "2026-10-20T17:00:00+00:00",  # 20.10 20:00 MSK, with the post in our channel
+    "end": "2026-10-25T09:00:00+00:00",  # 25.10 12:00 MSK
     "winners": 2,
     "prize": "collab:KHL_SPARTAK_10_COMTOIS",
-    "prize_title": "Максим Комтуа · Collab FPHL × FACEOFF · 76",
+    "prize_title": "Максим Комтуа · Collab FPHL × FACEOFF · 76 и обмотка в игре Puck",
+    "card_title": "Максим Комтуа · Collab FPHL × FACEOFF · 76",
+    "partner_admin": "@mbmbmb82",  # gives the stick tape in Puck to the winners
     "min_matches": 3,
     "matches_per_ticket": 5,
     "max_tickets": 10,
