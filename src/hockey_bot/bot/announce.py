@@ -86,7 +86,7 @@ def halloween_bundle_post_text() -> str:
 
     return (
         icon("packs", "🎁")
-        + f"<b>Хэллоуин · Ранний доступ — теперь {economy.HW_BUNDLE_PRICE_RUB} ₽</b>\n\n"
+        + f"<b>Набор Хэллоуина — теперь {economy.HW_BUNDLE_PRICE_RUB} ₽</b>\n\n"
         + f"• {economy.HW_BUNDLE_PICKS} карты Haunted Ice — выбираете сами\n"
         + "• <b>Брэд Маршан</b>, OVR 78 — огненный эксклюзив, только в этом наборе\n"
         + "• оформление «Хэллоуин» для всех экранов бота\n"

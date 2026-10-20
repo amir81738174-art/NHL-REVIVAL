@@ -1994,7 +1994,7 @@ def render_themes(text: str) -> bytes:
         own = any(ln.startswith(name + ":") and "Есть" in ln for ln in lines)
         on = current is not None and current.group(1) == name
         label(draw, (x, y0 + sample.height + 30), name, 34, weight="bold")
-        note = "включено" if on else ("есть" if own else "ранний доступ")
+        note = "включено" if on else ("есть" if own else "в наборе")
         color = "#30d158" if on else (INK if own else SECONDARY)
         label(draw, (x, y0 + sample.height + 78), note, 26, color, weight="semibold")
     bottom = 230 + (rows - 1) * row_h + sample_h + 130
@@ -2198,7 +2198,7 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
     img = _gradient(w, h, bottom, top)
     _glow(img, w // 2, round(h * 0.36), round(w * 0.42), accent, 90)
     draw = ImageDraw.Draw(img)
-    early = code in ("hw_bundle", "sp_bundle")
+    early = code == "sp_bundle"
     eyebrow(draw, (PAD, 64), "Ранний доступ" if early else "Акция", accent)
     label(draw, (PAD, 100), name, 76, weight="bold")
     # the stage: cards to choose behind, the exclusive (or main) card in front
@@ -2347,7 +2347,7 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
     else:
         _paste_rot(img, _card_back(150, accent, "CH"), 150, h // 2, 6)
     draw = ImageDraw.Draw(img)
-    early = code in ("hw_bundle", "sp_bundle")
+    early = code == "sp_bundle"
     eyebrow(draw, (300, 34), "Ранний доступ" if early else "Акция", accent)
     label(draw, (300, 62), name, 46, weight="bold")
     for i, (big, text_, _) in enumerate(_offer_items(code)[:4]):

@@ -206,7 +206,7 @@ message events stay in the code behind `economy.CHAT_MESSAGE_TOP` / `CHAT_MESSAG
 ## Main menu
 
 `keyboards.main_menu` keeps nine buttons: play, the line, the collection, «Задания», the shop, one
-event (`keyboards._event_buttons`: running events first, NHL vs KHL last), «Играть ещё»,
+event (`keyboards._event_buttons`: running events first, Halloween first among them, NHL vs KHL last), «Играть ещё»,
 the ratings and «Ещё…». The sections (`play_more`, `tasks_menu`, `more_menu`, MenuCb actions
 `play_more` / `tasks` / `more`, handler `common.on_section`) and the bottom rows of the shop hold
 every other screen; their callbacks did not change. `game/nextstep.hint` picks the one line

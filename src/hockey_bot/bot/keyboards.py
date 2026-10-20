@@ -63,13 +63,21 @@ def _steampunk_btn(now) -> list:
 
 
 def _event_buttons(now) -> list:
-    """Buttons of the events running now, the most important first: the chat event, the
-    sold events (Salavat, Steampunk), Halloween, then the season NHL vs KHL event."""
-    from hockey_bot.game import community, halloween
+    """Buttons of the events running now, the most important first: Halloween (the main
+    event: its button is the one on the main menu), the hunt, the chat event, the sold events
+    (Salavat, Steampunk), then the season NHL vs KHL event."""
+    from hockey_bot.game import community, halloween, hunt
 
     found = []
-    from hockey_bot.game import hunt
-
+    if halloween.bundle_state(now) != "soon" and now < halloween.END + timedelta(days=3):
+        found.append(
+            _btn(
+                "Хэллоуин",
+                MenuCb(action="hw"),
+                "event",
+                "success" if halloween.is_active(now) else None,
+            )
+        )
     if hunt.is_visible(now):
         found.append(
             _btn(
@@ -90,15 +98,6 @@ def _event_buttons(now) -> list:
         )
     found += _bashkortostan_btn(now)
     found += _steampunk_btn(now)
-    if halloween.bundle_state(now) != "soon" and now < halloween.END + timedelta(days=3):
-        found.append(
-            _btn(
-                "Хэллоуин",
-                MenuCb(action="hw"),
-                "event",
-                "success" if halloween.is_active(now) else None,
-            )
-        )
     # an event that is running beats one that only shows its results
     found.sort(key=lambda b: b.style != "success")
     return [*found, _btn("NHL vs KHL", MenuCb(action="event"), "event")]
@@ -245,7 +244,7 @@ def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKe
         rows.append(
             [
                 _btn(
-                    f"Ранний доступ · {economy.HW_BUNDLE_PRICE_RUB} ₽",
+                    f"Набор Хэллоуина · {economy.HW_BUNDLE_PRICE_RUB} ₽",
                     MenuCb(action="hw_bundle" if economy.PAYMENTS_ON else "offer_hw_bundle"),
                     "plus",
                     "primary",

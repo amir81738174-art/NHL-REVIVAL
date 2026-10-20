@@ -712,7 +712,7 @@ PASS_PLUS_PRICE_RUB = 500
 # what «Купить» types in the chat with the seller, per offer sold by hand
 SELLER_TEXTS = {
     "bs_bundle": BS_BUNDLE_SELLER_TEXT,
-    "hw_bundle": "Привет. Хочу купить набор «Хэллоуин · Ранний доступ»!",
+    "hw_bundle": "Привет. Хочу купить «Набор Хэллоуина»!",
     "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
     "starter": "Привет. Хочу купить «Стартовый набор»!",
 }
