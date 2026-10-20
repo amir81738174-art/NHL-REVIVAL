@@ -203,7 +203,7 @@ def offers(now: datetime) -> list[Offer]:
             out.append(
                 Offer(
                     "hw_bundle",
-                    "Хэллоуин · Ранний доступ",
+                    "Набор Хэллоуина",
                     economy.HW_BUNDLE_PRICE_RUB,
                     datetime.fromisoformat(economy.HW_BUNDLE_SALE[1]),
                 )
@@ -213,7 +213,7 @@ def offers(now: datetime) -> list[Offer]:
         out.append(
             Offer(
                 "hw_bundle",
-                "Хэллоуин · Ранний доступ",
+                "Набор Хэллоуина",
                 economy.HW_BUNDLE_PRICE_RUB,
                 datetime.fromisoformat(economy.HW_BUNDLE_SALE[1]),
             )

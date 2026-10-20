@@ -4,6 +4,7 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 - Halloween is the main event: its button is the one on the main menu while it runs (the hunt and the other events stay in «Играть ещё»).
+- The Halloween bundle is «Набор Хэллоуина», an offer of the event, not «Ранний доступ»: shop, event button, offer picture, seller text, rules, admin replies and theme source renamed (Steampunk early access unchanged).
 - FACEOFF Pass+ alone for 500 ₽ a season, without FACEOFF+: sold by the seller (button «Купить за 500 ₽» opens his chat with the text typed in), given by hand with /give_pass <tg_id|#id> (admins and the seller), once per season; the player gets a message «FACEOFF Pass+ открыт!» and claims the levels he already has. Offer screen and picture «FACEOFF Pass+» (Boeser, Tavares, Hintz), offer in the shop for the whole season, button on the pass screen; FACEOFF+ still opens the track too.
 - Pass+ track has no coins any more (it is sold for rubles): the levels that gave 500 coins give +300 XP to the line; 17 cards a season, all rewards visible in advance.
 - «Земля Салавата» 300 ₽ instead of 500. Halloween early access 480 ₽ instead of 800, sold by the seller until payments are on (button in the Halloween event and an offer in the shop); post about the new price to every player, the chat and the channel. The seller can give it himself: /hw_bundle.

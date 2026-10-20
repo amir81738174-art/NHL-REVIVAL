@@ -244,7 +244,7 @@ def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKe
         rows.append(
             [
                 _btn(
-                    f"Ранний доступ · {economy.HW_BUNDLE_PRICE_RUB} ₽",
+                    f"Набор Хэллоуина · {economy.HW_BUNDLE_PRICE_RUB} ₽",
                     MenuCb(action="hw_bundle" if economy.PAYMENTS_ON else "offer_hw_bundle"),
                     "plus",
                     "primary",
