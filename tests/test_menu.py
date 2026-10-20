@@ -140,3 +140,11 @@ async def test_sections_through_the_bot(session_factory):
         assert tg.last(9961).find_button("Поддержка")
     finally:
         await runner.stop()
+
+
+def test_halloween_is_the_main_event_while_it_runs():
+    from hockey_bot.game import halloween
+
+    during = halloween.START + (halloween.END - halloween.START) / 2
+    events = keyboards._event_buttons(during)
+    assert events[0].text == "Хэллоуин"
