@@ -620,6 +620,20 @@ def notice(
     names: dict[int, str],
 ) -> str:
     title = escape(t.title) if t else ""
+    if kind == "starter_given":
+        pack = ", ".join(escape(c) for c in p.get("pack") or [])
+        return (
+            icon("gift", "🎁") + f"<b>«{economy.STARTER_TITLE}» ваш!</b>\n\n"
+            "Огненный эксклюзив TOTS Rebirth и монеты уже у вас."
+            + (f" Из пака: {pack}." if pack else "")
+            + " Карту Team of the Week выберите сами — она ждёт в «Магазине»."
+        )
+    if kind == "pass_given":
+        return (
+            icon("pass", "🎟") + "<b>FACEOFF Pass+ открыт!</b>\n\n"
+            "Платная линия пасса этого сезона ваша: эксклюзивы, карты TOTW и карты на выбор. "
+            "Уже набранные уровни можно забрать сразу — откройте «FACEOFF Pass»."
+        )
     if kind == "creator_approved":
         return (
             icon("trophy", "🏆") + "<b>Вы — официальный креатор FACEOFF!</b>\n\n"

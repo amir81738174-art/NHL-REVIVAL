@@ -92,3 +92,72 @@ def test_pass_plus_track_is_worth_it():
     ]
     assert nhlpass.season_at(IN_SEASON).code == "s1"
     assert nhlpass.season_at(datetime(2027, 1, 1, tzinfo=UTC)) is None
+
+
+def test_pass_plus_track_has_no_coins():
+    """Pass+ is sold for rubles alone now: its track gives cards and card XP, never coins."""
+    paid = [economy.pass_reward("plus", lvl) for lvl in range(1, economy.PASS_MAX_LEVEL + 1)]
+    assert all(kind != "coins" for kind, _ in paid)
+    assert paid.count(("lineup_xp", 300)) == economy.PASS_MAX_LEVEL - 17
+
+
+async def test_pass_plus_bought_alone_opens_the_paid_track(session_factory):
+    from hockey_bot.db.models import Notice
+
+    sf = session_factory
+    uid = await player(sf, 8201)
+    async with sf() as s, s.begin():
+        user = await s.get(User, uid)
+        await nhlpass.add_xp(s, user, economy.PASS_LEVEL_XP * 5, IN_SEASON)
+        assert len(await nhlpass.pending(s, uid, IN_SEASON)) == 5  # free track only
+        assert not (await nhlpass.view(s, uid, IN_SEASON)).is_plus
+        got_user, new = await admin.give_pass(s, 999, "8201", IN_SEASON)
+        assert got_user.id == uid and new
+        _, again = await admin.give_pass(s, 999, "8201", IN_SEASON)
+        assert not again  # a repeated command gives nothing
+        assert not await plus.is_plus(s, uid, IN_SEASON)  # no FACEOFF+ with it
+        assert len(await nhlpass.pending(s, uid, IN_SEASON)) == 10  # both tracks now
+        coins = user.coins
+        got = await nhlpass.claim(s, user, IN_SEASON)
+        assert len(got) == 10
+        view = await nhlpass.view(s, uid, IN_SEASON)
+        assert view.is_plus and view.plus_until is None
+        notices = (await s.scalars(select(Notice.kind).where(Notice.user_id == uid))).all()
+        assert notices == ["pass_given"]
+    async with sf() as s:
+        # the five free levels pay 120 each (level 5 a pack); Pass+ levels added no coins
+        assert (await s.get(User, uid)).coins - coins == 4 * 120
+
+
+async def test_give_pass_outside_a_season(session_factory):
+    from hockey_bot.game.errors import GameError
+
+    sf = session_factory
+    await player(sf, 8202)
+    async with sf() as s, s.begin():
+        try:
+            await admin.give_pass(s, 999, "8202", datetime(2027, 1, 1, tzinfo=UTC))
+        except GameError as exc:
+            assert "нет сезона" in exc.message
+        else:
+            raise AssertionError("no season, nothing to give")
+
+
+def test_pass_plus_and_bundles_sold_by_the_seller():
+    from urllib.parse import unquote
+
+    from hockey_bot.bot import keyboards, texts
+    from hockey_bot.game import shop
+
+    codes = [o.code for o in shop.offers(datetime(2026, 10, 18, 12, tzinfo=UTC))]
+    assert "pass_plus" in codes and "bs_bundle" in codes
+    assert economy.PASS_PLUS_PRICE_RUB == 500 and economy.BS_BUNDLE_PRICE_RUB == 300
+    assert economy.HW_BUNDLE_PRICE_RUB == 480
+    buy = keyboards.offer("pass_plus").inline_keyboard[0][0]
+    assert buy.text == "Купить за 500 ₽" and "FACEOFF Pass+" in unquote(buy.url)
+    if not economy.PAYMENTS_ON:
+        assert "hw_bundle" in codes
+        hw = keyboards.offer("hw_bundle").inline_keyboard[0][0]
+        assert hw.text == "Купить за 480 ₽" and "Хэллоуин" in unquote(hw.url)
+    assert "500 ₽" in texts.offer_text("pass_plus")
+    assert "ничего случайного" in texts.offer_text("pass_plus")

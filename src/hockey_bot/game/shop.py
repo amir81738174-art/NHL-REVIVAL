@@ -187,13 +187,33 @@ def offers(now: datetime) -> list[Offer]:
                 datetime.fromisoformat(economy.BS_BUNDLE_SALE[1]),
             )
         )
-    if not economy.PAYMENTS_ON:  # nothing else is sold for money until the provider is on
+    from hockey_bot.game import nhlpass
+
+    if nhlpass.season_at(now) is not None:  # FACEOFF Pass+ alone, sold by hand for now
+        out.append(
+            Offer(
+                "pass_plus",
+                "FACEOFF Pass+",
+                economy.PASS_PLUS_PRICE_RUB,
+                nhlpass.season_at(now).ends_at,
+            )
+        )
+    if not economy.PAYMENTS_ON:  # by hand: the Halloween bundle; nothing else for money
+        if halloween.bundle_state(now) == "on":
+            out.append(
+                Offer(
+                    "hw_bundle",
+                    "Набор Хэллоуина",
+                    economy.HW_BUNDLE_PRICE_RUB,
+                    datetime.fromisoformat(economy.HW_BUNDLE_SALE[1]),
+                )
+            )
         return out
     if halloween.bundle_state(now) == "on":
         out.append(
             Offer(
                 "hw_bundle",
-                "Хэллоуин · Ранний доступ",
+                "Набор Хэллоуина",
                 economy.HW_BUNDLE_PRICE_RUB,
                 datetime.fromisoformat(economy.HW_BUNDLE_SALE[1]),
             )
@@ -219,6 +239,16 @@ def offers(now: datetime) -> list[Offer]:
             )
         )
     out.append(Offer("plus", "FACEOFF+ на 30 дней", economy.PLUS_PRICE_RUB, None))
+    return out
+
+
+async def _offers_for(session: AsyncSession, user_id: int, now: datetime) -> list[Offer]:
+    """The offers of everyone, and «Стартовый набор» first while the player is a first buyer."""
+    from hockey_bot.game import starter
+
+    out = offers(now)
+    if await starter.available(session, user_id, now):
+        out.insert(0, Offer("starter", economy.STARTER_TITLE, economy.STARTER_PRICE_RUB, None))
     return out
 
 
@@ -268,7 +298,7 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
         bought=await bought_today(session, user.id, now),
         gift_ready=gift_ready(keys, now),
         plus_ready=is_plus and await plus_bonus_ready(session, user.id, now),
-        offers=offers(now),
+        offers=await _offers_for(session, user.id, now),
         promo_left=(
             max(0, economy.TOTW_PROMO["limit"] - await packs.promo_bought(session, user.id))
             if packs.promo_on(now)

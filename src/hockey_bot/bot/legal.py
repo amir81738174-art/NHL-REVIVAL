@@ -183,7 +183,7 @@ def prices() -> tuple[str, str, list[tuple[str, str]]]:
                 f"В продаже {_sale_dates()}.",
             ),
             (
-                f"Хэллоуин: ранний доступ — {_rub(economy.HW_BUNDLE_PRICE_RUB)}",
+                f"Набор Хэллоуина — {_rub(economy.HW_BUNDLE_PRICE_RUB)}",
                 f"{economy.HW_BUNDLE_PICKS} карты Haunted Ice, которые вы выбираете сами, "
                 "эксклюзивная карта (только в этом наборе), оформление «Хэллоуин» для всех "
                 f"экранов и {economy.HW_BUNDLE_CANDLES} свечей. В продаже с 11.10 (за неделю до "

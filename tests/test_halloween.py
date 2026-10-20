@@ -228,5 +228,5 @@ def test_bundle_sale_window():
     assert halloween.bundle_state(datetime(2026, 10, 10, 12, tzinfo=UTC)) == "soon"
     assert halloween.bundle_state(datetime(2026, 10, 11, 12, tzinfo=UTC)) == "on"
     assert halloween.bundle_state(datetime(2026, 11, 3, tzinfo=UTC)) == "over"
-    assert "800" in texts.halloween_bundle_text("on")
+    assert "480" in texts.halloween_bundle_text("on")
     assert "шанс" not in texts.halloween_bundle_text("on")

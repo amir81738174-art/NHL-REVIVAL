@@ -1994,7 +1994,7 @@ def render_themes(text: str) -> bytes:
         own = any(ln.startswith(name + ":") and "Есть" in ln for ln in lines)
         on = current is not None and current.group(1) == name
         label(draw, (x, y0 + sample.height + 30), name, 34, weight="bold")
-        note = "включено" if on else ("есть" if own else "ранний доступ")
+        note = "включено" if on else ("есть" if own else "в наборе")
         color = "#30d158" if on else (INK if own else SECONDARY)
         label(draw, (x, y0 + sample.height + 78), note, 26, color, weight="semibold")
     bottom = 230 + (rows - 1) * row_h + sample_h + 130
@@ -2045,6 +2045,8 @@ OFFER_STYLE = {
     "bs_bundle": ("#071a33", "#0b3a26", "#f2c230", "#a9c8ea", "Земля Салавата", "bashkortostan"),
     "cap_hit": ("#0d1a12", "#24452f", "#ffcf5a", "#fff4c4", "Cap Hit", None),
     "plus": ("#141006", "#3a2c0a", "#ffcf5a", "#ffe9a8", "FACEOFF+", None),
+    "pass_plus": ("#0a1230", "#1d2f6b", "#7fb2ff", "#cfe0ff", "FACEOFF Pass+", None),
+    "starter": ("#12052a", "#3b0f63", "#ff5cc8", "#e9c9ff", "Стартовый набор", None),
 }
 
 
@@ -2134,6 +2136,20 @@ def _offer_items(code: str) -> list[tuple[str, str, str]]:
         ]
     if code == "cap_hit":
         return [("1", "любая карта Cap Hit на выбор", "cards")]
+    if code == "starter":
+        return [
+            ("79", "Капризов TOTS · эксклюзив", "fire"),
+            ("1", "карта TOTW на выбор", "cards"),
+            ("1", economy.COIN_PACKS[economy.STARTER_PACK]["title"].lower(), "cards"),
+            (str(economy.STARTER_COINS), "монет", "coin"),
+        ]
+    if code == "pass_plus":
+        return [
+            ("3", "эксклюзива сезона", "fire"),
+            ("4", "карты TOTW на выбор", "cards"),
+            ("10", "карт на выбор до 75", "cards"),
+            ("0", "случайных карт", "theme"),
+        ]
     return [
         (f"{economy.PLUS_MONTHLY_COINS}", "монет сразу", "coin"),
         (f"{economy.PLUS_DAILY_COINS}", "монет каждый день", "coin"),
@@ -2182,7 +2198,7 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
     img = _gradient(w, h, bottom, top)
     _glow(img, w // 2, round(h * 0.36), round(w * 0.42), accent, 90)
     draw = ImageDraw.Draw(img)
-    early = code in ("hw_bundle", "sp_bundle")
+    early = code == "sp_bundle"
     eyebrow(draw, (PAD, 64), "Ранний доступ" if early else "Акция", accent)
     label(draw, (PAD, 100), name, 76, weight="bold")
     # the stage: cards to choose behind, the exclusive (or main) card in front
@@ -2192,6 +2208,8 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
         "sp_bundle": economy.SP_BUNDLE_EXCLUSIVE,
         "bs_bundle": economy.BS_BUNDLE_EXCLUSIVES[0],
         "plus": economy.PASS_PLUS_CARDS[30],
+        "pass_plus": economy.PASS_PLUS_CARDS[30],
+        "starter": economy.STARTER_EXCLUSIVE,
     }.get(code)
     if code == "bs_bundle":  # two exclusives side by side, nothing hidden
         for template_id, dx, angle in zip(
@@ -2200,10 +2218,13 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
             two = _card_image(template_id, 320)
             if two is not None:
                 _paste_rot(img, two, w // 2 + dx, cy + 10, angle)
-    elif code in ("hw_bundle", "sp_bundle", "cap_hit", "plus"):
+    elif code in ("hw_bundle", "sp_bundle", "cap_hit", "plus", "pass_plus", "starter"):
         back = _card_back(220, soft)
         left_c, right_c = back, back
-        if code == "plus":  # the two other exclusives of Pass+ instead of hidden cards
+        if code in (
+            "plus",
+            "pass_plus",
+        ):  # the two other exclusives of Pass+ instead of hidden cards
             left_c = _card_image(economy.PASS_PLUS_CARDS[10], 220) or back
             right_c = _card_image(economy.PASS_PLUS_CARDS[20], 220) or back
         _paste_rot(img, left_c, w // 2 - 250, cy + 30, 12)
@@ -2254,6 +2275,8 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
         "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
         "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
         "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
+        "pass_plus": economy.PASS_PLUS_PRICE_RUB,
+        "starter": economy.STARTER_PRICE_RUB,
         "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
     }.get(code, economy.PLUS_PRICE_RUB)
     draw.rounded_rectangle((w - PAD - 330, y, w - PAD, y + 96), 48, fill=accent)
@@ -2286,6 +2309,10 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
             soft,
             weight="semibold",
         )
+    elif code == "pass_plus":
+        label(draw, (PAD, y + 30), "на весь сезон, без автопродления", 28, soft, weight="semibold")
+    elif code == "starter":
+        label(draw, (PAD, y + 30), "только первая покупка", 28, soft, weight="semibold")
     else:
         label(draw, (PAD, y + 30), "30 дней, без автопродления", 28, soft, weight="semibold")
     return img.crop((0, 0, w, min(h, y + 140)))
@@ -2302,6 +2329,8 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
         "hw_bundle": economy.HW_BUNDLE_EXCLUSIVE,
         "sp_bundle": economy.SP_BUNDLE_EXCLUSIVE,
         "plus": economy.PASS_PLUS_CARDS[30],
+        "pass_plus": economy.PASS_PLUS_CARDS[30],
+        "starter": economy.STARTER_EXCLUSIVE,
     }.get(code)
     card = _card_image(exclusive, 170)
     if code == "bs_bundle":  # both exclusives, fanned
@@ -2318,7 +2347,7 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
     else:
         _paste_rot(img, _card_back(150, accent, "CH"), 150, h // 2, 6)
     draw = ImageDraw.Draw(img)
-    early = code in ("hw_bundle", "sp_bundle")
+    early = code == "sp_bundle"
     eyebrow(draw, (300, 34), "Ранний доступ" if early else "Акция", accent)
     label(draw, (300, 62), name, 46, weight="bold")
     for i, (big, text_, _) in enumerate(_offer_items(code)[:4]):
@@ -2327,6 +2356,8 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
         "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
         "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
         "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
+        "pass_plus": economy.PASS_PLUS_PRICE_RUB,
+        "starter": economy.STARTER_PRICE_RUB,
         "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
     }.get(code, economy.PLUS_PRICE_RUB)
     draw.rounded_rectangle((w - 230, h - 92, w - 26, h - 26), 33, fill=accent)

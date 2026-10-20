@@ -14,6 +14,7 @@ from aiogram.filters import Command, CommandObject
 from aiogram.types import (
     BufferedInputFile,
     CallbackQuery,
+    ForceReply,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
@@ -49,7 +50,9 @@ ADMIN_HELP = (
     "/errors — последние ошибки\n"
     "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать FACEOFF+ для теста\n"
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
-    "/hw_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Хэллоуин)\n"
+    "/hw_bundle &lt;tg_id|#id&gt; — выдать «Набор Хэллоуина»\n"
+    "/give_pass &lt;tg_id|#id&gt; — выдать FACEOFF Pass+ на текущий сезон\n"
+    "/starter &lt;tg_id|#id&gt; — выдать «Стартовый набор» (только первая покупка)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/stats [дни] — статистика бота за сегодня или за N дней\n"
@@ -61,7 +64,9 @@ ADMIN_HELP = (
 
 
 def build_giver_router() -> Router:
-    """/bs_bundle <tg_id|#id>: the bundle «Земля Салавата» by hand, for one account only.
+    """/bs_bundle, /hw_bundle, /give_pass and /starter <tg_id|#id>: what the seller sells by
+    hand («Земля Салавата», Halloween early access, FACEOFF Pass+, «Стартовый набор»), for one
+    account only.
 
     The seller takes the payment himself until the provider is on, so only his Telegram id
     may give it (economy.BS_BUNDLE_GIVER_TG_ID), whether he is in ADMIN_IDS or not.
@@ -86,7 +91,69 @@ def build_giver_router() -> Router:
             + escape("; ".join(got) or "уже выдан")
         )
 
+    @router.message(Command("hw_bundle"))
+    async def cmd_hw_bundle(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /hw_bundle &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_hw_bundle(s, message.from_user.id, parts[0])
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(
+            f"Набор Хэллоуина игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
+        )
+
+    @router.message(Command("give_pass"))
+    async def cmd_give_pass(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /give_pass &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, new = await admin.give_pass(
+                    s, message.from_user.id, parts[0], datetime.now(UTC)
+                )
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(pass_given_text(user.id, new))
+
+    @router.message(Command("starter"))
+    async def cmd_starter(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /starter &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_starter(s, message.from_user.id, parts[0])
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(starter_given_text(user.id, got))
+
     return router
+
+
+STARTER_ASK = (
+    f"«{economy.STARTER_TITLE}»: ответьте на это сообщение tg_id игрока или его #id — "
+    "набор выдастся сразу."
+)
+
+
+def starter_given_text(user_id: int, got: list[str]) -> str:
+    return f"«{economy.STARTER_TITLE}» игроку #{user_id}: " + escape("; ".join(got) or "уже выдан")
+
+
+def pass_given_text(user_id: int, new: bool) -> str:
+    if not new:
+        return f"FACEOFF Pass+ у игрока #{user_id} уже есть на этот сезон."
+    return f"FACEOFF Pass+ выдан игроку #{user_id} на текущий сезон."
 
 
 def build_router(admin_ids: frozenset[int]) -> Router:
@@ -111,7 +178,37 @@ def build_router(admin_ids: frozenset[int]) -> Router:
 
     @router.message(Command("admin"))
     async def cmd_admin(message: Message) -> None:
-        await message.answer(ADMIN_HELP)
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=f"Выдать «{economy.STARTER_TITLE}»",
+                        callback_data=AdminCb(action="starter").pack(),
+                    )
+                ]
+            ]
+        )
+        await message.answer(ADMIN_HELP, reply_markup=kb)
+
+    @router.callback_query(AdminCb.filter(F.action == "starter"))
+    async def on_starter_button(query: CallbackQuery) -> None:
+        """The panel button: ask for the player; the reply to this exact message gives the set."""
+        await query.answer()
+        await query.message.answer(
+            STARTER_ASK,
+            reply_markup=ForceReply(input_field_placeholder="tg_id или #id"),
+        )
+
+    @router.message(F.reply_to_message.text == STARTER_ASK, F.text)
+    async def on_starter_reply(message: Message, sf) -> None:
+        ref = message.text.strip().split()[0]
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_starter(s, message.from_user.id, ref)
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(starter_given_text(user.id, got))
 
     @router.message(Command("stats"))
     async def cmd_stats(message: Message, command: CommandObject, sf) -> None:
@@ -216,9 +313,29 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             parts = args(command, 1)
             async with sf() as s, s.begin():
                 user, got = await admin.give_hw_bundle(s, message.from_user.id, parts[0])
-            return f"Ранний доступ (Хэллоуин) игроку #{user.id}: " + escape(
-                "; ".join(got) or "уже выдан"
-            )
+            return f"Набор Хэллоуина игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
+
+        await run(message, do)
+
+    @router.message(Command("give_pass"))
+    async def cmd_give_pass(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, new = await admin.give_pass(
+                    s, message.from_user.id, parts[0], datetime.now(UTC)
+                )
+            return pass_given_text(user.id, new)
+
+        await run(message, do)
+
+    @router.message(Command("starter"))
+    async def cmd_starter(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, got = await admin.give_starter(s, message.from_user.id, parts[0])
+            return starter_given_text(user.id, got)
 
         await run(message, do)
 

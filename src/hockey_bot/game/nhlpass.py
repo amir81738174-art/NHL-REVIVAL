@@ -17,7 +17,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import LineupSlot, PassProgress, RewardGrant, User, UserCard
-from hockey_bot.game import economy, loot, plus
+from hockey_bot.game import economy, loot, notices, plus
+from hockey_bot.game.errors import GameError
 from hockey_bot.game.ledger import grant_once
 
 
@@ -75,6 +76,37 @@ async def add_xp(
     return amount, [f"FACEOFF Pass · уровень {after}: награда ждёт, заберите её в «Пассе»"]
 
 
+def pass_key(season: PassSeason) -> str:
+    return f"passplus:{season.code}"
+
+
+async def has_pass(session: AsyncSession, user_id: int, season: PassSeason) -> bool:
+    """FACEOFF Pass+ bought alone for this season (given by an admin)."""
+    found = await session.scalar(
+        select(RewardGrant.id).where(
+            RewardGrant.user_id == user_id, RewardGrant.source_key == pass_key(season)
+        )
+    )
+    return found is not None
+
+
+async def grant_pass(session: AsyncSession, user_id: int, now: datetime, payload: dict) -> bool:
+    """Open the Pass+ track of the current season for a player. False if he has it already."""
+    season = season_at(now)
+    if season is None:
+        raise GameError("Сейчас нет сезона FACEOFF Pass.")
+    if not await grant_once(session, user_id, pass_key(season), payload):
+        return False
+    await notices.push(session, user_id, "pass_given", season=season.code)
+    return True
+
+
+async def paid_track(session: AsyncSession, user_id: int, now: datetime, is_plus: bool) -> bool:
+    """The Pass+ track is open with FACEOFF+ or with Pass+ bought alone."""
+    season = season_at(now)
+    return is_plus or (season is not None and await has_pass(session, user_id, season))
+
+
 async def pending(
     session: AsyncSession, user_id: int, now: datetime, is_plus: bool | None = None
 ) -> list[tuple[int, str]]:
@@ -84,6 +116,7 @@ async def pending(
         return []
     if is_plus is None:
         is_plus = await plus.is_plus(session, user_id, now)
+    is_plus = await paid_track(session, user_id, now, is_plus)
     level = level_of(await get_xp(session, user_id, season))
     taken = set(
         (
@@ -133,6 +166,7 @@ async def claim(
         return []
     if is_plus is None:
         is_plus = await plus.is_plus(session, user.id, now)
+    is_plus = await paid_track(session, user.id, now, is_plus)
     level = level_of(await get_xp(session, user.id, season))
     texts = []
     tracks = ("free", "plus") if is_plus else ("free",)
@@ -199,8 +233,9 @@ async def view(session: AsyncSession, user_id: int, now: datetime) -> PassView:
         for lvl in range(max(1, start), max(1, start) + 5)
     ]
     in_level = xp - level * economy.PASS_LEVEL_XP if level < economy.PASS_MAX_LEVEL else 0
-    waiting = len(await pending(session, user_id, now, until is not None))
-    return PassView(season, xp, level, in_level, until is not None, until, upcoming, waiting)
+    paid = await paid_track(session, user_id, now, until is not None)
+    waiting = len(await pending(session, user_id, now, paid))
+    return PassView(season, xp, level, in_level, paid, until, upcoming, waiting)
 
 
 async def claimed_plus_levels(session: AsyncSession, user_id: int, season: PassSeason) -> int:

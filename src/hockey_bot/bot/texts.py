@@ -759,9 +759,12 @@ def pass_text(view, got: list[str] | None = None) -> str:
         f"До {_date(s.ends_at)} · уровень {view.level}/{economy.PASS_MAX_LEVEL} · "
         f"{view.in_level}/{economy.PASS_LEVEL_XP} опыта",
         (
-            f"FACEOFF Pass+ активен до {_date(view.plus_until)}"
+            (
+                "FACEOFF Pass+ открыт"
+                + (f" · FACEOFF+ до {_date(view.plus_until)}" if view.plus_until else "")
+            )
             if view.is_plus
-            else "FACEOFF Pass+ открывается с подпиской FACEOFF+"
+            else f"FACEOFF Pass+ — {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон или с FACEOFF+"
         ),
         "",
         *_claim_lines(got, view.pending),
@@ -774,9 +777,44 @@ def pass_text(view, got: list[str] | None = None) -> str:
         f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
         f"трофей +{economy.PASS_XP_TROPHY}.",
         "FACEOFF Pass+: 17 карт за сезон. 10 карт на выбор до 75, на 1/5/15/25 карта "
-        "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80.",
+        "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80; на остальных уровнях — "
+        "опыт карточкам звена. Все награды видны заранее, ничего случайного.",
     ]
     return "\n".join(lines)
+
+
+def starter_offer_text() -> str:
+    from hockey_bot.game import coinpacks
+
+    pack = economy.COIN_PACKS[economy.STARTER_PACK]
+    return (
+        icon("gift", "🎁")
+        + f"<b>{economy.STARTER_TITLE} · {economy.STARTER_PRICE_RUB} ₽</b>\n\n"
+        + "Только для первой покупки — один раз на аккаунт:\n"
+        + "• <b>Кирилл Капризов</b>, TOTS Rebirth, OVR 79 — огненный эксклюзив, есть "
+        + "только в этом наборе\n"
+        + "• карта Team of the Week на выбор\n"
+        + f"• {pack['title']}: {pack['cards']} карты, шансы — {coinpacks.odds_text(economy.STARTER_PACK)}\n"
+        + f"• {economy.STARTER_COINS} монет\n\n"
+        + "Покупка через продавца: кнопка «Купить» откроет с ним чат, набор выдают на ваш "
+        + "аккаунт вручную."
+    )
+
+
+def pass_plus_offer_text() -> str:
+    return (
+        icon("pass", "🎟")
+        + f"<b>FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон</b>\n\n"
+        + "Платная линия пасса текущего сезона, без подписки FACEOFF+:\n"
+        + "• эксклюзивы Бёзер 77, Хинц 78 и Таварес 80 (уровни 10/20/30)\n"
+        + "• 4 карты Team of the Week на выбор (уровни 1/5/15/25)\n"
+        + "• 10 карт на выбор до 75\n"
+        + "• опыт карточкам звена на остальных уровнях\n\n"
+        + "Все награды видны заранее, ничего случайного, без монет. Уже набранные уровни "
+        + "можно забрать сразу после покупки.\n\n"
+        + "Покупка через продавца: кнопка «Купить» откроет с ним чат, Pass+ выдают на ваш "
+        + "аккаунт вручную."
+    )
 
 
 def _left(until) -> str:
@@ -871,7 +909,7 @@ def halloween_text(view) -> str:
         start = (halloween.START + timedelta(hours=3)).strftime("%d.%m %H:%M")
         lines += ["", f"Ивент начнётся {start} МСК — сразу после NHL vs KHL."]
         if halloween.bundle_state() == "on" and economy.PAYMENTS_ON:
-            lines.append("Уже открыт ранний доступ: карты на выбор, эксклюзив и оформление.")
+            lines.append("Уже в продаже набор ивента: карты на выбор, эксклюзив и оформление.")
     elif view.state == "over":
         lines += ["", "Ивент завершён. Карты Haunted Ice теперь можно обменивать."]
     if view.act is not None:
@@ -1256,7 +1294,7 @@ def bashkortostan_bundle_text(state: str) -> str:
 
 def halloween_bundle_text(state: str) -> str:
     lines = [
-        icon("packs", "🎁") + "<b>Хэллоуин · Ранний доступ</b>",
+        icon("packs", "🎁") + "<b>Набор Хэллоуина</b>",
         "",
         f"{economy.HW_BUNDLE_PICKS} карты Haunted Ice: выбираете сами.",
         "Эксклюзив: Брэд Маршан, OVR 78, огненная карта только из этого набора.",
@@ -1392,6 +1430,10 @@ def offer_text(code: str) -> str:
         return "Акция: hw_bundle\n" + halloween_bundle_text(halloween.bundle_state())
     if code == "sp_bundle":
         return "Акция: sp_bundle\n" + steampunk_bundle_text(steampunk.bundle_state())
+    if code == "pass_plus":
+        return "Акция: pass_plus\n" + pass_plus_offer_text()
+    if code == "starter":
+        return "Акция: starter\n" + starter_offer_text()
     if code == "cap_hit":
         return (
             "Акция: cap_hit\n" + icon("plus", "💎") + "<b>Карта Cap Hit на выбор</b>\n\n"
