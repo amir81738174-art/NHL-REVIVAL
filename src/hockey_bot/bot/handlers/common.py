@@ -17,6 +17,7 @@ from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import Creator, User
 from hockey_bot.game import (
     cards,
+    contest,
     contrib,
     creators,
     giveaways,
@@ -102,7 +103,7 @@ async def cmd_start(
                 f"\n\nВы пришли от креатора {escape(creator_handle)} — вы в его команде фанатов: "
                 "ваши матчи приносят ему очки месяца."
             )
-        if tournaments.parse(payload) or giveaways.parse(payload):
+        if tournaments.parse(payload) or giveaways.parse(payload) or payload == contest.LINK:
             welcome += (
                 "\n\nЧтобы открыть турнир или розыгрыш, выберите сторону и откройте ссылку ещё раз."
             )
@@ -136,6 +137,11 @@ async def cmd_start(
         await creator_screens.show_tournament(
             message, sf, user, tournaments.parse(payload), bot_username
         )
+        return
+    if payload == contest.LINK:
+        from hockey_bot.bot.handlers.contest import open_screen
+
+        await open_screen(message, sf, user, message.bot)
         return
     if giveaways.parse(payload) is not None:
         await creator_screens.show_giveaway(

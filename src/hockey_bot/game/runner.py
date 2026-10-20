@@ -134,6 +134,9 @@ class MatchRunner:
             from hockey_bot.game import hunt
 
             await hunt.finish(session, now)
+            from hockey_bot.game import contest
+
+            await contest.finish(session, now)
             month = creators.month_of(now)
             if self._settled != month:
                 await creators.settle_month(session, now)

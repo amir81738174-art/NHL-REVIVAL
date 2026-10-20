@@ -15253,6 +15253,33 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "collab:KHL_SPARTAK_10_COMTOIS",
+      "collection": "collab",
+      "league": "KHL",
+      "club": "SPARTAK",
+      "club_ru": "Спартак",
+      "first_name": "MAXIME",
+      "last_name": "COMTOIS",
+      "number": 10,
+      "position": "LW",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 81,
+        "SHT": 78,
+        "PAS": 74,
+        "HND": 78,
+        "DEF": 71,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "COMTOIS",
+      "accent": "#C8102E",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

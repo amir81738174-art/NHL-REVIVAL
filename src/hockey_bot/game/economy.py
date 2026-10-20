@@ -265,6 +265,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "creator",
     "newsmaker",
     "hyper",
+    "collab",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -1083,6 +1084,30 @@ def ability_title(code: str) -> str:
     """«Железный капитан» for "iron_captain" (the title of the HYPER card that has it)."""
     return next((c["ability_title"] for c in HYPER_CARDS.values() if c["ability"] == code), code)
 
+
+# --- Partner contest «FPHL × FACEOFF»: subscribe to three channels, play, win a collab card -----
+# A player joins once (subscriptions checked by the bot when he presses «Участвую», at least
+# CONTEST min_matches played, new accounts welcome). Tickets: 1 + 1 for every matches_per_ticket
+# matches played after joining, at most max_tickets. At the end the bot draws `winners` players
+# by tickets (no one twice) and gives each the prize card once.
+CONTEST: dict = {
+    "code": "fphl",
+    "title": "Розыгрыш FPHL × FACEOFF",
+    "chats": (
+        ("FPHL · лига Puck", "@FPHL_PUCK"),
+        ("Канал FACEOFF", "@nexcoreteam"),
+        ("Чат FACEOFF", "@nhl_card"),
+    ),
+    # the bot must be an admin of every channel above before the start (getChatMember)
+    "start": "2026-10-21T09:00:00+00:00",  # 21.10 12:00 MSK
+    "end": "2026-10-25T09:00:00+00:00",  # 25.10 12:00 MSK, 4 days
+    "winners": 2,
+    "prize": "collab:KHL_SPARTAK_10_COMTOIS",
+    "prize_title": "Максим Комтуа · Collab FPHL × FACEOFF · 76",
+    "min_matches": 3,
+    "matches_per_ticket": 5,
+    "max_tickets": 10,
+}
 
 HUNT_TOP = 10
 HUNT_TOP_REWARD: tuple[str, object] = ("card", "totw")  # a Team of the Week card to choose

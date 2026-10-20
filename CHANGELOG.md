@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Partner contest «Розыгрыш FPHL × FACEOFF» (21.10–25.10 12:00 MSK, economy.CONTEST, link t.me/nhlplay_bot?start=c_fphl, /contest, a button in the shop): subscriptions to @FPHL_PUCK, @nexcoreteam and @nhl_card checked by the bot, 3 matches played (new accounts welcome); 1 ticket + 1 for every 5 matches after joining (up to 10); 2 winners drawn by tickets get the collab card Максим Комтуа · Collab FPHL × FACEOFF · 76 (Card Studio «Collab · White / Black Tape / Red & Blue», stick tape as in Puck). Untradable.
 - HYPER cards: Григорий Панин «1000 матчей в КХЛ» (Newsmaker · Exclusive) — free for every player in the shop, OVR 70, growing with the matches played after taking it: +1 every 25 matches up to 75, then +1 every 100 up to 80 (625 matches in all) (coins and card XP do not upgrade it). At 80 the card can be turned HYPER for 15 000 coins: 82 OVR, the violet «Гиперзаряд» picture and the ability «Железный капитан» — a button on the tactic screen, once per match, for the period being chosen: the team tires half as fast and the opponent scores 25 % less often on the power play (about +2.5 % wins in simulations when used early). Untradable.
 - Post «Паки вернулись!» (poster data/announce/packs_back.jpg): the three packs with chances and their prices, to every player (button «Открыть паки»), the chat and the channel.
 - The TOTW Week 03 posts (KHL, then NHL a minute later) also go to every player, with a «Взять карту недели» button to the shop.

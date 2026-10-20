@@ -1182,6 +1182,12 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
                 "success",
             )
         )
+    from datetime import UTC, datetime
+
+    from hockey_bot.game import contest
+
+    if contest.is_open(datetime.now(UTC)):
+        kb.row(_btn(contest.C["title"], MenuCb(action="contest"), "gift", "primary"))
     for i, title in view.hyper:
         kb.row(_btn(f"{title}: забрать", MenuCb(action=f"shop_hy{i}"), "challenge", "success"))
     if view.plus_ready:

@@ -291,6 +291,11 @@ class TelegramNotifier:
         from hockey_bot.game import giveaways
 
         chat = user.tg_id
+        if kind == "contest_win":
+            from hockey_bot.bot.handlers.contest import win_text
+
+            await send_screen(self.bot, chat, win_text(p["place"]), None, visual="list")
+            return
         if kind == "hunt_top":
             from hockey_bot.bot.handlers.hunt import top_notice
 

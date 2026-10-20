@@ -257,3 +257,13 @@ third item of each segment. «Железный капитан» (`iron_captain`)
 half as fast and the opponent's power-play goal chance is 25 % lower (about +2.5 % wins when used
 early, +4 OVR on one card). Without a switch nothing changes (no RNG draw added, same lineup
 shape), so `ENGINE_VERSION` stays and old matches replay unchanged.
+
+## Partner contest
+
+`game/contest.py` with `economy.CONTEST`. The bot checks the subscriptions with `getChatMember`
+(`bot/handlers/contest.py`; the bot must be an admin of every channel), then `contest.join`
+records a one-time grant `contest:<code>` whose payload keeps the player's `matches_played`;
+tickets are counted from the matches played since. `contest.finish` runs in the runner's creators
+tick: after the end an `app_settings` marker makes the draw happen once, winners are drawn by
+tickets without repeats (`random.SystemRandom`), each gets the prize card under the grant
+`contest:<code>:win` and a `contest_win` notice. No table of its own.

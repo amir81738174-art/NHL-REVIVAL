@@ -36,6 +36,7 @@ COLLECTION_NAMES = {
     "pass_plus": "FACEOFF Pass+",
     "tots": "TOTS Rebirth",
     "hyper": "HYPER",
+    "collab": "Collab",
 }
 
 

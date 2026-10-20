@@ -45,6 +45,7 @@ COLLECTION_TITLES = {
     "pass_plus": "FACEOFF Pass+",
     "tots": "TOTS Rebirth",
     "hyper": "HYPER",
+    "collab": "Collab",
 }
 PACK_PRODUCTS = {
     "standard": "pack_standard_coins",

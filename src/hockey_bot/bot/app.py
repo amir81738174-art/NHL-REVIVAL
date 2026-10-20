@@ -143,6 +143,9 @@ def build_dispatcher(
     from hockey_bot.bot.handlers import hunt as hunt_handlers
 
     dp.include_router(hunt_handlers.router.build())
+    from hockey_bot.bot.handlers import contest as contest_handlers
+
+    dp.include_router(contest_handlers.router.build())
 
     dp.include_router(coinpack_handlers.router.build())
     dp.include_router(trades.router.build())
