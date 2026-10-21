@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html import escape
 
 from aiogram import Bot, F, Router
@@ -57,6 +57,7 @@ ADMIN_HELP = (
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/stats [дни] — статистика бота за сегодня или за N дней\n"
     "/promo_stats — промокоды блогеров: активации и ссылки\n"
+    "/contest_stats — розыгрыш с партнёром: участники и билеты\n"
     "/creators_admin — креаторы, заявки и команды для них\n"
     "/real_open — реальные матчи без расчёта (id для правки)\n"
     "/real_result &lt;id&gt; &lt;хозяева&gt; &lt;гости&gt; — вписать итоговый счёт (с ОТ/буллитами)"
@@ -226,6 +227,19 @@ def build_router(admin_ids: frozenset[int]) -> Router:
         async with sf() as s:
             report = await stats.day_report(s, since)
         await show(message, texts.admin_stats_text(report, days), None, visual="admin_stats")
+
+    @router.message(Command("contest_stats"))
+    async def cmd_contest_stats(message: Message, sf) -> None:
+        from hockey_bot.game import contest
+
+        async with sf() as s:
+            st = await contest.stats(s)
+        await message.answer(
+            f"<b>{contest.C['title']}</b>\n"
+            f"Участников: {st.entries} (из них новых аккаунтов: {st.since_post})\n"
+            f"Билетов: {st.tickets}\n"
+            f"Итоги: {(contest.END + timedelta(hours=3)):%d.%m %H:%M} МСК"
+        )
 
     @router.message(Command("promo_stats"))
     async def cmd_promo_stats(message: Message, sf) -> None:

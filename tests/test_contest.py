@@ -97,3 +97,16 @@ def test_the_channel_post_and_the_win_text():
     assert "@FPHL_PUCK, @nexcoreteam и @nhl_card" in text and "обмотка в игре Puck" in text
     assert text.count("<tg-emoji") == 6
     assert "@mbmbmb82" in screens.win_text(1)
+
+
+async def test_stats_count_entries_and_tickets(session_factory):
+    sf = session_factory
+    a, b = await new_player(sf, 8931), await new_player(sf, 8932)
+    for uid in (a, b):
+        await played(sf, uid, 3)
+        async with sf() as s, s.begin():
+            await contest.join(s, await s.get(User, uid), DURING)
+    await played(sf, a, 3 + 5)
+    async with sf() as s:
+        st = await contest.stats(s)
+    assert st.entries == 2 and st.tickets == 3

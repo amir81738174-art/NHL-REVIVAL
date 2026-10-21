@@ -71,6 +71,28 @@ async def join(session: AsyncSession, user: User, now: datetime) -> None:
         raise AlreadyDone("Вы уже участвуете.")
 
 
+@dataclass(frozen=True, slots=True)
+class Stats:
+    entries: int
+    tickets: int
+    since_post: int  # accounts created after the start that joined
+
+
+async def stats(session: AsyncSession) -> Stats:
+    rows = (
+        await session.execute(
+            select(RewardGrant, User)
+            .join(User, User.id == RewardGrant.user_id)
+            .where(RewardGrant.source_key == KEY)
+        )
+    ).all()
+    total = sum(
+        tickets(u.matches_played - int((g.payload or {}).get("matches", 0))) for g, u in rows
+    )
+    fresh = sum(1 for _, u in rows if u.created_at >= START)
+    return Stats(len(rows), total, fresh)
+
+
 async def finish(session: AsyncSession, now: datetime, rng: random.Random | None = None):
     """Draw the winners once after the end. Returns their user ids, or None."""
     if now < END:
