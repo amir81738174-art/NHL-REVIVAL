@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,11 +33,22 @@ def percent(value: float) -> str:
     return f"{value:g}".replace(".", ",") + " %"
 
 
-def odds_text(kind: str) -> str:
+def odds(kind: str, now: datetime | None = None) -> dict[str, float]:
+    """The odds of a pack now: before LIVE_START the LIVE share stays with its old tier."""
+    from hockey_bot.game import live
+
+    out = dict(economy.COIN_PACKS[kind]["odds"])
+    if not live.is_open(now) and out.get("live"):
+        back = economy.LIVE_PACK_FROM[kind]
+        out[back] = round(out.get(back, 0) + out.pop("live"), 6)
+    return out
+
+
+def odds_text(kind: str, now: datetime | None = None) -> str:
     """«обычная 79,5 % · редкая 18 % · …» (tiers with 0 % are left out)."""
-    odds = economy.COIN_PACKS[kind]["odds"]
+    table = odds(kind, now)
     return " · ".join(
-        f"{economy.PACK_TIERS[t][0]} {percent(odds[t])}" for t in TIER_ORDER if odds.get(t)
+        f"{economy.PACK_TIERS[t][0]} {percent(table[t])}" for t in TIER_ORDER if table.get(t)
     )
 
 
@@ -45,11 +57,11 @@ def at_least_pity(tier: str) -> bool:
     return TIER_ORDER.index(tier) >= TIER_ORDER.index(economy.PACK_PITY_TIER)
 
 
-def roll_tier(kind: str, rng: random.Random) -> str:
-    odds = economy.COIN_PACKS[kind]["odds"]
-    point = rng.random() * sum(odds.values())
+def roll_tier(kind: str, rng: random.Random, now: datetime | None = None) -> str:
+    table = odds(kind, now)
+    point = rng.random() * sum(table.values())
     for tier in TIER_ORDER:
-        point -= odds.get(tier, 0)
+        point -= table.get(tier, 0)
         if point < 0:
             return tier
     return TIER_ORDER[-1]

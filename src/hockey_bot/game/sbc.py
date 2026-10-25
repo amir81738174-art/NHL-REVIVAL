@@ -293,6 +293,13 @@ async def done_keys(session: AsyncSession, user_id: int) -> set[str]:
     )
 
 
+def is_open(spec: Spec, now: datetime) -> bool:
+    """The LIVE challenge opens with the LIVE collection (economy.LIVE_START)."""
+    from hockey_bot.game import live
+
+    return spec.code != "live" or live.is_open(now)
+
+
 async def overview(session: AsyncSession, user_id: int, now: datetime) -> list[Row]:
     cards = await usable_cards(session, user_id)
     keys = await done_keys(session, user_id)
@@ -304,6 +311,7 @@ async def overview(session: AsyncSession, user_id: int, now: datetime) -> list[R
             resets_at(s, now),
         )
         for s in SPECS
+        if is_open(s, now)
     ]
 
 
@@ -312,7 +320,7 @@ async def proposal(
 ) -> tuple[Spec, list[Card] | None, bool]:
     """(challenge, cards autofill would hand in or None, already done this period)."""
     spec = BY_CODE.get(code)
-    if spec is None:
+    if spec is None or not is_open(spec, now):
         raise NotFound("Такой сборки нет.")
     done = period_key(spec, now) in await done_keys(session, user_id)
     return spec, autofill(spec, await usable_cards(session, user_id)), done

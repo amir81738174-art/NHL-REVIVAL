@@ -17,6 +17,14 @@ from hockey_bot.paths import project_root
 from .test_game_services import new_player
 
 FREE = economy.LIVE_FREE
+
+
+@pytest.fixture(autouse=True)
+def live_started(monkeypatch):
+    """The collection is open in these tests whatever the real date (see test_closed_before)."""
+    monkeypatch.setattr(economy, "LIVE_START", "2026-01-01T00:00:00+00:00")
+
+
 MICHKOV = "live:NHL_PHILADELPHIA_39_MICHKOV"
 ASKAROV = "live:NHL_SAN_JOSE_30_ASKAROV"
 GOLDOBIN = "live:KHL_SKA_87_GOLDOBIN"
@@ -115,7 +123,7 @@ def test_the_post_uses_premium_emoji_and_takes_the_free_card():
 
     codes = [p.code for p in announce.POSTS]
     post = announce.POSTS[codes.index("live")]
-    assert post.at is None and codes.index("live") < codes.index("gift_week")
+    assert post.at == "2026-10-26T09:00:00+00:00" and codes[-1] == "live"  # 12:00 MSK
     assert "shop_live" in post.dm_buttons("nhlplay_bot")[0].callback_data
     text = announce.live_text()
     assert text.count("<tg-emoji") == 5 and "Уилл Смит" in text and "LIVE-форма" in text
@@ -160,3 +168,26 @@ def test_live_drops_from_every_pack_and_has_a_weekly_sbc():
     spec = sbc.BY_CODE["live"]
     assert spec.repeat == "weekly" and spec.rewards == (("card", "live"),)
     assert "LIVE" in sbc.reward_text(spec)
+
+
+async def test_closed_before_the_start(session_factory, monkeypatch):
+    from hockey_bot.game import sbc
+
+    monkeypatch.setattr(economy, "LIVE_START", "2099-01-01T00:00:00+00:00")
+    sf = session_factory
+    uid = await new_player(sf, 8971)
+    now = datetime.now(UTC)
+    async with sf() as s:
+        view = await shop.view(s, await s.get(User, uid), now)
+        assert view.live_free is None and view.live_daily is None
+        assert "live" not in [r.spec.code for r in await sbc.overview(s, uid, now)]
+    assert "LIVE" not in coinpacks_text()
+    with pytest.raises(GameError):
+        async with sf() as s, s.begin():
+            await live.take_free(s, uid)
+
+
+def coinpacks_text() -> str:
+    from hockey_bot.game import coinpacks
+
+    return coinpacks.odds_text("elite")

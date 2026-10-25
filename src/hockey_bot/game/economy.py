@@ -1122,12 +1122,16 @@ def ability_title(code: str) -> str:
 # The level of a LIVE card is the form of the real player: points in his last LIVE_FORM_GAMES
 # games (wins for a goalie), up to +LIVE_MAX_FORM. It changes by itself both ways, coins and card
 # XP never upgrade it. Every player takes LIVE_FREE once for free (the weakest card of the set).
+LIVE_START = "2026-10-26T09:00:00+00:00"  # 26.10 12:00 MSK: shop, packs, SBC and the post
+# the form syncs before the start, so the cards come out with a real form
 LIVE_FORM_GAMES = 5
 LIVE_MAX_FORM = 5
 LIVE_SYNC_MINUTES = 60
 LIVE_FREE = "live:NHL_SAN_JOSE_2_SMITH"  # never in packs, the shop or SBC rewards' pools
 # «LIVE карта дня» in the shop: one LIVE card a day, the same for everyone, once per player
 LIVE_SHOP_PRICE = {72: 2500, 73: 3500, 74: 4500, 75: 6000}
+# before LIVE_START the LIVE share of a pack goes back to the tier it was taken from
+LIVE_PACK_FROM = {"common": "common", "rare": "common", "elite": "rare"}
 # template -> (source, player id at the source, KHL team id at the source or 0): NHL ids from
 # api-web.nhle.com, KHL ids and team ids from the KHL mobile API (khl.api.webcaster.pro)
 LIVE_CARDS: dict[str, tuple[str, int, int]] = {

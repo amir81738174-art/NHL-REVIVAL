@@ -16,21 +16,31 @@ from hockey_bot.game.errors import AlreadyDone, GameError, NotEnoughCoins
 from .test_creators import live_now, veteran
 from .test_game_services import TIMING, new_player, play_match_to_end
 
+LIVE_ON = datetime.fromisoformat(economy.LIVE_START)
+
 
 def test_odds_add_up_and_are_shown():
     for kind, pack in economy.COIN_PACKS.items():
         assert abs(sum(pack["odds"].values()) - 100) < 1e-9, kind
         assert set(pack["odds"]) <= set(economy.PACK_TIERS)
-    assert coinpacks.odds_text("common") == (
+    assert coinpacks.odds_text("common", LIVE_ON) == (
         "обычная 78,5 % · редкая 18 % · элитная 2 % · LIVE 1 % · Team of the Week 0,5 %"
     )
-    assert "Team of the Season 1 %" in coinpacks.odds_text("elite")
-    assert "обычная" not in coinpacks.odds_text("elite")  # 0 % is not shown
+    assert "Team of the Season 1 %" in coinpacks.odds_text("elite", LIVE_ON)
+    assert "обычная" not in coinpacks.odds_text("elite", LIVE_ON)  # 0 % is not shown
+    # before the LIVE start its share stays with the tier it was taken from
+    before = LIVE_ON - timedelta(seconds=1)
+    assert coinpacks.odds_text("common", before) == (
+        "обычная 79,5 % · редкая 18 % · элитная 2 % · Team of the Week 0,5 %"
+    )
+    assert "редкая 64 %" in coinpacks.odds_text("elite", before)
+    for kind in economy.COIN_PACKS:
+        assert abs(sum(coinpacks.odds(kind, before).values()) - 100) < 1e-9
 
 
 def test_rolls_follow_the_odds():
     rng = random.Random(7)
-    got = [coinpacks.roll_tier("rare", rng) for _ in range(20000)]
+    got = [coinpacks.roll_tier("rare", rng, LIVE_ON) for _ in range(20000)]
     share = {t: got.count(t) / len(got) for t in coinpacks.TIER_ORDER}
     for tier, percent in economy.COIN_PACKS["rare"]["odds"].items():
         assert abs(share[tier] * 100 - percent) < 1.5, (tier, share[tier])

@@ -558,14 +558,6 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Открыть паки", action="cpacks")],
         lambda bot: [_button("Открыть пак", url=f"https://t.me/{bot}")],
     ),
-    # LIVE collection: players, the chat and the channel right after the release
-    Post(
-        "live",
-        "announce/live.jpg",
-        live_text,
-        lambda bot: [_button("Забрать Смита", action="shop_live")],
-        lambda bot: [_button("Забрать Смита", url=f"https://t.me/{bot}")],
-    ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(
         "gift_week",
@@ -594,6 +586,15 @@ POSTS: tuple[Post, ...] = (
         ],
         lambda bot: [_button("Открыть бота", url=f"https://t.me/{bot}")],
         at=economy.STARTER_POST_AT,
+    ),
+    # LIVE collection: players, the chat and the channel at its start (26.10 12:00 MSK)
+    Post(
+        "live",
+        "announce/live.jpg",
+        live_text,
+        lambda bot: [_button("Забрать Смита", action="shop_live")],
+        lambda bot: [_button("Забрать Смита", url=f"https://t.me/{bot}")],
+        at=economy.LIVE_START,
     ),
 )
 

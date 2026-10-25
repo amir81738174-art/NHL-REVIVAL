@@ -16,7 +16,7 @@ card (cards.upgrade_card refuses). Every player takes economy.LIVE_FREE once (gr
 from __future__ import annotations
 
 import hashlib
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select, update
@@ -33,6 +33,10 @@ STATE_KEY = "live:form"
 NHL_LOG_URL = "https://api-web.nhle.com/v1/player/{id}/game-log/now"
 KHL_TEAM_URL = "https://khl.api.webcaster.pro/api/khl_mobile/players_v2.json?q[team_id_eq]={team}"
 KEEP_SNAPSHOTS = 12
+
+
+def is_open(now: datetime | None = None) -> bool:
+    return (now or datetime.now(UTC)) >= datetime.fromisoformat(economy.LIVE_START)
 
 
 def _clamp(value: int) -> int:
@@ -123,7 +127,9 @@ async def level_cards(session: AsyncSession, forms: dict[str, int]) -> None:
         )
 
 
-async def free_ready(session: AsyncSession, user_id: int) -> bool:
+async def free_ready(session: AsyncSession, user_id: int, now: datetime | None = None) -> bool:
+    if not is_open(now):
+        return False
     tpl = await session.get(CardTemplate, economy.LIVE_FREE)
     if tpl is None or not tpl.enabled:
         return False
@@ -137,7 +143,7 @@ async def free_ready(session: AsyncSession, user_id: int) -> bool:
 
 async def take_free(session: AsyncSession, user_id: int) -> OwnedCard:
     tpl = await session.get(CardTemplate, economy.LIVE_FREE)
-    if tpl is None or not tpl.enabled:
+    if tpl is None or not tpl.enabled or not is_open():
         raise NotFound("Такой карты нет.")
     await lock_user(session, user_id)
     if not await grant_once(session, user_id, "live:take"):
@@ -158,6 +164,8 @@ def shop_price(base_ovr: int) -> int:
 
 async def daily(session: AsyncSession, now: datetime) -> CardTemplate | None:
     """«LIVE карта дня»: a fixed rotation over the LIVE cards, the same for everyone."""
+    if not is_open(now):
+        return None
     pool = list(
         (
             await session.scalars(

@@ -326,7 +326,7 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
         ),  # fmt: skip
         live_free=(
             (await session.get(CardTemplate, economy.LIVE_FREE)).last_name.title()
-            if await live.free_ready(session, user.id)
+            if await live.free_ready(session, user.id, now)
             else None
         ),
         transfer_gift=(
