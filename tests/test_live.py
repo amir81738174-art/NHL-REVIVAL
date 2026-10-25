@@ -108,3 +108,15 @@ async def test_khl_snapshots_are_kept_and_a_missing_source_keeps_the_form(sessio
     async with sf() as s, s.begin():
         await live.update_form(s, {}, {})  # the KHL API is down
         assert await live.form_of(s, GOLDOBIN) == 2
+
+
+def test_the_post_uses_premium_emoji_and_takes_the_free_card():
+    from hockey_bot.bot import announce
+
+    codes = [p.code for p in announce.POSTS]
+    post = announce.POSTS[codes.index("live")]
+    assert post.at is None and codes.index("live") < codes.index("gift_week")
+    assert "shop_live" in post.dm_buttons("nhlplay_bot")[0].callback_data
+    text = announce.live_text()
+    assert text.count("<tg-emoji") == 4 and "Уилл Смит" in text
+    assert (project_root() / "data" / post.image).exists()

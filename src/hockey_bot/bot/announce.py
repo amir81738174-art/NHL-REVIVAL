@@ -123,6 +123,27 @@ def contest_fphl_text() -> str:
     )
 
 
+def live_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import economy
+
+    games = economy.LIVE_FORM_GAMES
+    return (
+        icon("play", "🔴")
+        + "<b>Новая коллекция — LIVE</b>\n\n"
+        + "Карты, которые играют вместе с реальным игроком. Набрал очки в матче НХЛ или КХЛ — "
+        + f"карта стала сильнее. Уровень карты — это форма: очки за последние {games} матчей "
+        + f"(у вратаря — победы), до +{economy.LIVE_MAX_FORM}. Обновляется сама каждый час — "
+        + "вверх и вниз.\n\n"
+        + icon("forward", "🏒")
+        + "НХЛ: Мичков, Бедард, Селебрини, Демидов, Хатсон, Аскаров и ещё 6\n"
+        + icon("forward", "🏒")
+        + "КХЛ: Голдобин, Жаровский, Ремпал, Федотов, Плотников и ещё 7\n\n"
+        + icon("gift", "🎁")
+        + "Уилл Смит (Сан-Хосе, 72) — бесплатно каждому: кнопка в магазине."
+    )
+
+
 def packs_back_text() -> str:
     from hockey_bot.bot.texts import icon
     from hockey_bot.game import economy
@@ -533,6 +554,14 @@ POSTS: tuple[Post, ...] = (
         packs_back_text,
         lambda bot: [_button("Открыть паки", action="cpacks")],
         lambda bot: [_button("Открыть пак", url=f"https://t.me/{bot}")],
+    ),
+    # LIVE collection: players, the chat and the channel right after the release
+    Post(
+        "live",
+        "announce/live.jpg",
+        live_text,
+        lambda bot: [_button("Забрать Смита", action="shop_live")],
+        lambda bot: [_button("Забрать Смита", url=f"https://t.me/{bot}")],
     ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(
