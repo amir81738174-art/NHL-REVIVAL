@@ -1,0 +1,35 @@
+name: Release bundle
+
+# Manual: stage the Railway release (code, data and the verified card assets, never secrets) and
+# keep it as a one-day artifact, for a deploy from outside GitHub when the deploy token is broken.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install project
+        run: python -m pip install .
+      - name: Stage release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(python -c 'import json; print(json.load(open("data/render_assets_release.json"))["tag"])')
+          file=$(python -c 'import json; print(json.load(open("data/render_assets_release.json"))["file"])')
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP"
+          APP_ROOT="$GITHUB_WORKSPACE" python scripts/restore_render_assets.py "$RUNNER_TEMP/$file"
+          APP_ROOT="$GITHUB_WORKSPACE" python scripts/stage_deploy.py "$RUNNER_TEMP/nhl-release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nhl-release
+          path: ${{ runner.temp }}/nhl-release
+          retention-days: 1
