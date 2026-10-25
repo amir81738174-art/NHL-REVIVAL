@@ -1217,6 +1217,17 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
                 "primary",
             )
         )
+    live_daily = getattr(view, "live_daily", None)
+    if live_daily and not live_daily[2]:
+        t, price, _ = live_daily
+        kb.row(
+            _btn(
+                f"LIVE · {t.last_name.title()} {t.base_ovr} · {price} монет",
+                MenuCb(action="sday_live"),
+                "play",
+                "primary",
+            )
+        )
     for i, (t, price) in enumerate(zip(view.cards, view.prices, strict=False)):
         if i in view.bought:
             continue

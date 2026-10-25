@@ -22,7 +22,7 @@ def test_odds_add_up_and_are_shown():
         assert abs(sum(pack["odds"].values()) - 100) < 1e-9, kind
         assert set(pack["odds"]) <= set(economy.PACK_TIERS)
     assert coinpacks.odds_text("common") == (
-        "обычная 79,5 % · редкая 18 % · элитная 2 % · Team of the Week 0,5 %"
+        "обычная 78,5 % · редкая 18 % · элитная 2 % · LIVE 1 % · Team of the Week 0,5 %"
     )
     assert "Team of the Season 1 %" in coinpacks.odds_text("elite")
     assert "обычная" not in coinpacks.odds_text("elite")  # 0 % is not shown

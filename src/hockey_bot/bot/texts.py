@@ -1419,6 +1419,17 @@ def shop_text(view, waiting: int, now) -> str:
             f"{coins_word(promo['price'])}, "
             f"не больше {promo['limit']} на игрока ({left}) · до {ends:%d.%m}",
         ]
+    if getattr(view, "live_daily", None):
+        t, price, bought = view.live_daily
+        done = " · куплено" if bought else ""
+        lines += [
+            "",
+            icon("play", "🔴")
+            + f"<b>LIVE-карта дня</b> · {escape(credits.name(t.last_name))} · {t.position} · "
+            + f"OVR {t.base_ovr} + форма · {price} {coins_word(price)}{done}",
+            "Её уровень — форма реального игрока за последние "
+            + f"{economy.LIVE_FORM_GAMES} матчей.",
+        ]
     lines += ["", "<b>Карты дня</b> · одинаковые для всех, видно до покупки"]
     for i, (t, price) in enumerate(zip(view.cards, view.prices, strict=False)):
         done = " · куплено" if i in view.bought else ""

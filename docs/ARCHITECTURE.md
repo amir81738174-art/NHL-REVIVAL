@@ -265,7 +265,10 @@ log (`api-web.nhle.com/v1/player/<id>/game-log/now`) and the KHL mobile API by t
 `live:form`, for KHL players also snapshots «games -> points» (the form is the difference to the
 snapshot 5 games ago, the season average until it exists), and sets `user_cards.level` of every
 copy of the card. A source that fails keeps the old form. Every player takes `LIVE_FREE` (the
-weakest card) once in the shop (`grant_once("live:take")`) at the current form. Pictures: one per
+weakest card) once in the shop (`grant_once("live:take")`). `cards.add_card` gives every new LIVE
+card the current form, whatever the source: «LIVE-карта дня» (`live.daily`/`live.buy_daily`, key
+`shop:<day>:live`), the `live` tier of `COIN_PACKS` and the weekly SBC `live`; `LIVE_FREE` is left
+out of pack pools and choices. Pictures: one per
 form level 0..5 (Card Studio `live8`, «Live Red · Scoreboard»).
 
 ## HYPER cards

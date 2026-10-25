@@ -15,6 +15,8 @@ card (cards.upgrade_card refuses). Every player takes economy.LIVE_FREE once (gr
 
 from __future__ import annotations
 
+import hashlib
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select, update
@@ -24,8 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from hockey_bot.db.models import AppSetting, CardTemplate, RewardGrant, UserCard
 from hockey_bot.game import economy
 from hockey_bot.game.cards import OwnedCard, add_card
-from hockey_bot.game.errors import AlreadyDone, NotFound
-from hockey_bot.game.ledger import grant_once, lock_user
+from hockey_bot.game.errors import AlreadyDone, NotEnoughCoins, NotFound
+from hockey_bot.game.ledger import change_coins, grant_once, lock_user
 
 STATE_KEY = "live:form"
 NHL_LOG_URL = "https://api-web.nhle.com/v1/player/{id}/game-log/now"
@@ -140,5 +142,69 @@ async def take_free(session: AsyncSession, user_id: int) -> OwnedCard:
     await lock_user(session, user_id)
     if not await grant_once(session, user_id, "live:take"):
         raise AlreadyDone("Эта карта у вас уже есть.")
-    form = await form_of(session, economy.LIVE_FREE)
-    return await add_card(session, user_id, economy.LIVE_FREE, source="live", level=form)
+    return await add_card(session, user_id, economy.LIVE_FREE, source="live")
+
+
+def _msk_day(now: datetime) -> date:
+    return (now + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)).date()
+
+
+def shop_price(base_ovr: int) -> int:
+    prices = economy.LIVE_SHOP_PRICE
+    return prices.get(
+        base_ovr, prices[max(prices)] if base_ovr > max(prices) else prices[min(prices)]
+    )
+
+
+async def daily(session: AsyncSession, now: datetime) -> CardTemplate | None:
+    """«LIVE карта дня»: a fixed rotation over the LIVE cards, the same for everyone."""
+    pool = list(
+        (
+            await session.scalars(
+                select(CardTemplate)
+                .where(
+                    CardTemplate.collection == "live",
+                    CardTemplate.enabled.is_(True),
+                    CardTemplate.id != economy.LIVE_FREE,
+                )
+                .order_by(CardTemplate.id)
+            )
+        ).all()
+    )
+    if not pool:
+        return None
+    digest = hashlib.sha256(f"shop:live:{_msk_day(now).isoformat()}".encode()).digest()
+    return pool[int.from_bytes(digest[:8], "big") % len(pool)]
+
+
+def daily_key(now: datetime) -> str:
+    return f"shop:{_msk_day(now).isoformat()}:live"
+
+
+async def daily_bought(session: AsyncSession, user_id: int, now: datetime) -> bool:
+    return (
+        await session.scalar(
+            select(RewardGrant.id).where(
+                RewardGrant.user_id == user_id, RewardGrant.source_key == daily_key(now)
+            )
+        )
+    ) is not None
+
+
+async def buy_daily(session: AsyncSession, user_id: int, now: datetime) -> tuple[OwnedCard, int]:
+    """Buy the LIVE card of the day (once a day). The card and the price were on the screen."""
+    from hockey_bot.game import sales
+
+    tpl = await daily(session, now)
+    if tpl is None:
+        raise NotFound("Сегодня LIVE-карты нет.")
+    await lock_user(session, user_id)
+    key = daily_key(now)
+    if not await grant_once(session, user_id, key, {"template": tpl.id}):
+        raise AlreadyDone("LIVE-карту дня вы уже купили. Новая в 00:00 МСК.")
+    price = sales.price(shop_price(tpl.base_ovr), "shop", now)
+    try:
+        await change_coins(session, user_id, -price, "shop_card", key)
+    except NotEnoughCoins:
+        raise NotEnoughCoins(f"LIVE-карта дня стоит {price} монет.") from None
+    return await add_card(session, user_id, tpl.id, source="shop:live"), price

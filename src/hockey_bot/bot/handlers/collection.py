@@ -355,6 +355,20 @@ async def on_plus_bonus(query: CallbackQuery, sf, user: User) -> None:
     await _show_shop(query, sf, user, "FACEOFF+: " + "; ".join(got))
 
 
+@router.callback_query(MenuCb.filter(F.action == "sday_live"))
+async def on_live_daily(query: CallbackQuery, sf, user: User) -> None:
+    from hockey_bot.game import live
+
+    try:
+        async with sf() as session, session.begin():
+            card, price = await live.buy_daily(session, user.id, datetime.now(UTC))
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer("Карта ваша")
+    await _show_shop(query, sf, user, f"Куплено: {card.name} · OVR {card.ovr} за {price} монет")
+
+
 @router.callback_query(MenuCb.filter(F.action.startswith("sday_")))
 async def on_daily_card(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
     from hockey_bot.game import shop

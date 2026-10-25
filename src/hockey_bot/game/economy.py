@@ -872,6 +872,14 @@ SBC: tuple[dict, ...] = (
         "rewards": (("card", "first_ice"),),
     },
     {
+        "code": "live",
+        "title": "LIVE-форма",
+        "repeat": "weekly",
+        "count": 5,
+        "min_avg": 72,
+        "rewards": (("card", "live"),),
+    },
+    {
         "code": "vets",
         "title": "Ветераны",
         "repeat": "weekly",
@@ -1027,14 +1035,15 @@ PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collecti
     "elite": ("элитная", "default", 73, 75),
     "totw": ("Team of the Week", "totw", 0, 99),
     "tots": ("Team of the Season", "tots", 0, 99),
+    "live": ("LIVE", "live", 0, 99),
 }
 COIN_PACKS: dict[str, dict] = {  # odds per card, in percent; they add up to 100
     "common": {"title": "Обычный пак", "price": 450, "cards": 3,
-               "odds": {"common": 79.5, "rare": 18, "elite": 2, "totw": 0.5}},
+               "odds": {"common": 78.5, "rare": 18, "elite": 2, "live": 1, "totw": 0.5}},
     "rare": {"title": "Редкий пак", "price": 1200, "cards": 3,
-             "odds": {"common": 38, "rare": 50, "elite": 10, "totw": 1.8, "tots": 0.2}},
+             "odds": {"common": 35, "rare": 50, "elite": 10, "live": 3, "totw": 1.8, "tots": 0.2}},
     "elite": {"title": "Элитный пак", "price": 3000, "cards": 3,
-              "odds": {"common": 0, "rare": 64, "elite": 30, "totw": 5, "tots": 1}},
+              "odds": {"common": 0, "rare": 58, "elite": 30, "live": 6, "totw": 5, "tots": 1}},
 }  # fmt: skip
 PACK_PITY_TIER = "elite"
 PACK_PITY_EVERY = 10  # the 10th pack in a row without an elite (or better) card has one for sure
@@ -1116,7 +1125,9 @@ def ability_title(code: str) -> str:
 LIVE_FORM_GAMES = 5
 LIVE_MAX_FORM = 5
 LIVE_SYNC_MINUTES = 60
-LIVE_FREE = "live:NHL_SAN_JOSE_2_SMITH"
+LIVE_FREE = "live:NHL_SAN_JOSE_2_SMITH"  # never in packs, the shop or SBC rewards' pools
+# «LIVE карта дня» in the shop: one LIVE card a day, the same for everyone, once per player
+LIVE_SHOP_PRICE = {72: 2500, 73: 3500, 74: 4500, 75: 6000}
 # template -> (source, player id at the source, KHL team id at the source or 0): NHL ids from
 # api-web.nhle.com, KHL ids and team ids from the KHL mobile API (khl.api.webcaster.pro)
 LIVE_CARDS: dict[str, tuple[str, int, int]] = {

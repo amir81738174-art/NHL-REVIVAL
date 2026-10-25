@@ -118,5 +118,45 @@ def test_the_post_uses_premium_emoji_and_takes_the_free_card():
     assert post.at is None and codes.index("live") < codes.index("gift_week")
     assert "shop_live" in post.dm_buttons("nhlplay_bot")[0].callback_data
     text = announce.live_text()
-    assert text.count("<tg-emoji") == 4 and "Уилл Смит" in text
+    assert text.count("<tg-emoji") == 5 and "Уилл Смит" in text and "LIVE-форма" in text
     assert (project_root() / "data" / post.image).exists()
+
+
+async def test_card_of_the_day_once_and_any_new_live_card_gets_the_form(session_factory):
+    from sqlalchemy import update as sql_update
+
+    sf = session_factory
+    uid = await new_player(sf, 8961)
+    now = datetime.now(UTC)
+    async with sf() as s, s.begin():
+        tpl = await live.daily(s, now)
+        assert tpl is not None and tpl.id != FREE and tpl.collection == "live"
+        await live.update_form(s, {tpl.id: {"gameLog": [{"points": 2}] * 2}}, {})
+        await s.execute(sql_update(User).where(User.id == uid).values(coins=10_000))
+    async with sf() as s:
+        view = await shop.view(s, await s.get(User, uid), now)
+    assert view.live_daily[0].id == tpl.id and not view.live_daily[2]
+    assert "sday_live" in str(keyboards.shop(view, []).inline_keyboard)
+    async with sf() as s, s.begin():
+        card, price = await live.buy_daily(s, uid, now)
+    assert card.template_id == tpl.id and card.level == 4 and price == live.shop_price(tpl.base_ovr)
+    with pytest.raises(AlreadyDone):
+        async with sf() as s, s.begin():
+            await live.buy_daily(s, uid, now)
+    async with sf() as s:
+        assert (await s.get(User, uid)).coins == 10_000 - price
+        assert (await shop.view(s, await s.get(User, uid), now)).live_daily[2]
+    async with sf() as s, s.begin():  # a pack or an SBC adds it through add_card: the same form
+        again = await cards.add_card(s, uid, tpl.id, source="test")
+    assert again.level == 4
+
+
+def test_live_drops_from_every_pack_and_has_a_weekly_sbc():
+    from hockey_bot.game import coinpacks, sbc
+
+    for pack in economy.COIN_PACKS.values():
+        assert pack["odds"]["live"] > 0
+    assert "LIVE" in coinpacks.odds_text("elite")
+    spec = sbc.BY_CODE["live"]
+    assert spec.repeat == "weekly" and spec.rewards == (("card", "live"),)
+    assert "LIVE" in sbc.reward_text(spec)

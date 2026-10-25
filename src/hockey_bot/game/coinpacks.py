@@ -24,7 +24,7 @@ from hockey_bot.game.cards import OwnedCard, add_card
 from hockey_bot.game.errors import AlreadyDone, GameError
 from hockey_bot.game.ledger import change_coins, grant_once, lock_user
 
-TIER_ORDER = ("common", "rare", "elite", "totw", "tots")  # from the weakest
+TIER_ORDER = ("common", "rare", "elite", "live", "totw", "tots")  # from the weakest
 _SYSTEM = random.SystemRandom()
 
 
@@ -65,7 +65,7 @@ async def pool(session: AsyncSession, tier: str) -> list[CardTemplate]:
                     CardTemplate.collection == collection,
                     CardTemplate.enabled.is_(True),
                     CardTemplate.base_ovr.between(low, high),
-                    CardTemplate.id.not_in(economy.RETIRED_TEMPLATES),
+                    CardTemplate.id.not_in([*economy.RETIRED_TEMPLATES, economy.LIVE_FREE]),
                 )
                 .order_by(CardTemplate.id)
             )

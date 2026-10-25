@@ -269,6 +269,7 @@ class ShopView:
     gift_week: tuple[int, bool] | None = None  # «Неделя подарков»: (day index, still to take)
     hyper: tuple[tuple[int, str], ...] = ()  # free HYPER cards to take: (index, title)
     live_free: str | None = None  # name of the free LIVE card while not taken
+    live_daily: tuple[CardTemplate, int, bool] | None = None  # LIVE card of the day, price, bought
 
 
 async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
@@ -314,6 +315,15 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
             (list(economy.HYPER_CARDS).index(o.template_id), o.title)
             for o in await hyper.to_take(session, user.id)
         ),
+        live_daily=(
+            (
+                tpl,
+                sales.price(live.shop_price(tpl.base_ovr), "shop", now),
+                await live.daily_bought(session, user.id, now),
+            )
+            if (tpl := await live.daily(session, now)) is not None
+            else None
+        ),  # fmt: skip
         live_free=(
             (await session.get(CardTemplate, economy.LIVE_FREE)).last_name.title()
             if await live.free_ready(session, user.id)

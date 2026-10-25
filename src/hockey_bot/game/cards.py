@@ -163,6 +163,10 @@ async def add_card(
     if tpl is None:
         raise NotFound(f"Карточка {template_id} не найдена в каталоге.")
     played = await session.scalar(select(User.matches_played).where(User.id == user_id))
+    if tpl.collection == "live":  # its level is the real player's form, from any source
+        from hockey_bot.game import live
+
+        level = await live.form_of(session, template_id)
     card = UserCard(
         user_id=user_id,
         template_id=template_id,
