@@ -73,6 +73,7 @@ function themeKit(){
   if(/^bs\d/.test(c))return {motif:drawBsMotif,header:drawBsHeader,front:drawBsFront,plate:drawBsPlate,frame:drawBsFrame};
   if(/^promo\d/.test(c))return PROMO_KITS.promo1;
   if(/^cr\d/.test(c))return {motif:drawCrMotif,header:drawCrHeader,front:drawCrFront,plate:drawCrPlate,frame:drawCrFrame};
+  if(/^live\d/.test(c))return {motif:drawLiveMotif,header:drawLiveHeader,front:drawLiveFront,plate:drawLivePlate,frame:drawLiveFrame};
   if(/^col\d/.test(c))return {motif:drawColMotif,header:drawColHeader,front:drawColFront,plate:drawColPlate,frame:drawColFrame};
   if(/^trf\d/.test(c))return {motif:drawTrfMotif,header:drawTrfHeader,front:drawTrfFront,plate:drawTrfPlate,frame:drawTrfFrame};
   return null;
@@ -182,7 +183,7 @@ function render(){
   $('cardCanvas').setAttribute('aria-label',`${state.firstName} ${state.lastName}, ${theme.name}, ${state.league}, ${state.position}, ${state.baseOvr+state.level} OVR, уровень ${state.level}`);
   $('collectionEyebrow').textContent=theme.eyebrow;$('collectionTitle').textContent=theme.title;$('collectionHint').textContent=theme.hint;$('stageWord').textContent=theme.label;
   const roster=collectionRosters[state.collection]||[];$('collectionRosterGroup').hidden=!roster.length;
-  const hasEditionLabel=(['caphit','newsmaker'].includes(state.collection)||state.collection.startsWith('col')||state.collection.startsWith('trf')||state.collection.startsWith('promo')||state.collection.startsWith('cr'));$('editionLabelGroup').hidden=!hasEditionLabel;
+  const hasEditionLabel=(['caphit','newsmaker'].includes(state.collection)||state.collection.startsWith('col')||state.collection.startsWith('live')||state.collection.startsWith('trf')||state.collection.startsWith('promo')||state.collection.startsWith('cr'));$('editionLabelGroup').hidden=!hasEditionLabel;
   if(state.collection.startsWith('promo')){$('editionLabelTitle').textContent='Блогер';$('editionLabel').placeholder='@hockeyblog';$('editionLabelHint').textContent='Ник блогера: на купоне поверх фото.';}
   else if(state.collection.startsWith('cr')){$('editionLabelTitle').textContent='Креатор';$('editionLabel').placeholder='@hockeychannel';$('editionLabelHint').textContent='Ник официального креатора: на белой плашке поверх фото.';}
   else if(state.collection.startsWith('trf')){$('editionLabelTitle').textContent='Прежний клуб';$('editionLabel').placeholder='AK BARS';$('editionLabelHint').textContent='Откуда перешёл игрок: слева на табло. Новый клуб берётся из поля «Клуб».';}
