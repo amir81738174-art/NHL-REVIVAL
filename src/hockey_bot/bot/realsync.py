@@ -25,6 +25,7 @@ class RealSync:
         self.sf, self.settings, self.bot = session_factory, settings, bot
         self._stop = asyncio.Event()
         self._task: asyncio.Task | None = None
+        self._live_at: datetime | None = None
 
     def start(self) -> None:
         self._task = asyncio.create_task(self.run(), name="real-sync")
@@ -73,6 +74,50 @@ class RealSync:
                 log.warning("KHL schedule unavailable", exc_info=True)
         return games
 
+    async def fetch_live(self) -> tuple[dict, dict]:
+        """NHL game logs and KHL player rows of the LIVE cards; a failed source is left out."""
+        from hockey_bot.game import live
+
+        nhl: dict[str, dict] = {}
+        khl: dict[str, dict] = {}
+        timeout = aiohttp.ClientTimeout(total=30)
+        async with aiohttp.ClientSession(timeout=timeout, headers=realsources.HTTP_HEADERS) as http:
+            teams: dict[int, dict[int, str]] = {}
+            for tpl, (source, pid, team) in economy.LIVE_CARDS.items():
+                if source == "khl":
+                    teams.setdefault(team, {})[pid] = tpl
+                    continue
+                try:
+                    async with http.get(live.NHL_LOG_URL.format(id=pid)) as resp:
+                        resp.raise_for_status()
+                        nhl[tpl] = await resp.json()
+                except Exception:
+                    log.warning("LIVE NHL log unavailable", extra={"kind": tpl})
+            for team, wanted in teams.items():
+                try:
+                    async with http.get(live.KHL_TEAM_URL.format(team=team)) as resp:
+                        resp.raise_for_status()
+                        rows = await resp.json(content_type=None)
+                except Exception:
+                    log.warning("LIVE KHL team unavailable", extra={"kind": f"team:{team}"})
+                    continue
+                for row in rows if isinstance(rows, list) else []:
+                    player = row.get("player", row) if isinstance(row, dict) else {}
+                    if player.get("id") in wanted:
+                        khl[wanted[player["id"]]] = player
+        return nhl, khl
+
+    async def sync_live(self, now: datetime) -> None:
+        from hockey_bot.game import live
+
+        if self._live_at and now - self._live_at < timedelta(minutes=economy.LIVE_SYNC_MINUTES):
+            return
+        self._live_at = now
+        nhl, khl = await self.fetch_live()
+        async with self.sf() as session, session.begin():
+            fresh = await live.update_form(session, nhl, khl)
+        log.info("live form synced", extra={"count": len(fresh)})
+
     async def announce_launch(self, now: datetime) -> int:
         """Once per player: «we have started». Returns how many were notified."""
         from sqlalchemy import select
@@ -107,6 +152,11 @@ class RealSync:
     async def step(self) -> None:
         now = datetime.now(UTC)
         await self.announce_launch(now)
+        try:
+            await self.sync_live(now)
+        except Exception as exc:  # a broken source never stops predictions and events
+            log.exception("live form sync failed")
+            await record_error(self.sf, "live_sync", exc)
         if self.settings.feature_prediction_pass:
             games = await self.fetch()
             async with self.sf() as session, session.begin():

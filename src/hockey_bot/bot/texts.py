@@ -131,6 +131,17 @@ def hyper_note(card: OwnedCard, spec: dict, matches_played: int | None) -> str:
     )
 
 
+def live_note(card: OwnedCard) -> str:
+    """What the level of a LIVE card means, on its screen."""
+    what = "победы" if card.position == "G" else "очки"
+    return (
+        icon("play", "🔴")
+        + f"<b>LIVE</b> · форма +{card.level}: {what} реального игрока за последние "
+        + f"{economy.LIVE_FORM_GAMES} матчей, до +{economy.LIVE_MAX_FORM}. "
+        + "Обновляется сама после его игр — вверх и вниз, улучшить нельзя."
+    )
+
+
 def card_details(
     card: OwnedCard,
     in_lineup: bool,
@@ -149,6 +160,8 @@ def card_details(
     spec = economy.HYPER_CARDS.get(card.template_id)
     if spec:
         lines.append(hyper_note(card, spec, matches_played))
+    if card.is_live:
+        lines.append(live_note(card))
     win, loss = economy.trophy_band(card.trophies)
     lines.append(
         f"Очки карты: <b>{card.trophies}</b> из {economy.TROPHY_MAX} · победа +{win} · поражение −{loss}"

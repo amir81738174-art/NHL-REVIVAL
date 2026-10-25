@@ -320,6 +320,26 @@ async def on_hyper_take(query: CallbackQuery, callback_data: MenuCb, sf, user: U
     )
 
 
+@router.callback_query(MenuCb.filter(F.action == "shop_live"))
+async def on_live_take(query: CallbackQuery, sf, user: User) -> None:
+    from hockey_bot.game import live
+
+    try:
+        async with sf() as session, session.begin():
+            card = await live.take_free(session, user.id)
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    await query.answer(f"{card.name} · {card.ovr} — в коллекции", show_alert=True)
+    await show(
+        query,
+        texts.card_details(card, False, None, user.matches_played),
+        keyboards.card_actions(card, False),
+        visual="card",
+        cards=[card],
+    )
+
+
 @router.callback_query(MenuCb.filter(F.action == "shop_plus"))
 async def on_plus_bonus(query: CallbackQuery, sf, user: User) -> None:
     from hockey_bot.game import shop

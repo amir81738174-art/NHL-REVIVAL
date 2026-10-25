@@ -561,7 +561,7 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
                 "primary",
             )
         )
-    if card.level < economy.MAX_LEVEL and not card.is_hyper:
+    if card.level < economy.MAX_LEVEL and not card.is_hyper and not card.is_live:
         from hockey_bot.game.cards import upgrade_cost
 
         cost = upgrade_cost(card.level)
@@ -1197,6 +1197,10 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         kb.row(_btn(contest.C["title"], MenuCb(action="contest"), "gift", "primary"))
     for i, title in view.hyper:
         kb.row(_btn(f"{title}: забрать", MenuCb(action=f"shop_hy{i}"), "challenge", "success"))
+    if view.live_free:
+        kb.row(
+            _btn(f"LIVE: {view.live_free} бесплатно", MenuCb(action="shop_live"), "play", "success")
+        )
     if view.plus_ready:
         kb.row(_btn("Бонус FACEOFF+: забрать", MenuCb(action="shop_plus"), "plus", "primary"))
     for o in view.offers:

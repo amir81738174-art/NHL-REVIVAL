@@ -108,6 +108,7 @@ async def test_screen_renders(session_factory):
                 gift_week=None,
                 transfer_gift=None,
                 hyper=(),
+                live_free=None,
                 plus_ready=False,
                 offers=[],
                 promo_left=None,

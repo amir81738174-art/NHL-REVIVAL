@@ -38,6 +38,7 @@ COLLECTION_NAMES = {
     "tots_exclusive": "TOTS Rebirth · Эксклюзив",
     "hyper": "HYPER",
     "collab": "Collab",
+    "live": "LIVE",
 }
 
 
@@ -72,6 +73,11 @@ class OwnedCard:
         return self.collection == "hyper"
 
     @property
+    def is_live(self) -> bool:
+        """A LIVE card's level is the real player's form (game/live.py), never upgraded."""
+        return self.collection == "live"
+
+    @property
     def max_level(self) -> int:
         """The top of the growth: +5 by upgrades, +10 by matches for HYPER cards."""
         return economy.HYPER_MAX_LEVEL if self.is_hyper else economy.MAX_LEVEL
@@ -90,7 +96,7 @@ class OwnedCard:
     @property
     def xp_needed(self) -> int | None:
         """Card XP required for the next level, or None at the maximum level."""
-        if self.is_hyper or self.level >= economy.MAX_LEVEL:
+        if self.is_hyper or self.is_live or self.level >= economy.MAX_LEVEL:
             return None
         return economy.UPGRADE_XP[self.level]
 
@@ -314,6 +320,8 @@ async def upgrade_card(
         raise AlreadyDone("Карточка уже улучшена.")
     if card.is_hyper:
         raise GameError("HYPER-карта растёт сама: +1 за каждые 100 матчей.")
+    if card.is_live:
+        raise GameError("LIVE-карту не улучшить: её уровень — форма реального игрока.")
     if card.level >= economy.MAX_LEVEL:
         raise GameError("Карточка уже на максимальном уровне +5.")
     need = economy.UPGRADE_XP[card.level]

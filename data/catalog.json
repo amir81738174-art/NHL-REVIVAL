@@ -15307,6 +15307,654 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "live:NHL_PHILADELPHIA_39_MICHKOV",
+      "collection": "live",
+      "league": "NHL",
+      "club": "PHILADELPHIA",
+      "club_ru": "Филадельфия Флайерз",
+      "first_name": "MATVEI",
+      "last_name": "MICHKOV",
+      "number": 39,
+      "position": "RW",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 77,
+        "SHT": 78,
+        "PAS": 74,
+        "HND": 76,
+        "DEF": 67,
+        "PHY": 71
+      },
+      "has_photo": true,
+      "photo_key": "MICHKOV",
+      "accent": "#F74902",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_CHICAGO_98_BEDARD",
+      "collection": "live",
+      "league": "NHL",
+      "club": "CHICAGO",
+      "club_ru": "Чикаго Блэкхокс",
+      "first_name": "CONNOR",
+      "last_name": "BEDARD",
+      "number": 98,
+      "position": "C",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 75,
+        "SHT": 74,
+        "PAS": 78,
+        "HND": 77,
+        "DEF": 69,
+        "PHY": 71
+      },
+      "has_photo": true,
+      "photo_key": "BEDARD",
+      "accent": "#CF0A2C",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_SAN_JOSE_71_CELEBRINI",
+      "collection": "live",
+      "league": "NHL",
+      "club": "SAN JOSE",
+      "club_ru": "Сан-Хосе Шаркс",
+      "first_name": "MACKLIN",
+      "last_name": "CELEBRINI",
+      "number": 71,
+      "position": "C",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 75,
+        "SHT": 74,
+        "PAS": 78,
+        "HND": 77,
+        "DEF": 69,
+        "PHY": 71
+      },
+      "has_photo": true,
+      "photo_key": "CELEBRINI",
+      "accent": "#006D75",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_MONTREAL_93_DEMIDOV",
+      "collection": "live",
+      "league": "NHL",
+      "club": "MONTREAL",
+      "club_ru": "Монреаль Канадиенс",
+      "first_name": "IVAN",
+      "last_name": "DEMIDOV",
+      "number": 93,
+      "position": "RW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 76,
+        "SHT": 77,
+        "PAS": 73,
+        "HND": 75,
+        "DEF": 66,
+        "PHY": 70
+      },
+      "has_photo": true,
+      "photo_key": "DEMIDOV",
+      "accent": "#AF1E2D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_MONTREAL_48_HUTSON",
+      "collection": "live",
+      "league": "NHL",
+      "club": "MONTREAL",
+      "club_ru": "Монреаль Канадиенс",
+      "first_name": "LANE",
+      "last_name": "HUTSON",
+      "number": 48,
+      "position": "D",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 74,
+        "SHT": 68,
+        "PAS": 76,
+        "HND": 73,
+        "DEF": 79,
+        "PHY": 76
+      },
+      "has_photo": true,
+      "photo_key": "HUTSON",
+      "accent": "#AF1E2D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_SAN_JOSE_30_ASKAROV",
+      "collection": "live",
+      "league": "NHL",
+      "club": "SAN JOSE",
+      "club_ru": "Сан-Хосе Шаркс",
+      "first_name": "YAROSLAV",
+      "last_name": "ASKAROV",
+      "number": 30,
+      "position": "G",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 75,
+        "SHT": 74,
+        "PAS": 75,
+        "HND": 73,
+        "DEF": 74,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "ASKAROV",
+      "accent": "#006D75",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_ANAHEIM_91_CARLSSON",
+      "collection": "live",
+      "league": "NHL",
+      "club": "ANAHEIM",
+      "club_ru": "Анахайм Дакс",
+      "first_name": "LEO",
+      "last_name": "CARLSSON",
+      "number": 91,
+      "position": "C",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 73,
+        "SHT": 72,
+        "PAS": 76,
+        "HND": 75,
+        "DEF": 67,
+        "PHY": 69
+      },
+      "has_photo": true,
+      "photo_key": "CARLSSON",
+      "accent": "#F47A38",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_ANAHEIM_61_GAUTHIER",
+      "collection": "live",
+      "league": "NHL",
+      "club": "ANAHEIM",
+      "club_ru": "Анахайм Дакс",
+      "first_name": "CUTTER",
+      "last_name": "GAUTHIER",
+      "number": 61,
+      "position": "LW",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 75,
+        "SHT": 75,
+        "PAS": 72,
+        "HND": 74,
+        "DEF": 66,
+        "PHY": 70
+      },
+      "has_photo": true,
+      "photo_key": "GAUTHIER",
+      "accent": "#F47A38",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_UTAH_92_COOLEY",
+      "collection": "live",
+      "league": "NHL",
+      "club": "UTAH",
+      "club_ru": "Юта Мамонт",
+      "first_name": "LOGAN",
+      "last_name": "COOLEY",
+      "number": 92,
+      "position": "C",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 73,
+        "SHT": 72,
+        "PAS": 76,
+        "HND": 75,
+        "DEF": 67,
+        "PHY": 69
+      },
+      "has_photo": true,
+      "photo_key": "COOLEY",
+      "accent": "#69B3E7",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_COLUMBUS_19_FANTILLI",
+      "collection": "live",
+      "league": "NHL",
+      "club": "COLUMBUS",
+      "club_ru": "Коламбус Блю Джекетс",
+      "first_name": "ADAM",
+      "last_name": "FANTILLI",
+      "number": 19,
+      "position": "C",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 73,
+        "SHT": 72,
+        "PAS": 76,
+        "HND": 75,
+        "DEF": 67,
+        "PHY": 69
+      },
+      "has_photo": true,
+      "photo_key": "FANTILLI",
+      "accent": "#002654",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_NY_ISLANDERS_48_SCHAEFER",
+      "collection": "live",
+      "league": "NHL",
+      "club": "NY ISLANDERS",
+      "club_ru": "Нью-Йорк Айлендерс",
+      "first_name": "MATTHEW",
+      "last_name": "SCHAEFER",
+      "number": 48,
+      "position": "D",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 73,
+        "SHT": 67,
+        "PAS": 75,
+        "HND": 72,
+        "DEF": 78,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "SCHAEFER",
+      "accent": "#00539B",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:NHL_SAN_JOSE_2_SMITH",
+      "collection": "live",
+      "league": "NHL",
+      "club": "SAN JOSE",
+      "club_ru": "Сан-Хосе Шаркс",
+      "first_name": "WILL",
+      "last_name": "SMITH",
+      "number": 2,
+      "position": "C",
+      "base_ovr": 72,
+      "stats": {
+        "SKT": 72,
+        "SHT": 71,
+        "PAS": 75,
+        "HND": 74,
+        "DEF": 66,
+        "PHY": 68
+      },
+      "has_photo": true,
+      "photo_key": "SMITH",
+      "accent": "#006D75",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_SKA_87_GOLDOBIN",
+      "collection": "live",
+      "league": "KHL",
+      "club": "SKA",
+      "club_ru": "СКА",
+      "first_name": "NIKOLAI",
+      "last_name": "GOLDOBIN",
+      "number": 87,
+      "position": "LW",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 77,
+        "SHT": 79,
+        "PAS": 75,
+        "HND": 78,
+        "DEF": 70,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "GOLDOBIN",
+      "accent": "#D4213D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_SALAVAT_YULAEV_97_ZHAROVSKY",
+      "collection": "live",
+      "league": "KHL",
+      "club": "SALAVAT YULAEV",
+      "club_ru": "Салават Юлаев",
+      "first_name": "ALEXANDER",
+      "last_name": "ZHAROVSKY",
+      "number": 97,
+      "position": "RW",
+      "base_ovr": 75,
+      "stats": {
+        "SKT": 77,
+        "SHT": 78,
+        "PAS": 74,
+        "HND": 78,
+        "DEF": 69,
+        "PHY": 68
+      },
+      "has_photo": true,
+      "photo_key": "ZHAROVSKY",
+      "accent": "#00843D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_SALAVAT_YULAEV_56_REMPAL",
+      "collection": "live",
+      "league": "KHL",
+      "club": "SALAVAT YULAEV",
+      "club_ru": "Салават Юлаев",
+      "first_name": "SHELDON",
+      "last_name": "REMPAL",
+      "number": 56,
+      "position": "RW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 78,
+        "SHT": 77,
+        "PAS": 73,
+        "HND": 76,
+        "DEF": 67,
+        "PHY": 70
+      },
+      "has_photo": true,
+      "photo_key": "REMPAL",
+      "accent": "#00843D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_BARYS_8_BAILEY",
+      "collection": "live",
+      "league": "KHL",
+      "club": "BARYS",
+      "club_ru": "Барыс",
+      "first_name": "JUSTIN",
+      "last_name": "BAILEY",
+      "number": 8,
+      "position": "RW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 75,
+        "SHT": 78,
+        "PAS": 71,
+        "HND": 74,
+        "DEF": 68,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "BAILEY",
+      "accent": "#00A3E0",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_SPARTAK_28_FEDOTOV",
+      "collection": "live",
+      "league": "KHL",
+      "club": "SPARTAK",
+      "club_ru": "Спартак",
+      "first_name": "IVAN",
+      "last_name": "FEDOTOV",
+      "number": 28,
+      "position": "G",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 74,
+        "SHT": 76,
+        "PAS": 73,
+        "HND": 75,
+        "DEF": 74,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "FEDOTOV",
+      "accent": "#C8102E",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_DINAMO_MINSK_71_TIERNEY",
+      "collection": "live",
+      "league": "KHL",
+      "club": "DINAMO MINSK",
+      "club_ru": "Динамо Минск",
+      "first_name": "CHRIS",
+      "last_name": "TIERNEY",
+      "number": 71,
+      "position": "C",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 75,
+        "SHT": 72,
+        "PAS": 76,
+        "HND": 75,
+        "DEF": 70,
+        "PHY": 70
+      },
+      "has_photo": true,
+      "photo_key": "TIERNEY",
+      "accent": "#0057B8",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_SKA_16_PLOTNIKOV",
+      "collection": "live",
+      "league": "KHL",
+      "club": "SKA",
+      "club_ru": "СКА",
+      "first_name": "SERGEI",
+      "last_name": "PLOTNIKOV",
+      "number": 16,
+      "position": "LW",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 72,
+        "SHT": 76,
+        "PAS": 71,
+        "HND": 73,
+        "DEF": 71,
+        "PHY": 76
+      },
+      "has_photo": true,
+      "photo_key": "PLOTNIKOV",
+      "accent": "#D4213D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_SIBIR_44_DIETZ",
+      "collection": "live",
+      "league": "KHL",
+      "club": "SIBIR",
+      "club_ru": "Сибирь",
+      "first_name": "DARREN",
+      "last_name": "DIETZ",
+      "number": 44,
+      "position": "RD",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 70,
+        "SHT": 74,
+        "PAS": 72,
+        "HND": 69,
+        "DEF": 76,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "DIETZ",
+      "accent": "#0A3C7D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_AK_BARS_14_DENISENKO",
+      "collection": "live",
+      "league": "KHL",
+      "club": "AK BARS",
+      "club_ru": "Ак Барс",
+      "first_name": "GRIGORI",
+      "last_name": "DENISENKO",
+      "number": 14,
+      "position": "LW",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 76,
+        "SHT": 74,
+        "PAS": 74,
+        "HND": 76,
+        "DEF": 67,
+        "PHY": 68
+      },
+      "has_photo": true,
+      "photo_key": "DENISENKO",
+      "accent": "#00843D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_METALLURG_28_TOLCHINSKY",
+      "collection": "live",
+      "league": "KHL",
+      "club": "METALLURG",
+      "club_ru": "Металлург Мг",
+      "first_name": "SERGEY",
+      "last_name": "TOLCHINSKY",
+      "number": 28,
+      "position": "RW",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 78,
+        "SHT": 72,
+        "PAS": 76,
+        "HND": 77,
+        "DEF": 65,
+        "PHY": 64
+      },
+      "has_photo": true,
+      "photo_key": "TOLCHINSKY",
+      "accent": "#E35205",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_METALLURG_19_TKACHEV",
+      "collection": "live",
+      "league": "KHL",
+      "club": "METALLURG",
+      "club_ru": "Металлург Мг",
+      "first_name": "VLADIMIR",
+      "last_name": "TKACHEV",
+      "number": 19,
+      "position": "LW",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 77,
+        "SHT": 73,
+        "PAS": 75,
+        "HND": 77,
+        "DEF": 66,
+        "PHY": 65
+      },
+      "has_photo": true,
+      "photo_key": "TKACHEV",
+      "accent": "#E35205",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "live:KHL_DINAMO_MINSK_24_SMITH",
+      "collection": "live",
+      "league": "KHL",
+      "club": "DINAMO MINSK",
+      "club_ru": "Динамо Минск",
+      "first_name": "TY",
+      "last_name": "SMITH",
+      "number": 24,
+      "position": "LD",
+      "base_ovr": 73,
+      "stats": {
+        "SKT": 75,
+        "SHT": 69,
+        "PAS": 76,
+        "HND": 72,
+        "DEF": 74,
+        "PHY": 68
+      },
+      "has_photo": true,
+      "photo_key": "SMITH",
+      "accent": "#0057B8",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

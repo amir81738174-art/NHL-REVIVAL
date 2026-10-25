@@ -253,6 +253,21 @@ daily cup start and win in `tournaments`); steps are claimed once (`hunt:step:<n
 `coinpacks.open_pack(..., free=True)`); `hunt.finish` (runner, after the end) rewards the top once
 behind the `hunt:finished` marker. Screen: `bot/handlers/hunt.py`.
 
+## LIVE cards
+
+`game/live.py`, collection `live` (trade-locked), listed in `economy.LIVE_CARDS` with the player's
+id at the source. The level of a LIVE card is the real player's form: points in his last
+`LIVE_FORM_GAMES` (5) games, wins for a goalie, up to `LIVE_MAX_FORM` (+5); it goes up and down by
+itself, coins and card XP never upgrade it (`cards.upgrade_card` refuses). `bot/realsync.py`
+fetches the sources at most every `LIVE_SYNC_MINUTES` (network stays out of `game/`): the NHL game
+log (`api-web.nhle.com/v1/player/<id>/game-log/now`) and the KHL mobile API by team
+(`khl.api.webcaster.pro`, season totals only). `live.update_form` stores the form in AppSetting
+`live:form`, for KHL players also snapshots «games -> points» (the form is the difference to the
+snapshot 5 games ago, the season average until it exists), and sets `user_cards.level` of every
+copy of the card. A source that fails keeps the old form. Every player takes `LIVE_FREE` (the
+weakest card) once in the shop (`grant_once("live:take")`) at the current form. Pictures: one per
+form level 0..5 (Card Studio `live8`, «Live Red · Scoreboard»).
+
 ## HYPER cards
 
 `game/hyper.py`, collection `hyper` (trade-locked), listed in `economy.HYPER_CARDS`. Every player

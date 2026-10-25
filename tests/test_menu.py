@@ -68,6 +68,7 @@ def _shop_view():
         gift_week=None,
         transfer_gift=None,
         hyper=(),
+        live_free=None,
         plus_ready=False,
         offers=[],
         promo_left=None,

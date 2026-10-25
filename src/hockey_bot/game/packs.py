@@ -47,6 +47,7 @@ COLLECTION_TITLES = {
     "tots_exclusive": "TOTS Rebirth · Эксклюзив",
     "hyper": "HYPER",
     "collab": "Collab",
+    "live": "LIVE",
 }
 PACK_PRODUCTS = {
     "standard": "pack_standard_coins",

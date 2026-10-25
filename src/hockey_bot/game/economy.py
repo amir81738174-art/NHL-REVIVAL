@@ -266,6 +266,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "newsmaker",
     "hyper",
     "collab",
+    "live",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -1106,6 +1107,44 @@ HYPER_CARDS: dict[str, dict] = {
 def ability_title(code: str) -> str:
     """«Железный капитан» for "iron_captain" (the title of the HYPER card that has it)."""
     return next((c["ability_title"] for c in HYPER_CARDS.values() if c["ability"] == code), code)
+
+
+# --- LIVE: cards that follow the real player (game/live.py) ------------------------------------
+# The level of a LIVE card is the form of the real player: points in his last LIVE_FORM_GAMES
+# games (wins for a goalie), up to +LIVE_MAX_FORM. It changes by itself both ways, coins and card
+# XP never upgrade it. Every player takes LIVE_FREE once for free (the weakest card of the set).
+LIVE_FORM_GAMES = 5
+LIVE_MAX_FORM = 5
+LIVE_SYNC_MINUTES = 60
+LIVE_FREE = "live:NHL_SAN_JOSE_2_SMITH"
+# template -> (source, player id at the source, KHL team id at the source or 0): NHL ids from
+# api-web.nhle.com, KHL ids and team ids from the KHL mobile API (khl.api.webcaster.pro)
+LIVE_CARDS: dict[str, tuple[str, int, int]] = {
+    "live:NHL_PHILADELPHIA_39_MICHKOV": ("nhl", 8484387, 0),
+    "live:NHL_CHICAGO_98_BEDARD": ("nhl", 8484144, 0),
+    "live:NHL_SAN_JOSE_71_CELEBRINI": ("nhl", 8484801, 0),
+    "live:NHL_MONTREAL_93_DEMIDOV": ("nhl", 8484984, 0),
+    "live:NHL_MONTREAL_48_HUTSON": ("nhl", 8483457, 0),
+    "live:NHL_SAN_JOSE_30_ASKAROV": ("nhl", 8482137, 0),
+    "live:NHL_ANAHEIM_91_CARLSSON": ("nhl", 8484153, 0),
+    "live:NHL_ANAHEIM_61_GAUTHIER": ("nhl", 8483445, 0),
+    "live:NHL_UTAH_92_COOLEY": ("nhl", 8483431, 0),
+    "live:NHL_COLUMBUS_19_FANTILLI": ("nhl", 8484166, 0),
+    "live:NHL_NY_ISLANDERS_48_SCHAEFER": ("nhl", 8485366, 0),
+    "live:NHL_SAN_JOSE_2_SMITH": ("nhl", 8484227, 0),
+    "live:KHL_SKA_87_GOLDOBIN": ("khl", 29837, 44),
+    "live:KHL_SALAVAT_YULAEV_97_ZHAROVSKY": ("khl", 45227, 32),
+    "live:KHL_SALAVAT_YULAEV_56_REMPAL": ("khl", 42379, 32),
+    "live:KHL_BARYS_8_BAILEY": ("khl", 49364, 46),
+    "live:KHL_SPARTAK_28_FEDOTOV": ("khl", 4785, 18),
+    "live:KHL_DINAMO_MINSK_71_TIERNEY": ("khl", 44263, 38),
+    "live:KHL_SKA_16_PLOTNIKOV": ("khl", 1298, 44),
+    "live:KHL_SIBIR_44_DIETZ": ("khl", 18997, 24),
+    "live:KHL_AK_BARS_14_DENISENKO": ("khl", 16823, 40),
+    "live:KHL_METALLURG_28_TOLCHINSKY": ("khl", 23001, 30),
+    "live:KHL_METALLURG_19_TKACHEV": ("khl", 3285, 30),
+    "live:KHL_DINAMO_MINSK_24_SMITH": ("khl", 47295, 38),
+}
 
 
 # --- Partner contest «FPHL × FACEOFF»: subscribe to three channels, play, win a collab card -----

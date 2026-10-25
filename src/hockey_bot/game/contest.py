@@ -125,6 +125,11 @@ async def finish(session: AsyncSession, now: datetime, rng: random.Random | None
         if await grant_once(session, user.id, f"{KEY}:win"):
             await loot.grant(session, user, "template", (C["prize"], 0), f"{KEY}:win")
             await notices.push(session, user.id, "contest_win", place=place)
-    session.add(AppSetting(key=f"{KEY}:winners", value={"user_ids": [u.id for u in winners]}))
+    record = insert(AppSetting).values(
+        key=f"{KEY}:winners", value={"user_ids": [u.id for u in winners]}
+    )
+    await session.execute(
+        record.on_conflict_do_update(index_elements=["key"], set_={"value": record.excluded.value})
+    )
     await session.flush()
     return [u.id for u in winners]

@@ -6,10 +6,10 @@ import random
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 
 from hockey_bot.bot.handlers import contest as screens
-from hockey_bot.db.models import Notice, User, UserCard
+from hockey_bot.db.models import AppSetting, Notice, User, UserCard
 from hockey_bot.game import contest
 from hockey_bot.game.errors import AlreadyDone, GameError
 
@@ -58,6 +58,8 @@ async def test_join_after_matches_once_and_tickets(session_factory):
 
 async def test_draw_once_two_winners_get_the_card(session_factory):
     sf = session_factory
+    async with sf() as s, s.begin():  # a job of another test may have drawn on the real clock
+        await s.execute(delete(AppSetting).where(AppSetting.key == f"{contest.KEY}:done"))
     ids = [await new_player(sf, 8910 + i) for i in range(4)]
     for uid in ids:
         await played(sf, uid, 5)
