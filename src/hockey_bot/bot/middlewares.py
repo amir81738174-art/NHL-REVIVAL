@@ -63,23 +63,34 @@ class UserMiddleware(BaseMiddleware):
 
 
 class ThrottleMiddleware(BaseMiddleware):
-    """Ignores button presses that come faster than `interval` seconds from the same user."""
+    """Ignores button presses that come faster than `interval` seconds from the same user, and
+    presses while his previous press is still being handled: a Telegram picture upload sometimes
+    takes seconds, the player presses again and every extra press queued one more upload."""
 
     def __init__(self, interval: float = 0.4) -> None:
         self.interval = interval
         self._last: dict[int, float] = {}
+        self._busy: set[int] = set()
 
     async def __call__(self, handler, event: TelegramObject, data: dict[str, Any]) -> Any:
-        if isinstance(event, CallbackQuery) and event.from_user:
-            now = time.monotonic()
-            last = self._last.get(event.from_user.id, 0.0)
-            if now - last < self.interval:
-                await event.answer("Подождите секунду.")
-                return None
-            self._last[event.from_user.id] = now
-            if len(self._last) > 50_000:
-                self._last.clear()
-        return await handler(event, data)
+        if not (isinstance(event, CallbackQuery) and event.from_user):
+            return await handler(event, data)
+        uid = event.from_user.id
+        if uid in self._busy:
+            await event.answer("Загружаю экран…")
+            return None
+        now = time.monotonic()
+        if now - self._last.get(uid, 0.0) < self.interval:
+            await event.answer("Подождите секунду.")
+            return None
+        self._last[uid] = now
+        if len(self._last) > 50_000:
+            self._last.clear()
+        self._busy.add(uid)
+        try:
+            return await handler(event, data)
+        finally:
+            self._busy.discard(uid)
 
 
 class LoggingMiddleware(BaseMiddleware):
