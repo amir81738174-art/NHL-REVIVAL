@@ -228,3 +228,40 @@ def test_collection_render_page_sizes(count):
     with Image.open(BytesIO(data)) as image:
         assert image.width == rendering.WIDTH
         assert 320 <= image.height < 2000
+
+
+async def test_caption_and_buttons_go_first_then_only_the_latest_picture(monkeypatch):
+    import asyncio
+
+    from aiogram.methods import EditMessageCaption
+
+    bot = Bot("123456:TEST")
+    gate = asyncio.Event()
+    methods = []
+
+    async def slow_render(text, visual, cards):
+        await gate.wait()  # the upload side is slow
+        return text.encode()
+
+    monkeypatch.setattr(presentation, "render", slow_render)
+
+    async def request(bot, method, **kw):
+        if isinstance(method, EditMessageCaption):
+            methods.append(("caption", method.caption))
+        elif isinstance(method, EditMessageMedia):
+            methods.append(("picture", method.media.caption))
+        return True
+
+    monkeypatch.setattr(bot.session, "make_request", request)
+    shown = await presentation.show(
+        target(bot, photo=True), "Магазин", keyboards.back_to_menu(), visual="shop"
+    )
+    assert shown is not None and methods == [("caption", "Магазин")]  # at once, no upload yet
+    await presentation.show(target(bot, photo=True), "Состав", visual="lineup")  # pressed on
+    assert methods[-1] == ("caption", "Состав")
+    gate.set()
+    while presentation._WORKERS:
+        await asyncio.sleep(0)
+    # the first screen's picture was never uploaded over the newer one
+    assert [m for m in methods if m[0] == "picture"] == [("picture", "Состав")]
+    await bot.session.close()

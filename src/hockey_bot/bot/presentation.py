@@ -1,11 +1,20 @@
-"""Telegram screens: native buttons, disposable in-memory image uploads."""
+"""Telegram screens: native buttons, disposable in-memory image uploads.
+
+A new picture is the slow part: Telegram takes 0.4 s to 17 s to take an upload, a known
+picture (its file_id) about 0.2 s. So a screen goes out in two steps: the caption and the buttons
+at once (the caption already holds the whole text), then the picture from a per-message queue
+(`_picture`). The queue uploads only the latest screen wanted for that message, so a slow upload
+never lands over a newer screen, and the player can press on meanwhile.
+"""
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import time
 from collections import OrderedDict
+from dataclasses import dataclass
 
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message
@@ -39,6 +48,100 @@ def _remember(key: str | None, sent) -> None:
             _FILE_IDS.popitem(last=False)
 
 
+@dataclass(frozen=True, slots=True)
+class _Want:
+    key: str
+    text: str
+    visual: str
+    cards: object
+    cap: str
+    mode: str | None
+    markup: object
+
+
+_PENDING: dict[tuple[int, int], _Want] = {}  # message -> the latest screen its picture shows
+_WORKERS: dict[tuple[int, int], asyncio.Task] = {}
+
+
+async def _picture(bot, chat_id: int, message_id: int) -> None:
+    """Put the latest wanted picture on a message, one upload at a time."""
+    mk = (chat_id, message_id)
+    try:
+        while (want := _PENDING.get(mk)) is not None:
+            started = time.perf_counter()
+            media = _FILE_IDS.get(want.key)
+            if media is None:
+                data = await render(want.text, want.visual, want.cards)
+                if not data:
+                    break
+                media = BufferedInputFile(data, filename="nhl-revival.jpg")
+            if _PENDING.get(mk) is not want:  # a newer screen came while drawing
+                continue
+            try:
+                sent = await bot.edit_message_media(
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    media=InputMediaPhoto(media=media, caption=want.cap, parse_mode=want.mode),
+                    reply_markup=want.markup,
+                )
+                _remember(want.key, sent)
+            except TelegramBadRequest as exc:
+                if "not modified" not in str(exc):
+                    log.warning("screen picture rejected", extra={"screen": want.visual})
+                    if "not found" in str(exc) or "can't be edited" in str(exc):
+                        break
+            except Exception:
+                log.warning("screen picture failed", exc_info=True)
+                break
+            finally:
+                if isinstance(media, BufferedInputFile):
+                    media.data = b""
+            log.info(
+                "screen picture",
+                extra={
+                    "screen": want.visual,
+                    "cached": isinstance(media, str),
+                    "duration_ms": round((time.perf_counter() - started) * 1000),
+                },
+            )
+            if _PENDING.get(mk) is want:
+                break
+    finally:
+        _PENDING.pop(mk, None)
+        _WORKERS.pop(mk, None)
+
+
+def _queue(bot, chat_id: int, message_id: int, want: _Want) -> None:
+    mk = (chat_id, message_id)
+    _PENDING[mk] = want
+    if mk not in _WORKERS:
+        _WORKERS[mk] = asyncio.create_task(
+            _picture(bot, chat_id, message_id), name="screen-picture"
+        )
+
+
+async def _caption_first(message: Message, want: _Want) -> bool:
+    """Step one of a screen: the new text and buttons on the open picture at once. False when
+    that did not work (the caller sends the screen the usual way)."""
+    started = time.perf_counter()
+    try:
+        await message.edit_caption(caption=want.cap, parse_mode=want.mode, reply_markup=want.markup)
+    except TelegramBadRequest as exc:
+        if "not modified" not in str(exc):
+            return False
+    _queue(message.bot, message.chat.id, message.message_id, want)
+    log.info(
+        "screen shown",
+        extra={
+            "screen": want.visual,
+            "cached": False,
+            "render_ms": 0,
+            "send_ms": round((time.perf_counter() - started) * 1000),
+        },
+    )
+    return True
+
+
 async def show(target, text, markup=None, *, visual="screen", cards=None):
     message = target.message if isinstance(target, CallbackQuery) else target
     if not isinstance(message, Message):
@@ -51,6 +154,13 @@ async def show(target, text, markup=None, *, visual="screen", cards=None):
         edit = False
     key = screen_key(text, visual, cards) if visual else None
     media = _FILE_IDS.get(key) if key else None
+    if key and edit and message.photo and message.bot is not None:
+        mk = (message.chat.id, message.message_id)
+        # a new picture, or one is still uploading for this message: text and buttons first
+        if media is None or mk in _WORKERS:
+            cap, mode = rich_caption(text)
+            if await _caption_first(message, _Want(key, text, visual, cards, cap, mode, markup)):
+                return message
     if media is None and visual:
         data = await render(text, visual, cards)
         media = BufferedInputFile(data, filename="nhl-revival.jpg") if data else None

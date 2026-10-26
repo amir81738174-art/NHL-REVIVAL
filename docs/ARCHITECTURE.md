@@ -304,3 +304,10 @@ tickets are counted from the matches played since. `contest.finish` runs in the 
 tick: after the end an `app_settings` marker makes the draw happen once, winners are drawn by
 tickets without repeats (`random.SystemRandom`), each gets the prize card under the grant
 `contest:<code>:win` and a `contest_win` notice. No table of its own.
+
+## Screen sending
+
+A screen edit goes out in two steps (`bot/presentation.py`): the caption and the buttons at
+once (`edit_caption`), then the picture from a per-message queue (`_picture`) that uploads only
+the latest wanted screen of that message, so a slow Telegram upload never lands over a newer one.
+A picture Telegram already has (file_id cache) is still sent in one step.
