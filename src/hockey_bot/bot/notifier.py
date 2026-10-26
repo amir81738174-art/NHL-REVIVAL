@@ -152,8 +152,8 @@ class TelegramNotifier:
             await session.execute(update(Match).where(Match.id == match.id).values({column: None}))
 
     async def _render(self, match: Match, side: Side, text: str, markup) -> None:
-        """The board in two steps (bot/presentation.py): text and buttons at once, the picture
-        from the per-message queue; a new board goes out with the theme's frame."""
+        """The board in two steps (bot/presentation.py): the loading screen with the new text and
+        buttons at once, the picture from the per-message queue; a new board goes out the same."""
         from hockey_bot.bot import presentation
 
         chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
@@ -164,20 +164,9 @@ class TelegramNotifier:
         )
         if message_id is not None:
             try:
-                await self._call(
-                    lambda: self.bot.edit_message_caption(
-                        chat_id=chat_id,
-                        message_id=message_id,
-                        caption=cap,
-                        parse_mode=mode,
-                        reply_markup=markup,
-                    )
-                )
-                presentation._queue(self.bot, chat_id, message_id, want)
-                return
-            except TelegramBadRequest as exc:
-                if "not modified" in str(exc):
-                    presentation._queue(self.bot, chat_id, message_id, want)
+                if await self._call(
+                    lambda: presentation.loading(self.bot, chat_id, message_id, want)
+                ):
                     return
                 log.warning("edit failed, sending new board", extra={"match_id": match.id})
             except TelegramForbiddenError:

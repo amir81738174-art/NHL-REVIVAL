@@ -1,10 +1,11 @@
 """Telegram screens: native buttons, disposable in-memory image uploads.
 
 A new picture is the slow part: Telegram takes 0.4 s to 17 s to take an upload, a known
-picture (its file_id) about 0.2 s. So a screen goes out in two steps: the caption and the buttons
-at once (the caption already holds the whole text), then the picture from a per-message queue
-(`_picture`). The queue uploads only the latest screen wanted for that message, so a slow upload
-never lands over a newer screen, and the player can press on meanwhile.
+picture (its file_id) about 0.2 s. So a screen goes out in two steps: at once the loading screen
+(«Загружаю экран», a known picture per theme) with the new caption and buttons (the caption
+already holds the whole text), then the screen's picture from a per-message queue (`_picture`).
+The queue uploads only the latest screen wanted for that message, so a slow upload never lands
+over a newer screen, and the player can press on meanwhile.
 """
 
 from __future__ import annotations
@@ -64,7 +65,7 @@ _WORKERS: dict[tuple[int, int], asyncio.Task] = {}
 # theme -> file_id of its plain frame: a new screen message goes out with it at once. Kept in
 # AppSetting «screen:frames» (file_ids never expire), so the frame is uploaded once per theme.
 _FRAMES: dict[str, str] = {}
-FRAMES_KEY = "screen:frames"
+FRAMES_KEY = "screen:frames:v2"  # v2: the loading screen instead of a plain frame
 _store = None  # session factory, set by configure()
 
 
@@ -205,16 +206,37 @@ def _queue(bot, chat_id: int, message_id: int, want: _Want) -> None:
         )
 
 
-async def _caption_first(message: Message, want: _Want) -> bool:
-    """Step one of a screen: the new text and buttons on the open picture at once. False when
-    that did not work (the caller sends the screen the usual way)."""
-    started = time.perf_counter()
+async def loading(bot, chat_id: int, message_id: int, want: _Want) -> bool:
+    """Step one of a screen on an open message: the loading screen (a picture Telegram already
+    has) with the new text and buttons, then the screen's own picture from the queue. False when
+    the message cannot be edited (the caller sends the screen another way)."""
+    code = theme() or ""
+    frame = _FRAMES.get(code)
+    media = frame or BufferedInputFile(await asyncio.to_thread(placeholder), filename="frame.jpg")
     try:
-        await message.edit_caption(caption=want.cap, parse_mode=want.mode, reply_markup=want.markup)
+        sent = await bot.edit_message_media(
+            chat_id=chat_id,
+            message_id=message_id,
+            media=InputMediaPhoto(media=media, caption=want.cap, parse_mode=want.mode),
+            reply_markup=want.markup,
+        )
     except TelegramBadRequest as exc:
         if "not modified" not in str(exc):
+            if frame and "file" in str(exc).lower():
+                _FRAMES.pop(code, None)
             return False
-    _queue(message.bot, message.chat.id, message.message_id, want)
+        sent = None
+    if frame is None and isinstance(sent, Message) and sent.photo:
+        _FRAMES[code] = sent.photo[-1].file_id
+        asyncio.create_task(_save_frames())
+    _queue(bot, chat_id, message_id, want)
+    return True
+
+
+async def _caption_first(message: Message, want: _Want) -> bool:
+    started = time.perf_counter()
+    if not await loading(message.bot, message.chat.id, message.message_id, want):
+        return False
     log.info(
         "screen shown",
         extra={
@@ -329,19 +351,8 @@ async def edit_screen(bot, chat_id: int, message_id: int, text, markup=None, *, 
     media = _FILE_IDS.get(key)
     cap, mode = rich_caption(text)
     if media is None or (chat_id, message_id) in _WORKERS:
-        try:
-            await bot.edit_message_caption(
-                chat_id=chat_id,
-                message_id=message_id,
-                caption=cap,
-                parse_mode=mode,
-                reply_markup=markup,
-            )
-        except TelegramBadRequest as exc:
-            if "not modified" not in str(exc):
-                return False
-        _queue(bot, chat_id, message_id, _Want(key, text, visual, cards, cap, mode, markup))
-        return True
+        want = _Want(key, text, visual, cards, cap, mode, markup)
+        return await loading(bot, chat_id, message_id, want)
     try:
         sent = await bot.edit_message_media(
             InputMediaPhoto(media=media, caption=cap, parse_mode=mode),

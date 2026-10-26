@@ -277,9 +277,31 @@ def encode(image: Image.Image, themed: bool = True) -> bytes:
 
 
 def placeholder() -> bytes:
-    """A plain frame of the current theme: the first picture of a new screen message while its
-    own picture uploads (bot/presentation.py)."""
-    return encode(Image.new("RGB", (WIDTH, 480), BG))
+    """The loading screen of the current theme: shown with the new text and buttons while the
+    screen's own picture uploads (bot/presentation.py), so the player sees why he waits."""
+    image = Image.new("RGB", (WIDTH, 480), BG)
+    draw = ImageDraw.Draw(image)
+    eyebrow(draw, (PAD, 70), "FACEOFF")
+    label(draw, (PAD, 196), "Загружаю экран", 64, INK, weight="bold", anchor="lm")
+    label(
+        draw,
+        (PAD, 262),
+        "Текст и кнопки ниже уже новые — можно жать дальше.",
+        30,
+        SECONDARY,
+        anchor="lm",
+    )
+    # a puck sliding along a progress line
+    y = 360
+    draw.rounded_rectangle((PAD, y - 4, WIDTH - PAD, y + 4), 4, fill=LINE)
+    done = PAD + (WIDTH - 2 * PAD) * 0.62
+    draw.rounded_rectangle((PAD, y - 4, done, y + 4), 4, fill=INK)
+    draw.ellipse((done - 22, y - 22, done + 22, y + 22), fill=INK)
+    draw.ellipse((done - 14, y - 14, done + 14, y + 14), fill=SURFACE)
+    for i in range(3):  # three dots: «loading»
+        x = PAD + 6 + i * 26
+        draw.ellipse((x - 6, 420 - 6, x + 6, 420 + 6), fill=INK if i < 2 else STRONG_LINE)
+    return encode(image)
 
 
 def _lines(text: str) -> list[str]:

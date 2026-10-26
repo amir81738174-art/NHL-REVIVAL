@@ -155,28 +155,27 @@ async def _drain_pictures():
         await asyncio.sleep(0)
 
 
-async def test_notifier_edits_same_board_text_first_then_picture(monkeypatch):
+async def test_notifier_board_loading_first_then_picture(monkeypatch):
     order = []
 
-    async def caption(**kwargs):
-        order.append(("caption", kwargs["message_id"]))
-        return True
-
     async def media(**kwargs):
-        order.append(("picture", kwargs["message_id"], kwargs["media"].media.data))
+        photo = kwargs["media"].media
+        order.append("loading" if photo == "loading-id" else photo)
         assert kwargs["reply_markup"].inline_keyboard
         return True
 
-    bot = SimpleNamespace(edit_message_caption=caption, edit_message_media=media)
+    bot = SimpleNamespace(edit_message_media=media)
     notifier = TelegramNotifier(bot, None)
+    monkeypatch.setattr(presentation, "_FRAMES", {"": "loading-id"})
     monkeypatch.setattr(presentation, "render", AsyncMock(return_value=b"jpeg"))
     match = SimpleNamespace(
         home_chat_id=123, away_chat_id=456, home_message_id=12, away_message_id=13
     )
     await notifier._render(match, Side.HOME, "Матч #1\nВыберите тактику", keyboards.tactics(1, 1))
-    assert order == [("caption", 12)]  # the player sees the new text and buttons at once
+    assert order == ["loading"]  # the player sees the new text and buttons at once
     await _drain_pictures()
-    assert order[1] == ("picture", 12, b"jpeg")
+    assert order[0] == "loading" and order[1].filename and order[1].data == b""  # then the picture
+    assert len(order) == 2
 
 
 def test_caption_non_bmp_title_stays_within_telegram_limit():
@@ -203,20 +202,22 @@ async def test_render_failure_keeps_navigation(monkeypatch):
 async def test_board_picture_waits_out_flood_control(monkeypatch):
     from aiogram.exceptions import TelegramRetryAfter
 
-    calls = []
+    uploads = []
 
     async def media(**kwargs):
-        calls.append(kwargs["media"].media)
-        if len(calls) == 1:
+        photo = kwargs["media"].media
+        if photo == "loading-id":
+            return True
+        uploads.append(photo)
+        if len(uploads) == 1:
             raise TelegramRetryAfter(
                 method=EditMessageMedia(**kwargs), message="wait", retry_after=1
             )
         return True
 
-    bot = SimpleNamespace(
-        edit_message_caption=AsyncMock(return_value=True), edit_message_media=media
-    )
+    bot = SimpleNamespace(edit_message_media=media)
     notifier = TelegramNotifier(bot, None)
+    monkeypatch.setattr(presentation, "_FRAMES", {"": "loading-id"})
     monkeypatch.setattr(presentation, "render", AsyncMock(return_value=b"jpeg"))
     monkeypatch.setattr(presentation.asyncio, "sleep", AsyncMock())
     match = SimpleNamespace(
@@ -224,7 +225,7 @@ async def test_board_picture_waits_out_flood_control(monkeypatch):
     )
     await notifier._render(match, Side.HOME, "Матч #1", None)
     await presentation._WORKERS[(123, 12)]
-    assert len(calls) == 2 and all(c.data == b"" for c in calls)
+    assert len(uploads) == 2 and all(u.data == b"" for u in uploads)  # retried, then released
 
 
 def test_match_render_uses_large_score_and_adapts_names():
@@ -244,14 +245,13 @@ def test_collection_render_page_sizes(count):
         assert 320 <= image.height < 2000
 
 
-async def test_caption_and_buttons_go_first_then_only_the_latest_picture(monkeypatch):
+async def test_loading_screen_first_then_only_the_latest_picture(monkeypatch):
     import asyncio
-
-    from aiogram.methods import EditMessageCaption
 
     bot = Bot("123456:TEST")
     gate = asyncio.Event()
     methods = []
+    monkeypatch.setattr(presentation, "_FRAMES", {"": "loading-id"})
 
     async def slow_render(text, visual, cards):
         await gate.wait()  # the upload side is slow
@@ -260,24 +260,24 @@ async def test_caption_and_buttons_go_first_then_only_the_latest_picture(monkeyp
     monkeypatch.setattr(presentation, "render", slow_render)
 
     async def request(bot, method, **kw):
-        if isinstance(method, EditMessageCaption):
-            methods.append(("caption", method.caption))
-        elif isinstance(method, EditMessageMedia):
-            methods.append(("picture", method.media.caption))
+        if isinstance(method, EditMessageMedia):
+            photo = method.media.media
+            what = "loading" if photo == "loading-id" else photo.data.decode()
+            methods.append((what, method.media.caption))
         return True
 
     monkeypatch.setattr(bot.session, "make_request", request)
     shown = await presentation.show(
         target(bot, photo=True), "Магазин", keyboards.back_to_menu(), visual="shop"
     )
-    assert shown is not None and methods == [("caption", "Магазин")]  # at once, no upload yet
+    # at once: the loading screen with the new text and buttons, no upload yet
+    assert shown is not None and methods == [("loading", "Магазин")]
     await presentation.show(target(bot, photo=True), "Состав", visual="lineup")  # pressed on
-    assert methods[-1] == ("caption", "Состав")
+    assert methods[-1] == ("loading", "Состав")
     gate.set()
-    while presentation._WORKERS:
-        await asyncio.sleep(0)
+    await _drain_pictures()
     # the first screen's picture was never uploaded over the newer one
-    assert [m for m in methods if m[0] == "picture"] == [("picture", "Состав")]
+    assert [m for m in methods if m[0] != "loading"] == [("Состав", "Состав")]
     await bot.session.close()
 
 
