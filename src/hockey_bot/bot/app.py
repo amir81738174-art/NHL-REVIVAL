@@ -72,9 +72,11 @@ COMMANDS = [
 
 
 def create_bot(token: str, session=None) -> Bot:
-    return Bot(
-        token=token, session=session, default=DefaultBotProperties(parse_mode=ParseMode.HTML)
-    )
+    from hockey_bot.bot.middlewares import AnswerInBackground
+
+    bot = Bot(token=token, session=session, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    bot.session.middleware(AnswerInBackground())
+    return bot
 
 
 def fallback_router() -> Router:

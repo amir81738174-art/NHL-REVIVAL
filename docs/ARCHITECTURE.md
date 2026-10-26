@@ -310,4 +310,8 @@ tickets without repeats (`random.SystemRandom`), each gets the prize card under 
 A screen edit goes out in two steps (`bot/presentation.py`): the caption and the buttons at
 once (`edit_caption`), then the picture from a per-message queue (`_picture`) that uploads only
 the latest wanted screen of that message, so a slow Telegram upload never lands over a newer one.
-A picture Telegram already has (file_id cache) is still sent in one step.
+A picture Telegram already has (file_id cache) is still sent in one step. A new screen message
+(`presentation.send_fast`, also the match board) goes out with the theme's plain frame (file_id in
+AppSetting `screen:frames`, uploaded once per theme) and gets its picture from the same queue.
+Callback answers go through the Bot API request middleware `AnswerInBackground`: a handler never
+waits for them.

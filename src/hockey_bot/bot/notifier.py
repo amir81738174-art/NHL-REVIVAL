@@ -17,12 +17,11 @@ from aiogram.exceptions import (
     TelegramForbiddenError,
     TelegramRetryAfter,
 )
-from aiogram.types import BufferedInputFile, InputMediaPhoto
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards, texts
-from hockey_bot.bot.rendering import render, rich_caption
+from hockey_bot.bot.rendering import rich_caption
 from hockey_bot.db.models import Match, User
 from hockey_bot.game.matches import SHOWN_EVENTS, decisions_for, visible_events
 from hockey_bot.sim.types import Side
@@ -153,78 +152,50 @@ class TelegramNotifier:
             await session.execute(update(Match).where(Match.id == match.id).values({column: None}))
 
     async def _render(self, match: Match, side: Side, text: str, markup) -> None:
+        """The board in two steps (bot/presentation.py): text and buttons at once, the picture
+        from the per-message queue; a new board goes out with the theme's frame."""
+        from hockey_bot.bot import presentation
+
         chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
         message_id = match.home_message_id if side is Side.HOME else match.away_message_id
-        data = await render(text, "match")
         cap, mode = rich_caption(text)
-        upload = BufferedInputFile(data, filename="match.jpg") if data else None
+        want = presentation._Want(
+            presentation.screen_key(text, "match", None), text, "match", None, cap, mode, markup
+        )
+        if message_id is not None:
+            try:
+                await self._call(
+                    lambda: self.bot.edit_message_caption(
+                        chat_id=chat_id,
+                        message_id=message_id,
+                        caption=cap,
+                        parse_mode=mode,
+                        reply_markup=markup,
+                    )
+                )
+                presentation._queue(self.bot, chat_id, message_id, want)
+                return
+            except TelegramBadRequest as exc:
+                if "not modified" in str(exc):
+                    presentation._queue(self.bot, chat_id, message_id, want)
+                    return
+                log.warning("edit failed, sending new board", extra={"match_id": match.id})
+            except TelegramForbiddenError:
+                return
         try:
-            if message_id is not None:
-                try:
-                    if upload:
-                        await self._call(
-                            lambda: self.bot.edit_message_media(
-                                chat_id=chat_id,
-                                message_id=message_id,
-                                media=InputMediaPhoto(media=upload, caption=cap, parse_mode=mode),
-                                reply_markup=markup,
-                            )
-                        )
-                    else:
-                        try:
-                            await self._call(
-                                lambda: self.bot.edit_message_caption(
-                                    chat_id=chat_id,
-                                    message_id=message_id,
-                                    caption=cap,
-                                    parse_mode=mode,
-                                    reply_markup=markup,
-                                )
-                            )
-                        except TelegramBadRequest:
-                            await self._call(
-                                lambda: self.bot.edit_message_text(
-                                    text=text,
-                                    chat_id=chat_id,
-                                    message_id=message_id,
-                                    reply_markup=markup,
-                                )
-                            )
-                    return
-                except TelegramBadRequest as exc:
-                    if "not modified" in str(exc):
-                        return
-                    log.warning("edit failed, sending new board", extra={"match_id": match.id})
-                except TelegramForbiddenError:
-                    return
-            sent = None
-            if upload:
-                try:
-                    sent = await self._call(
-                        lambda: self.bot.send_photo(
-                            chat_id,
-                            upload,
-                            caption=cap,
-                            parse_mode=mode,
-                            reply_markup=markup,
-                        )
-                    )
-                except TelegramBadRequest:
-                    log.warning("board photo rejected; using text")
-                except TelegramForbiddenError:
-                    return
-            if sent is None:
-                sent = await self._safe_send(chat_id, text, markup)
-            if sent is not None:
-                column = "home_message_id" if side is Side.HOME else "away_message_id"
-                async with self.session_factory() as session, session.begin():
-                    await session.execute(
-                        update(Match).where(Match.id == match.id).values({column: sent.message_id})
-                    )
-        finally:
-            if upload:
-                upload.data = b""
-            data = None
+            sent = await self._call(
+                lambda: presentation.send_fast(self.bot, chat_id, text, markup, "match")
+            )
+        except TelegramForbiddenError:
+            return
+        if sent is None:
+            sent = await self._safe_send(chat_id, text, markup)
+        if sent is not None:
+            column = "home_message_id" if side is Side.HOME else "away_message_id"
+            async with self.session_factory() as session, session.begin():
+                await session.execute(
+                    update(Match).where(Match.id == match.id).values({column: sent.message_id})
+                )
 
     async def _safe_send(self, chat_id: int, text: str, markup, silent: bool = False):
         try:

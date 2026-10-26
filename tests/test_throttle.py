@@ -50,3 +50,25 @@ async def test_second_press_while_loading_is_answered_and_not_handled():
 
     await mw(fast, press(1, answers), {})  # after it finished, presses work again
     assert handled == [1, 2, 1]
+
+
+async def test_callback_answer_does_not_hold_the_handler():
+    from aiogram.methods import AnswerCallbackQuery, SendMessage
+
+    from hockey_bot.bot.middlewares import AnswerInBackground
+
+    mw = AnswerInBackground()
+    release = asyncio.Event()
+    done: list[str] = []
+
+    async def slow_request(bot, method):
+        await release.wait()
+        done.append(type(method).__name__)
+        return "ok"
+
+    assert await mw(slow_request, None, AnswerCallbackQuery(callback_query_id="1")) is True
+    assert done == []  # the handler went on before Telegram answered
+    release.set()
+    assert await mw(slow_request, None, SendMessage(chat_id=1, text="x")) == "ok"
+    await asyncio.sleep(0)
+    assert sorted(done) == ["AnswerCallbackQuery", "SendMessage"]

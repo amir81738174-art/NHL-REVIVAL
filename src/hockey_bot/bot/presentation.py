@@ -16,10 +16,10 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.types import BufferedInputFile, CallbackQuery, InputMediaPhoto, Message
 
-from hockey_bot.bot.rendering import render, rich_caption, theme
+from hockey_bot.bot.rendering import placeholder, render, rich_caption, theme
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +61,88 @@ class _Want:
 
 _PENDING: dict[tuple[int, int], _Want] = {}  # message -> the latest screen its picture shows
 _WORKERS: dict[tuple[int, int], asyncio.Task] = {}
+# theme -> file_id of its plain frame: a new screen message goes out with it at once. Kept in
+# AppSetting «screen:frames» (file_ids never expire), so the frame is uploaded once per theme.
+_FRAMES: dict[str, str] = {}
+FRAMES_KEY = "screen:frames"
+_store = None  # session factory, set by configure()
+
+
+async def configure(session_factory) -> None:
+    """Load the known frames at start; new ones are saved when learned."""
+    global _store
+    from hockey_bot.db.models import AppSetting
+
+    _store = session_factory
+    try:
+        async with session_factory() as session:
+            row = await session.get(AppSetting, FRAMES_KEY)
+        _FRAMES.update((row.value or {}) if row is not None else {})
+    except Exception:
+        log.warning("screen frames not loaded", exc_info=True)
+
+
+async def _save_frames() -> None:
+    if _store is None:
+        return
+    from sqlalchemy.dialects.postgresql import insert
+
+    from hockey_bot.db.models import AppSetting
+
+    try:
+        async with _store() as session, session.begin():
+            stmt = insert(AppSetting).values(key=FRAMES_KEY, value=dict(_FRAMES))
+            await session.execute(
+                stmt.on_conflict_do_update(
+                    index_elements=[AppSetting.key], set_={"value": stmt.excluded.value}
+                )
+            )
+    except Exception:
+        log.warning("screen frames not saved", exc_info=True)
+
+
+async def send_fast(bot, chat_id: int, text: str, markup, visual: str, cards=None, *, silent=False):
+    """A new screen message in two steps: the theme's frame with the caption and the buttons at
+    once, the picture from the queue. Returns the message, or None when Telegram refused it."""
+    started = time.perf_counter()
+    code = theme() or ""
+    frame = _FRAMES.get(code)
+    media = frame or BufferedInputFile(await asyncio.to_thread(placeholder), filename="frame.jpg")
+    cap, mode = rich_caption(text)
+    try:
+        sent = await bot.send_photo(
+            chat_id,
+            media,
+            caption=cap,
+            parse_mode=mode,
+            reply_markup=markup,
+            disable_notification=silent,
+        )
+    except TelegramBadRequest:
+        if frame:
+            _FRAMES.pop(code, None)
+        return None
+    if not isinstance(sent, Message):
+        return None
+    if frame is None and sent.photo:
+        _FRAMES[code] = sent.photo[-1].file_id
+        asyncio.create_task(_save_frames())
+    _queue(
+        bot,
+        chat_id,
+        sent.message_id,
+        _Want(screen_key(text, visual, cards), text, visual, cards, cap, mode, markup),
+    )
+    log.info(
+        "screen shown",
+        extra={
+            "screen": visual,
+            "cached": frame is not None,
+            "render_ms": 0,
+            "send_ms": round((time.perf_counter() - started) * 1000),
+        },
+    )
+    return sent
 
 
 async def _picture(bot, chat_id: int, message_id: int) -> None:
@@ -85,6 +167,9 @@ async def _picture(bot, chat_id: int, message_id: int) -> None:
                     reply_markup=want.markup,
                 )
                 _remember(want.key, sent)
+            except TelegramRetryAfter as exc:  # flood control: wait, then the latest screen
+                await asyncio.sleep(exc.retry_after)
+                continue
             except TelegramBadRequest as exc:
                 if "not modified" not in str(exc):
                     log.warning("screen picture rejected", extra={"screen": want.visual})
@@ -142,6 +227,13 @@ async def _caption_first(message: Message, want: _Want) -> bool:
     return True
 
 
+async def _drop(message: Message) -> None:
+    try:
+        await message.delete()
+    except Exception:
+        pass  # an old/removed message does not prevent navigation
+
+
 async def show(target, text, markup=None, *, visual="screen", cards=None):
     message = target.message if isinstance(target, CallbackQuery) else target
     if not isinstance(message, Message):
@@ -161,6 +253,13 @@ async def show(target, text, markup=None, *, visual="screen", cards=None):
             cap, mode = rich_caption(text)
             if await _caption_first(message, _Want(key, text, visual, cards, cap, mode, markup)):
                 return message
+    if key and media is None and message.bot is not None and not (edit and message.photo):
+        # a new message (or the open one is text): a frame with the text at once
+        sent = await send_fast(message.bot, message.chat.id, text, markup, visual, cards)
+        if sent is not None:
+            if edit:  # the old text screen goes away, like the slow path did
+                asyncio.create_task(_drop(message))
+            return sent
     if media is None and visual:
         data = await render(text, visual, cards)
         media = BufferedInputFile(data, filename="nhl-revival.jpg") if data else None
@@ -228,12 +327,21 @@ async def edit_screen(bot, chat_id: int, message_id: int, text, markup=None, *, 
     partner just changed). Returns False when that message cannot be edited any more."""
     key = screen_key(text, visual, cards)
     media = _FILE_IDS.get(key)
-    if media is None:
-        data = await render(text, visual, cards)
-        if not data:
-            return False
-        media = BufferedInputFile(data, filename="nhl-revival.jpg")
     cap, mode = rich_caption(text)
+    if media is None or (chat_id, message_id) in _WORKERS:
+        try:
+            await bot.edit_message_caption(
+                chat_id=chat_id,
+                message_id=message_id,
+                caption=cap,
+                parse_mode=mode,
+                reply_markup=markup,
+            )
+        except TelegramBadRequest as exc:
+            if "not modified" not in str(exc):
+                return False
+        _queue(bot, chat_id, message_id, _Want(key, text, visual, cards, cap, mode, markup))
+        return True
     try:
         sent = await bot.edit_message_media(
             InputMediaPhoto(media=media, caption=cap, parse_mode=mode),

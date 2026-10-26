@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 from aiogram import BaseMiddleware
+from aiogram.client.session.middlewares.base import BaseRequestMiddleware
+from aiogram.methods import AnswerCallbackQuery
 from aiogram.types import CallbackQuery, Message, TelegramObject
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -181,3 +184,27 @@ class LaunchGate(BaseMiddleware):
             await event.answer(f"Старт через {launch_left(self.launch_at, now)}")
         await show(event, text, keyboards.launch(), visual="launch")
         return None
+
+
+class AnswerInBackground(BaseRequestMiddleware):
+    """Bot API middleware: a callback answer (the end of the button's loading spinner, a toast)
+    goes out without the handler waiting for it. It took about 200 ms of every press before the
+    screen could even start; nothing reads its result."""
+
+    def __init__(self) -> None:
+        self._tasks: set[asyncio.Task] = set()
+
+    async def __call__(self, make_request, bot, method):
+        if not isinstance(method, AnswerCallbackQuery):
+            return await make_request(bot, method)
+        task = asyncio.create_task(self._answer(make_request, bot, method))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return True
+
+    @staticmethod
+    async def _answer(make_request, bot, method) -> None:
+        try:
+            await make_request(bot, method)
+        except Exception:
+            log.info("callback answer failed", exc_info=True)

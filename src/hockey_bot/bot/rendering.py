@@ -276,6 +276,12 @@ def encode(image: Image.Image, themed: bool = True) -> bytes:
         image.close()
 
 
+def placeholder() -> bytes:
+    """A plain frame of the current theme: the first picture of a new screen message while its
+    own picture uploads (bot/presentation.py)."""
+    return encode(Image.new("RGB", (WIDTH, 480), BG))
+
+
 def _lines(text: str) -> list[str]:
     return [clean(line) for line in plain(text).splitlines()]
 

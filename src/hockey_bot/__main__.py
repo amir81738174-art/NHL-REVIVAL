@@ -60,6 +60,9 @@ async def run() -> None:
     try:
         me = await bot.get_me()
         dp, runner, _ = build_dispatcher(bot, settings, sf, me.username or "")
+        from hockey_bot.bot import presentation
+
+        await presentation.configure(sf)
         await bot.set_my_commands(COMMANDS)
         await bot.delete_webhook(drop_pending_updates=False)
 

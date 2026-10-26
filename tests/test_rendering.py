@@ -148,20 +148,35 @@ async def test_photo_to_text_and_preserved_match_board(monkeypatch):
     await bot.session.close()
 
 
-async def test_notifier_edits_same_board_and_releases_upload(monkeypatch):
-    bot = SimpleNamespace(edit_message_media=AsyncMock(return_value=True))
-    notifier = TelegramNotifier(bot, None)
-    from hockey_bot.bot import notifier as module
+async def _drain_pictures():
+    import asyncio
 
-    monkeypatch.setattr(module, "render", AsyncMock(return_value=b"jpeg"))
+    while presentation._WORKERS:
+        await asyncio.sleep(0)
+
+
+async def test_notifier_edits_same_board_text_first_then_picture(monkeypatch):
+    order = []
+
+    async def caption(**kwargs):
+        order.append(("caption", kwargs["message_id"]))
+        return True
+
+    async def media(**kwargs):
+        order.append(("picture", kwargs["message_id"], kwargs["media"].media.data))
+        assert kwargs["reply_markup"].inline_keyboard
+        return True
+
+    bot = SimpleNamespace(edit_message_caption=caption, edit_message_media=media)
+    notifier = TelegramNotifier(bot, None)
+    monkeypatch.setattr(presentation, "render", AsyncMock(return_value=b"jpeg"))
     match = SimpleNamespace(
         home_chat_id=123, away_chat_id=456, home_message_id=12, away_message_id=13
     )
     await notifier._render(match, Side.HOME, "Матч #1\nВыберите тактику", keyboards.tactics(1, 1))
-    args = bot.edit_message_media.call_args.kwargs
-    assert args["message_id"] == 12
-    assert args["media"].media.data == b""
-    assert args["reply_markup"].inline_keyboard
+    assert order == [("caption", 12)]  # the player sees the new text and buttons at once
+    await _drain_pictures()
+    assert order[1] == ("picture", 12, b"jpeg")
 
 
 def test_caption_non_bmp_title_stays_within_telegram_limit():
@@ -185,32 +200,31 @@ async def test_render_failure_keeps_navigation(monkeypatch):
     await bot.session.close()
 
 
-async def test_notifier_retry_retains_upload_until_sent(monkeypatch):
+async def test_board_picture_waits_out_flood_control(monkeypatch):
     from aiogram.exceptions import TelegramRetryAfter
-
-    from hockey_bot.bot import notifier as module
 
     calls = []
 
-    async def edit(**kwargs):
-        upload = kwargs["media"].media
-        assert upload.data == b"jpeg"
-        calls.append(upload)
+    async def media(**kwargs):
+        calls.append(kwargs["media"].media)
         if len(calls) == 1:
             raise TelegramRetryAfter(
                 method=EditMessageMedia(**kwargs), message="wait", retry_after=1
             )
         return True
 
-    bot = SimpleNamespace(edit_message_media=edit)
+    bot = SimpleNamespace(
+        edit_message_caption=AsyncMock(return_value=True), edit_message_media=media
+    )
     notifier = TelegramNotifier(bot, None)
-    monkeypatch.setattr(module, "render", AsyncMock(return_value=b"jpeg"))
-    monkeypatch.setattr(module.asyncio, "sleep", AsyncMock())
+    monkeypatch.setattr(presentation, "render", AsyncMock(return_value=b"jpeg"))
+    monkeypatch.setattr(presentation.asyncio, "sleep", AsyncMock())
     match = SimpleNamespace(
         home_chat_id=123, away_chat_id=456, home_message_id=12, away_message_id=13
     )
     await notifier._render(match, Side.HOME, "Матч #1", None)
-    assert len(calls) == 2 and calls[0].data == b""
+    await presentation._WORKERS[(123, 12)]
+    assert len(calls) == 2 and all(c.data == b"" for c in calls)
 
 
 def test_match_render_uses_large_score_and_adapts_names():
@@ -264,4 +278,41 @@ async def test_caption_and_buttons_go_first_then_only_the_latest_picture(monkeyp
         await asyncio.sleep(0)
     # the first screen's picture was never uploaded over the newer one
     assert [m for m in methods if m[0] == "picture"] == [("picture", "Состав")]
+    await bot.session.close()
+
+
+async def test_new_screen_goes_out_with_the_frame_then_its_picture(monkeypatch):
+    from aiogram.methods import SendPhoto
+
+    bot = Bot("123456:TEST")
+    sent = []
+    monkeypatch.setattr(presentation, "render", AsyncMock(return_value=b"jpeg"))
+    monkeypatch.setattr(presentation, "_FRAMES", {})
+    monkeypatch.setattr(presentation, "_save_frames", AsyncMock())
+
+    async def request(bot, method, **kw):
+        if isinstance(method, SendPhoto):
+            frame = method.photo if isinstance(method.photo, str) else "upload"
+            sent.append(("frame", frame, method.caption))
+            return Message(
+                message_id=40 + len(sent),
+                date=datetime.now(UTC),
+                chat=Chat(id=123, type="private"),
+                photo=[{"file_id": "frame-id", "file_unique_id": "f", "width": 9, "height": 4}],
+            )
+        if isinstance(method, EditMessageMedia):
+            sent.append(("picture", method.message_id))
+        return True
+
+    monkeypatch.setattr(bot.session, "make_request", request)
+    first = await presentation.send_fast(bot, 123, "Меню", None, "menu")
+    await _drain_pictures()
+    second = await presentation.send_fast(bot, 123, "Магазин", None, "shop")
+    await _drain_pictures()
+    assert sent == [
+        ("frame", "upload", "Меню"),  # the first time the frame itself is uploaded
+        ("picture", first.message_id),
+        ("frame", "frame-id", "Магазин"),  # then it is a known file: no upload on the press
+        ("picture", second.message_id),
+    ]
     await bot.session.close()
