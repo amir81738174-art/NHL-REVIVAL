@@ -15955,6 +15955,330 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "totw:NHL_EDMONTON_DRAISAITL_W04",
+      "collection": "totw",
+      "league": "NHL",
+      "club": "EDMONTON",
+      "club_ru": "Эдмонтон Ойлерз",
+      "first_name": "LEON",
+      "last_name": "DRAISAITL",
+      "number": 29,
+      "position": "C",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 79,
+        "SHT": 79,
+        "PAS": 82,
+        "HND": 81,
+        "DEF": 75,
+        "PHY": 76
+      },
+      "has_photo": true,
+      "photo_key": "DRAISAITL",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:NHL_MINNESOTA_KAPRIZOV_W04",
+      "collection": "totw",
+      "league": "NHL",
+      "club": "MINNESOTA",
+      "club_ru": "Миннесота Уайлд",
+      "first_name": "KIRILL",
+      "last_name": "KAPRIZOV",
+      "number": 97,
+      "position": "LW",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 81,
+        "SHT": 81,
+        "PAS": 79,
+        "HND": 80,
+        "DEF": 72,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "KAPRIZOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:NHL_DALLAS_RANTANEN_W04",
+      "collection": "totw",
+      "league": "NHL",
+      "club": "DALLAS",
+      "club_ru": "Даллас Старз",
+      "first_name": "MIKKO",
+      "last_name": "RANTANEN",
+      "number": 96,
+      "position": "RW",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 80,
+        "SHT": 80,
+        "PAS": 78,
+        "HND": 79,
+        "DEF": 71,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "RANTANEN",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:NHL_NY_RANGERS_FOX_W04",
+      "collection": "totw",
+      "league": "NHL",
+      "club": "NY RANGERS",
+      "club_ru": "Нью-Йорк Рейнджерс",
+      "first_name": "ADAM",
+      "last_name": "FOX",
+      "number": 23,
+      "position": "D",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 76,
+        "SHT": 73,
+        "PAS": 78,
+        "HND": 75,
+        "DEF": 82,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "FOX",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:NHL_TORONTO_RIELLY_W04",
+      "collection": "totw",
+      "league": "NHL",
+      "club": "TORONTO",
+      "club_ru": "Торонто Мейпл Лифс",
+      "first_name": "MORGAN",
+      "last_name": "RIELLY",
+      "number": 44,
+      "position": "D",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 75,
+        "SHT": 72,
+        "PAS": 77,
+        "HND": 74,
+        "DEF": 81,
+        "PHY": 80
+      },
+      "has_photo": true,
+      "photo_key": "RIELLY",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:NHL_CALGARY_COOLEY_W04",
+      "collection": "totw",
+      "league": "NHL",
+      "club": "CALGARY",
+      "club_ru": "Калгари Флэймз",
+      "first_name": "DEVIN",
+      "last_name": "COOLEY",
+      "number": 1,
+      "position": "G",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 78,
+        "SHT": 77,
+        "PAS": 76,
+        "HND": 77,
+        "DEF": 75,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "COOLEY",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:KHL_SOCHI_GUSKOV_W04",
+      "collection": "totw",
+      "league": "KHL",
+      "club": "SOCHI",
+      "club_ru": "Сочи",
+      "first_name": "MATVEY",
+      "last_name": "GUSKOV",
+      "number": 77,
+      "position": "C",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 78,
+        "SHT": 78,
+        "PAS": 81,
+        "HND": 80,
+        "DEF": 74,
+        "PHY": 75
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:KHL_AMUR_ABRAMOV_W04",
+      "collection": "totw",
+      "league": "KHL",
+      "club": "AMUR",
+      "club_ru": "Амур",
+      "first_name": "VITALY",
+      "last_name": "ABRAMOV",
+      "number": 11,
+      "position": "LW",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 79,
+        "SHT": 79,
+        "PAS": 77,
+        "HND": 78,
+        "DEF": 70,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "ABRAMOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:KHL_AMUR_LIKHACHYOV_W04",
+      "collection": "totw",
+      "league": "KHL",
+      "club": "AMUR",
+      "club_ru": "Амур",
+      "first_name": "YAROSLAV",
+      "last_name": "LIKHACHYOV",
+      "number": 10,
+      "position": "RW",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 79,
+        "SHT": 79,
+        "PAS": 77,
+        "HND": 78,
+        "DEF": 70,
+        "PHY": 73
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:KHL_ADMIRAL_SULAK_W04",
+      "collection": "totw",
+      "league": "KHL",
+      "club": "ADMIRAL",
+      "club_ru": "Адмирал",
+      "first_name": "LIBOR",
+      "last_name": "SULAK",
+      "number": 73,
+      "position": "D",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 76,
+        "SHT": 73,
+        "PAS": 78,
+        "HND": 75,
+        "DEF": 82,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "SULAK",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:KHL_TRAKTOR_VYDRENKOV_W04",
+      "collection": "totw",
+      "league": "KHL",
+      "club": "TRAKTOR",
+      "club_ru": "Трактор",
+      "first_name": "IVAN",
+      "last_name": "VYDRENKOV",
+      "number": 84,
+      "position": "D",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 75,
+        "SHT": 72,
+        "PAS": 77,
+        "HND": 74,
+        "DEF": 81,
+        "PHY": 80
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totw:KHL_AVTOMOBILIST_ALIKIN_W04",
+      "collection": "totw",
+      "league": "KHL",
+      "club": "AVTOMOBILIST",
+      "club_ru": "Автомобилист",
+      "first_name": "EVGENY",
+      "last_name": "ALIKIN",
+      "number": 18,
+      "position": "G",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 79,
+        "SHT": 78,
+        "PAS": 77,
+        "HND": 78,
+        "DEF": 76,
+        "PHY": 79
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

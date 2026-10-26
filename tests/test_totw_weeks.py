@@ -13,7 +13,7 @@ from hockey_bot.paths import project_root
 KHL_W03 = ["C", "C", "D", "G", "LW", "RW"]  # the league's rookie of the week is a centre
 
 
-@pytest.mark.parametrize("suffix", ["_W02", "_W03"])
+@pytest.mark.parametrize("suffix", ["_W02", "_W03", "_W04"])
 def test_week_is_in_the_collection_with_images_and_known_clubs(suffix):
     cards = json.loads((project_root() / "data/catalog.json").read_text(encoding="utf-8"))["cards"]
     from hockey_bot.game import economy
@@ -29,7 +29,7 @@ def test_week_is_in_the_collection_with_images_and_known_clubs(suffix):
     clubs = {c["club"] for c in cards if c["collection"] == "default"}
     for c in week:
         assert c["club"] in clubs  # same spelling as the default cards: chemistry works
-        low = 76 if suffix == "_W03" else 75  # from Week 03 the ratings go up by one
+        low = 75 if suffix == "_W02" else 76  # from Week 03 the ratings go up by one
         assert low <= c["base_ovr"] <= low + 2
         for level in range(6):
             assert (project_root() / "data/season_cards" / asset_name(c["id"], level)).exists()

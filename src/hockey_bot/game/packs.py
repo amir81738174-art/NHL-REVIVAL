@@ -57,6 +57,7 @@ PACK_PRODUCTS = {
     "pick75": "pack_pick75_coins",
     "totw2": "pack_totw2_coins",
     "totw3": "pack_totw3_coins",
+    "totw4": "pack_totw4_coins",
 }
 SLOTS = ("LW", "C", "RW", "LD", "RD", "G")
 FALLBACK = ("Карта на выбор · до 70", 1, "default", 70)  # a fully collected collection
