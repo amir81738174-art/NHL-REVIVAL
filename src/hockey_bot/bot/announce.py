@@ -289,14 +289,14 @@ def _totw_lines(rows: list[tuple[str, str, str]]) -> str:
     )
 
 
-def _totw_tail() -> str:
+def _totw_tail(until: str = "25.10") -> str:
     from hockey_bot.bot.texts import icon
 
     return (
         "\n\n"
         + icon("shop", "🛒")
         + "Все шесть — уже в боте. Любую карту недели можно взять за 5000 монет, "
-        + "не больше двух, до 25.10 — @nhlplay_bot"
+        + f"не больше двух, до {until} — @nhlplay_bot"
     )
 
 
@@ -363,6 +363,58 @@ def totw3_nhl_text() -> str:
             ]
         )
         + _totw_tail()
+    )
+
+
+def totw4_khl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда недели КХЛ · Week 04</b> (19–25 октября)\n\n"
+        + _totw_lines(
+            [
+                (
+                    "G",
+                    "Евгений Аликин (Автомобилист) · 77",
+                    "лучший вратарь недели: 2 победы, 96,5% отражённых бросков",
+                ),
+                (
+                    "D",
+                    "Либор Шулак (Адмирал) · 77",
+                    "лучший защитник недели: 5 (1+4) очков, «+4»",
+                ),
+                (
+                    "C",
+                    "Матвей Гуськов (Сочи) · 77",
+                    "лучший нападающий недели: 5 (2+3) очков и две победные шайбы",
+                ),
+                ("RW", "Ярослав Лихачёв (Амур) · 76", "хет-трик «Барысу» (5:2)"),
+                ("LW", "Виталий Абрамов (Амур) · 76", "дубль «Адмиралу» (3:0)"),
+                ("D", "Иван Выдренков (Трактор) · 76", "гол в победе над «Ак Барсом» (3:1)"),
+            ]
+        )
+        + _totw_tail("01.11")
+    )
+
+
+def totw4_nhl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда недели НХЛ · Week 04</b> (19–25 октября)\n\n"
+        + _totw_lines(
+            [
+                ("LW", "Кирилл Капризов (Миннесота) · 78", "6 (3+3) очков, «+5»"),
+                ("C", "Леон Драйзайтль (Эдмонтон) · 78", "9 (6+3) очков за 3 матча"),
+                ("RW", "Микко Рантанен (Даллас) · 77", "6 (4+2) очков"),
+                ("D", "Адам Фокс (Рейнджерс) · 77", "7 передач"),
+                ("D", "Морган Райлли (Торонто) · 76", "5 передач, «+4»"),
+                ("G", "Девин Кули (Калгари) · 76", "2 победы из 2, 97,1% отражённых бросков"),
+            ]
+        )
+        + _totw_tail("01.11")
     )
 
 
@@ -557,6 +609,39 @@ POSTS: tuple[Post, ...] = (
         packs_back_text,
         lambda bot: [_button("Открыть паки", action="cpacks")],
         lambda bot: [_button("Открыть пак", url=f"https://t.me/{bot}")],
+    ),
+    # TOTW Week 04: the channel (KHL, then NHL a minute later), then every player
+    Post(
+        "totw4_khl",
+        "announce/totw_04_khl.jpg",
+        totw4_khl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totw4_nhl",
+        "announce/totw_04_nhl.jpg",
+        totw4_nhl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        after=("totw4_khl", 60),
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totw4_khl_dm",
+        "announce/totw_04_khl.jpg",
+        totw4_khl_text,
+        lambda bot: [_button("Взять карту недели", action="packs")],
+    ),
+    Post(
+        "totw4_nhl_dm",
+        "announce/totw_04_nhl.jpg",
+        totw4_nhl_text,
+        lambda bot: [_button("Взять карту недели", action="packs")],
+        after=("totw4_khl_dm", 60),
     ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(

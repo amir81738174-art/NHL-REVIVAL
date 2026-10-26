@@ -87,14 +87,15 @@ async def test_newcomers_do_not_get_old_posts(session_factory):
     assert old != newcomer
 
 
-async def test_totw_posts_go_to_the_channel_only(session_factory, monkeypatch):
+@pytest.mark.parametrize("week", ["totw3", "totw4"])
+async def test_totw_posts_go_to_the_channel_only(session_factory, monkeypatch, week):
     import re
 
     from hockey_bot.game import economy
 
     sf = session_factory
     await new_player(sf, 7530)
-    khl, nhl = (p for p in announce.POSTS if p.code in ("totw3_khl", "totw3_nhl"))
+    khl, nhl = (p for p in announce.POSTS if p.code in (f"{week}_khl", f"{week}_nhl"))
     for post in (khl, nhl):
         text = post.text()
         visible = re.sub(r"<[^>]+>", "", text)
@@ -116,10 +117,11 @@ async def test_totw_posts_go_to_the_channel_only(session_factory, monkeypatch):
     assert bot.sent == []  # once
 
 
-async def test_totw_posts_to_players_with_the_shop_button(session_factory, monkeypatch):
+@pytest.mark.parametrize("week", ["totw3", "totw4"])
+async def test_totw_posts_to_players_with_the_shop_button(session_factory, monkeypatch, week):
     sf = session_factory
     await new_player(sf, 7540)
-    khl, nhl = (p for p in announce.POSTS if p.code in ("totw3_khl_dm", "totw3_nhl_dm"))
+    khl, nhl = (p for p in announce.POSTS if p.code in (f"{week}_khl_dm", f"{week}_nhl_dm"))
     assert khl.public_buttons is None and nhl.public_buttons is None  # players only
     assert "packs" in khl.dm_buttons("nhlplay_bot")[0].callback_data
 
