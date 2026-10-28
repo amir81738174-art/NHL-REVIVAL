@@ -15,6 +15,7 @@ from typing import Protocol
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.config import Settings
+from hockey_bot.game import economy
 from hockey_bot.game.errlog import record_error
 from hockey_bot.game.matches import Timing, advance, due_match_ids, lock_match
 from hockey_bot.game.matchmaking import sweep_queue
@@ -51,6 +52,7 @@ class MatchRunner:
         self._task: asyncio.Task | None = None
         self._creators_at: datetime | None = None
         self._settled: str | None = None
+        self._staff_at: datetime | None = None
 
     def wake(self) -> None:
         self._wake.set()
@@ -137,6 +139,13 @@ class MatchRunner:
             from hockey_bot.game import contest
 
             await contest.finish(session, now)
+            if self._staff_at is None or now - self._staff_at >= timedelta(
+                minutes=economy.STAFF_GRANT_EVERY_MINUTES
+            ):
+                from hockey_bot.game import staff
+
+                await staff.grant_due(session)
+                self._staff_at = now
             month = creators.month_of(now)
             if self._settled != month:
                 await creators.settle_month(session, now)

@@ -39,6 +39,7 @@ COLLECTION_NAMES = {
     "hyper": "HYPER",
     "collab": "Collab",
     "live": "LIVE",
+    "staff": "Staff",
 }
 
 

@@ -698,6 +698,13 @@ def notice(
             f"{escape(str(p.get('card', '')))} — уже в коллекции. Эта карта есть только у вас: "
             "её нельзя выиграть, купить или обменять."
         )
+    if kind == "staff_card":
+        role = economy.STAFF_ROLES.get(str(p.get("role")), {}).get("title", "")
+        return (
+            icon("trophy", "🏆") + f"<b>Карта команды FACEOFF · {escape(role)}</b>\n\n"
+            f"{escape(str(p.get('card', '')))} — уже в коллекции. Её рейтинг идёт за самой сильной "
+            "картой игры, её нельзя купить, продать или обменять."
+        )
     if kind == "gw_won":
         return (
             icon("gift", "🎁") + f"<b>Вы выиграли в розыгрыше {handle(creator)}!</b>\n\n"

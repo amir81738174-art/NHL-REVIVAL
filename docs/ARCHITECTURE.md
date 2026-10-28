@@ -305,6 +305,22 @@ tick: after the end an `app_settings` marker makes the draw happen once, winners
 tickets without repeats (`random.SystemRandom`), each gets the prize card under the grant
 `contest:<code>:win` and a `contest_win` notice. No table of its own.
 
+## FACEOFF team cards
+
+`game/staff.py`, collection `staff` (trade-locked, never sold or in packs), listed in
+`economy.STAFF_CARDS` as template id -> (role, Telegram id). Roles are `economy.STAFF_ROLES`
+(Owner, Head Admin, Admin, Recruiter, Tester). The OVR is not set by hand: it is the best base
+OVR of every other collection in `data/catalog.json` minus the role's `below` (`staff.rating`;
+the Owner card is the maximum), the stats are the OVR plus the role's shape (`staff.stats`).
+`scripts/build_staff_cards.py` writes both into the catalog and renders the six levels with the
+Card Studio page in Chromium (`scripts/render_staff_cards.cjs`, template «Staff · Seraph», the
+role on the scroll, photos in `data/special_photos/`) into `data/season_cards/`; `rendered_ovr`
+marks what the pictures show. `tests/test_staff.py` fails when a stronger card joins the catalog
+without a rebuild, so every owner's card follows the top on the next deploy (the catalog sync
+updates `card_templates.base_ovr`). The runner's creators tick calls `staff.grant_due` every
+`STAFF_GRANT_EVERY_MINUTES`: an account with a bound Telegram id gets its card once
+(`grant_once("staff:<template>")`) at the role's level (Owner +5) and a `staff_card` notice.
+
 ## Screen sending
 
 A screen edit goes out in two steps (`bot/presentation.py`): the loading screen («Загружаю

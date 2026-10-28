@@ -268,6 +268,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "hyper",
     "collab",
     "live",
+    "staff",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -1200,3 +1201,24 @@ TRADE_COIN_STEPS = (100, 1000, 5000)  # buttons in the trade room
 # who may pay coins in a trade: no fresh accounts pouring their coins into a main one
 TRADE_COINS_MIN_MATCHES = 50
 TRADE_COINS_MIN_DAYS = 7
+
+# --- FACEOFF team cards (collection «staff», Card Studio «Staff · Seraph») -----------------------
+# A personal card of every team member: the player he chose, the role on a gold scroll. Its OVR
+# follows the strongest card of the game: the best base OVR of every other collection minus the
+# role's «below» (the Owner card is that maximum and comes fully upgraded). Stats are the OVR plus
+# the role's shape (SKT, SHT, PAS, HND, DEF, PHY). scripts/build_staff_cards.py writes base_ovr and
+# stats into data/catalog.json and renders the six levels; tests/test_staff.py fails when a stronger
+# card is added without running it. The card goes once to the account with that Telegram id
+# (staff.grant_due in the runner), cannot be traded or sold.
+STAFF_ROLES: dict[str, dict] = {
+    "owner": {"title": "OWNER", "below": 0, "level": 5, "shape": (2, 3, 1, 2, -3, -1)},
+    "head_admin": {"title": "HEAD ADMIN", "below": 3, "level": 0, "shape": (0, -1, 2, 0, 1, -2)},
+    "admin": {"title": "ADMIN", "below": 4, "level": 0, "shape": (-1, -4, -1, 0, 5, 3)},
+    "recruiter": {"title": "RECRUITER", "below": 5, "level": 0, "shape": (5, -2, 2, 0, -4, -4)},
+    "tester": {"title": "TESTER", "below": 5, "level": 0, "shape": (-2, 2, -1, 5, -3, -3)},
+}
+# template id -> (role, Telegram id of the member; None until known: nobody gets it yet)
+STAFF_CARDS: dict[str, tuple[str, int | None]] = {
+    "staff:NHL_COLORADO_88_NECAS": ("owner", None),
+}
+STAFF_GRANT_EVERY_MINUTES = 10
