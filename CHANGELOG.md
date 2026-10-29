@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Card Studio: collection DNA · REVIVAL, five looks in one layout — «DNA · Ice», «Blood», «Toxic», «Gold», «Ultraviolet»: glowing double helixes and a node network behind the player, the photo in one colour under a sci-fi HUD frame, the last name standing up the left edge in chrome letters, the line (FWD / DEF / GK) on the right.
 - FACEOFF team cards (collection Staff, design «Staff · Seraph», the role on a gold scroll): a personal card for every team member — Owner, Head Admin, Admin, Recruiter, Tester. The OVR follows the strongest card of the game by itself: Owner = the top (now 81, given fully upgraded, 86), Head Admin top − 3, Admin top − 4, Recruiter and Tester top − 5. The card arrives once to the member's Telegram account with a message; it cannot be traded or sold. First card: Owner — Martin Nečas.
 - Card Studio: template «Staff · Seraph» for the FACEOFF team cards: night indigo and gold, sacred geometry, circles and stars behind the player, the role on a gold scroll (field «Должность»).
 - Team of the Week · Week 04 (19–25.10), no player from an earlier week: NHL Kaprizov, Draisaitl, Rantanen, Fox, Rielly, Cooley (boxscores of all 48 games); KHL Abramov, Guskov, Likhachyov, Šulák, Vydrenkov, Alikin (the league's players of the week and the match reports), OVR 76–78. Shop promo moves to Week 04 (26.10–01.11, 5000 coins, at most 2 per player). Posts «Команда недели КХЛ / НХЛ · Week 04» (posters, premium emoji): the channel, then every player with «Взять карту недели».
