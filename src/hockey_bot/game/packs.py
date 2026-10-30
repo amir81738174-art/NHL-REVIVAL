@@ -48,6 +48,8 @@ COLLECTION_TITLES = {
     "hyper": "HYPER",
     "collab": "Collab",
     "live": "LIVE",
+    "staff": "Staff",
+    "halloween_king": "Король Хэллоуина",
 }
 PACK_PRODUCTS = {
     "standard": "pack_standard_coins",

@@ -268,6 +268,8 @@ TRADE_LOCKED_COLLECTIONS = (
     "hyper",
     "collab",
     "live",
+    "staff",
+    "halloween_king",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -1200,3 +1202,70 @@ TRADE_COIN_STEPS = (100, 1000, 5000)  # buttons in the trade room
 # who may pay coins in a trade: no fresh accounts pouring their coins into a main one
 TRADE_COINS_MIN_MATCHES = 50
 TRADE_COINS_MIN_DAYS = 7
+
+# --- FACEOFF team cards (collection «staff», Card Studio «Staff · Seraph») -----------------------
+# A personal card of every team member: the player he chose, the role on a gold scroll. Its OVR
+# follows the strongest card of the game: the best base OVR of every other collection minus the
+# role's «below» (the Owner card is that maximum and comes fully upgraded). Stats are the OVR plus
+# the role's shape (SKT, SHT, PAS, HND, DEF, PHY). scripts/build_staff_cards.py writes base_ovr and
+# stats into data/catalog.json and renders the six levels; tests/test_staff.py fails when a stronger
+# card is added without running it. The card goes once to the account with that Telegram id
+# (staff.grant_due in the runner), cannot be traded or sold.
+STAFF_ROLES: dict[str, dict] = {
+    "owner": {"title": "OWNER", "below": 0, "level": 5, "shape": (2, 3, 1, 2, -3, -1)},
+    "head_admin": {"title": "HEAD ADMIN", "below": 3, "level": 0, "shape": (0, -1, 2, 0, 1, -2)},
+    "admin": {"title": "ADMIN", "below": 4, "level": 0, "shape": (-1, -4, -1, 0, 5, 3)},
+    "recruiter": {"title": "RECRUITER", "below": 5, "level": 0, "shape": (5, -2, 2, 0, -4, -4)},
+    "tester": {"title": "TESTER", "below": 5, "level": 0, "shape": (-2, 2, -1, 5, -3, -3)},
+}
+# template id -> (role, Telegram id of the member; None until known: nobody gets it yet)
+STAFF_CARDS: dict[str, tuple[str, int | None]] = {
+    "staff:NHL_COLORADO_88_NECAS": ("owner", None),
+}
+STAFF_GRANT_EVERY_MINUTES = 10
+
+# --- «Trick or Treating» (31.10 MSK, one day, inside Halloween) ----------------------------------
+# Every player walks his own street of TRICK_DOORS houses. Knocks come from matches (people more
+# than bots). Behind a door (decided by the server from player, street and door, so pressing again
+# changes nothing): Treat — candies at once; Trick — a match against the street ghosts (no rating);
+# a surprise — a bag of candies and a pack. The last house is haunted: a stronger ghost team and a
+# big bag. After the last house a new street opens: stronger ghosts, more candies. Candies are the
+# day's race (event_points under TRICK_CODE); prizes are paid once after the end.
+TRICK_CODE = "trick_2026"
+TRICK_TITLE = "Trick or Treating"
+TRICK_START = "2026-10-30T21:00:00+00:00"  # 31.10 00:00 MSK
+TRICK_END = "2026-10-31T21:00:00+00:00"  # 01.11 00:00 MSK
+TRICK_POST_AT = "2026-10-30T16:00:00+00:00"  # 30.10 19:00 MSK: the post «завтра Trick or Treating»
+TRICK_REMIND_AT = "2026-10-31T08:30:00+00:00"  # 31.10 11:30 MSK: «в 12:00 первый ведьмин час»
+TRICK_START_KNOCKS = 3
+TRICK_KNOCKS_PVP_WIN = 2
+TRICK_KNOCKS_PVP_LOSS = 1
+TRICK_KNOCKS_BOT = 1  # a match against a bot or a boss
+TRICK_DOORS = 13
+TRICK_ODDS: tuple[tuple[str, int], ...] = (("treat", 55), ("trick", 35), ("surprise", 10))
+TRICK_CANDIES = {
+    "treat": 10,
+    "trick_win": 30,
+    "trick_loss": 5,
+    "surprise": 40,
+    "haunted_win": 80,
+    "haunted_loss": 15,
+}
+TRICK_STREET_BONUS = 0.25  # +25 % candies on every next street
+TRICK_GHOST_OVR = 70.0  # the ghost line on street 1
+TRICK_GHOST_STEP = 1.5  # stronger on every next street
+TRICK_GHOST_HAUNTED = 3.0  # the haunted house on top of that
+TRICK_GHOST_MAX = 82.0
+TRICK_GHOST_NAME = "Призраки улицы"
+TRICK_WITCHING_MSK = (12, 18, 23)  # «Ведьмин час»: candies x2 for TRICK_WITCHING_MINUTES
+TRICK_WITCHING_MINUTES = 20
+TRICK_WITCHING_MULT = 2
+TRICK_SURPRISE_PACK = "single"
+TRICK_STREET_PACK = "standard"  # everyone who walks the first street to the end
+TRICK_KING = "halloween_king:NHL_LOS_ANGELES_11_KOPITAR"  # «Король Хэллоуина», one on the server
+TRICK_PRIZES: tuple[tuple[int, int, str, object], ...] = (  # places from, to, reward
+    (1, 1, "template", (TRICK_KING, 0)),
+    (2, 5, "card", "haunted_ice"),
+    (6, 20, "coins", 1000),
+)
+TRICK_CHAT_TOP = 5

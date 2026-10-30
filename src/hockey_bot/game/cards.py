@@ -39,6 +39,8 @@ COLLECTION_NAMES = {
     "hyper": "HYPER",
     "collab": "Collab",
     "live": "LIVE",
+    "staff": "Staff",
+    "halloween_king": "Король Хэллоуина",
 }
 
 

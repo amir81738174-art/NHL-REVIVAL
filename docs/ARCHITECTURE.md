@@ -305,6 +305,41 @@ tick: after the end an `app_settings` marker makes the draw happen once, winners
 tickets without repeats (`random.SystemRandom`), each gets the prize card under the grant
 `contest:<code>:win` and a `contest_win` notice. No table of its own.
 
+## Trick or Treating
+
+`game/trick.py` with `economy.TRICK_*`, one day inside Halloween (31.10 MSK). Every player walks his
+own street of `TRICK_DOORS` houses (`trick_players`, one row per player, migration 0032). Knocks
+come from rewarded matches (`trick.on_match` from `rewards.finalize_match`: a person +2/+1, a bot
+or boss +1, friendly none). What is behind a door is `door_kind(user, street, door)` — a hash, so
+a repeated press changes nothing: treat (candies), trick (a match of mode `trick` against the
+boss account «Призраки улицы», `bots.fixed_lineup` by street; no rating and no daily limit, like a
+boss fight), surprise (candies + a pack); the last house is haunted. The trick door stays
+`pending` until its match ends, then `on_match` pays and opens the next door; a street walked to
+the end opens a stronger one, the first gives a pack once (`grant_once`). Candies are
+`event_points` under `TRICK_CODE` (seeded `game_events` row), unique source keys per door and per
+match; «Ведьмин час» doubles them. `trick.finish` (runner creators tick) pays the places once after
+the end (AppSetting marker): 1st — `TRICK_KING` (collection `halloween_king`, Card Studio «King of
+Halloween», `scripts/build_king_card.py`), then Haunted Ice cards and coins. `bot/tricksync.py`
+posts the start, the witching hours, the hourly top and the results to our chat, each slot once
+and never more than `trick.CHAT_WINDOW` late. Screens: `bot/handlers/trick.py`, `/trick`,
+`?start=trick`; the main menu event button is Trick or Treating during the day.
+
+## FACEOFF team cards
+
+`game/staff.py`, collection `staff` (trade-locked, never sold or in packs), listed in
+`economy.STAFF_CARDS` as template id -> (role, Telegram id). Roles are `economy.STAFF_ROLES`
+(Owner, Head Admin, Admin, Recruiter, Tester). The OVR is not set by hand: it is the best base
+OVR of every other collection in `data/catalog.json` minus the role's `below` (`staff.rating`;
+the Owner card is the maximum), the stats are the OVR plus the role's shape (`staff.stats`).
+`scripts/build_staff_cards.py` writes both into the catalog and renders the six levels with the
+Card Studio page in Chromium (`scripts/render_staff_cards.cjs`, template «Staff · Seraph», the
+role on the scroll, photos in `data/special_photos/`) into `data/season_cards/`; `rendered_ovr`
+marks what the pictures show. `tests/test_staff.py` fails when a stronger card joins the catalog
+without a rebuild, so every owner's card follows the top on the next deploy (the catalog sync
+updates `card_templates.base_ovr`). The runner's creators tick calls `staff.grant_due` every
+`STAFF_GRANT_EVERY_MINUTES`: an account with a bound Telegram id gets its card once
+(`grant_once("staff:<template>")`) at the role's level (Owner +5) and a `staff_card` notice.
+
 ## Screen sending
 
 A screen edit goes out in two steps (`bot/presentation.py`): the loading screen («Загружаю

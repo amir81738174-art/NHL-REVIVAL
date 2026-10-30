@@ -80,6 +80,17 @@ async def seed_reference_data(session: AsyncSession, now: datetime | None = None
         )
         .on_conflict_do_nothing()
     )
+    await session.execute(
+        insert(GameEvent)
+        .values(
+            code=economy.TRICK_CODE,
+            title=economy.TRICK_TITLE,
+            starts_at=datetime.fromisoformat(economy.TRICK_START),
+            ends_at=datetime.fromisoformat(economy.TRICK_END),
+            active=True,
+        )
+        .on_conflict_do_nothing()
+    )
     products = [
         *(
             {

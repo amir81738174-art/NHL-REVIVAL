@@ -16279,6 +16279,61 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "staff:NHL_COLORADO_88_NECAS",
+      "collection": "staff",
+      "league": "NHL",
+      "club": "COLORADO",
+      "club_ru": "Колорадо Эвеланш",
+      "first_name": "MARTIN",
+      "last_name": "NECAS",
+      "number": 88,
+      "position": "RW",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 83,
+        "SHT": 84,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 78,
+        "PHY": 80
+      },
+      "has_photo": true,
+      "photo_key": "NECAS",
+      "accent": "#6F263D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      },
+      "rendered_ovr": 81
+    },
+    {
+      "id": "halloween_king:NHL_LOS_ANGELES_11_KOPITAR",
+      "collection": "halloween_king",
+      "league": "NHL",
+      "club": "LOS_ANGELES",
+      "club_ru": "Лос-Анджелес Кингз",
+      "first_name": "ANZE",
+      "last_name": "KOPITAR",
+      "number": 11,
+      "position": "C",
+      "base_ovr": 79,
+      "stats": {
+        "SKT": 78,
+        "SHT": 79,
+        "PAS": 84,
+        "HND": 82,
+        "DEF": 79,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "KOPITAR",
+      "accent": "#111111",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }
