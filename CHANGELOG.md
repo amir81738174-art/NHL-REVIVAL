@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Card Studio: template King of Halloween for the one prize card of «Trick or Treating» (31.10), three looks: «King · Pumpkin Crown» (a jack-o'-lantern with a gold crown), «Haunted Throne» (a throne under the full moon, silver crown), «Kings Night» (black and silver, crown emblem, cobwebs, candles).
 - Card Studio: collection DNA · REVIVAL — the Default card in the x-ray mood (near-black, cold fog and a node network, glassy ice-white DNA, red marks and a red haze), no frames, the player's code drawn behind him instead of the rings; five looks: «DNA · Sequence» (a helix spelled in A-T-G-C), «Rings» (the Default rings as circular DNA), «Fingerprint» (gel bands, unique to every player), «Chromosome», «Ribbon» (a flat twisted double helix).
 - FACEOFF team cards (collection Staff, design «Staff · Seraph», the role on a gold scroll): a personal card for every team member — Owner, Head Admin, Admin, Recruiter, Tester. The OVR follows the strongest card of the game by itself: Owner = the top (now 81, given fully upgraded, 86), Head Admin top − 3, Admin top − 4, Recruiter and Tester top − 5. The card arrives once to the member's Telegram account with a message; it cannot be traded or sold. First card: Owner — Martin Nečas.
 - Card Studio: template «Staff · Seraph» for the FACEOFF team cards: night indigo and gold, sacred geometry, circles and stars behind the player, the role on a gold scroll (field «Должность»).
