@@ -485,10 +485,16 @@ def _button(text: str, url: str | None = None, action: str | None = None) -> Inl
 
 def trick_soon_text() -> str:
     from hockey_bot.bot.texts import TRICK_RULES, icon, trick_prizes_text
+    from hockey_bot.game import trick
 
+    head = (
+        "Trick or Treating уже идёт!"
+        if datetime.now(UTC) >= trick.START
+        else "В полночь — Trick or Treating!"
+    )
     return (
         icon("gift", "🎃")
-        + "<b>Завтра — Trick or Treating!</b>\n\n"
+        + f"<b>{head}</b> Как играть — в видео.\n\n"
         + f"31.10 с 00:00 до 24:00 МСК у каждого своя улица из {economy.TRICK_DOORS} домов. "
         + "Стучись в двери: Treat, Trick или сюрприз. Ведьмины часы в 12:00, 18:00 и 23:00 — "
         + "конфеты ×2.\n\n"
@@ -534,6 +540,7 @@ class Post:
     dm: bool = True  # False: only the public post, no message to the players
     channel_only: bool = False  # the public post goes to the channel, not to the chat
     until: str | None = None  # stale from this moment (UTC, ISO): a late deploy skips the post
+    video: str | None = None  # a video under data/ sent instead of the picture (DMs and public)
 
 
 POSTS: tuple[Post, ...] = (
@@ -723,7 +730,8 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Открыть ивент", action="trick")],
         lambda bot: [_button("Открыть бота", url=f"https://t.me/{bot}?start=trick")],
         at=economy.TRICK_POST_AT,
-        until=economy.TRICK_START,
+        until="2026-10-31T18:00:00+00:00",  # the guide is useful while the day runs, not after 21:00
+        video="announce/trick_guide.mp4",
     ),
     Post(
         "trick_day",
@@ -765,9 +773,36 @@ async def _started(sf, code: str, mark: bool) -> datetime | None:
 
 
 def _photo(post: Post) -> object:
+    if post.video:
+        return FSInputFile(project_root() / "data" / post.video)
     if callable(post.image):
         return BufferedInputFile(post.image(), f"{post.code}.jpg")
     return FSInputFile(project_root() / "data" / post.image)
+
+
+async def _send(bot, chat_id, post: Post, media: object, text: str, markup):
+    """The post's picture, or its video, with the caption and buttons."""
+    if post.video:
+        return await bot.send_video(
+            chat_id,
+            media,
+            caption=text,
+            parse_mode="HTML",
+            reply_markup=markup,
+            supports_streaming=True,
+            width=720,
+            height=1280,
+        )
+    return await bot.send_photo(
+        chat_id, media, caption=text, parse_mode="HTML", reply_markup=markup
+    )
+
+
+def _file_id(post: Post, msg) -> str | None:
+    """The uploaded file of a sent post, reused for the next messages (one upload)."""
+    if post.video:
+        return msg.video.file_id if msg.video else None
+    return msg.photo[-1].file_id if msg.photo else None
 
 
 async def _public(bot, sf, post: Post, text: str, username: str) -> None:
@@ -781,11 +816,11 @@ async def _public(bot, sf, post: Post, text: str, username: str) -> None:
     if not first:
         return
     markup = InlineKeyboardMarkup(inline_keyboard=[[b] for b in post.public_buttons(username)])
+    media = _photo(post)
     for target in [economy.SOCIAL_CARDS["channel"][1]] if post.channel_only else targets():
         try:
-            await bot.send_photo(
-                target, _photo(post), caption=text, parse_mode="HTML", reply_markup=markup
-            )
+            msg = await _send(bot, target, post, media, text, markup)
+            media = _file_id(post, msg) or media
         except Exception:
             log.warning("announce public post failed", exc_info=True)
 
@@ -816,11 +851,8 @@ async def send_post(bot, sf, post: Post, username: str = "nhlplay_bot") -> tuple
     sent = failed = 0
     for user_id, tg_id in await _pending(sf, post.code, started):
         try:
-            msg = await bot.send_photo(
-                tg_id, photo, caption=text, parse_mode="HTML", reply_markup=markup
-            )
-            if msg.photo:
-                photo = msg.photo[-1].file_id  # upload once, then reuse
+            msg = await _send(bot, tg_id, post, photo, text, markup)
+            photo = _file_id(post, msg) or photo  # upload once, then reuse
             sent += 1
         except TelegramRetryAfter as exc:
             await asyncio.sleep(exc.retry_after)

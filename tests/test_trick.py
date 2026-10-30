@@ -162,3 +162,15 @@ def test_screen_texts(day):
     view = trick.View(True, 2, 13, 4, "haunted", 120, 3, False, None)
     text = texts.trick_text(view, day)
     assert "Улица <b>2</b>" in text and "Дом с привидениями" in text and "<tg-emoji" in text
+
+
+def test_the_guide_video_goes_everywhere():
+    from hockey_bot.bot import announce
+    from hockey_bot.paths import project_root
+
+    post = next(p for p in announce.POSTS if p.code == "trick_soon")
+    assert post.video and (project_root() / "data" / post.video).is_file()
+    assert post.public_buttons is not None and post.dm  # chat, channel and every player
+    assert post.until > economy.TRICK_START  # still goes out after a late deploy
+    text = announce.trick_soon_text()
+    assert "видео" in text and len(text) < 1024
