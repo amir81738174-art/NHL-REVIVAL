@@ -28,6 +28,9 @@ def live(monkeypatch):
     ends = [now + timedelta(days=d) for d in (4, 9, 14)]
     monkeypatch.setattr(halloween, "START", start)
     monkeypatch.setattr(halloween, "END", ends[-1])
+    # the final night stays at the end of the shifted event, away from the real clock
+    monkeypatch.setattr(halloween, "FINAL_START", ends[-1] - timedelta(days=1))
+    monkeypatch.setattr(halloween, "FINAL_END", ends[-1])
     monkeypatch.setattr(
         economy,
         "HW_ACTS",
