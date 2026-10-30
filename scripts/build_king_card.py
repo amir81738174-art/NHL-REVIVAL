@@ -23,7 +23,7 @@ from build_season_cards import import_png  # noqa: E402
 
 from hockey_bot.game import economy  # noqa: E402
 
-LOOK = "king1"
+LOOK = "king2"  # Haunted Throne, purple
 
 
 def main() -> None:
