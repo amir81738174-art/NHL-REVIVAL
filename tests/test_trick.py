@@ -46,6 +46,8 @@ def test_witching_hours_and_chat_slots():
     assert trick.candies("treat", 3, noon + timedelta(hours=1)) == 15  # +25 % per street
     assert trick.next_witching(noon + timedelta(minutes=30)) == noon.replace(hour=15, minute=0)
     assert trick.due_slot(trick.START + timedelta(minutes=3)) == "start"
+    assert trick.due_slot(trick.START + timedelta(hours=2)) == "start"  # a late deploy
+    assert trick.due_slot(trick.START + timedelta(hours=4)) is None
     assert trick.due_slot(noon) == "witch:12"
     assert trick.due_slot(noon.replace(minute=32)) == "top:12"
     assert trick.due_slot(noon.replace(minute=45)) is None  # a late restart skips the post

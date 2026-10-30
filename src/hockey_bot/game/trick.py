@@ -36,6 +36,7 @@ END = datetime.fromisoformat(economy.TRICK_END)
 MSK = timedelta(hours=3)
 DONE_KEY = f"{CODE}:done"
 CHAT_WINDOW = timedelta(minutes=10)
+START_WINDOW = timedelta(hours=3)  # the start post still goes out after a late deploy
 
 
 def is_active(now: datetime) -> bool:
@@ -80,7 +81,8 @@ def chat_slots() -> list[tuple[str, datetime]]:
 def due_slot(now: datetime) -> str | None:
     """The chat post due now: within CHAT_WINDOW after its moment, so a restart later skips it."""
     for code, at in chat_slots():
-        if at <= now < at + CHAT_WINDOW:
+        window = START_WINDOW if code == "start" else CHAT_WINDOW
+        if at <= now < at + window:
             return code
     return None
 
