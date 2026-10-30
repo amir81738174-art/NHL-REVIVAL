@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -69,6 +69,10 @@ def _event_buttons(now) -> list:
     from hockey_bot.game import community, halloween, hunt
 
     found = []
+    from hockey_bot.game import trick
+
+    if trick.is_active(now):  # the day of «Trick or Treating» takes the main menu button
+        found.append(_btn("Trick or Treating", MenuCb(action="trick"), "gift", "success"))
     if halloween.bundle_state(now) != "soon" and now < halloween.END + timedelta(days=3):
         found.append(
             _btn(
@@ -251,6 +255,10 @@ def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKe
                 )
             ]
         )
+    from hockey_bot.game import trick
+
+    if trick.is_visible(datetime.now(UTC)):
+        rows.append([_btn("Trick or Treating", MenuCb(action="trick"), "gift", "success")])
     if active:
         rows.append([_btn("Бой с боссом", MenuCb(action="hw_fight"), "play", "success")])
         if chest_ready:
@@ -258,6 +266,42 @@ def halloween(active: bool, chest_ready: bool, bundle: str = "over") -> InlineKe
         rows.append([_btn("Рейтинг урона", MenuCb(action="hw_top"), "top")])
     rows.append([_btn("Обновить", MenuCb(action="hw")), _btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def trick(view) -> InlineKeyboardMarkup:
+    rows = []
+    if view.active and view.pending:
+        title = "Дом с привидениями: матч" if view.pending == "haunted" else "Матч с призраками"
+        rows.append([_btn(title, MenuCb(action="trick_fight"), "play", "success")])
+    elif view.active:
+        rows.append(
+            [
+                _btn(
+                    f"Постучаться · стуков {view.knocks}",
+                    MenuCb(action="trick_knock"),
+                    "gift",
+                    "success",
+                )
+            ]
+        )
+        if view.knocks <= 0:
+            rows.append([_btn("Найти соперника", MenuCb(action="play"), "play", "primary")])
+    rows.append([_btn("Топ по конфетам", MenuCb(action="trick_top"), "top")])
+    rows.append(
+        [_btn("Хэллоуин", MenuCb(action="hw"), "event"), _btn("Меню", MenuCb(action="main"))]
+    )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def trick_back() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn("Trick or Treating", MenuCb(action="trick"), "event"),
+                _btn("Меню", MenuCb(action="main")),
+            ]
+        ]
+    )
 
 
 DOC_TITLES = {"terms": "Соглашение", "privacy": "Конфиденциальность", "prices": "Цены"}

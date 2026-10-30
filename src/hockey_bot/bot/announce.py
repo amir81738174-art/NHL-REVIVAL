@@ -483,6 +483,39 @@ def _button(text: str, url: str | None = None, action: str | None = None) -> Inl
     return InlineKeyboardButton(text=text, callback_data=MenuCb(action=action).pack())
 
 
+def trick_soon_text() -> str:
+    from hockey_bot.bot.texts import TRICK_RULES, icon, trick_prizes_text
+
+    return (
+        icon("gift", "🎃")
+        + "<b>Завтра — Trick or Treating!</b>\n\n"
+        + f"31.10 с 00:00 до 24:00 МСК у каждого своя улица из {economy.TRICK_DOORS} домов. "
+        + "Стучись в двери: Treat, Trick или сюрприз. Ведьмины часы в 12:00, 18:00 и 23:00 — "
+        + "конфеты ×2.\n\n"
+        + TRICK_RULES
+        + "\n\n"
+        + trick_prizes_text()
+    )
+
+
+def trick_day_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("gift", "🎃")
+        + "<b>Trick or Treating идёт!</b>\n\n"
+        + "В 12:00 МСК первый ведьмин час: 20 минут конфеты ×2. Стуки ждут — "
+        + "король Хэллоуина получит эксклюзив Анже Копитар 79, один на весь сервер."
+    )
+
+
+def _king_picture() -> bytes:
+    from hockey_bot.bot.rendering import asset_name
+    from hockey_bot.paths import project_root
+
+    return (project_root() / "data/season_cards" / asset_name(economy.TRICK_KING, 0)).read_bytes()
+
+
 def _seller() -> str:
     from hockey_bot.bot.keyboards import seller_url
 
@@ -500,6 +533,7 @@ class Post:
     at: str | None = None  # not before this moment (UTC, ISO); a later post waits for it
     dm: bool = True  # False: only the public post, no message to the players
     channel_only: bool = False  # the public post goes to the channel, not to the chat
+    until: str | None = None  # stale from this moment (UTC, ISO): a late deploy skips the post
 
 
 POSTS: tuple[Post, ...] = (
@@ -681,6 +715,24 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Забрать Смита", url=f"https://t.me/{bot}")],
         at=economy.LIVE_START,
     ),
+    # «Trick or Treating»: the evening before (players, chat, channel) and a reminder before noon
+    Post(
+        "trick_soon",
+        _king_picture,
+        trick_soon_text,
+        lambda bot: [_button("Открыть ивент", action="trick")],
+        lambda bot: [_button("Открыть бота", url=f"https://t.me/{bot}?start=trick")],
+        at=economy.TRICK_POST_AT,
+        until=economy.TRICK_START,
+    ),
+    Post(
+        "trick_day",
+        _king_picture,
+        trick_day_text,
+        lambda bot: [_button("Стучаться в двери", action="trick")],
+        at=economy.TRICK_REMIND_AT,
+        until="2026-10-31T18:00:00+00:00",  # not after 21:00 MSK
+    ),
 )
 
 
@@ -751,6 +803,8 @@ async def send_post(bot, sf, post: Post, username: str = "nhlplay_bot") -> tuple
         wait = (started + timedelta(seconds=delay) - datetime.now(UTC)).total_seconds()
         if wait > 0:
             await asyncio.sleep(wait)
+    if post.until and datetime.now(UTC) >= datetime.fromisoformat(post.until):
+        return 0, 0
     started = await _started(sf, post.code, mark=True)
     text = post.text() if callable(post.text) else post.text
     await _public(bot, sf, post, text, username)

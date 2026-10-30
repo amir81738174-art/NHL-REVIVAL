@@ -138,6 +138,11 @@ async def cmd_start(
             message, sf, user, tournaments.parse(payload), bot_username
         )
         return
+    if payload == "trick":
+        from hockey_bot.bot.handlers.trick import cmd_trick
+
+        await cmd_trick(message, sf, user)
+        return
     if payload == contest.LINK:
         from hockey_bot.bot.handlers.contest import open_screen
 

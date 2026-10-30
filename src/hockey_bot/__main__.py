@@ -85,6 +85,10 @@ async def run() -> None:
 
         race = RaceSync(sf, bot, settings, me.username or "nhlplay_bot")
         race.start()
+        from hockey_bot.bot.tricksync import TrickSync
+
+        trick_sync = TrickSync(sf, bot, settings, me.username or "nhlplay_bot")
+        trick_sync.start()
         from hockey_bot.bot.community_sync import CommunitySync
 
         community_sync = CommunitySync(sf, bot, settings.public_url)
@@ -121,6 +125,7 @@ async def run() -> None:
             await chat_top.stop()
         if race is not None:
             await race.stop()
+            await trick_sync.stop()
         if community_sync is not None:
             await community_sync.stop()
         if announce_task is not None:

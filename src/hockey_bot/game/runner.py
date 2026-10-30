@@ -139,6 +139,9 @@ class MatchRunner:
             from hockey_bot.game import contest
 
             await contest.finish(session, now)
+            from hockey_bot.game import trick
+
+            await trick.finish(session, now)
             if self._staff_at is None or now - self._staff_at >= timedelta(
                 minutes=economy.STAFF_GRANT_EVERY_MINUTES
             ):

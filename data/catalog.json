@@ -16307,6 +16307,33 @@
         "files": []
       },
       "rendered_ovr": 81
+    },
+    {
+      "id": "halloween_king:NHL_LOS_ANGELES_11_KOPITAR",
+      "collection": "halloween_king",
+      "league": "NHL",
+      "club": "LOS_ANGELES",
+      "club_ru": "Лос-Анджелес Кингз",
+      "first_name": "ANZE",
+      "last_name": "KOPITAR",
+      "number": 11,
+      "position": "C",
+      "base_ovr": 79,
+      "stats": {
+        "SKT": 78,
+        "SHT": 79,
+        "PAS": 84,
+        "HND": 82,
+        "DEF": 79,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "KOPITAR",
+      "accent": "#111111",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

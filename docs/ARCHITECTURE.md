@@ -305,6 +305,25 @@ tick: after the end an `app_settings` marker makes the draw happen once, winners
 tickets without repeats (`random.SystemRandom`), each gets the prize card under the grant
 `contest:<code>:win` and a `contest_win` notice. No table of its own.
 
+## Trick or Treating
+
+`game/trick.py` with `economy.TRICK_*`, one day inside Halloween (31.10 MSK). Every player walks his
+own street of `TRICK_DOORS` houses (`trick_players`, one row per player, migration 0032). Knocks
+come from rewarded matches (`trick.on_match` from `rewards.finalize_match`: a person +2/+1, a bot
+or boss +1, friendly none). What is behind a door is `door_kind(user, street, door)` — a hash, so
+a repeated press changes nothing: treat (candies), trick (a match of mode `trick` against the
+boss account «Призраки улицы», `bots.fixed_lineup` by street; no rating and no daily limit, like a
+boss fight), surprise (candies + a pack); the last house is haunted. The trick door stays
+`pending` until its match ends, then `on_match` pays and opens the next door; a street walked to
+the end opens a stronger one, the first gives a pack once (`grant_once`). Candies are
+`event_points` under `TRICK_CODE` (seeded `game_events` row), unique source keys per door and per
+match; «Ведьмин час» doubles them. `trick.finish` (runner creators tick) pays the places once after
+the end (AppSetting marker): 1st — `TRICK_KING` (collection `halloween_king`, Card Studio «King of
+Halloween», `scripts/build_king_card.py`), then Haunted Ice cards and coins. `bot/tricksync.py`
+posts the start, the witching hours, the hourly top and the results to our chat, each slot once
+and never more than `trick.CHAT_WINDOW` late. Screens: `bot/handlers/trick.py`, `/trick`,
+`?start=trick`; the main menu event button is Trick or Treating during the day.
+
 ## FACEOFF team cards
 
 `game/staff.py`, collection `staff` (trade-locked, never sold or in packs), listed in

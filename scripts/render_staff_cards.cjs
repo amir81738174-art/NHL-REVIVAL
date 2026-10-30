@@ -1,4 +1,5 @@
-// Draw the FACEOFF team cards with the Card Studio page (template «Staff · Seraph») in Chromium.
+// Draw cards with the Card Studio page in Chromium: the FACEOFF team cards (template «Staff ·
+// Seraph», the default) and any other studio template named by the job's «collection».
 //   node scripts/render_staff_cards.cjs <jobs.json> <out dir>
 // Called by scripts/build_staff_cards.py; output: <id>__L<level>.png for levels 0..5.
 const fs = require('node:fs');
@@ -23,7 +24,7 @@ const page = 'file://' + path.resolve(__dirname, '../card-studio/dist/index.html
       let image = null;
       if (photo) { image = new Image(); image.src = photo; await image.decode(); }
       Object.assign(state, {
-        collection: 'staff1', firstName: job.firstName, lastName: job.lastName, league: job.league,
+        collection: job.collection || 'staff1', firstName: job.firstName, lastName: job.lastName, league: job.league,
         position: job.position, number: job.number, club: job.club, baseOvr: job.ovr,
         stats: [...job.stats], goalieStats: [...job.stats], accent: job.accent, editionLabel: job.role,
         zoom: 100, offsetX: 0, offsetY: 0, level: 0, photo: image, exclusive: false,

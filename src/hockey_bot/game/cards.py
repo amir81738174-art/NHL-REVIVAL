@@ -40,6 +40,7 @@ COLLECTION_NAMES = {
     "collab": "Collab",
     "live": "LIVE",
     "staff": "Staff",
+    "halloween_king": "Король Хэллоуина",
 }
 
 

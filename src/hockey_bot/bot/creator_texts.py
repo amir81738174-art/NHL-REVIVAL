@@ -698,6 +698,11 @@ def notice(
             f"{escape(str(p.get('card', '')))} — уже в коллекции. Эта карта есть только у вас: "
             "её нельзя выиграть, купить или обменять."
         )
+    if kind == "trick_prize":
+        return (
+            icon("trophy", "🏆") + f"<b>Trick or Treating: {p.get('place')} место!</b>\n\n"
+            f"Конфет: {p.get('candies')}. Приз: {escape(str(p.get('reward') or ''))}."
+        )
     if kind == "staff_card":
         role = economy.STAFF_ROLES.get(str(p.get("role")), {}).get("title", "")
         return (

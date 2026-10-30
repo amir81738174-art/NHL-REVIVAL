@@ -28,6 +28,7 @@ from hockey_bot.bot.handlers import (
     steampunk,
     themes,
     trades,
+    trick,
     tutorial,
 )
 from hockey_bot.bot.middlewares import (
@@ -128,6 +129,7 @@ def build_dispatcher(
     dp.include_router(admin.build_router(settings.admin_ids))
     dp.include_router(legal.router.build())
     dp.include_router(halloween.router.build())
+    dp.include_router(trick.router.build())
     dp.include_router(steampunk.router.build())
     dp.include_router(bashkortostan.router.build())
     dp.include_router(themes.router.build())

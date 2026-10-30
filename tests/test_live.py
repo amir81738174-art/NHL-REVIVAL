@@ -123,7 +123,8 @@ def test_the_post_uses_premium_emoji_and_takes_the_free_card():
 
     codes = [p.code for p in announce.POSTS]
     post = announce.POSTS[codes.index("live")]
-    assert post.at == "2026-10-26T09:00:00+00:00" and codes[-1] == "live"  # 12:00 MSK
+    assert post.at == "2026-10-26T09:00:00+00:00"  # 12:00 MSK
+    assert codes.index("live") < codes.index("trick_soon")  # timed posts in time order
     assert "shop_live" in post.dm_buttons("nhlplay_bot")[0].callback_data
     text = announce.live_text()
     assert text.count("<tg-emoji") == 5 and "Уилл Смит" in text and "LIVE-форма" in text

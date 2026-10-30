@@ -255,7 +255,9 @@ def history_text(rows: list[HistoryRow]) -> str:
             continue
         res = "Победа" if r.won else "Поражение"
         extra = {"OT": " ОТ", "SO": " Б"}.get(r.decided_in or "", "")
-        mode = {"friendly": " · товарищ.", "boss": " · босс"}.get(r.mode, f" · {r.rating_delta:+d}")
+        mode = {"friendly": " · товарищ.", "boss": " · босс", "trick": " · Trick"}.get(
+            r.mode, f" · {r.rating_delta:+d}"
+        )
         lines.append(
             f"#{r.match_id} · {res} {r.my_score}:{r.opp_score}{extra} · vs {escape(r.opponent_name)}{mode}"
         )
@@ -481,9 +483,12 @@ def match_board(
     score = {Side.HOME: home_score, Side.AWAY: away_score}
     my_shots = shots[0] if me is Side.HOME else shots[1]
     opp_shots = shots[1] if me is Side.HOME else shots[0]
-    mode = {"friendly": "товарищеский", "boss": "бой с боссом", "tournament": "турнирный"}.get(
-        match.mode, "рейтинговый"
-    )
+    mode = {
+        "friendly": "товарищеский",
+        "boss": "бой с боссом",
+        "trick": "Trick с призраками",
+        "tournament": "турнирный",
+    }.get(match.mode, "рейтинговый")
     my_team, opp_team = state.team(my), state.team(opp)
     lineups = {
         Side.HOME: Lineup.from_list(match.home_lineup),
@@ -576,6 +581,9 @@ def _final_block(match: Match, me: Side) -> list[str]:
         )
     if hw.get("killed"):
         lines.append("Ваш удар добил босса акта! До конца акта свечи ×1,5.")
+    trick_line = trick_match_line(info.get("trick") or {})
+    if trick_line:
+        lines.append(trick_line)
     trophy = info.get("trophy")
     if trophy:
         lines.append(
@@ -1587,6 +1595,7 @@ MATCH_MODES = {
     "friendly": "товарищ.",
     "tournament": "турниры",
     "boss": "боссы",
+    "trick": "Trick",
 }
 
 
@@ -1626,3 +1635,103 @@ def admin_stats_text(report, days: int) -> str:
         f"Розыгрыши: идут {g.get('open', 0)} · подведено {g.get('drawn', 0)}",
     ]
     return "\n".join(lines)
+
+
+# --- «Trick or Treating» (31.10) ----------------------------------------------------------------
+
+TRICK_RULES = (
+    "Стуки дают матчи: победа над игроком +2, поражение +1, матч с ботом +1. "
+    f"За дверью: Treat — конфеты, Trick — матч с призраками (без рейтинга), сюрприз — "
+    f"мешок конфет и пак. Дом №{economy.TRICK_DOORS} — дом с привидениями. Прошёл улицу — "
+    "открывается новая: призраки сильнее, конфет больше."
+)
+
+
+def _msk(at: datetime) -> str:
+    return f"{at + timedelta(hours=3):%H:%M}"
+
+
+def trick_text(view, now: datetime) -> str:
+    from hockey_bot.game import trick
+
+    head = icon("gift", "🎃") + "<b>Trick or Treating</b> · 31.10"
+    if not view.active:
+        when = (
+            "Ивент завершён. Призы уже пришли победителям."
+            if now >= trick.END
+            else "Начнётся 31.10 в 00:00 МСК. У каждого будет своя улица из "
+            f"{economy.TRICK_DOORS} домов и {economy.TRICK_START_KNOCKS} стука на старт."
+        )
+        return f"{head}\n\n{when}\n\n{TRICK_RULES}\n\n{trick_prizes_text()}"
+    lines = [
+        head,
+        "",
+        f"Улица <b>{view.street}</b> · дом <b>{view.door}</b> из {economy.TRICK_DOORS}",
+        f"Стуков: <b>{view.knocks}</b> · конфет: <b>{view.candies}</b>"
+        + (f" · место: <b>{view.place}</b>" if view.place else ""),
+    ]
+    if view.pending == "haunted":
+        lines += [
+            "",
+            "Дом с привидениями! Сильные призраки и большой мешок конфет — сыграйте матч.",
+        ]
+    elif view.pending:
+        lines += ["", "За дверью призраки! Сыграйте матч Trick, чтобы пройти дальше."]
+    if view.witching:
+        lines += ["", "Ведьмин час: все конфеты ×2!"]
+    elif view.next_witching:
+        lines += ["", f"Следующий ведьмин час (конфеты ×2): {_msk(view.next_witching)} МСК"]
+    lines += ["", TRICK_RULES]
+    return "\n".join(lines)
+
+
+def trick_prizes_text() -> str:
+    return (
+        "Призы в 00:00 МСК: 1 место — эксклюзив «Король Хэллоуина» (Анже Копитар 79, один на "
+        "сервер), 2–5 — карта Haunted Ice на выбор, 6–20 — 1000 монет. Каждому, кто пройдёт "
+        "первую улицу, — пак сразу."
+    )
+
+
+def trick_knock_alert(got) -> str:
+    return {
+        "treat": f"Treat! +{got.candies} конфет",
+        "surprise": f"Сюрприз! +{got.candies} конфет и пак",
+        "trick": "Trick! Призраки зовут на матч",
+        "haunted": "Дом с привидениями!",
+    }[got.kind]
+
+
+def trick_knock_text(got) -> str:
+    door = f"Улица {got.street}, дом {got.door}: "
+    if got.kind == "treat":
+        text = icon("gift", "🍬") + door + f"<b>Treat!</b> +{got.candies} конфет."
+    elif got.kind == "surprise":
+        text = icon("packs", "🎁") + door + f"<b>Сюрприз!</b> +{got.candies} конфет."
+    elif got.kind == "haunted":
+        text = icon("challenge", "🏚") + door + "<b>дом с привидениями.</b> Победите призраков."
+    else:
+        text = icon("challenge", "👻") + door + "<b>Trick!</b> Призраки вызывают на матч."
+    for line in got.extra:
+        text += "\n" + escape(line)
+    return text
+
+
+def trick_fight_text() -> str:
+    return (
+        icon("play", "👻")
+        + "<b>Trick: матч с призраками улицы</b>\n\nБез рейтинга. Победа — ×3 конфет, "
+        "поражение — утешительная горсть. Табло — следующим сообщением."
+    )
+
+
+def trick_match_line(tr: dict) -> str | None:
+    if tr.get("knocks"):
+        n = tr["knocks"]
+        return f"Trick or Treating: +{n} {'стук' if n == 1 else 'стука'}"
+    if "candies" in tr:
+        text = f"Trick or Treating: +{tr['candies']} конфет" + (
+            " · дом с привидениями" if tr.get("haunted") else ""
+        )
+        return " · ".join([text, *map(escape, tr.get("extra") or [])])
+    return None

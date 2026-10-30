@@ -900,6 +900,23 @@ class RaceEvent(Base):
     dm_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class TrickPlayer(Base):
+    """«Trick or Treating»: a player's street, door and knocks (one row per player, upserted)."""
+
+    __tablename__ = "trick_players"
+    __table_args__ = (Index("ix_trick_players_match", "pending_match_id"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    street: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    door: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    knocks_earned: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    knocks_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    pending_match_id: Mapped[int | None] = mapped_column(BigInteger)
+
+
 class HuntTokens(Base):
     """«Охота за элитой»: tokens of a player (one row per player, upserted)."""
 

@@ -183,7 +183,7 @@ async def _rewardable(
     if settings.daily_rewarded_matches > 0:
         if await rewarded_since(session, user_id, since) >= settings.daily_rewarded_matches:
             return False, "дневной лимит наград за матчи"
-    if match.mode == "boss":  # boss fights have their own daily limit
+    if match.mode in ("boss", "trick"):  # boss fights have their own daily limit; trick doors too
         return True, None
     vs_same = await session.scalar(
         select(func.count())
@@ -223,7 +223,8 @@ async def finalize_match(
 
         await tournaments.on_match_finished(session, match, now)
     friendly = match.mode == "friendly"
-    boss = match.mode == "boss"  # Halloween boss fight: no rating, half coins, double candles
+    # Halloween boss fight or a «Trick or Treating» ghost match: no rating, half coins
+    boss = match.mode in ("boss", "trick")
     event = await get_active_event(session, now)
 
     ids = {Side.HOME: match.home_user_id, Side.AWAY: match.away_user_id}
@@ -355,6 +356,13 @@ async def finalize_match(
             )
             if hw is not None:
                 info["halloween"] = hw
+            from hockey_bot.game import trick
+
+            tr = await trick.on_match(
+                session, user, match, won=won, vs_bot=opponent.is_bot, now=now
+            )
+            if tr is not None:
+                info["trick"] = tr
 
         if user.matches_played >= economy.FREE_PACK_AFTER_MATCHES:
             if await grant_pack(session, user.id, "standard", "free_pack_first3") is not None:
