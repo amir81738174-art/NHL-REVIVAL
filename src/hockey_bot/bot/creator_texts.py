@@ -698,6 +698,11 @@ def notice(
             f"{escape(str(p.get('card', '')))} — уже в коллекции. Эта карта есть только у вас: "
             "её нельзя выиграть, купить или обменять."
         )
+    if kind == "bear_win":
+        return (
+            icon("trophy", "🏆") + f"<b>{economy.BEARS['title']}: вы выиграли мишку!</b>\n\n"
+            "Админ напишет вам и передаст приз. Спасибо, что играете в FACEOFF!"
+        )
     if kind == "trick_prize":
         return (
             icon("trophy", "🏆") + f"<b>Trick or Treating: {p.get('place')} место!</b>\n\n"

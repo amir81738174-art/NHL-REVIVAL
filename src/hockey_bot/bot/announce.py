@@ -515,6 +515,21 @@ def trick_day_text() -> str:
     )
 
 
+def bears_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("gift", "🎁")
+        + f"<b>{economy.BEARS['title']}!</b>\n\n"
+        + f"Разыгрываем {economy.BEARS['winners']} хэллоуинских мишки.\n\n"
+        + icon("check", "✅")
+        + "Условие одно: сыграй хотя бы 1 матч сегодня, 31.10, до 00:00 МСК. Матчи, сыгранные "
+        + "с полуночи, уже считаются.\n"
+        + icon("trophy", "🏆")
+        + "В 00:00 бот случайно выберет 3 победителей и напишет им. Итоги — в канале."
+    )
+
+
 def _king_picture() -> bytes:
     from hockey_bot.bot.rendering import asset_name
     from hockey_bot.paths import project_root
@@ -732,6 +747,17 @@ POSTS: tuple[Post, ...] = (
         at=economy.TRICK_POST_AT,
         until="2026-10-31T18:00:00+00:00",  # the guide is useful while the day runs, not after 21:00
         video="announce/trick_guide.mp4",
+    ),
+    # «Розыгрыш мишек»: every player and our channel (not the chat), until the draw
+    Post(
+        "bears",
+        "announce/bears.jpg",
+        bears_text,
+        lambda bot: [_button("Сыграть матч", action="play")],
+        lambda bot: [_button("Сыграть матч", url=f"https://t.me/{bot}")],
+        at=economy.BEARS["post_at"],
+        until=economy.BEARS["end"],
+        channel_only=True,
     ),
     Post(
         "trick_day",

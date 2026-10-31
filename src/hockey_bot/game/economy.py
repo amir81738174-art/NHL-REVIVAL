@@ -1269,3 +1269,18 @@ TRICK_PRIZES: tuple[tuple[int, int, str, object], ...] = (  # places from, to, r
     (6, 20, "coins", 1000),
 )
 TRICK_CHAT_TOP = 5
+
+# --- «Розыгрыш мишек» (31.10, inside Halloween) ---------------------------------------------
+# Everyone who played at least BEARS["min_matches"] finished matches between start and end (a match
+# against a bot or a boss counts) is in the draw automatically; after the end the bot draws
+# BEARS["winners"] winners once (admins never win), tells them and posts the result to our channel.
+# The prize is given by hand: the admins get the winners' Telegram ids.
+BEARS: dict = {
+    "code": "bears_2026",
+    "title": "Розыгрыш хэллоуинских мишек",
+    "start": TRICK_START,  # 31.10 00:00 MSK: today's matches count
+    "end": TRICK_END,  # 01.11 00:00 MSK
+    "post_at": "2026-10-31T07:00:00+00:00",  # 10:00 MSK
+    "winners": 3,
+    "min_matches": 1,
+}

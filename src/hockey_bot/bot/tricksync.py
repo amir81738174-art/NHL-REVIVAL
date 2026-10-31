@@ -66,6 +66,25 @@ def post_text(slot: str, rows: list[tuple[str, int]]) -> str:
     return f"{head} · топ по конфетам\n\n{top_lines(rows)}\n\nИтоги и призы — в 00:00 МСК."
 
 
+def bears_post(names: list[str]) -> str:
+    title = economy.BEARS["title"]
+    if not names:
+        return icon("gift", "🎁") + f"<b>{title}</b> завершён: участников не было."
+    lines = "\n".join(f"{i}. {escape(n)}" for i, n in enumerate(names, 1))
+    return (
+        icon("gift", "🎁")
+        + f"<b>{title}: итоги!</b>\n\nПобедители:\n{lines}\n\nМишки уже едут к вам — админ напишет."
+    )
+
+
+def bears_admin(rows: list[tuple[str, int, str]]) -> str:
+    lines = "\n".join(
+        f'{i}. <a href="tg://user?id={tg}">{escape(name)}</a> · tg {tg} · {uid}'
+        for i, (name, tg, uid) in enumerate(rows, 1)
+    )
+    return f"<b>{economy.BEARS['title']}</b>: кому отправить мишек\n\n{lines or 'никого'}"
+
+
 class TrickSync:
     def __init__(self, sf, bot, settings, bot_username: str = "nhlplay_bot") -> None:
         self.sf, self.bot, self.settings = sf, bot, settings
@@ -91,7 +110,32 @@ class TrickSync:
                 log.exception("trick chat post failed")
             await asyncio.sleep(PERIOD_SECONDS)
 
+    async def bears_results(self) -> bool:
+        """After the draw: the winners to our channel and to the admins (they give the prize)."""
+        from hockey_bot.game import bears
+
+        async with self.sf() as session, session.begin():
+            won = await bears.winners(session)
+            if won is None:
+                return False
+            fresh = await session.execute(
+                insert(AppSetting)
+                .values(key=f"{bears.KEY}:posted", value={"at": self.clock().isoformat()})
+                .on_conflict_do_nothing(index_elements=["key"])
+                .returning(AppSetting.key)
+            )
+            if fresh.first() is None:
+                return False
+            users = [await session.get(User, uid) for uid in won]
+        names = [u.display_name for u in users if u]
+        await send(self.bot, economy.SOCIAL_CARDS["channel"][1], bears_post(names))
+        admin = bears_admin([(u.display_name, u.tg_id, f"#{u.id}") for u in users if u])
+        for tg_id in self.settings.admin_ids:
+            await send(self.bot, tg_id, admin)
+        return True
+
     async def step(self) -> bool:
+        await self.bears_results()
         if not self.settings.race_chat_posts or not self.settings.race_chat:
             return False
         now = self.clock()
