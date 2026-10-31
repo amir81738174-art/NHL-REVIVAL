@@ -324,6 +324,13 @@ posts the start, the witching hours, the hourly top and the results to our chat,
 and never more than `trick.CHAT_WINDOW` late. Screens: `bot/handlers/trick.py`, `/trick`,
 `?start=trick`; the main menu event button is Trick or Treating during the day.
 
+## Bear giveaway
+
+`game/bears.py` with `economy.BEARS`: no sign-up, `entrants` are people with a finished match in the
+window; `bears.finish` (runner creators tick) draws the winners once after the end behind the
+AppSetting `bears_2026:winners` (admins and banned accounts left out) and pushes `bear_win` notices;
+`TrickSync.bears_results` posts them to our channel and sends the admins the Telegram ids, once.
+
 ## FACEOFF team cards
 
 `game/staff.py`, collection `staff` (trade-locked, never sold or in packs), listed in

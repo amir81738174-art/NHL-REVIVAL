@@ -142,6 +142,9 @@ class MatchRunner:
             from hockey_bot.game import trick
 
             await trick.finish(session, now)
+            from hockey_bot.game import bears
+
+            await bears.finish(session, now, self.settings.admin_ids)
             if self._staff_at is None or now - self._staff_at >= timedelta(
                 minutes=economy.STAFF_GRANT_EVERY_MINUTES
             ):
