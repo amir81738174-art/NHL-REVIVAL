@@ -121,6 +121,8 @@ async def test_matches_give_knocks(session_factory, day):
 
 async def test_street_end_pack_and_prizes_once(session_factory, day, monkeypatch):
     sf = session_factory
+    # after the real end other tests that tick the runner pay the prizes for real: own marker
+    monkeypatch.setattr(trick, "DONE_KEY", f"trick_test:{datetime.now(UTC).timestamp()}")
     uids = [await new_player(sf, 7400 + i) for i in range(7)]
     async with sf() as s, s.begin():
         user = await s.get(User, uids[0])

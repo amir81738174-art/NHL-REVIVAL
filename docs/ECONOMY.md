@@ -17,7 +17,7 @@
 > up after ~30 days with nothing to buy, FACEOFF+ gives +3…+4 OVR over a free player with the same
 > play time (~70 % wins), FACEOFF Pass season 2 and Prediction Pass 2 are not configured yet.
 
-## FACEOFF Pass season 2 «Вальхалла» (02.11–01.12)
+## FACEOFF Pass season 2 «Вальхалла» (01.11 10:00 MSK – 01.12)
 
 Why a rework: in season 1 a level took a flat 800 XP. A usual player (median 1–3 matches a day)
 ended the season near level 8 of 30, and FACEOFF Pass+ (500 ₽) gave him 4–5 rewards, so it did
@@ -218,7 +218,7 @@ A purchase happens about every 10–12 matches (~30 minutes of play).
 
 ## NHL Pass and NHL Pass+
 
-Season 1 «Первый лёд»: 05.10–02.11 (28 days), 30 levels of 1400 pass XP (most XP comes from quests). Pass XP: match +10,
+Season 1 «Первый лёд»: 05.10–01.11 10:00 MSK (27.5 days), 30 levels of 1400 pass XP (most XP comes from quests). Pass XP: match +10,
 win +10, daily trophy +15, correct prediction +5 (NHL+ x1.2). A player at 1.5 hours a day earns
 ~580 pass XP a day, so the free track ends close to the end of the season.
 
