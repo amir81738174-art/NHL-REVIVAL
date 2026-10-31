@@ -1383,7 +1383,8 @@ BEARS: dict = {
     "code": "bears_2026",
     "title": "Розыгрыш хэллоуинских мишек",
     "start": TRICK_START,  # 31.10 00:00 MSK: today's matches count
-    "end": TRICK_END,  # 01.11 00:00 MSK
+    # 31.10 22:00 MSK, not midnight: the prize may be taken off the gift shop at 00:00
+    "end": "2026-10-31T19:00:00+00:00",
     "post_at": "2026-10-31T07:00:00+00:00",  # 10:00 MSK
     "winners": 3,
     "min_matches": 1,
