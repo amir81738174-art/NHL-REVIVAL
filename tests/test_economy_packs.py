@@ -178,10 +178,14 @@ async def test_daily_cup_once_reminder_prizes_no_host(session_factory, hunt_now)
         )
         loser = next(e.user_id for e in await tournaments.entries(s, tid) if e.place == 3)
         assert await hunt.tokens_of(s, loser) >= economy.HUNT_TOKENS_CUP
-        # the next evening's cup already exists
+        # the next evening's cup already exists (when the real clock is near the cup hour a
+        # second slot may be made too, so look for the one after the moved cup)
+        nxt = tournaments.next_daily_start(start + timedelta(minutes=5))
         assert (
             await s.scalar(
-                select(func.count()).where(Tournament.kind == "daily", Tournament.id != tid)
+                select(func.count()).where(
+                    Tournament.kind == "daily", Tournament.id != tid, Tournament.starts_at == nxt
+                )
             )
         ) == 1
 

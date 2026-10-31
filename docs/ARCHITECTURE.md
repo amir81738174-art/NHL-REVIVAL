@@ -331,6 +331,22 @@ window; `bears.finish` (runner creators tick) draws the winners once after the e
 AppSetting `bears_2026:winners` (admins and banned accounts left out) and pushes `bear_win` notices;
 `TrickSync.bears_results` posts them to our channel and sends the admins the Telegram ids, once.
 
+## FACEOFF Pass seasons with rules, «Кузня»
+
+`economy.NHL_PASS_SEASONS` lists the seasons; a season listed in `economy.PASS_RULES` (season 2
+«Вальхалла» on) has its own rules in `game/nhlpass.py`: an XP curve per level (`costs`,
+`progress`), bonus levels after 30 without a limit, `first_win_bonus` (once a Moscow day,
+grant_once `pass_first_win:<season>:<date>`, called from `rewards.py`), the last week multiplier
+in `add_xp`, and the rewards of a level as a list (`economy.pass_rewards(track, level, season)`;
+kinds: coins, pack, card, template, theme, runes, lineup_xp). Runes live in
+`pass_progress.runes` (migration 0034, ≥ 0) of their season, so they burn when it ends.
+`game/forge.py` sells `economy.FORGE_ITEMS` for runes or coins: the player row is locked, the
+price is taken first (a conditional UPDATE of the runes, or `change_coins`), then a grant
+`forge:<season>:<good>:<n>` limits the good a season and makes a repeated press harmless.
+`nhlpass.boost` («Рывок», `/pass_boost` for the seller) opens Pass+ and adds the XP of the next
+10 levels once a season. Cards: `scripts/build_valhalla_cards.py` (catalog entries + Card Studio
+template `valhalla.js`), interface theme art: `scripts/render_valhalla_theme.py`.
+
 ## FACEOFF MAKE
 
 Design contests of the players: `economy.MAKE_CONTESTS` (one at a time: key, task, prize, dates,

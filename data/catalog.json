@@ -16290,14 +16290,14 @@
       "last_name": "NECAS",
       "number": 88,
       "position": "RW",
-      "base_ovr": 81,
+      "base_ovr": 82,
       "stats": {
-        "SKT": 83,
-        "SHT": 84,
-        "PAS": 82,
-        "HND": 83,
-        "DEF": 78,
-        "PHY": 80
+        "SKT": 84,
+        "SHT": 85,
+        "PAS": 83,
+        "HND": 84,
+        "DEF": 79,
+        "PHY": 81
       },
       "has_photo": true,
       "photo_key": "NECAS",
@@ -16306,7 +16306,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 81
+      "rendered_ovr": 82
     },
     {
       "id": "halloween_king:NHL_LOS_ANGELES_11_KOPITAR",
@@ -16330,6 +16330,276 @@
       "has_photo": true,
       "photo_key": "KOPITAR",
       "accent": "#111111",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla:NHL_NY_RANGERS_93_ZIBANEJAD",
+      "collection": "valhalla",
+      "league": "NHL",
+      "club": "NY_RANGERS",
+      "club_ru": "Нью-Йорк Рейнджерс",
+      "first_name": "MIKA",
+      "last_name": "ZIBANEJAD",
+      "number": 93,
+      "position": "C",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 80,
+        "SHT": 77,
+        "PAS": 77,
+        "HND": 77,
+        "DEF": 72,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "ZIBANEJAD",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla:NHL_TORONTO_88_NYLANDER",
+      "collection": "valhalla",
+      "league": "NHL",
+      "club": "TORONTO",
+      "club_ru": "Торонто Мэйпл Лифс",
+      "first_name": "WILLIAM",
+      "last_name": "NYLANDER",
+      "number": 88,
+      "position": "RW",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 82,
+        "SHT": 80,
+        "PAS": 75,
+        "HND": 81,
+        "DEF": 66,
+        "PHY": 68
+      },
+      "has_photo": true,
+      "photo_key": "NYLANDER",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla:NHL_CAROLINA_27_EHLERS",
+      "collection": "valhalla",
+      "league": "NHL",
+      "club": "CAROLINA",
+      "club_ru": "Каролина Харрикейнз",
+      "first_name": "NIKOLAJ",
+      "last_name": "EHLERS",
+      "number": 27,
+      "position": "LW",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 77,
+        "SHT": 82,
+        "PAS": 77,
+        "HND": 77,
+        "DEF": 74,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "EHLERS",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla:NHL_TAMPA_BAY_77_HEDMAN",
+      "collection": "valhalla",
+      "league": "NHL",
+      "club": "TAMPA_BAY",
+      "club_ru": "Тампа-Бэй Лайтнинг",
+      "first_name": "VICTOR",
+      "last_name": "HEDMAN",
+      "number": 77,
+      "position": "LD",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 76,
+        "SHT": 76,
+        "PAS": 78,
+        "HND": 76,
+        "DEF": 79,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "HEDMAN",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla:NHL_DALLAS_4_HEISKANEN",
+      "collection": "valhalla",
+      "league": "NHL",
+      "club": "DALLAS",
+      "club_ru": "Даллас Старз",
+      "first_name": "MIRO",
+      "last_name": "HEISKANEN",
+      "number": 4,
+      "position": "RD",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 72,
+        "SHT": 76,
+        "PAS": 74,
+        "HND": 74,
+        "DEF": 79,
+        "PHY": 76
+      },
+      "has_photo": true,
+      "photo_key": "HEISKANEN",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla:NHL_NASHVILLE_74_SAROS",
+      "collection": "valhalla",
+      "league": "NHL",
+      "club": "NASHVILLE",
+      "club_ru": "Нэшвилл Предаторз",
+      "first_name": "JUUSE",
+      "last_name": "SAROS",
+      "number": 74,
+      "position": "G",
+      "base_ovr": 76,
+      "stats": {
+        "SKT": 70,
+        "SHT": 63,
+        "PAS": 70,
+        "HND": 65,
+        "DEF": 81,
+        "PHY": 76
+      },
+      "has_photo": true,
+      "photo_key": "SAROS",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla_pass:NHL_VANCOUVER_40_PETTERSSON",
+      "collection": "valhalla_pass",
+      "league": "NHL",
+      "club": "VANCOUVER",
+      "club_ru": "Ванкувер Кэнакс",
+      "first_name": "ELIAS",
+      "last_name": "PETTERSSON",
+      "number": 40,
+      "position": "C",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 79,
+        "SHT": 77,
+        "PAS": 84,
+        "HND": 77,
+        "DEF": 76,
+        "PHY": 73
+      },
+      "has_photo": true,
+      "photo_key": "PETTERSSON",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla_pass:NHL_BUFFALO_26_DAHLIN",
+      "collection": "valhalla_pass",
+      "league": "NHL",
+      "club": "BUFFALO",
+      "club_ru": "Баффало Сейбрз",
+      "first_name": "RASMUS",
+      "last_name": "DAHLIN",
+      "number": 26,
+      "position": "LD",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 79,
+        "SHT": 73,
+        "PAS": 77,
+        "HND": 77,
+        "DEF": 81,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "DAHLIN",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla_pass:NHL_DALLAS_96_RANTANEN",
+      "collection": "valhalla_pass",
+      "league": "NHL",
+      "club": "DALLAS",
+      "club_ru": "Даллас Старз",
+      "first_name": "MIKKO",
+      "last_name": "RANTANEN",
+      "number": 96,
+      "position": "RW",
+      "base_ovr": 80,
+      "stats": {
+        "SKT": 84,
+        "SHT": 87,
+        "PAS": 83,
+        "HND": 80,
+        "DEF": 74,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "RANTANEN",
+      "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "valhalla_legend:NHL_FLORIDA_16_BARKOV",
+      "collection": "valhalla_legend",
+      "league": "NHL",
+      "club": "FLORIDA",
+      "club_ru": "Флорида Пантерз",
+      "first_name": "ALEKSANDER",
+      "last_name": "BARKOV",
+      "number": 16,
+      "position": "C",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 86,
+        "SHT": 83,
+        "PAS": 87,
+        "HND": 87,
+        "DEF": 81,
+        "PHY": 82
+      },
+      "has_photo": true,
+      "photo_key": "BARKOV",
+      "accent": "#7fd4ff",
       "images": {
         "archive": "season_cards",
         "files": []

@@ -231,6 +231,17 @@ async def give_pass(session: AsyncSession, admin_tg_id: int, ref: str, now) -> t
     return user, await nhlpass.grant_pass(session, user.id, now, {"admin_action": action.id})
 
 
+async def give_pass_boost(
+    session: AsyncSession, admin_tg_id: int, ref: str, now
+) -> tuple[User, int]:
+    """FACEOFF Pass+ «Рывок» by hand: Pass+ and 10 levels, once a season (0 if given before)."""
+    from hockey_bot.game import nhlpass
+
+    user = await lock_user(session, (await find_user(session, ref)).id)
+    action = await audit(session, admin_tg_id, "give_pass_boost", user.id, {})
+    return user, await nhlpass.boost(session, user.id, now, {"admin_action": action.id})
+
+
 async def give_starter(session: AsyncSession, admin_tg_id: int, ref: str) -> tuple[User, list[str]]:
     """«Стартовый набор» by hand: only to an account that has bought nothing yet, once."""
     from hockey_bot.game import economy, starter

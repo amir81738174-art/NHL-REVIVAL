@@ -26,7 +26,9 @@ async def _pass(sf, user: User, claim: bool = False):
             fresh = await session.get(User, user.id, with_for_update=True)
             got = await nhlpass.claim(session, fresh, now)
         view = await nhlpass.view(session, user.id, now)
-    return texts.pass_text(view, got), keyboards.nhl_pass(view.is_plus, view.pending)
+    return texts.pass_text(view, got), keyboards.nhl_pass(
+        view.is_plus, view.pending, view.has_rules
+    )
 
 
 async def _plus(sf, user: User):

@@ -124,6 +124,10 @@ def build_giver_router() -> Router:
             f"Ранний доступ игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
         )
 
+    @router.message(Command("pass_boost"))
+    async def cmd_pass_boost_seller(message: Message, command: CommandObject, sf) -> None:
+        await _pass_boost(message, command, sf)
+
     @router.message(Command("give_pass"))
     async def cmd_give_pass(message: Message, command: CommandObject, sf) -> None:
         parts = (command.args or "").split()
@@ -165,6 +169,28 @@ STARTER_ASK = (
 
 def starter_given_text(user_id: int, got: list[str]) -> str:
     return f"«{economy.STARTER_TITLE}» игроку #{user_id}: " + escape("; ".join(got) or "уже выдан")
+
+
+def pass_boost_text(user_id: int, levels: int) -> str:
+    if not levels:
+        return f"«Рывок» у игрока #{user_id} уже был в этом сезоне."
+    return f"FACEOFF Pass+ «Рывок» выдан игроку #{user_id}: Pass+ и +{levels} уровней."
+
+
+async def _pass_boost(message: Message, command: CommandObject, sf) -> None:
+    parts = (command.args or "").split()
+    if not parts:
+        await message.answer("Формат: /pass_boost &lt;tg_id|#id&gt;")
+        return
+    try:
+        async with sf() as s, s.begin():
+            user, levels = await admin.give_pass_boost(
+                s, message.from_user.id, parts[0], datetime.now(UTC)
+            )
+    except GameError as exc:
+        await message.answer(exc.message)
+        return
+    await message.answer(pass_boost_text(user.id, levels))
 
 
 def pass_given_text(user_id: int, new: bool) -> str:

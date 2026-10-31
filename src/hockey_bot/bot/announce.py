@@ -523,10 +523,10 @@ def bears_text() -> str:
         + f"<b>{economy.BEARS['title']}!</b>\n\n"
         + f"Разыгрываем {economy.BEARS['winners']} хэллоуинских мишки.\n\n"
         + icon("check", "✅")
-        + "Условие одно: сыграй хотя бы 1 матч сегодня, 31.10, до 00:00 МСК. Матчи, сыгранные "
+        + "Условие одно: сыграй хотя бы 1 матч сегодня, 31.10, до 22:00 МСК. Матчи, сыгранные "
         + "с полуночи, уже считаются.\n"
         + icon("trophy", "🏆")
-        + "В 00:00 бот случайно выберет 3 победителей и напишет им. Итоги — в канале."
+        + "В 22:00 бот случайно выберет 3 победителей и напишет им. Итоги — в канале."
     )
 
 
@@ -551,6 +551,43 @@ def make_launch_text() -> str:
         + f"Работы до {make.deadline(c)} включительно, итоги {c['result']}.\n\n"
         + "Раздел — кнопка ниже, меню «Ещё…» или /make."
     )
+
+
+def valhalla_start_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    r = economy.PASS_RULES["s2"]
+    title, runes, *_ = economy.FORGE_ITEMS["legend"]
+    return (
+        icon("pass", "🎟")
+        + "<b>FACEOFF Pass · Сезон 2 «Вальхалла» начался!</b>\n\n"
+        + "Пасс переделан с нуля:\n"
+        + icon("play", "🏒")
+        + "первые уровни быстрые: 3 матча в день и задания — около 18 уровней за сезон\n"
+        + icon("trophy", "🏆")
+        + f"первая победа дня +{r['first_win_xp']} опыта, последняя неделя — опыт "
+        + f"×{r['final_mult']:g}\n"
+        + icon("xp", "⚡")
+        + "после 30-го — бонусные уровни без лимита\n"
+        + icon("gift", "🎁")
+        + "каждый уровень даёт руны: в «Кузне» — карты Вальхаллы, карты до 74, опыт звену и "
+        + f"легенда {title.split('· ')[-1]} за {runes} рун\n\n"
+        + icon("cards", "🃏")
+        + "Бесплатно: награда на каждом уровне, на 30-м — карта Вальхаллы на выбор.\n"
+        + icon("plus", "💎")
+        + f"<b>FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽</b>: Петтерссон 77 и "
+        + "оформление «Вальхалла» сразу, Далин 78, Рантанен 80, 4 TOTW и 9 карт до 75 на "
+        + "выбор, руны ×3. "
+        + f"«Рывок» за {economy.PASS_BOOST_PRICE_RUB} ₽ — Pass+ и сразу "
+        + f"+{economy.PASS_BOOST_LEVELS} уровней.\n\n"
+        + "Ничего случайного: все награды видны заранее."
+    )
+
+
+def _pass_offer_picture() -> bytes:
+    from hockey_bot.bot import rendering, texts
+
+    return rendering.render_summary(texts.offer_text("pass_plus"), "offer")
 
 
 def sp_bundle_post_text() -> str:
@@ -845,6 +882,19 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Стучаться в двери", action="trick")],
         at=economy.TRICK_REMIND_AT,
         until="2026-10-31T18:00:00+00:00",  # not after 21:00 MSK
+    ),
+    # FACEOFF Pass season 2 «Вальхалла» (02.11 12:00 MSK): players, the chat and the channel
+    Post(
+        "valhalla_start",
+        _pass_offer_picture,
+        valhalla_start_text,
+        lambda bot: [
+            _button("Открыть FACEOFF Pass", action="pass"),
+            _button("Кузня", action="forge"),
+        ],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        at=economy.PASS_S2_POST_AT,
+        until=economy.NHL_PASS_SEASONS[1][3],
     ),
     # «Стимпанк · Ранний доступ» on sale (09.11 12:00 MSK): players, the chat and the channel
     Post(

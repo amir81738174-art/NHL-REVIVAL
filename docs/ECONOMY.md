@@ -17,6 +17,59 @@
 > up after ~30 days with nothing to buy, FACEOFF+ gives +3…+4 OVR over a free player with the same
 > play time (~70 % wins), FACEOFF Pass season 2 and Prediction Pass 2 are not configured yet.
 
+## FACEOFF Pass season 2 «Вальхалла» (02.11–01.12)
+
+Why a rework: in season 1 a level took a flat 800 XP. A usual player (median 1–3 matches a day)
+ended the season near level 8 of 30, and FACEOFF Pass+ (500 ₽) gave him 4–5 rewards, so it did
+not sell; the most active players finished by day ~19 and had nothing to play for after.
+Rules live in `economy.PASS_RULES["s2"]` (season 1 kept its own until its end).
+
+| | Season 1 | Season 2 |
+|---|---|---|
+| XP of a level | 800 | 400 (1–10), 800 (11–20), 1400 (21–30): 26 000 in all |
+| First rewarded win of a Moscow day | — | +100 pass XP |
+| Last 7 days | — | pass XP ×1.5 |
+| After level 30 | nothing | a bonus level every 2000 XP, no limit |
+| Runes of the Forge | — | free +10, Pass+ +20 a level, a bonus level +30 a track |
+
+Pass XP a day (model: win rate 50 %, trophies of the first 6 wins, quests done 1 / 2.4 / 2.9 daily
+and 1.5 / 4 / 5 weekly, mega quests where reachable) and the level at the end of the season:
+
+| Player | XP a day | Season 1 | Season 2 |
+|---|---|---|---|
+| 3 matches a day | ~335 | level 8 | **~18** |
+| 10 a day | ~860 | 28 | **30** (around day 26) |
+| 25 a day | ~1340 | 30 by day 19, then nothing | 30 + ~8 bonus levels |
+
+Rewards (all fixed, nothing random):
+
+| Track | Rewards |
+|---|---|
+| Free | 300 coins at 1, 150 coins on the plain levels; 5 — 3 cards up to 70, 10 — a card up to 72, 15 and 20 — up to 74, 25 — up to 75, 30 — a Valhalla card to choose (76); bonus level 300 coins |
+| Pass+ | 1 — Pettersson 77 and the interface theme «Вальхалла»; 12 — Dahlin 78; 30 — Rantanen 80; TOTW to choose at 2/8/16/22; a card up to 75 at 4/6/10/14/18/20/24/26/28; +300 XP to the line on the rest; bonus level a card up to 72 |
+
+Value of Pass+ in coins at shop prices (a card up to 75 = 4000, TOTW = 5000, an exclusive 77–78 ≈
+6000, 80 ≈ 8000): a usual player (level ~18) ~47 000, i.e. ~94 coins a ruble or ~130 days of his
+coin income; a player of 10 matches a day (30) ~76 000, ~152 a ruble. For comparison «Земля
+Салавата» (300 ₽) ~47 a ruble, «Набор Хэллоуина» (480 ₽) ~42. «Рывок» (799 ₽): Pass+ and the XP of
+the next 10 levels at once (a usual player ends near 21 instead of 18), once a season.
+
+«Кузня» (`game/forge.py`, `economy.FORGE_ITEMS`): runes of the season, burnt at its end.
+
+| Good | Runes | Coins | Limit a season |
+|---|---|---|---|
+| Legend Barkov 82 | 900 | — | 1 |
+| Valhalla card to choose (76) | 150 | 5000 | 5 |
+| Card up to 74 to choose | 80 | — | 5 |
+| +500 XP to the line | 40 | 800 | 10 |
+
+Runes of a season: usual player ~180 free / ~540 Pass+, 10 a day ~330 / ~1000, the most active
+~600 / ~1500. So the legend is a goal for Pass+ owners who play daily (or the most active free
+players), while every player can afford one or two Valhalla cards; the coin prices give saved coins
+a use (the open problem of coins piling up). Note: the legend raised the top OVR of the game to
+82, so the FACEOFF team cards follow it (Owner 82, `scripts/build_staff_cards.py`).
+`scripts/economy_sim.py` still models season 1 rules only.
+
 ## Prices of 12.10
 
 Production logs of 09–12.10: 20–35 players a day, ~100–130 matches a day in total; the median

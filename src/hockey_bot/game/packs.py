@@ -50,6 +50,9 @@ COLLECTION_TITLES = {
     "live": "LIVE",
     "staff": "Staff",
     "halloween_king": "Король Хэллоуина",
+    "valhalla": "Вальхалла",
+    "valhalla_pass": "Вальхалла · Pass+",
+    "valhalla_legend": "Вальхалла · Легенда",
 }
 PACK_PRODUCTS = {
     "standard": "pack_standard_coins",

@@ -775,10 +775,11 @@ def pass_text(view, got: list[str] | None = None) -> str:
     if view.season is None:
         return icon("pass", "🎟") + "<b>FACEOFF Pass</b>\n\nНовый сезон скоро начнётся."
     s = view.season
+    top = economy.PASS_MAX_LEVEL
     lines = [
-        icon("pass", "🎟") + f"<b>FACEOFF Pass · Сезон 1 «{escape(s.title)}»</b>",
-        f"До {_date(s.ends_at)} · уровень {view.level}/{economy.PASS_MAX_LEVEL} · "
-        f"{view.in_level}/{economy.PASS_LEVEL_XP} опыта",
+        icon("pass", "🎟") + f"<b>FACEOFF Pass · Сезон {s.number} «{escape(s.title)}»</b>",
+        f"До {_date(s.ends_at)} · уровень {min(view.level, top)}/{top} · "
+        f"{view.in_level}/{view.need} опыта",
         (
             (
                 "FACEOFF Pass+ открыт"
@@ -793,13 +794,34 @@ def pass_text(view, got: list[str] | None = None) -> str:
     ]
     for level, free, plus in view.upcoming:
         lines.append(f"{level} · {free} | {plus}")
+    if not view.has_rules:  # season 1
+        lines += [
+            "",
+            f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
+            f"трофей +{economy.PASS_XP_TROPHY}.",
+            "FACEOFF Pass+: 17 карт за сезон. 10 карт на выбор до 75, на 1/5/15/25 карта "
+            "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80; на остальных "
+            "уровнях — опыт карточкам звена. Все награды видны заранее, ничего случайного.",
+        ]
+        return "\n".join(lines)
+    rules = economy.PASS_RULES[s.code]
+    if view.level > top:
+        lines.insert(3, f"Бонусных уровней: {view.level - top}")
+    burn = _date(s.ends_at)
     lines += [
         "",
+        icon("gift", "🎁") + f"Руны Кузни: <b>{view.runes}</b> · сгорают {burn}",
         f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
-        f"трофей +{economy.PASS_XP_TROPHY}.",
-        "FACEOFF Pass+: 17 карт за сезон. 10 карт на выбор до 75, на 1/5/15/25 карта "
-        "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80; на остальных уровнях — "
-        "опыт карточкам звена. Все награды видны заранее, ничего случайного.",
+        f"трофей +{economy.PASS_XP_TROPHY}, первая победа дня +{rules['first_win_xp']}.",
+        (
+            f"Финишная неделя: опыт ×{rules['final_mult']:g}!"
+            if view.final_week
+            else f"Последние {rules['final_days']} дней сезона — опыт ×{rules['final_mult']:g}."
+        ),
+        "Первые уровни быстрые, после 30-го — бонусные уровни без лимита.",
+        "FACEOFF Pass+: эксклюзивы Петтерссон 77 (сразу), Далин 78 (ур. 12) и Рантанен 80 "
+        "(ур. 30), оформление «Вальхалла», 4 карты TOTW и 9 карт до 75 на выбор, руны ×3. "
+        "Все награды видны заранее, ничего случайного.",
     ]
     return "\n".join(lines)
 
@@ -823,18 +845,50 @@ def starter_offer_text() -> str:
 
 
 def pass_plus_offer_text() -> str:
+    from hockey_bot.game import nhlpass
+
+    season = nhlpass.season_at(datetime.now(UTC))
+    if season is not None and season.code == "s1":
+        return (
+            icon("pass", "🎟")
+            + f"<b>FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон</b>\n\n"
+            + "Платная линия пасса текущего сезона, без подписки FACEOFF+:\n"
+            + "• эксклюзивы Бёзер 77, Хинц 78 и Таварес 80 (уровни 10/20/30)\n"
+            + "• 4 карты Team of the Week на выбор (уровни 1/5/15/25)\n"
+            + "• 10 карт на выбор до 75\n"
+            + "• опыт карточкам звена на остальных уровнях\n\n"
+            + "Все награды видны заранее, ничего случайного, без монет. Уже набранные уровни "
+            + "можно забрать сразу после покупки.\n\n"
+            + "Покупка через продавца: кнопка «Купить» откроет с ним чат, Pass+ выдают на ваш "
+            + "аккаунт вручную."
+        )
     return (
         icon("pass", "🎟")
         + f"<b>FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон</b>\n\n"
-        + "Платная линия пасса текущего сезона, без подписки FACEOFF+:\n"
-        + "• эксклюзивы Бёзер 77, Хинц 78 и Таварес 80 (уровни 10/20/30)\n"
-        + "• 4 карты Team of the Week на выбор (уровни 1/5/15/25)\n"
-        + "• 10 карт на выбор до 75\n"
-        + "• опыт карточкам звена на остальных уровнях\n\n"
+        + "Платная линия пасса сезона «Вальхалла», без подписки FACEOFF+:\n"
+        + "• Элиас Петтерссон 77 и оформление «Вальхалла» — сразу после покупки\n"
+        + "• эксклюзивы Расмус Далин 78 (уровень 12) и Микко Рантанен 80 (уровень 30)\n"
+        + "• 4 карты Team of the Week на выбор и 9 карт на выбор до 75\n"
+        + "• руны Кузни ×3: хватит на легенду Баркова 82\n"
+        + "• карта на выбор до 72 за каждый бонусный уровень после 30-го\n\n"
         + "Все награды видны заранее, ничего случайного, без монет. Уже набранные уровни "
         + "можно забрать сразу после покупки.\n\n"
         + "Покупка через продавца: кнопка «Купить» откроет с ним чат, Pass+ выдают на ваш "
         + "аккаунт вручную."
+    )
+
+
+def pass_boost_offer_text() -> str:
+    return (
+        icon("pass", "🎟")
+        + f"<b>FACEOFF Pass+ «Рывок» · {economy.PASS_BOOST_PRICE_RUB} ₽ за сезон</b>\n\n"
+        + "Всё, что даёт FACEOFF Pass+, и сразу +"
+        + f"{economy.PASS_BOOST_LEVELS} уровней пасса от того, где вы сейчас.\n"
+        + "• Петтерссон 77 и оформление «Вальхалла» сразу, Далин 78 ближе на 10 уровней\n"
+        + "• награды этих уровней на обеих дорожках и их руны — сразу в «Пассе»\n"
+        + "• игрок с 3 матчами в день доходит примерно до 21-го уровня вместо 18-го\n\n"
+        + "Один раз за сезон. Покупка через продавца: кнопка «Купить» откроет с ним чат, "
+        + "«Рывок» выдают на ваш аккаунт вручную."
     )
 
 
@@ -1464,6 +1518,8 @@ def offer_text(code: str) -> str:
         return "Акция: sp_bundle\n" + steampunk_bundle_text(steampunk.bundle_state())
     if code == "pass_plus":
         return "Акция: pass_plus\n" + pass_plus_offer_text()
+    if code == "pass_boost":
+        return "Акция: pass_boost\n" + pass_boost_offer_text()
     if code == "starter":
         return "Акция: starter\n" + starter_offer_text()
     if code == "cap_hit":

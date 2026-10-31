@@ -390,6 +390,9 @@ async def finalize_match(
             if info.get("trophy"):
                 pass_xp += economy.PASS_XP_TROPHY
             added, texts = await nhlpass.add_xp(session, user, pass_xp, now, member)
+            if won and not friendly:  # the first win of a Moscow day: extra pass XP once
+                more, more_texts = await nhlpass.first_win_bonus(session, user, now, member)
+                added, texts = added + more, texts + more_texts
             info["pass"] = {"xp": added, "rewards": texts}
             opp_score = opp_team.score
             player_metrics = await _player_metrics(

@@ -212,6 +212,24 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
     )
 
 
+SHOP_CHOICE_ROWS = 8
+
+
+def shop_choice_rows(unopened) -> list[tuple[int, str]]:
+    """One button per kind of choice (the oldest one of it), «×N» when there are more: a new kind
+    is never hidden behind many choices of one kind."""
+    first: dict[str, int] = {}
+    count: dict[str, int] = {}
+    for p in unopened:
+        first.setdefault(p.pack_type, p.id)
+        count[p.pack_type] = count.get(p.pack_type, 0) + 1
+    rows = []
+    for pack_type, pack_id in first.items():
+        n = count[pack_type]
+        rows.append((pack_id, packs.pack_name(pack_type) + (f" ×{n}" if n > 1 else "")))
+    return rows[:SHOP_CHOICE_ROWS]
+
+
 async def _shop(sf, user_id: int, note: str = ""):
     """The shop: gift, FACEOFF+ bonus, offers, daily cards, cards waiting to be chosen."""
     from hockey_bot.game import shop
@@ -222,7 +240,7 @@ async def _shop(sf, user_id: int, note: str = ""):
         view = await shop.view(session, user, now)
         unopened = await packs.list_unopened(session, user_id)
     tiles = [_tile(t) for t in view.cards]
-    rows = [(p.id, packs.pack_name(p.pack_type)) for p in unopened[:4]]
+    rows = shop_choice_rows(unopened)
     text = texts.shop_text(view, sum(packs.left(p) for p in unopened), now)
     if note:
         text = note + "\n\n" + text

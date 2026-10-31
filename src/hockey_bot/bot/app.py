@@ -18,6 +18,7 @@ from hockey_bot.bot.handlers import (
     common,
     creators,
     credits,
+    forge,
     halloween,
     legal,
     make,
@@ -126,6 +127,10 @@ def build_dispatcher(
         observer.outer_middleware(check_gate)
     dp.callback_query.outer_middleware(ThrottleMiddleware(settings.callback_throttle_seconds))
 
+    if settings.test_mode:  # tester commands of the test bot, never in production
+        from hockey_bot.bot.handlers import testmode as test_handlers
+
+        dp.include_router(test_handlers.router.build())
     dp.include_router(admin.build_giver_router())
     dp.include_router(admin.build_router(settings.admin_ids))
     dp.include_router(legal.router.build())
@@ -135,6 +140,7 @@ def build_dispatcher(
     dp.include_router(bashkortostan.router.build())
     dp.include_router(themes.router.build())
     dp.include_router(credits.router.build())
+    dp.include_router(forge.router.build())
     dp.include_router(creators.router.build())
     dp.include_router(make.router.build())  # a picture sent for FACEOFF MAKE, before the rest
     dp.include_router(common.router.build())

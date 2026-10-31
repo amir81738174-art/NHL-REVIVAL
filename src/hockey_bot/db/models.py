@@ -559,12 +559,15 @@ class Prediction(Base):
 
 class PassProgress(Base):
     __tablename__ = "pass_progress"
+    __table_args__ = (CheckConstraint("runes >= 0", name="pass_runes_non_negative"),)
 
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     season: Mapped[str] = mapped_column(String(16), primary_key=True)
     xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # runes of the Forge (season shop, game/forge.py): earned with pass levels, burn at the end
+    runes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     updated_at: Mapped[datetime] = _now()
 
 

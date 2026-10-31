@@ -45,7 +45,10 @@ class UserMiddleware(BaseMiddleware):
         if chat is not None and chat.type != "private":
             return None  # the game works only in private chats
         if self.allowed_tg_ids is not None and from_user.id not in self.allowed_tg_ids:
-            text = "Сейчас идёт закрытое тестирование. Доступ пока ограничен."
+            text = (
+                "Сейчас идёт закрытое тестирование. Доступ пока ограничен.\n"
+                f"Ваш Telegram ID: {from_user.id} — передайте его администратору."
+            )
             if isinstance(event, CallbackQuery):
                 await event.answer(text, show_alert=True)
             elif isinstance(event, Message):

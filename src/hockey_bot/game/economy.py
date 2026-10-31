@@ -7,6 +7,8 @@ Balance target (economy v2, see docs/ECONOMY.md and scripts/economy_sim.py): a p
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 STARTING_COINS = 300
 # The first win of a new player: a known bonus once (shown after the promo card and the match).
 # Only for a match with a rating (not a friendly, not a boss fight), for players who joined after
@@ -156,10 +158,12 @@ PASS_LEVELS: tuple[tuple[int, str, object], ...] = (  # a Prediction Pass card e
 
 # --- FACEOFF Pass (free track) and FACEOFF Pass+ (track of FACEOFF+ members) ---
 # (code, title, start, end) in UTC. Season 1 «Первый лёд»: 05.10 00:00 MSK - 02.11 00:00 MSK.
+# Season 2 «Вальхалла»: 02.11 00:00 MSK - 01.12 00:00 MSK (rules in PASS_RULES below).
 NHL_PASS_SEASONS: tuple[tuple[str, str, str, str], ...] = (
     ("s1", "Первый лёд", "2026-10-04T21:00:00+00:00", "2026-11-01T21:00:00+00:00"),
+    ("s2", "Вальхалла", "2026-11-01T21:00:00+00:00", "2026-11-30T21:00:00+00:00"),
 )
-SEASON_COLLECTION = {"s1": "first_ice"}
+SEASON_COLLECTION = {"s1": "first_ice", "s2": "valhalla"}
 # 800 since 12.10 (was 1400): at 10 matches a day FACEOFF Pass+ reaches level 30 in the season,
 # the free track ~21; quests give most pass XP, matches the rest
 PASS_LEVEL_XP = 800
@@ -182,9 +186,97 @@ PASS_PLUS_PICK_LEVELS = (3, 6, 8, 12, 14, 17, 19, 22, 24, 28)  # a card up to 75
 PASS_PLUS_TOTW_LEVELS = (1, 5, 15, 25)  # level 1: a TOTW card right after buying FACEOFF+
 
 
+# --- Season 2 «Вальхалла»: the reworked pass --------------------------------------------------
+# Fast first levels and a long tail: a usual player (3 matches a day) reaches ~18 instead of 8,
+# 10 a day reaches 30 near the end, the most active get bonus levels instead of nothing.
+# Rules of a season not listed here: flat PASS_LEVEL_XP, 30 levels, no runes (season 1).
+PASS_RULES: dict[str, dict] = {
+    "s2": {
+        "curve": (400,) * 10 + (800,) * 10 + (1400,) * 10,  # XP of each level 1..30
+        "bonus_xp": 2000,  # a bonus level after 30, no limit
+        "first_win_xp": 100,  # the first rewarded win of a Moscow day
+        "final_days": 7,  # the last week of the season: pass XP x final_mult
+        "final_mult": 1.5,
+        "runes": {"free": 10, "plus": 20, "bonus": 30},  # runes of the Forge per level
+    },
+}
+VALHALLA_PASS_CARDS = {  # Pass+ exclusives of season 2 (collection valhalla_pass)
+    1: "valhalla_pass:NHL_VANCOUVER_40_PETTERSSON",  # 77, right after buying
+    12: "valhalla_pass:NHL_BUFFALO_26_DAHLIN",  # 78
+    30: "valhalla_pass:NHL_DALLAS_96_RANTANEN",  # 80, the card of the season
+}
+VALHALLA_PLUS_TOTW = (2, 8, 16, 22)
+VALHALLA_PLUS_PICKS = (4, 6, 10, 14, 18, 20, 24, 26, 28)  # a card up to 75
+VALHALLA_FREE = {  # free track, the rest of the levels: 150 coins
+    1: ("coins", 300),
+    5: ("pack", "standard"),
+    10: ("pack", "pick72"),
+    15: ("pack", "pick74"),
+    20: ("pack", "pick74"),
+    25: ("pack", "pick75"),
+    30: ("card", "valhalla"),  # a Valhalla card the player chooses
+}
+VALHALLA_THEME = "valhalla"  # the interface theme, Pass+ level 1 (only there)
+VALHALLA_LEGEND = "valhalla_legend:NHL_FLORIDA_16_BARKOV"  # 82, the legend of the Forge
+
+# «Кузня» (game/forge.py): the shop of season 2. Runes come with pass levels (free 10, Pass+ 20,
+# a bonus level 30 a track) and burn at the end of the season; some goods also sell for coins,
+# so coins saved over weeks have a use. A season's runes (model of docs/ECONOMY.md): a usual
+# player ~180 (free) / ~540 (Pass+), 10 matches a day ~330 / ~1000, the most active ~600 / ~1500.
+# code: (title, runes, coins or None, limit a season, reward kind, value)
+FORGE_ITEMS: dict[str, tuple[str, int, int | None, int, str, object]] = {
+    "legend": ("Легенда Вальхаллы · Барков 82", 900, None, 1, "template", (VALHALLA_LEGEND, 0)),
+    "valhalla": ("Карта Вальхаллы на выбор · 76", 150, 5000, 5, "card", "valhalla"),
+    "pick74": ("Карта на выбор до 74", 80, None, 5, "pack", "pick74"),
+    "lineup": ("+500 опыта карточкам звена", 40, 800, 10, "lineup_xp", 500),
+}
+
+
+def pass_plus_cards(season: str) -> dict[int, str]:
+    """Exclusive cards of the paid track by level."""
+    return VALHALLA_PASS_CARDS if season == "s2" else PASS_PLUS_CARDS
+
+
+def current_pass_cards(now: datetime | None = None) -> list[str]:
+    """Exclusives of the Pass+ track of the season running now (the last one between seasons),
+    by level: the card of the season is the last."""
+    now = now or datetime.now(UTC)
+    code = NHL_PASS_SEASONS[-1][0]
+    for c, _title, start, end in NHL_PASS_SEASONS:
+        if datetime.fromisoformat(start) <= now < datetime.fromisoformat(end):
+            code = c
+    cards = pass_plus_cards(code)
+    return [cards[level] for level in sorted(cards)]
+
+
+def pass_rewards(track: str, level: int, season: str = "s1") -> list[tuple[str, object]]:
+    """Every reward of a pass level of a season (bonus levels are > PASS_MAX_LEVEL)."""
+    rules = PASS_RULES.get(season)
+    if rules is None:
+        return [pass_reward(track, level)] if level <= PASS_MAX_LEVEL else []
+    runes = rules["runes"]
+    if level > PASS_MAX_LEVEL:
+        if track == "free":
+            return [("coins", 300), ("runes", runes["bonus"])]
+        return [("pack", "pick72"), ("runes", runes["bonus"])]
+    if track == "free":
+        return [VALHALLA_FREE.get(level, ("coins", 150)), ("runes", runes["free"])]
+    if level in VALHALLA_PASS_CARDS:
+        out: list[tuple[str, object]] = [("template", (VALHALLA_PASS_CARDS[level], 0))]
+        if level == 1:
+            out.append(("theme", VALHALLA_THEME))
+    elif level in VALHALLA_PLUS_TOTW:
+        out = [("card", "totw")]
+    elif level in VALHALLA_PLUS_PICKS:
+        out = [("pack", "pick75")]
+    else:
+        out = [("lineup_xp", 300)]
+    return [*out, ("runes", runes["plus"])]
+
+
 def pass_reward(track: str, level: int) -> tuple[str, object]:
-    """Reward of a pass level. Pass+ (paid) gives 17 cards a season: 10 cards up to 75,
-    TOTW at 1/5/15/25, exclusives 77/78/80 at 10/20/30."""
+    """Reward of a season 1 pass level. Pass+ (paid) gives 17 cards a season: 10 cards up to
+    75, TOTW at 1/5/15/25, exclusives 77/78/80 at 10/20/30."""
     if track == "free":
         if level == PASS_MAX_LEVEL:
             return "card", "season"
@@ -270,6 +362,9 @@ TRADE_LOCKED_COLLECTIONS = (
     "live",
     "staff",
     "halloween_king",
+    "valhalla",
+    "valhalla_pass",
+    "valhalla_legend",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -280,7 +375,7 @@ TRADE_LOCKED_UNTIL: dict[str, str] = {
     "haunted_ice_legend": HALLOWEEN_EVENT_END,
 }
 # Card rewards from these collections never repeat a card the player already has.
-NO_DUPLICATE_COLLECTIONS = ("haunted_ice",)
+NO_DUPLICATE_COLLECTIONS = ("haunted_ice", "valhalla")
 
 # --- Referral pass: rewards for friends who joined by your link and played ------------------
 # A friend counts after REFERRAL_QUALIFY_MATCHES rewarded ranked matches (friendlies do not
@@ -716,11 +811,17 @@ BS_BUNDLE_SELLER_TEXT = "Привет. Хочу купить башкирски�
 # FACEOFF Pass+ alone (without FACEOFF+), for the current pass season; sold by hand like the
 # bundles until the provider is on, given with /give_pass. Nothing random and no coins in it.
 PASS_PLUS_PRICE_RUB = 500
+# «Рывок» (seasons with PASS_RULES): FACEOFF Pass+ and PASS_BOOST_LEVELS levels at once, by the
+# season's curve from where the player is, once a season. Sold by hand like Pass+.
+PASS_BOOST_PRICE_RUB = 799
+PASS_BOOST_LEVELS = 10
+PASS_S2_POST_AT = "2026-11-02T09:00:00+00:00"  # 02.11 12:00 MSK: the post about season 2
 # what «Купить» types in the chat with the seller, per offer sold by hand
 SELLER_TEXTS = {
     "bs_bundle": BS_BUNDLE_SELLER_TEXT,
     "hw_bundle": "Привет. Хочу купить «Набор Хэллоуина»!",
     "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
+    "pass_boost": "Привет. Хочу купить FACEOFF Pass+ «Рывок»!",
     "starter": "Привет. Хочу купить «Стартовый набор»!",
     "sp_bundle": "Привет. Хочу купить «Стимпанк · Ранний доступ»!",
 }
@@ -1282,7 +1383,8 @@ BEARS: dict = {
     "code": "bears_2026",
     "title": "Розыгрыш хэллоуинских мишек",
     "start": TRICK_START,  # 31.10 00:00 MSK: today's matches count
-    "end": TRICK_END,  # 01.11 00:00 MSK
+    # 31.10 22:00 MSK, not midnight: the prize may be taken off the gift shop at 00:00
+    "end": "2026-10-31T19:00:00+00:00",
     "post_at": "2026-10-31T07:00:00+00:00",  # 10:00 MSK
     "winners": 3,
     "min_matches": 1,

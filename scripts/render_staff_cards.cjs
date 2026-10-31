@@ -27,7 +27,8 @@ const page = 'file://' + path.resolve(__dirname, '../card-studio/dist/index.html
         collection: job.collection || 'staff1', firstName: job.firstName, lastName: job.lastName, league: job.league,
         position: job.position, number: job.number, club: job.club, baseOvr: job.ovr,
         stats: [...job.stats], goalieStats: [...job.stats], accent: job.accent, editionLabel: job.role,
-        zoom: 100, offsetX: 0, offsetY: 0, level: 0, photo: image, exclusive: false,
+        zoom: 100, offsetX: 0, offsetY: 0, level: 0, photo: image,
+        exclusive: !!job.exclusive, exclusiveStyle: job.exclusiveStyle || 'fire', // fire of the exclusives (fire.js)
         statCodes: ['SKT', 'SHT', 'PAS', 'HND', 'DEF', 'PHY'],
       });
       const canvas = document.createElement('canvas');

@@ -464,8 +464,17 @@ async def _social_metrics(session: AsyncSession, uid: int, m: dict[str, int]) ->
             EventTaskProgress.user_id == uid, EventTaskProgress.completed_at.isnot(None)
         ),
     )
-    xp = await session.scalar(select(func.max(PassProgress.xp)).where(PassProgress.user_id == uid))
-    m["pass_level"] = min(economy.PASS_MAX_LEVEL, int(xp or 0) // economy.PASS_LEVEL_XP)
+    from hockey_bot.game.nhlpass import level_of
+
+    rows = (
+        await session.execute(
+            select(PassProgress.season, PassProgress.xp).where(PassProgress.user_id == uid)
+        )
+    ).all()
+    # the best level of any season, counted with that season's curve (bonus levels not counted)
+    m["pass_level"] = max(
+        (min(economy.PASS_MAX_LEVEL, level_of(xp, season)) for season, xp in rows), default=0
+    )
     rarities = Counter(
         (r or {}).get("rarity")
         for r in (

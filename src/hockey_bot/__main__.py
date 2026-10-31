@@ -25,6 +25,11 @@ log = logging.getLogger("hockey_bot")
 async def run() -> None:
     settings = load_settings()
     setup_logging(settings.log_level)
+    if settings.test_mode:  # a test bot: season 2 now, no posts to the real chat and channel
+        from hockey_bot.game import testmode
+
+        start = testmode.apply(settings.test_season_start)
+        log.warning("TEST MODE: FACEOFF Pass season 2 from %s", start.isoformat())
     if not settings.bot_token:
         raise SystemExit("BOT_TOKEN is not set")
     if not settings.database_url:
