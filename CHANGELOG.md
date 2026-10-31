@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Card Studio: template New Year 2027 on the Default layout (header «NEW YEAR · 2027», a snowflake on the OVR plate, a tag over the art, snow lying on the name band), five looks: «Frost» (the light Default with a big snowflake instead of the rings, frost in the corners), «Red & Gold» (deep red, gold baubles hanging from the header, sparks), «Midnight» (a clock at 00:00, fireworks, «2027» behind the player), «Garland» (a dark fir with strings of coloured lights), «Northern Lights» (an outdoor night with the aurora, snowy firs).
 - Steampunk posts with fast guide videos (vertical, 18–21 s, cut on the beat of the background track; made by `scripts/steampunk_guides`: real bot screens and card images in a Playwright scene, encoded with ffmpeg): «Стимпанк · Ранний доступ» on 09.11 at 12:00 MSK (what is in the bundle, 800 ₽, «Купить» opens the seller's chat) and «Ивент «Стимпанк» начался!» on 16.11 at 12:00 MSK (gears from matches, the gear shop, equipment and its tiers, craft, what burns on 01.12) — to every player, our chat and our channel.
 - Steampunk early access is sold by the seller until payments are on, like the Halloween bundle: an offer in the shop and on the event screen («Купить» opens the seller's chat with the text typed in), given with `/sp_bundle <tg_id|#id>` by the seller himself.
 - Steampunk is the main event while it runs (16.11–30.11): its button is the one on the main menu, before «Земля Салавата».
