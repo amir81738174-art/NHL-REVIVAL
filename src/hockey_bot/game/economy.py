@@ -217,6 +217,19 @@ VALHALLA_FREE = {  # free track, the rest of the levels: 150 coins
     30: ("card", "valhalla"),  # a Valhalla card the player chooses
 }
 VALHALLA_THEME = "valhalla"  # the interface theme, Pass+ level 1 (only there)
+VALHALLA_LEGEND = "valhalla_legend:NHL_FLORIDA_16_BARKOV"  # 82, the legend of the Forge
+
+# «Кузня» (game/forge.py): the shop of season 2. Runes come with pass levels (free 10, Pass+ 20,
+# a bonus level 30 a track) and burn at the end of the season; some goods also sell for coins,
+# so coins saved over weeks have a use. A season's runes (model of docs/ECONOMY.md): a usual
+# player ~180 (free) / ~540 (Pass+), 10 matches a day ~330 / ~1000, the most active ~600 / ~1500.
+# code: (title, runes, coins or None, limit a season, reward kind, value)
+FORGE_ITEMS: dict[str, tuple[str, int, int | None, int, str, object]] = {
+    "legend": ("Легенда Вальхаллы · Барков 82", 900, None, 1, "template", (VALHALLA_LEGEND, 0)),
+    "valhalla": ("Карта Вальхаллы на выбор · 76", 150, 5000, 5, "card", "valhalla"),
+    "pick74": ("Карта на выбор до 74", 80, None, 5, "pack", "pick74"),
+    "lineup": ("+500 опыта карточкам звена", 40, 800, 10, "lineup_xp", 500),
+}
 
 
 def pass_plus_cards(season: str) -> dict[int, str]:

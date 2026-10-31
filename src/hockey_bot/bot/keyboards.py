@@ -385,8 +385,10 @@ def predictions(rows, page: int, pages: int) -> InlineKeyboardMarkup:
     return kb.as_markup()
 
 
-def nhl_pass(is_plus: bool, pending: int = 0) -> InlineKeyboardMarkup:
+def nhl_pass(is_plus: bool, pending: int = 0, forge: bool = False) -> InlineKeyboardMarkup:
     rows = _claim_btn(pending, "pass_claim") if pending else []
+    if forge:  # the season shop of a season with runes
+        rows.append([_btn("Кузня · руны сезона", MenuCb(action="forge"), "gift", "success")])
     rows += (
         []
         if is_plus
