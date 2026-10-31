@@ -625,6 +625,8 @@ SP_CRAFT: tuple[tuple[str, int, int, str], ...] = (  # template, blueprints, gea
 # the Steampunk theme, gears and blueprints. Nothing random.
 SP_BUNDLE_PRICE_RUB = 800
 SP_BUNDLE_SALE = ("2026-11-08T21:00:00+00:00", SP_END)  # 09.11 00:00 MSK (a week early) – end
+SP_BUNDLE_POST_AT = "2026-11-09T09:00:00+00:00"  # 09.11 12:00 MSK: the early access post + video
+SP_START_POST_AT = "2026-11-16T09:00:00+00:00"  # 16.11 12:00 MSK: the event post + guide video
 SP_BUNDLE_PICKS = 2
 SP_BUNDLE_EXCLUSIVE: str | None = "steampunk_exclusive:KHL_CSKA_98_MAMIN"  # only in this bundle
 SP_BUNDLE_GEARS = 100
@@ -720,6 +722,7 @@ SELLER_TEXTS = {
     "hw_bundle": "Привет. Хочу купить «Набор Хэллоуина»!",
     "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
     "starter": "Привет. Хочу купить «Стартовый набор»!",
+    "sp_bundle": "Привет. Хочу купить «Стимпанк · Ранний доступ»!",
 }
 # «Стартовый набор»: the first purchase only (an account that has bought nothing yet), once.
 # Sold by hand like the bundles, given with /starter: the fire exclusive, a TOTW card to choose,
@@ -1284,3 +1287,25 @@ BEARS: dict = {
     "winners": 3,
     "min_matches": 1,
 }
+
+# --- FACEOFF MAKE: design contests of the players (game/make.py) ------------------------------
+# A player downloads the template, draws his version and sends the picture in the section; up to
+# MAKE_MAX_WORKS works per player and contest (he can delete one to free a place). Admins see
+# every work, take one down or pick the winner; the prize card is drawn by hand. Contests run one
+# after another.
+MAKE_MAX_WORKS = 5
+MAKE_REVIEW_DAYS = 14  # after the end the section still shows the contest and its result
+MAKE_INPUT_MINUTES = 15  # after «Отправить работу» the pictures are taken as works
+MAKE_MAX_BYTES = 10 * 1024 * 1024  # a picture sent as a file: Telegram photos are up to 10 MB
+MAKE_CONTESTS: tuple[dict, ...] = (
+    {
+        "key": "ny27",
+        "title": "Новогодний шаблон",
+        "task": "Переделайте шаблон карточки под новогоднюю тематику. ИИ разрешён.",
+        "prize": "эксклюзивная карта в вашем шаблоне и 200 звёзд Telegram",
+        "start": "2026-10-31T00:00:00+00:00",
+        "end": "2026-11-30T21:00:00+00:00",  # works until 30.11 23:59 MSK
+        "result": "01.12",
+        "template": "make/ny27_template.png",
+    },
+)

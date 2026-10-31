@@ -530,6 +530,76 @@ def bears_text() -> str:
     )
 
 
+def make_launch_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import make
+
+    c = economy.MAKE_CONTESTS[0]
+    return (
+        icon("cards", "🎨")
+        + "<b>Новый раздел — FACEOFF MAKE</b>\n\n"
+        + "Конкурсы дизайна от игроков: рисуете свою карточку по нашему шаблону — лучшая "
+        + "работа становится настоящей картой в игре.\n\n"
+        + icon("event", "❄️")
+        + f"<b>Первый конкурс — «{c['title']}».</b> {c['task']}\n\n"
+        + icon("check", "✅")
+        + "Скачайте шаблон в разделе, нарисуйте свою версию и отправьте её там же. "
+        + f"До {economy.MAKE_MAX_WORKS} работ на игрока.\n"
+        + icon("gift", "🎁")
+        + f"Приз: {c['prize']}.\n"
+        + icon("history", "⏳")
+        + f"Работы до {make.deadline(c)} включительно, итоги {c['result']}.\n\n"
+        + "Раздел — кнопка ниже, меню «Ещё…» или /make."
+    )
+
+
+def sp_bundle_post_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("packs", "🎁")
+        + f"<b>Стимпанк · Ранний доступ — {economy.SP_BUNDLE_PRICE_RUB} ₽</b>\n\n"
+        + "Ивент «Стимпанк» начнётся 16.11, а набор уже в продаже — что в нём, в видео.\n\n"
+        + f"• {economy.SP_BUNDLE_PICKS} стимпанк-карты — выбираете сами\n"
+        + "• <b>Максим Мамин</b>, OVR 81 — огненный эксклюзив, только в этом наборе\n"
+        + "• оформление «Стимпанк» для всех экранов бота\n"
+        + f"• {economy.SP_BUNDLE_GEARS} шестерёнок и {economy.SP_BUNDLE_BLUEPRINTS} чертежа "
+        + "на снаряжение и крафт с первого дня\n\n"
+        + "Ничего случайного: всё, что в наборе, видно заранее. В продаже до 30.11.\n"
+        + f"Купить: напишите @{economy.BS_BUNDLE_SELLER} — кнопка ниже откроет чат."
+    )
+
+
+def sp_start_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    craft = ", ".join(name for _, _, _, name in economy.SP_CRAFT)
+    return (
+        icon("event", "⚙")
+        + "<b>Ивент «Стимпанк» начался!</b> Как играть — в видео.\n\n"
+        + icon("play", "🏒")
+        + f"Матчи дают шестерёнки: победа +{economy.SP_GEARS_WIN}, поражение "
+        + f"+{economy.SP_GEARS_LOSS} (первые {economy.SP_GEAR_MATCHES_PER_DAY} матчей дня).\n"
+        + icon("gears", "⚙")
+        + f"Шестерёнки — на чертёж ({economy.SP_BLUEPRINT_PRICE}), стимпанк-карту на выбор "
+        + f"({economy.SP_CARD_PRICE}) и снаряжение ({economy.SP_GEAR_PRICE}).\n"
+        + icon("lineup", "🛡")
+        + f"Снаряжение надевается на карточки звена ({economy.SP_GEAR_SLOTS} сразу) и "
+        + "улучшается: сталь → латунь → золото.\n"
+        + icon("cards", "🃏")
+        + f"Крафт из чертежей и шестерёнок: {craft}.\n\n"
+        + "Ивент идёт до 30.11. 01.12 шестерёнки, чертежи и снаряжение сгорают — "
+        + "собранные карты остаются."
+    )
+
+
+def _sp_offer_picture() -> bytes:
+    from hockey_bot.bot.rendering import render_summary
+    from hockey_bot.bot.texts import offer_text
+
+    return render_summary(offer_text("sp_bundle"), "offer")
+
+
 def _king_picture() -> bytes:
     from hockey_bot.bot.rendering import asset_name
     from hockey_bot.paths import project_root
@@ -699,6 +769,15 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Взять карту недели", action="packs")],
         after=("totw4_khl_dm", 60),
     ),
+    # FACEOFF MAKE: the new section and its first contest, to every player (the channel has
+    # its own post)
+    Post(
+        "make_launch",
+        "make/ny27_template.png",
+        make_launch_text,
+        lambda bot: [_button("Открыть FACEOFF MAKE", action="make")],
+        until=economy.MAKE_CONTESTS[0]["end"],
+    ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(
         "gift_week",
@@ -766,6 +845,31 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Стучаться в двери", action="trick")],
         at=economy.TRICK_REMIND_AT,
         until="2026-10-31T18:00:00+00:00",  # not after 21:00 MSK
+    ),
+    # «Стимпанк · Ранний доступ» on sale (09.11 12:00 MSK): players, the chat and the channel
+    Post(
+        "sp_bundle",
+        _sp_offer_picture,
+        sp_bundle_post_text,
+        lambda bot: [
+            _button("Купить", url=_seller_for("sp_bundle")),
+            _button("Что в наборе", action="offer_sp_bundle"),
+        ],
+        lambda bot: [_button("Купить", url=_seller_for("sp_bundle"))],
+        at=economy.SP_BUNDLE_POST_AT,
+        until=economy.SP_BUNDLE_SALE[1],
+        video="announce/sp_early_guide.mp4",
+    ),
+    # «Стимпанк» starts (16.11 12:00 MSK): the guide video to players, the chat and the channel
+    Post(
+        "sp_start",
+        _sp_offer_picture,
+        sp_start_text,
+        lambda bot: [_button("Открыть ивент", action="sp")],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        at=economy.SP_START_POST_AT,
+        until=economy.SP_END,
+        video="announce/sp_guide.mp4",
     ),
 )
 

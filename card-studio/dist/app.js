@@ -73,6 +73,7 @@ function themeKit(){
   if(/^bs\d/.test(c))return {motif:drawBsMotif,header:drawBsHeader,front:drawBsFront,plate:drawBsPlate,frame:drawBsFrame};
   if(/^promo\d/.test(c))return PROMO_KITS.promo1;
   if(/^cr\d/.test(c))return {motif:drawCrMotif,header:drawCrHeader,front:drawCrFront,plate:drawCrPlate,frame:drawCrFrame};
+  if(/^ny\d/.test(c))return {motif:drawNyMotif,header:drawNyHeader,front:drawNyFront,plate:drawNyPlate,frame:drawNyFrame};
   if(/^king\d/.test(c))return {motif:drawKingMotif,header:drawKingHeader,front:drawKingFront,plate:drawKingPlate,frame:drawKingFrame};
   if(/^staff\d/.test(c))return {motif:drawStaffMotif,header:drawStaffHeader,front:drawStaffFront,plate:drawStaffPlate,frame:drawStaffFrame};
   if(/^live\d/.test(c))return {motif:drawLiveMotif,header:drawLiveHeader,front:drawLiveFront,plate:drawLivePlate,frame:drawLiveFrame};
