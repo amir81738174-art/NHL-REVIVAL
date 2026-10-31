@@ -8,8 +8,8 @@ data/special_photos/<KEY>.png):
 * valhalla_pass (3, OVR 77/78/80) — Pass+ exclusives at levels 1/12/30;
 * valhalla_legend (1, OVR 82) — the legend of the Forge, one per player.
 Stats follow the player's Default card, raised by the OVR difference. Images: Card Studio
-template «Valhalla» (looks val1 / val2 / val3) through scripts/render_staff_cards.cjs, imported
-into data/season_cards/.
+template «Valhalla» (looks val1 / val2 / val3) with the fire of the exclusives on the Pass+ cards
+and the legend, through scripts/render_staff_cards.cjs, imported into data/season_cards/.
 """
 
 from __future__ import annotations
@@ -99,6 +99,8 @@ def main() -> None:
             "role": "",
             "accent": card["accent"],
             "photo": str(ROOT / "data/special_photos" / f"{card['photo_key']}.png"),
+            # the fire of the exclusives (card-studio/dist/fire.js): Pass+ cards and the legend
+            "exclusive": card["collection"] in ("valhalla_pass", "valhalla_legend"),
         }
         for card in new
     ]
