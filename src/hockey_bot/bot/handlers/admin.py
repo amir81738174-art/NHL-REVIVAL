@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 
 ADMIN_HELP = (
     "<b>Админ-команды</b>\n"
+    "/bears — итоги розыгрыша мишек; /bears post — отправить их ещё раз\n"
     "/user &lt;tg_id|#id&gt; — карточка игрока\n"
     "/find_card &lt;фамилия&gt; — найти id карточки\n"
     "/give_card &lt;tg_id|#id&gt; &lt;card_id&gt; [уровень 0–5]\n"
@@ -252,6 +253,43 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             await message.answer(exc.message)
             return
         await message.answer(starter_given_text(user.id, got))
+
+    @router.message(Command("bears"))
+    async def cmd_bears(message: Message, command: CommandObject, sf) -> None:
+        """/bears — the draw of the bear giveaway; /bears post — send the result again."""
+        from hockey_bot.bot.tricksync import post_bears
+        from hockey_bot.db.models import User
+        from hockey_bot.game import bears
+
+        async with sf() as s:
+            res = await bears.result(s)
+            pool = len(await bears.entrants(s, admin_ids))
+            users = [await s.get(User, uid) for uid in (res or {}).get("user_ids", [])]
+        if res is None:
+            await message.answer(
+                f"Розыгрыш ещё не проведён. Участников сейчас: {pool}. "
+                f"Окно: {bears.START:%d.%m %H:%M}–{bears.END:%d.%m %H:%M} UTC."
+            )
+            return
+        lines = "\n".join(
+            f"{i}. {escape(u.display_name)} · tg {u.tg_id} · #{u.id}"
+            for i, u in enumerate((u for u in users if u), 1)
+        )
+        text = (
+            f"<b>{escape(economy.BEARS['title'])}</b>\n"
+            f"Разыгран: {escape(str(res.get('at', '')))}\n"
+            f"Участников при розыгрыше: {res.get('entrants', '?')} (сейчас по матчам: {pool})\n\n"
+            f"Победители:\n{lines or 'никого'}"
+        )
+        if (command.args or "").strip() == "post":
+            report = await post_bears(message.bot, admin_ids, users)
+            text += "\n\nОтправка:\n" + "\n".join(
+                f"{escape(chat)}: {'доставлено' if err is None else escape(err)}"
+                for chat, err in report.items()
+            )
+        else:
+            text += "\n\n/bears post — отправить итоги в канал и админам ещё раз."
+        await message.answer(text)
 
     @router.message(Command("stats"))
     async def cmd_stats(message: Message, command: CommandObject, sf) -> None:

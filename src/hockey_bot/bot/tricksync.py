@@ -10,6 +10,7 @@ import logging
 from datetime import UTC, datetime
 from html import escape
 
+from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from sqlalchemy.dialects.postgresql import insert
 
@@ -127,12 +128,34 @@ class TrickSync:
             if fresh.first() is None:
                 return False
             users = [await session.get(User, uid) for uid in won]
-        names = [u.display_name for u in users if u]
-        await send(self.bot, economy.SOCIAL_CARDS["channel"][1], bears_post(names))
-        admin = bears_admin([(u.display_name, u.tg_id, f"#{u.id}") for u in users if u])
-        for tg_id in self.settings.admin_ids:
-            await send(self.bot, tg_id, admin)
+        for chat, error in (await post_bears(self.bot, self.settings.admin_ids, users)).items():
+            if error:
+                log.warning("bears result not delivered chat=%s error=%s", chat, error)
         return True
+
+
+async def deliver(bot, chat_id, text: str) -> str | None:
+    """One message; None when delivered, else the reason (also for a closed chat)."""
+    for _ in range(2):
+        try:
+            await bot.send_message(chat_id, text)
+            return None
+        except TelegramRetryAfter as exc:
+            await asyncio.sleep(exc.retry_after)
+        except Exception as exc:  # noqa: BLE001 - the reason goes back to the admin
+            return f"{type(exc).__name__}: {exc}"
+    return "flood control"
+
+
+async def post_bears(bot, admin_ids, users) -> dict[str, str | None]:
+    """The result to our channel and the winners' list to every admin. Chat -> error or None."""
+    users = [u for u in users if u]
+    channel = economy.SOCIAL_CARDS["channel"][1]
+    out = {channel: await deliver(bot, channel, bears_post([u.display_name for u in users]))}
+    admin = bears_admin([(u.display_name, u.tg_id, f"#{u.id}") for u in users])
+    for tg_id in admin_ids:
+        out[str(tg_id)] = await deliver(bot, tg_id, admin)
+    return out
 
     async def step(self) -> bool:
         await self.bears_results()
