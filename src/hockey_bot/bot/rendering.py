@@ -918,8 +918,10 @@ def render_pass(text: str) -> bytes:
     member = any(line.startswith("FACEOFF Pass+ активен") for line in lines)
     rows = [m.groups() for m in (re.match(r"^(\d+) · (.+) \| (.+)$", line) for line in lines) if m]
     end, level, top, have, need = info.groups()
+    number_match = _find(lines, r"Сезон (\d+)")
+    season_no = number_match.group(1) if number_match else "1"
     image, draw = canvas(1600)
-    eyebrow(draw, (PAD, 64), f"FACEOFF Pass · Сезон 1 · до {end}")
+    eyebrow(draw, (PAD, 64), f"FACEOFF Pass · Сезон {season_no} · до {end}")
     label(draw, (PAD, 104), head.group(1), 60, weight="bold")
     number(draw, (PAD, 200), level, 120)
     label(
@@ -957,7 +959,7 @@ def render_pass(text: str) -> bytes:
     eyebrow(draw, (PAD, y + 34), "Эксклюзивы FACEOFF Pass+ · только на этой дорожке", "#e8c46a")
     tw, gap = 250, 30
     x0 = (WIDTH - 3 * tw - 2 * gap) // 2
-    for i, (lvl, tid) in enumerate(sorted(economy.PASS_PLUS_CARDS.items())):
+    for i, (lvl, tid) in enumerate(sorted(economy.pass_plus_cards(f"s{season_no}").items())):
         card = _card_image(tid, tw)
         if card is None:
             continue
@@ -2175,8 +2177,8 @@ def _offer_items(code: str) -> list[tuple[str, str, str]]:
         return [
             ("3", "эксклюзива сезона", "fire"),
             ("4", "карты TOTW на выбор", "cards"),
-            ("10", "карт на выбор до 75", "cards"),
-            ("0", "случайных карт", "theme"),
+            ("9", "карт на выбор до 75", "cards"),
+            ("1", "оформление «Вальхалла»", "theme"),
         ]
     return [
         (f"{economy.PLUS_MONTHLY_COINS}", "монет сразу", "coin"),
@@ -2235,8 +2237,8 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
         "hw_bundle": economy.HW_BUNDLE_EXCLUSIVE,
         "sp_bundle": economy.SP_BUNDLE_EXCLUSIVE,
         "bs_bundle": economy.BS_BUNDLE_EXCLUSIVES[0],
-        "plus": economy.PASS_PLUS_CARDS[30],
-        "pass_plus": economy.PASS_PLUS_CARDS[30],
+        "plus": economy.current_pass_cards()[-1],
+        "pass_plus": economy.current_pass_cards()[-1],
         "starter": economy.STARTER_EXCLUSIVE,
     }.get(code)
     if code == "bs_bundle":  # two exclusives side by side, nothing hidden
@@ -2253,8 +2255,9 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
             "plus",
             "pass_plus",
         ):  # the two other exclusives of Pass+ instead of hidden cards
-            left_c = _card_image(economy.PASS_PLUS_CARDS[10], 220) or back
-            right_c = _card_image(economy.PASS_PLUS_CARDS[20], 220) or back
+            first, second, _ = economy.current_pass_cards()
+            left_c = _card_image(first, 220) or back
+            right_c = _card_image(second, 220) or back
         _paste_rot(img, left_c, w // 2 - 250, cy + 30, 12)
         _paste_rot(img, right_c, w // 2 + 250, cy + 30, -12)
     card = _card_image(exclusive, 330)
@@ -2356,8 +2359,8 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
     exclusive = {
         "hw_bundle": economy.HW_BUNDLE_EXCLUSIVE,
         "sp_bundle": economy.SP_BUNDLE_EXCLUSIVE,
-        "plus": economy.PASS_PLUS_CARDS[30],
-        "pass_plus": economy.PASS_PLUS_CARDS[30],
+        "plus": economy.current_pass_cards()[-1],
+        "pass_plus": economy.current_pass_cards()[-1],
         "starter": economy.STARTER_EXCLUSIVE,
     }.get(code)
     card = _card_image(exclusive, 170)
