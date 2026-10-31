@@ -133,30 +133,6 @@ class TrickSync:
                 log.warning("bears result not delivered chat=%s error=%s", chat, error)
         return True
 
-
-async def deliver(bot, chat_id, text: str) -> str | None:
-    """One message; None when delivered, else the reason (also for a closed chat)."""
-    for _ in range(2):
-        try:
-            await bot.send_message(chat_id, text)
-            return None
-        except TelegramRetryAfter as exc:
-            await asyncio.sleep(exc.retry_after)
-        except Exception as exc:  # noqa: BLE001 - the reason goes back to the admin
-            return f"{type(exc).__name__}: {exc}"
-    return "flood control"
-
-
-async def post_bears(bot, admin_ids, users) -> dict[str, str | None]:
-    """The result to our channel and the winners' list to every admin. Chat -> error or None."""
-    users = [u for u in users if u]
-    channel = economy.SOCIAL_CARDS["channel"][1]
-    out = {channel: await deliver(bot, channel, bears_post([u.display_name for u in users]))}
-    admin = bears_admin([(u.display_name, u.tg_id, f"#{u.id}") for u in users])
-    for tg_id in admin_ids:
-        out[str(tg_id)] = await deliver(bot, tg_id, admin)
-    return out
-
     async def step(self) -> bool:
         await self.bears_results()
         if not self.settings.race_chat_posts or not self.settings.race_chat:
@@ -181,3 +157,27 @@ async def post_bears(bot, admin_ids, users) -> dict[str, str | None]:
         return await send(
             self.bot, self.settings.race_chat, post_text(slot, rows), button(self.bot_username)
         )
+
+
+async def deliver(bot, chat_id, text: str) -> str | None:
+    """One message; None when delivered, else the reason (also for a closed chat)."""
+    for _ in range(2):
+        try:
+            await bot.send_message(chat_id, text)
+            return None
+        except TelegramRetryAfter as exc:
+            await asyncio.sleep(exc.retry_after)
+        except Exception as exc:  # noqa: BLE001 - the reason goes back to the admin
+            return f"{type(exc).__name__}: {exc}"
+    return "flood control"
+
+
+async def post_bears(bot, admin_ids, users) -> dict[str, str | None]:
+    """The result to our channel and the winners' list to every admin. Chat -> error or None."""
+    users = [u for u in users if u]
+    channel = economy.SOCIAL_CARDS["channel"][1]
+    out = {channel: await deliver(bot, channel, bears_post([u.display_name for u in users]))}
+    admin = bears_admin([(u.display_name, u.tg_id, f"#{u.id}") for u in users])
+    for tg_id in admin_ids:
+        out[str(tg_id)] = await deliver(bot, tg_id, admin)
+    return out

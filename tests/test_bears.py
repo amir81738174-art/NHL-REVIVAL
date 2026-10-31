@@ -81,3 +81,8 @@ async def test_post_bears_reports_every_chat():
     assert report[channel] is None and report["1"] is None
     assert "Forbidden" in report["2"]  # a closed chat is reported, not silent
     assert any("Игрок" in text for chat, text in bot.sent if chat == channel)
+
+
+def test_trick_sync_keeps_its_loop_methods():
+    for name in ("run", "step", "bears_results"):
+        assert callable(getattr(tricksync.TrickSync, name, None)), name
