@@ -157,11 +157,11 @@ PASS_LEVELS: tuple[tuple[int, str, object], ...] = (  # a Prediction Pass card e
 
 
 # --- FACEOFF Pass (free track) and FACEOFF Pass+ (track of FACEOFF+ members) ---
-# (code, title, start, end) in UTC. Season 1 «Первый лёд»: 05.10 00:00 MSK - 02.11 00:00 MSK.
-# Season 2 «Вальхалла»: 02.11 00:00 MSK - 01.12 00:00 MSK (rules in PASS_RULES below).
+# (code, title, start, end) in UTC. Season 1 «Первый лёд»: 05.10 00:00 MSK - 01.11 10:00 MSK.
+# Season 2 «Вальхалла»: 01.11 10:00 MSK - 01.12 00:00 MSK (rules in PASS_RULES below).
 NHL_PASS_SEASONS: tuple[tuple[str, str, str, str], ...] = (
-    ("s1", "Первый лёд", "2026-10-04T21:00:00+00:00", "2026-11-01T21:00:00+00:00"),
-    ("s2", "Вальхалла", "2026-11-01T21:00:00+00:00", "2026-11-30T21:00:00+00:00"),
+    ("s1", "Первый лёд", "2026-10-04T21:00:00+00:00", "2026-11-01T07:00:00+00:00"),
+    ("s2", "Вальхалла", "2026-11-01T07:00:00+00:00", "2026-11-30T21:00:00+00:00"),
 )
 SEASON_COLLECTION = {"s1": "first_ice", "s2": "valhalla"}
 # 800 since 12.10 (was 1400): at 10 matches a day FACEOFF Pass+ reaches level 30 in the season,
@@ -815,7 +815,7 @@ PASS_PLUS_PRICE_RUB = 500
 # season's curve from where the player is, once a season. Sold by hand like Pass+.
 PASS_BOOST_PRICE_RUB = 799
 PASS_BOOST_LEVELS = 10
-PASS_S2_POST_AT = "2026-11-02T09:00:00+00:00"  # 02.11 12:00 MSK: the post about season 2
+PASS_S2_POST_AT = "2026-11-01T07:00:00+00:00"  # 01.11 10:00 MSK: the post at the start
 # what «Купить» types in the chat with the seller, per offer sold by hand
 SELLER_TEXTS = {
     "bs_bundle": BS_BUNDLE_SELLER_TEXT,

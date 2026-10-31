@@ -883,7 +883,7 @@ POSTS: tuple[Post, ...] = (
         at=economy.TRICK_REMIND_AT,
         until="2026-10-31T18:00:00+00:00",  # not after 21:00 MSK
     ),
-    # FACEOFF Pass season 2 «Вальхалла» (02.11 12:00 MSK): players, the chat and the channel
+    # FACEOFF Pass season 2 «Вальхалла» (01.11 10:00 MSK, at the start): players, the chat and the channel
     Post(
         "valhalla_start",
         _pass_offer_picture,
