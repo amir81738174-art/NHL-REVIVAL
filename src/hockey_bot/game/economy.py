@@ -1411,3 +1411,31 @@ MAKE_CONTESTS: tuple[dict, ...] = (
         "template": "make/ny27_template.png",
     },
 )
+
+
+# --- «Альбом» (game/album.py): a permanent book of the cards a player owns ------------------
+# Pages: every club of the usual cards (6 cards each, NHL and KHL apart) and every collection in
+# ALBUM_COLLECTIONS. A page is done while the player owns every enabled card of it; its reward
+# is given once (source key album:<page>). Personal collections (achievements, career, staff,
+# creators) and one-card collections stay out.
+ALBUM_COLLECTIONS: tuple[str, ...] = (
+    "totw",
+    "live",
+    "cap_hit",
+    "transfers",
+    "first_line",
+    "first_ice",
+    "haunted_ice",
+    "steampunk",
+    "steampunk_craft",
+    "prediction_pass",
+    "tots",
+    "valhalla",
+    "valhalla_pass",
+    "pass_plus",
+    "nhl_make",
+)
+ALBUM_CLUB_REWARD: tuple[str, object] = ("coins", 300)  # one club page (6 usual cards)
+ALBUM_LEAGUE_REWARD: tuple[str, object] = ("pack", "pick74")  # every club of a league
+ALBUM_COLLECTION_COINS_PER_CARD = 150  # a collection page: coins by its size, within the bounds
+ALBUM_COLLECTION_COINS = (500, 3000)

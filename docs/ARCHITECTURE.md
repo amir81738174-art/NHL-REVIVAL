@@ -378,6 +378,16 @@ updates `card_templates.base_ovr`). The runner's creators tick calls `staff.gran
 `STAFF_GRANT_EVERY_MINUTES`: an account with a bound Telegram id gets its card once
 (`grant_once("staff:<template>")`) at the role's level (Owner +5) and a `staff_card` notice.
 
+## «Альбом» (permanent)
+
+`game/album.py` builds the pages on every view from `card_templates` and the player's `user_cards`:
+a page per club of the usual cards (sections «Клубы НХЛ» / «Клубы КХЛ», 6 cards each) and per
+collection in `economy.ALBUM_COLLECTIONS`. Nothing is stored except the rewards: a full page is
+paid once through `grant_once` under `album:<page code>` (`club:<league>:<club>`, `col:<collection>`)
+and every club of a league once more under `album:league:<league>`. A page that later gets a new
+card is open again, but its key is never paid twice. Screens: `bot/handlers/album.py` (`/album`,
+«Задания» → «Альбом»); the profile shows «Альбом: N из M страниц».
+
 ## Screen sending
 
 A screen edit goes out in two steps (`bot/presentation.py`): the loading screen («Загружаю

@@ -243,6 +243,7 @@ SECTIONS = {
         + "<b>Задания</b>\n\n"
         + "• <b>Квесты</b> — на день, неделю и сезон: монеты и опыт Pass.\n"
         + "• <b>Сборки</b> — сдайте карты по условию и получите карту лучше.\n"
+        + "• <b>Альбом</b> — соберите все карты клуба или коллекции и получите награду.\n"
         + "• <b>Ачивки</b> — награды за достижения.",
         keyboards.tasks_menu,
     ),
@@ -341,7 +342,11 @@ async def _profile_text(sf, user: User) -> str:
         n_packs = sum(packs.left(p) for p in await packs.list_unopened(session, user.id))
         until = await plus.active_until(session, user.id, datetime.now(UTC))
         cups = await trophies.total(session, user.id)
+        from hockey_bot.game import album
+
+        done, total = await album.summary(session, user.id)
     text = texts.profile_text(fresh, rank, n_cards, n_packs, cups)
+    text += f"\nАльбом: <b>{done}</b> из {total} страниц"
     if until:
         text += f"\nFACEOFF+: активна до {texts._date(until)}"
     return text

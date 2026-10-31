@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from hockey_bot.bot import keyboards
 from hockey_bot.bot.handlers import (
     admin,
+    album,
     bashkortostan,
     collection,
     common,
@@ -141,6 +142,7 @@ def build_dispatcher(
     dp.include_router(themes.router.build())
     dp.include_router(credits.router.build())
     dp.include_router(forge.router.build())
+    dp.include_router(album.router.build())
     dp.include_router(creators.router.build())
     dp.include_router(make.router.build())  # a picture sent for FACEOFF MAKE, before the rest
     dp.include_router(common.router.build())
