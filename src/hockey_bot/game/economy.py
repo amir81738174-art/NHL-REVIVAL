@@ -625,6 +625,8 @@ SP_CRAFT: tuple[tuple[str, int, int, str], ...] = (  # template, blueprints, gea
 # the Steampunk theme, gears and blueprints. Nothing random.
 SP_BUNDLE_PRICE_RUB = 800
 SP_BUNDLE_SALE = ("2026-11-08T21:00:00+00:00", SP_END)  # 09.11 00:00 MSK (a week early) – end
+SP_BUNDLE_POST_AT = "2026-11-09T09:00:00+00:00"  # 09.11 12:00 MSK: the early access post + video
+SP_START_POST_AT = "2026-11-16T09:00:00+00:00"  # 16.11 12:00 MSK: the event post + guide video
 SP_BUNDLE_PICKS = 2
 SP_BUNDLE_EXCLUSIVE: str | None = "steampunk_exclusive:KHL_CSKA_98_MAMIN"  # only in this bundle
 SP_BUNDLE_GEARS = 100
@@ -720,6 +722,7 @@ SELLER_TEXTS = {
     "hw_bundle": "Привет. Хочу купить «Набор Хэллоуина»!",
     "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
     "starter": "Привет. Хочу купить «Стартовый набор»!",
+    "sp_bundle": "Привет. Хочу купить «Стимпанк · Ранний доступ»!",
 }
 # «Стартовый набор»: the first purchase only (an account that has bought nothing yet), once.
 # Sold by hand like the bundles, given with /starter: the fire exclusive, a TOTW card to choose,

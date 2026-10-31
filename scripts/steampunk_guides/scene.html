@@ -1,0 +1,451 @@
+<!doctype html>
+<!--
+  Steampunk guide videos (720x1280). Every frame is a pure function of time: render.cjs calls
+  window.renderAt(t) and takes a screenshot. ?v=early (the early access bundle, 09.11) or
+  ?v=guide (how the event works, 16.11); ?a=<dir of assets.py>. Scene cuts sit on the beat
+  of the background track: DROP is the first hit, P the beat length.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Termina; src: url(../../src/hockey_bot/bot/assets/Termina-Black.otf); }
+@font-face { font-family: InterD; src: url(../../src/hockey_bot/bot/assets/InterDisplay-Bold.ttf); }
+@font-face { font-family: InterS; src: url(../../src/hockey_bot/bot/assets/Inter-SemiBold.ttf); }
+:root { --gold: #ffcf5a; --brass: #c9a85a; --navy: #06122a; --blue: #103567; --ink: #eaf1ff; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 720px; height: 1280px; overflow: hidden; background: var(--navy); }
+body { font-family: InterD, sans-serif; color: var(--ink); }
+#stage { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 50%; }
+#bg { position: absolute; inset: -60px;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 42%, rgba(42,98,190,.55), transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 50%, #0b2350 0%, var(--navy) 75%); }
+#grid { position: absolute; inset: -80px; opacity: .22;
+  background-image:
+    linear-gradient(rgba(140,190,255,.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140,190,255,.35) 1px, transparent 1px),
+    linear-gradient(rgba(140,190,255,.15) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140,190,255,.15) 1px, transparent 1px);
+  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px; }
+.cog { position: absolute; opacity: .3; }
+.cog path { fill: none; stroke: var(--brass); }
+#sparks i { position: absolute; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.scene { position: absolute; inset: 0; display: none; }
+.abs { position: absolute; will-change: transform; }
+.center { left: 0; right: 0; text-align: center; }
+.title { font-family: Termina; font-size: 74px; letter-spacing: 1px; color: var(--gold);
+  text-shadow: 0 6px 0 #7a5a12, 0 0 40px rgba(255,207,90,.45); white-space: nowrap; }
+.title span { display: inline-block; }
+.h { font-size: 62px; line-height: 1.04; letter-spacing: -1px; }
+.h2 { font-size: 46px; line-height: 1.08; }
+.sub { font-family: InterS; font-size: 30px; color: #b9c8e6; }
+.gold { color: var(--gold); }
+.stamp { display: inline-block; padding: 14px 30px; border: 5px solid var(--gold); border-radius: 14px;
+  font-size: 50px; color: var(--gold); background: rgba(6,18,42,.6); letter-spacing: 1px;
+  box-shadow: 0 0 30px rgba(255,207,90,.35), inset 0 0 20px rgba(255,207,90,.15); }
+.pill { display: inline-block; padding: 18px 40px; border-radius: 999px; background: var(--gold);
+  color: #1a1204; font-size: 46px; box-shadow: 0 10px 40px rgba(255,207,90,.45); }
+.badge { display: inline-flex; width: 74px; height: 74px; border-radius: 18px; background: var(--gold);
+  color: #1a1204; font-family: Termina; font-size: 42px; align-items: center; justify-content: center;
+  box-shadow: 0 6px 24px rgba(255,207,90,.4); flex: none; }
+.step { left: 48px; right: 48px; top: 110px; display: flex; gap: 22px; align-items: center; }
+.step .h2 { font-size: 44px; }
+.card { width: 300px; border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.6); display: block; }
+.chip { display: flex; align-items: center; gap: 22px; padding: 22px 34px; border-radius: 26px;
+  background: rgba(16,53,103,.75); border: 3px solid rgba(201,168,90,.7);
+  box-shadow: 0 16px 40px rgba(0,0,0,.4); }
+.chip b { font-family: Termina; font-size: 70px; color: var(--gold); font-weight: normal; }
+.chip span { font-size: 38px; line-height: 1.1; }
+.tile { width: 196px; padding: 22px 10px 24px; border-radius: 26px; text-align: center;
+  background: rgba(16,53,103,.8); border: 3px solid rgba(201,168,90,.65); box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.tile img { width: 112px; height: 112px; object-fit: contain; display: block; margin: 0 auto 12px; }
+.tile .n { font-family: Termina; font-size: 50px; color: var(--gold); }
+.tile .l { font-size: 25px; line-height: 1.1; margin-top: 6px; }
+.phone { width: 520px; left: 100px; top: 250px; border-radius: 54px; padding: 18px; background: #0b0f17;
+  border: 3px solid #2a3550; box-shadow: 0 40px 90px rgba(0,0,0,.7); }
+.tg { border-radius: 38px; overflow: hidden; background: #0e1621; }
+.tg .bar { display: flex; align-items: center; gap: 14px; padding: 18px 22px; background: #17212b; }
+.tg .ava { width: 46px; height: 46px; border-radius: 50%; background: var(--gold); color: #1a1204;
+  font-family: Termina; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+.tg .who { font-size: 24px; } .tg .who small { display: block; font-family: InterS; font-size: 18px; color: #7d8b99; }
+.tg .msg { padding: 14px; }
+.tg .pic { width: 100%; border-radius: 16px; display: block; }
+.menu-head { height: 300px; border-radius: 16px; padding: 28px; background: linear-gradient(160deg, #142a52, #081833); }
+.menu-head .e { font-family: InterS; font-size: 18px; letter-spacing: 3px; color: var(--brass); }
+.menu-head .t { font-size: 44px; margin-top: 10px; }
+.menu-head .s { font-family: InterS; font-size: 24px; color: var(--gold); margin-top: 14px; }
+.kb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 14px 18px; }
+.kb div { grid-column: span 2; height: 62px; border-radius: 12px; background: rgba(43,82,120,.85);
+  font-size: 22px; display: flex; align-items: center; justify-content: center; }
+.kb div.half { grid-column: span 1; }
+.kb div.go { background: #2f8a4c; }
+#tap { position: absolute; width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,.85);
+  box-shadow: 0 0 0 8px rgba(255,255,255,.25); display: none; z-index: 5; }
+#flash { position: absolute; inset: 0; background: #fff3cf; opacity: 0; pointer-events: none; }
+#vign { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 55%, rgba(0,0,0,.55)); }
+#prog { position: absolute; left: 40px; right: 40px; bottom: 34px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); }
+#prog i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--gold); }
+.icon { width: 150px; height: 150px; object-fit: contain; }
+.warn { color: #ff8a6a; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="grid"></div>
+  <svg id="cogA" class="cog" width="760" height="760" style="left:-330px; top:820px"></svg>
+  <svg id="cogB" class="cog" width="520" height="520" style="left:430px; top:-170px"></svg>
+  <svg id="cogC" class="cog" width="300" height="300" style="left:560px; top:300px"></svg>
+  <div id="sparks"></div>
+  <div id="scenes"></div>
+  <div id="tap"></div>
+  <div id="vign"></div>
+  <div id="flash"></div>
+  <div id="prog"><i></i></div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search);
+const A = Q.get('a') || '.';
+const V = Q.get('v') || 'early';
+const P = 0.566;          // one beat of the track, seconds
+const DROP = 1.0;         // the first hit of the beat lands here
+const B = n => DROP + n * P;
+
+// --- helpers ---------------------------------------------------------------------------------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const k = (t, t0, d) => clamp((t - t0) / d);
+const outCubic = x => 1 - Math.pow(1 - x, 3);
+const outExpo = x => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+const outBack = (x, s = 1.9) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+const lerp = (a, b, x) => a + (b - a) * x;
+function set(el, o) {
+  const x = o.x || 0, y = o.y || 0, s = o.s === undefined ? 1 : o.s, r = o.r || 0;
+  el.style.transform = `translate(${x}px, ${y}px) scale(${s}) rotate(${r}deg)`;
+  el.style.opacity = o.o === undefined ? 1 : o.o;
+  el.style.filter = o.blur ? `blur(${o.blur}px)` : '';
+}
+// in: rises and pops (outBack) from `from` px below, at t0 over d
+function pop(el, t, t0, d = 0.32, from = 60) {
+  const x = k(t, t0, d);
+  set(el, { y: (1 - outCubic(x)) * from, s: lerp(0.6, 1, outBack(x)), o: clamp(x * 3), blur: (1 - x) * 6 });
+}
+function slam(el, t, t0, d = 0.22, s0 = 2.4) {
+  const x = k(t, t0, d);
+  set(el, { s: lerp(s0, 1, outExpo(x)), o: clamp(x * 4), blur: (1 - x) * 10 });
+}
+function slideX(el, t, t0, d = 0.3, from = 500) {
+  const x = k(t, t0, d);
+  set(el, { x: (1 - outExpo(x)) * from, o: clamp(x * 3) });
+}
+const H = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+
+function cogPath(cx, cy, r, teeth, depth) {
+  let d = '';
+  const n = teeth * 4;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const rr = (i % 4 < 2) ? r : r - depth;
+    d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1);
+  }
+  return d + 'Z';
+}
+function drawCog(svg, teeth, width) {
+  const s = +svg.getAttribute('width'), c = s / 2;
+  svg.innerHTML = `<g><path stroke-width="${width}" d="${cogPath(c, c, c - 8, teeth, c * 0.12)}"/>
+    <path stroke-width="${width * 0.7}" d="${cogPath(c, c, c * 0.42, 1, 0)}" opacity=".7"/>
+    <circle cx="${c}" cy="${c}" r="${c * 0.14}" fill="none" stroke="#c9a85a" stroke-width="${width}"/></g>`;
+}
+drawCog(document.getElementById('cogA'), 22, 6);
+drawCog(document.getElementById('cogB'), 16, 5);
+drawCog(document.getElementById('cogC'), 10, 5);
+
+// deterministic sparks rising through the frame
+const sparks = document.getElementById('sparks');
+const SP = [];
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 34; i++) {
+  const el = document.createElement('i');
+  sparks.appendChild(el);
+  SP.push({ el, x: rnd() * 720, y: rnd() * 1280, v: 40 + rnd() * 90, w: rnd() * 6.28, s: 0.4 + rnd() * 0.9 });
+}
+
+// --- the shared parts of a scene -------------------------------------------------------------
+function step(n, text) {
+  return `<div class="abs step"><span class="badge">${n}</span><div class="h2">${text}</div></div>`;
+}
+function phone(inner) {
+  return `<div class="abs phone"><div class="tg"><div class="bar"><span class="ava">F</span>
+    <div class="who">FACEOFF<small>бот</small></div></div><div class="msg">${inner}</div></div></div>`;
+}
+const MENU = `<div class="menu-head"><div class="e">FACEOFF</div><div class="t">Главное меню</div>
+  <div class="s">Сейчас: Стимпанк</div></div>
+  <div class="kb"><div>Найти соперника</div><div class="half">Состав</div><div class="half">Коллекция</div>
+  <div class="half">Задания</div><div class="half">Магазин</div><div class="go" id="spbtn">Стимпанк</div>
+  <div class="half">Играть ещё</div><div class="half">Рейтинги</div></div>`;
+const SP_KB = `<div class="kb"><div class="go">Чертёж · 40 шестерёнок</div>
+  <div class="go">Стимпанк-карта на выбор · 120</div><div class="half">Снаряжение</div><div class="half">Крафт</div></div>`;
+const TITLE = 'STEAMPUNK'.split('').map(c => `<span>${c}</span>`).join('');
+const titleScene = (sub, under) => ({
+  len: 4,
+  html: `<div>
+    <div class="abs center title" id="t" style="top:430px">${TITLE}</div>
+    <div class="abs center" id="s1" style="top:560px"><span class="stamp">${sub}</span></div>
+    <div class="abs center sub" id="s2" style="top:690px; font-size:34px">${under}</div></div>`,
+  draw(t, el) {
+    el.querySelectorAll('#t span').forEach((s, i) => slam(s, t, i * 0.028, 0.2, 3));
+    const x = k(t, P, 0.2);
+    set(el.querySelector('#s1'), { s: lerp(2.2, 1, outExpo(x)), r: lerp(-14, -4, outExpo(x)), o: clamp(x * 4) });
+    pop(el.querySelector('#s2'), t, 2 * P);
+  },
+});
+const finalScene = (head, lines) => ({
+  len: 6,
+  html: `<div>
+    <div class="abs center h" id="f0" style="top:330px">${head}</div>
+    ${lines.map((l, i) => `<div class="abs center" id="f${i + 1}" style="top:${560 + i * 130}px">${l}</div>`).join('')}
+  </div>`,
+  draw(t, el) {
+    slam(el.querySelector('#f0'), t, 0, 0.24, 1.8);
+    lines.forEach((_, i) => pop(el.querySelector('#f' + (i + 1)), t, P * (i + 1)));
+  },
+});
+
+// --- the two videos --------------------------------------------------------------------------
+const EARLY = [
+  { len: 0, intro: true, html: `<div><div class="abs center sub" id="i0" style="top:600px; letter-spacing:6px">FACEOFF · 09.11</div></div>`,
+    draw(t, el) { pop(el.querySelector('#i0'), t, 0.15, 0.4, 20); } },
+  titleScene('РАННИЙ ДОСТУП', 'уже открыт · с 09.11'),
+  { len: 4, html: `<div>
+      <div class="abs center h" id="a" style="top:400px">Ивент — <span class="gold">16.11</span></div>
+      <div class="abs center h" id="b" style="top:500px">Набор — <span class="gold">уже сейчас</span></div>
+      <div class="abs center sub" id="c" style="top:640px">шестерёнки, чертежи, снаряжение и крафт</div></div>`,
+    draw(t, el) { slideX(el.querySelector('#a'), t, 0, 0.26, -600); slideX(el.querySelector('#b'), t, P, 0.26, 600); pop(el.querySelector('#c'), t, 2 * P); } },
+  { len: 4, html: `<div>
+      <div class="abs center h" id="h" style="top:150px"><span class="gold">2</span> стимпанк-карты</div>
+      <div class="abs center sub" id="h2" style="top:236px; font-size:36px">выбираешь сам</div>
+      <img class="abs card" id="c1" src="${A}/pick1.jpg" style="left:-10px; top:420px; width:270px">
+      <img class="abs card" id="c2" src="${A}/pick2.jpg" style="left:225px; top:380px; width:270px">
+      <img class="abs card" id="c3" src="${A}/pick3.jpg" style="left:460px; top:420px; width:270px">
+      <div class="abs pill" id="k1" style="left:60px; top:840px; font-size:34px; padding:10px 26px">✓ беру</div>
+      <div class="abs pill" id="k3" style="left:510px; top:840px; font-size:34px; padding:10px 26px">✓ беру</div></div>`,
+    draw(t, el) {
+      slam(el.querySelector('#h'), t, 0, 0.2, 1.6); pop(el.querySelector('#h2'), t, 0.25);
+      [['#c1', -9, 0.1], ['#c2', 0, 0.2], ['#c3', 9, 0.3]].forEach(([id, r, d]) => {
+        const x = k(t, d, 0.35); set(el.querySelector(id), { y: (1 - outCubic(x)) * 500, r: r * outBack(x), o: clamp(x * 3) });
+      });
+      const sel = (id, t0) => { const x = k(t, t0, 0.2); const c = el.querySelector(id);
+        c.style.boxShadow = x > 0 ? `0 0 0 ${6 * x}px #ffcf5a, 0 0 ${60 * x}px rgba(255,207,90,.7)` : ''; };
+      sel('#c1', 2 * P); sel('#c3', 3 * P);
+      pop(el.querySelector('#k1'), t, 2 * P, 0.25, 30); pop(el.querySelector('#k3'), t, 3 * P, 0.25, 30);
+    } },
+  { len: 4, html: `<div>
+      <div class="abs center" id="e" style="top:130px"><span class="stamp" style="font-size:44px">ЭКСКЛЮЗИВ</span></div>
+      <img class="abs card" id="m" src="${A}/mamin.jpg" style="left:160px; top:270px; width:400px">
+      <div class="abs center h2" id="n" style="top:880px">Максим Мамин · <span class="gold">81</span></div>
+      <div class="abs center sub" id="o" style="top:950px; font-size:34px">только в этом наборе</div></div>`,
+    draw(t, el) {
+      slam(el.querySelector('#e'), t, 0, 0.2, 2);
+      const x = k(t, 0.08, 0.4), m = el.querySelector('#m');
+      set(m, { s: lerp(0.25, 1, outBack(x, 1.4)) * (1 + 0.02 * Math.sin(t * 7)), r: lerp(-25, 0, outExpo(x)), o: clamp(x * 3) });
+      const g = 0.6 + 0.4 * Math.sin(t * 9);
+      m.style.boxShadow = `0 0 ${50 + 40 * g}px rgba(255,120,30,${0.55 * g + 0.2}), 0 0 0 4px rgba(255,170,60,.9)`;
+      pop(el.querySelector('#n'), t, 2 * P); pop(el.querySelector('#o'), t, 3 * P);
+    } },
+  { len: 4, html: `<div>
+      <div class="abs center h" id="h" style="top:230px">И сразу в запас</div>
+      <div class="abs chip" id="g" style="left:80px; top:420px; width:560px"><img class="icon" src="${A}/gears.png" style="width:120px;height:120px">
+        <div><b id="gn">+0</b><br><span>шестерёнок</span></div></div>
+      <div class="abs chip" id="p" style="left:80px; top:640px; width:560px"><img class="icon" src="${A}/blueprints.png" style="width:120px;height:120px">
+        <div><b id="pn">+0</b><br><span>чертежа</span></div></div>
+      <div class="abs center sub" id="s" style="top:880px">на снаряжение и крафт с первого дня</div></div>`,
+    draw(t, el) {
+      slam(el.querySelector('#h'), t, 0, 0.2, 1.6);
+      slideX(el.querySelector('#g'), t, 0.2, 0.3, -700); slideX(el.querySelector('#p'), t, P + 0.2, 0.3, 700);
+      el.querySelector('#gn').textContent = '+' + Math.round(100 * outCubic(k(t, 0.3, 1.0)));
+      el.querySelector('#pn').textContent = '+' + Math.round(3 * outCubic(k(t, P + 0.3, 0.6)));
+      el.querySelector('#g img').style.transform = `rotate(${t * 220}deg)`;
+      pop(el.querySelector('#s'), t, 3 * P);
+    } },
+  { len: 4, html: `<div>
+      <div class="abs center h" id="h" style="top:70px; font-size:50px">Оформление <span class="gold">«Стимпанк»</span></div>
+      <div class="abs center sub" id="h2" style="top:150px">для всех экранов бота</div>
+      ${phone(`<img class="pic" src="${A}/screen_main.jpg">${SP_KB}`)}</div>`,
+    draw(t, el) {
+      slam(el.querySelector('#h'), t, 0, 0.2, 1.6); pop(el.querySelector('#h2'), t, 0.25);
+      const x = k(t, 0.15, 0.45); set(el.querySelector('.phone'), { y: (1 - outExpo(x)) * 900 + 20, r: lerp(8, 0, outCubic(x)) });
+    } },
+  finalScene('Ранний доступ', [
+    `<span class="pill" style="font-size:70px; padding:20px 54px"><span style="font-family:Termina">800</span> ₽</span>`,
+    `<span class="h2">Купить — <span class="gold">кнопка под постом</span></span>`,
+    `<span class="sub" style="font-size:34px">@nhlplay_bot · в продаже до 30.11</span>`,
+  ]),
+];
+
+const GEARS = ['steam_shot', 'brass_pads', 'pressure_valve', 'clockwork', 'boiler_mask', 'lucky_gear'];
+const GUIDE = [
+  { len: 0, intro: true, html: `<div><div class="abs center sub" id="i0" style="top:600px; letter-spacing:6px">FACEOFF · 16.11</div></div>`,
+    draw(t, el) { pop(el.querySelector('#i0'), t, 0.15, 0.4, 20); } },
+  titleScene('16.11 — 30.11', 'ивент уже идёт · как играть'),
+  { len: 4, html: `<div>${step(1, 'Открой бота и жми <span class="gold">«Стимпанк»</span>')}
+      ${phone(`<div id="menu">${MENU}</div><div id="spv" style="display:none"><img class="pic" src="${A}/screen_main.jpg">${SP_KB}</div>`)}</div>`,
+    draw(t, el) {
+      pop(el.querySelector('.step'), t, 0, 0.3, 40);
+      const x = k(t, 0.1, 0.4); set(el.querySelector('.phone'), { y: (1 - outExpo(x)) * 900 + 30 });
+      const swap = t >= 3 * P;
+      el.querySelector('#menu').style.display = swap ? 'none' : '';
+      el.querySelector('#spv').style.display = swap ? '' : 'none';
+      const btn = el.querySelector('#spbtn');
+      const press = k(t, 2.4 * P, 0.15);
+      btn.style.transform = `scale(${1 - 0.06 * Math.sin(press * Math.PI)})`;
+      btn.style.background = press > 0 && !swap ? '#45b86a' : '';
+      tap(el, '#spbtn', t, 1.5 * P, 3 * P);
+    } },
+  { len: 4, html: `<div>${step(2, 'Играй матчи — получай <span class="gold">шестерёнки</span>')}
+      <img class="abs" id="gear" src="${A}/gears.png" style="left:235px; top:320px; width:250px; height:250px">
+      <div class="abs chip" id="w" style="left:70px; top:640px; width:580px"><b>+5</b><span>за победу</span></div>
+      <div class="abs chip" id="l" style="left:70px; top:820px; width:580px"><b>+2</b><span>за поражение</span></div>
+      <div class="abs center sub" id="c" style="top:1010px">шестерёнки за 25 матчей в день</div></div>`,
+    draw(t, el) {
+      pop(el.querySelector('.step'), t, 0, 0.3, 40);
+      const g = el.querySelector('#gear'), x = k(t, 0.05, 0.35);
+      set(g, { s: lerp(0.2, 1, outBack(x)), r: t * 160 + 200 * outExpo(x), o: clamp(x * 3) });
+      slideX(el.querySelector('#w'), t, P, 0.26, -700); slideX(el.querySelector('#l'), t, 2 * P, 0.26, 700);
+      pop(el.querySelector('#c'), t, 3 * P);
+    } },
+  { len: 4, html: `<div>${step(3, 'Меняй шестерёнки')}
+      <div class="abs tile" id="a" style="left:28px; top:400px"><img src="${A}/blueprints.png"><div class="n">40</div><div class="l">чертёж</div></div>
+      <div class="abs tile" id="b" style="left:262px; top:400px"><img src="${A}/pick1.jpg" style="object-fit:cover; border-radius:10px"><div class="n">120</div><div class="l">карта на выбор</div></div>
+      <div class="abs tile" id="c" style="left:496px; top:400px"><img src="${A}/steam_shot-steel.png"><div class="n">30</div><div class="l">снаряжение</div></div>
+      <div class="abs center sub" id="s" style="top:820px">цены фиксированные — ничего случайного</div></div>`,
+    draw(t, el) {
+      pop(el.querySelector('.step'), t, 0, 0.3, 40);
+      ['#a', '#b', '#c'].forEach((id, i) => pop(el.querySelector(id), t, 0.15 + i * P * 0.75, 0.3, 120));
+      pop(el.querySelector('#s'), t, 3 * P);
+    } },
+  { len: 4, html: `<div>${step(4, 'Надень <span class="gold">снаряжение</span> на карточку')}
+      ${GEARS.map((g, i) => `<img class="abs icon" id="g${i}" src="${A}/${g}-steel.png" style="left:${70 + (i % 3) * 210}px; top:${300 + Math.floor(i / 3) * 190}px">`).join('')}
+      <img class="abs" id="big" src="${A}/steam_shot-steel.png" style="left:235px; top:330px; width:250px; height:250px">
+      <div class="abs center h2" id="tier" style="top:640px"></div>
+      <div class="abs center sub" id="e" style="top:730px">Паровой бросок: гол в большинстве</div>
+      <div class="abs center sub" id="s" style="top:860px; color:#eaf1ff">работает на всё звено · 2 сразу</div></div>`,
+    draw(t, el) {
+      pop(el.querySelector('.step'), t, 0, 0.3, 40);
+      const focus = t >= 1.6 * P;
+      GEARS.forEach((_, i) => { const g = el.querySelector('#g' + i);
+        if (focus) { const x = k(t, 1.6 * P, 0.2); set(g, { s: 1 - x * 0.4, o: 1 - x }); }
+        else pop(g, t, 0.1 + i * 0.07, 0.25, 40); });
+      const big = el.querySelector('#big'), tiers = ['steel', 'brass', 'gold'], names = ['Сталь +3%', 'Латунь +5%', 'Золото +7%'];
+      const i = t < 2 * P ? 0 : t < 3 * P ? 1 : 2;
+      big.src = `${A}/steam_shot-${tiers[i]}.png`;
+      const hit = k(t, [1.6 * P, 2 * P, 3 * P][i], 0.18);
+      set(big, { s: focus ? lerp(1.35, 1, outExpo(hit)) : 0, o: focus ? 1 : 0 });
+      const tier = el.querySelector('#tier');
+      tier.innerHTML = `<span class="gold">${names[i]}</span>`;
+      set(tier, { s: focus ? lerp(1.4, 1, outExpo(hit)) : 0, o: focus ? 1 : 0 });
+      set(el.querySelector('#e'), { o: focus ? 1 : 0 });
+      pop(el.querySelector('#s'), t, 3 * P);
+    } },
+  { len: 4, html: `<div>${step(5, 'Собирай карты в <span class="gold">крафте</span>')}
+      ${[['mcavoy', '5', '100'], ['guryanov', '7', '160'], ['tkachuk', '10', '250']].map(([n, b, g], i) => `
+        <div class="abs" id="k${i}" style="left:${22 + i * 230}px; top:${330 + (i === 1 ? -20 : 0)}px; width:215px; text-align:center">
+          <img class="card" src="${A}/${n}.jpg" style="width:215px; border-radius:16px">
+          <div style="margin-top:16px; font-size:26px; line-height:1.35">
+            <img src="${A}/blueprints.png" style="width:30px; vertical-align:-6px"> ${b}<br>
+            <img src="${A}/gears.png" style="width:30px; vertical-align:-6px"> ${g}</div></div>`).join('')}
+      <div class="abs center sub" id="s" style="top:880px">77 · 78 · 80 — каждая один раз</div></div>`,
+    draw(t, el) {
+      pop(el.querySelector('.step'), t, 0, 0.3, 40);
+      [0, 1, 2].forEach(i => { const x = k(t, 0.1 + i * 0.6 * P, 0.32);
+        set(el.querySelector('#k' + i), { y: (1 - outCubic(x)) * 600, r: (1 - outBack(x)) * (i - 1) * 20, o: clamp(x * 3) }); });
+      pop(el.querySelector('#s'), t, 3 * P);
+    } },
+  { len: 4, html: `<div>
+      <div class="abs center h" id="a" style="top:330px"><span class="warn">01.12</span></div>
+      <div class="abs center h2" id="b" style="top:440px">шестерёнки, чертежи<br>и снаряжение <span class="warn">сгорают</span></div>
+      <div class="abs center h" id="c" style="top:700px">Карты — <span class="gold">остаются</span></div></div>`,
+    draw(t, el) {
+      slam(el.querySelector('#a'), t, 0, 0.2, 2.2); pop(el.querySelector('#b'), t, 0.6 * P); slam(el.querySelector('#c'), t, 2 * P, 0.22, 1.8);
+    } },
+  finalScene('Крути шестерёнки!', [
+    `<span class="pill">@nhlplay_bot</span>`,
+    `<span class="h2">Меню → <span class="gold">«Стимпанк»</span></span>`,
+    `<span class="sub" style="font-size:34px">ивент до 30.11 включительно</span>`,
+  ]),
+];
+
+function tap(el, sel, t, t0, t1) {
+  const dot = document.getElementById('tap');
+  if (t < t0 || t > t1) { dot.style.display = 'none'; return; }
+  const r = el.querySelector(sel).getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect();
+  const sc = st.width / 720;
+  dot.style.display = 'block';
+  const x = k(t, t0, 0.25), p = k(t, t0 + 0.3, 0.25);
+  dot.style.left = ((r.left - st.left) / sc + r.width / sc / 2 - 35) + 'px';
+  dot.style.top = ((r.top - st.top) / sc + r.height / sc / 2 - 35 + (1 - outCubic(x)) * 160) + 'px';
+  dot.style.opacity = clamp(x * 2) * (1 - k(t, t1 - 0.1, 0.1));
+  dot.style.transform = `scale(${1 - 0.3 * Math.sin(p * Math.PI)})`;
+}
+
+// --- timeline --------------------------------------------------------------------------------
+const SCENES = V === 'guide' ? GUIDE : EARLY;
+const root = document.getElementById('scenes');
+let at = 0, beat = 0;
+for (const sc of SCENES) {
+  sc.el = H(sc.html);
+  sc.el.classList.add('scene');
+  root.appendChild(sc.el);
+  if (sc.intro) { sc.t0 = 0; sc.t1 = DROP; continue; }
+  sc.t0 = B(beat); beat += sc.len; sc.t1 = B(beat);
+}
+const LAST = SCENES[SCENES.length - 1];
+window.DURATION = LAST.t1 + 0.5;
+LAST.t1 = window.DURATION + 1;
+const CUTS = SCENES.filter(s => !s.intro).map(s => s.t0);
+
+window.renderAt = function (t) {
+  const stage = document.getElementById('stage');
+  // a cut: zoom punch and a flash; every beat after the drop: a small pulse
+  const sinceCut = Math.min(...CUTS.map(c => (t >= c ? t - c : 99)));
+  const sinceBeat = t >= DROP ? (t - DROP) % P : 99;
+  const punch = sinceCut < 0.3 ? 0.07 * (1 - outCubic(sinceCut / 0.3)) : 0;
+  const pulse = sinceBeat < 0.18 ? 0.012 * (1 - sinceBeat / 0.18) : 0;
+  const shake = t >= DROP && t < DROP + 0.35 ? (1 - (t - DROP) / 0.35) * 14 : 0;
+  stage.style.transform = `translate(${Math.sin(t * 91) * shake}px, ${Math.cos(t * 77) * shake}px) scale(${1 + punch + pulse})`;
+  document.getElementById('flash').style.opacity = sinceCut < 0.16 ? 0.55 * (1 - sinceCut / 0.16) : 0;
+  // the world: drifting blueprint grid, turning cogs (a kick on every beat), rising sparks
+  const intro = clamp(t / DROP);
+  const kick = t >= DROP ? Math.floor((t - DROP) / P) * 8 + 8 * outCubic(Math.min(1, sinceBeat / 0.2)) : 0;
+  document.getElementById('grid').style.transform = `translateY(${(t * 24) % 160}px)`;
+  document.getElementById('bg').style.opacity = 0.35 + 0.65 * intro;
+  document.getElementById('cogA').style.transform = `rotate(${t * 14 + kick}deg) scale(${0.85 + 0.15 * outBack(intro)})`;
+  document.getElementById('cogB').style.transform = `rotate(${-t * 20 - kick * 1.4}deg)`;
+  document.getElementById('cogC').style.transform = `rotate(${t * 34 + kick * 2.3}deg)`;
+  for (const s of SP) {
+    const y = ((s.y - t * s.v) % 1280 + 1280) % 1280;
+    s.el.style.transform = `translate(${s.x + Math.sin(t * 1.5 + s.w) * 18}px, ${y}px) scale(${s.s})`;
+    s.el.style.opacity = (0.25 + 0.5 * s.s) * intro;
+  }
+  for (const sc of SCENES) {
+    const on = t >= sc.t0 && t < sc.t1;
+    sc.el.style.display = on ? 'block' : 'none';
+    if (on) sc.draw(t - sc.t0, sc.el);
+  }
+  if (!SCENES.some(sc => sc.el.querySelector('#spbtn') && t >= sc.t0 && t < sc.t1)) document.getElementById('tap').style.display = 'none';
+  document.querySelector('#prog i').style.width = (100 * clamp(t / window.DURATION)) + '%';
+};
+
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(i => i.decode().catch(() => null)));
+  // preload the tier pictures that are swapped in during a scene
+  await Promise.all(['steel', 'brass', 'gold'].map(t => { const i = new Image(); i.src = `${A}/steam_shot-${t}.png`; return i.decode().catch(() => null); }));
+  window.renderAt(0);
+  return window.DURATION;
+})();
+</script>
+</body>
+</html>

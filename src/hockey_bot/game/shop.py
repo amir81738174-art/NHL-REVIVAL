@@ -198,7 +198,7 @@ def offers(now: datetime) -> list[Offer]:
                 nhlpass.season_at(now).ends_at,
             )
         )
-    if not economy.PAYMENTS_ON:  # by hand: the Halloween bundle; nothing else for money
+    if not economy.PAYMENTS_ON:  # by hand: the event bundles; nothing else for money
         if halloween.bundle_state(now) == "on":
             out.append(
                 Offer(
@@ -206,6 +206,15 @@ def offers(now: datetime) -> list[Offer]:
                     "Набор Хэллоуина",
                     economy.HW_BUNDLE_PRICE_RUB,
                     datetime.fromisoformat(economy.HW_BUNDLE_SALE[1]),
+                )
+            )
+        if steampunk.bundle_state(now) == "on":
+            out.append(
+                Offer(
+                    "sp_bundle",
+                    "Стимпанк · Ранний доступ",
+                    economy.SP_BUNDLE_PRICE_RUB,
+                    datetime.fromisoformat(economy.SP_BUNDLE_SALE[1]),
                 )
             )
         return out

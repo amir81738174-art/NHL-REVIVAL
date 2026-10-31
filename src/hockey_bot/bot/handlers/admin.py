@@ -65,9 +65,9 @@ ADMIN_HELP = (
 
 
 def build_giver_router() -> Router:
-    """/bs_bundle, /hw_bundle, /give_pass and /starter <tg_id|#id>: what the seller sells by
-    hand («Земля Салавата», Halloween early access, FACEOFF Pass+, «Стартовый набор»), for one
-    account only.
+    """/bs_bundle, /hw_bundle, /sp_bundle, /give_pass and /starter <tg_id|#id>: what the seller
+    sells by hand («Земля Салавата», the Halloween bundle, Steampunk early access, FACEOFF Pass+,
+    «Стартовый набор»), for one account only.
 
     The seller takes the payment himself until the provider is on, so only his Telegram id
     may give it (economy.BS_BUNDLE_GIVER_TG_ID), whether he is in ADMIN_IDS or not.
@@ -106,6 +106,22 @@ def build_giver_router() -> Router:
             return
         await message.answer(
             f"Набор Хэллоуина игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
+        )
+
+    @router.message(Command("sp_bundle"))
+    async def cmd_sp_bundle(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /sp_bundle &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_sp_bundle(s, message.from_user.id, parts[0])
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(
+            f"Ранний доступ игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
         )
 
     @router.message(Command("give_pass"))

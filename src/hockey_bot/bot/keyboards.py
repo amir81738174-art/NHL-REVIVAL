@@ -64,8 +64,8 @@ def _steampunk_btn(now) -> list:
 
 def _event_buttons(now) -> list:
     """Buttons of the events running now, the most important first: Halloween (the main
-    event: its button is the one on the main menu), the hunt, the chat event, the sold events
-    (Salavat, Steampunk), then the season NHL vs KHL event."""
+    event: its button is the one on the main menu), the hunt, the chat event, Steampunk (the
+    main event from 16.11, so before Salavat), Salavat, then the season NHL vs KHL event."""
     from hockey_bot.game import community, halloween, hunt
 
     found = []
@@ -100,8 +100,8 @@ def _event_buttons(now) -> list:
                 "success" if community.is_active(now) else None,
             )
         )
-    found += _bashkortostan_btn(now)
     found += _steampunk_btn(now)
+    found += _bashkortostan_btn(now)
     # an event that is running beats one that only shows its results
     found.sort(key=lambda b: b.style != "success")
     return [*found, _btn("NHL vs KHL", MenuCb(action="event"), "event")]
@@ -1041,12 +1041,12 @@ def steampunk(active: bool, bundle: str) -> InlineKeyboardMarkup:
                 _btn("Крафт", MenuCb(action="sp_craft"), "cards"),
             ],
         ]
-    if bundle == "on" and economy.PAYMENTS_ON:
+    if bundle == "on":  # sold by the seller (the offer screen) until payments are on
         rows.append(
             [
                 _btn(
                     f"Ранний доступ · {economy.SP_BUNDLE_PRICE_RUB} ₽",
-                    MenuCb(action="sp_bundle"),
+                    MenuCb(action="sp_bundle" if economy.PAYMENTS_ON else "offer_sp_bundle"),
                     "plus",
                     "primary",
                 )
