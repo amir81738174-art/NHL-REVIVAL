@@ -931,17 +931,19 @@ class HuntTokens(Base):
 
 
 class MakeEntry(Base):
-    """FACEOFF MAKE: a player's work in a design contest (one per player and contest).
+    """FACEOFF MAKE: a player's work in a design contest (up to MAKE_MAX_WORKS per player).
 
     `photo_id` is what the bot shows (a Telegram photo); `file_id` is what the player sent (the
     same photo, or the original file in full quality). Status: active, removed (taken down by an
-    admin, cannot be sent again), winner."""
+    admin, keeps its place), winner, deleted (by the author, frees the place)."""
 
     __tablename__ = "make_entries"
     __table_args__ = (
-        UniqueConstraint("contest", "user_id", name="uq_make_entry"),
-        CheckConstraint("status IN ('active', 'removed', 'winner')", name="make_status_valid"),
+        CheckConstraint(
+            "status IN ('active', 'removed', 'winner', 'deleted')", name="make_status_valid"
+        ),
         Index("ix_make_entries_contest", "contest", "status", "id"),
+        Index("ix_make_entries_user", "contest", "user_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)

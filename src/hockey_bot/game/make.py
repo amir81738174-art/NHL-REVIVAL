@@ -1,8 +1,9 @@
 """FACEOFF MAKE: design contests of the players.
 
 The contests are listed in economy.MAKE_CONTESTS (one at a time). While a contest is open a
-player sends one picture as his work; a new picture replaces the old one. Admins take a work
-down (it cannot be sent again) or pick the winner; the prize card is drawn by hand. The section
+player sends up to MAKE_MAX_WORKS pictures; he can delete his own work to free a place. Admins
+take a work down (it keeps its place: the limit cannot be got round) or pick the winner; the
+prize card is drawn by hand. The section
 keeps showing a contest for MAKE_REVIEW_DAYS after its end, with the result.
 """
 
@@ -20,6 +21,7 @@ from hockey_bot.game import economy
 from hockey_bot.game.errors import GameError, NotFound
 
 SHOWN = ("active", "winner")  # works the gallery shows
+COUNTED = ("active", "winner", "removed")  # works that take one of the player's places
 
 
 def _start(c: dict) -> datetime:
@@ -60,28 +62,45 @@ class View:
     contest: dict | None
     open: bool
     entries: int  # works in the gallery
-    mine: MakeEntry | None
+    mine: list[MakeEntry]  # the player's works, deleted ones left out
     winners: list[str]  # names of the winners, once picked
+
+    @property
+    def used(self) -> int:
+        return sum(1 for e in self.mine if e.status in COUNTED)
+
+    @property
+    def can_send(self) -> bool:
+        return self.open and self.used < economy.MAKE_MAX_WORKS
 
 
 async def view(session: AsyncSession, user_id: int, now: datetime) -> View:
     contest = current(now)
     if contest is None:
-        return View(None, False, 0, None, [])
+        return View(None, False, 0, [], [])
     key = contest["key"]
     count = await session.scalar(
         select(func.count()).where(MakeEntry.contest == key, MakeEntry.status.in_(SHOWN))
     )
-    mine = await session.scalar(
-        select(MakeEntry).where(MakeEntry.contest == key, MakeEntry.user_id == user_id)
-    )
+    mine = await mine_of(session, key, user_id)
     names = await session.scalars(
         select(User.display_name)
         .join(MakeEntry, MakeEntry.user_id == User.id)
         .where(MakeEntry.contest == key, MakeEntry.status == "winner")
         .order_by(MakeEntry.id)
     )
-    return View(contest, is_open(contest, now), count or 0, mine, list(names))
+    return View(contest, is_open(contest, now), count or 0, mine, list(dict.fromkeys(names)))
+
+
+async def mine_of(session: AsyncSession, key: str, user_id: int) -> list[MakeEntry]:
+    rows = await session.scalars(
+        select(MakeEntry)
+        .where(
+            MakeEntry.contest == key, MakeEntry.user_id == user_id, MakeEntry.status != "deleted"
+        )
+        .order_by(MakeEntry.id)
+    )
+    return list(rows)
 
 
 # --- waiting for the picture -------------------------------------------------------------------
@@ -90,7 +109,7 @@ def _input_key(user_id: int) -> str:
 
 
 async def ask(session: AsyncSession, user_id: int, now: datetime) -> None:
-    """The player pressed «Отправить работу»: his next picture is the work."""
+    """The player pressed «Отправить работу»: his next pictures are works."""
     stmt = insert(AppSetting).values(key=_input_key(user_id), value={"at": now.isoformat()})
     await session.execute(
         stmt.on_conflict_do_update(index_elements=["key"], set_={"value": stmt.excluded.value})
@@ -112,29 +131,41 @@ async def stop_asking(session: AsyncSession, user_id: int) -> None:
 # --- works -----------------------------------------------------------------------------------
 async def submit(
     session: AsyncSession, user: User, photo_id: str, file_id: str, now: datetime
-) -> tuple[MakeEntry, bool]:
-    """Save the player's work in the open contest. Returns (entry, replaced an older one)."""
+) -> tuple[MakeEntry, int]:
+    """Save a new work of the player in the open contest. The caller holds the player's row lock
+    (two pictures at once cannot both take the last place). Returns (entry, works used now)."""
     contest = current(now)
     if not is_open(contest, now):
         raise GameError("Сейчас приём работ закрыт.")
     key = contest["key"]
-    old = await session.scalar(
-        select(MakeEntry)
-        .where(MakeEntry.contest == key, MakeEntry.user_id == user.id)
-        .with_for_update()
+    used = await session.scalar(
+        select(func.count()).where(
+            MakeEntry.contest == key,
+            MakeEntry.user_id == user.id,
+            MakeEntry.status.in_(COUNTED),
+        )
     )
-    if old is not None and old.status == "removed":
-        raise GameError("Ваша работа снята модератором, отправить новую нельзя.")
-    if old is not None and old.status == "winner":
-        raise GameError("Ваша работа уже победила — менять её нельзя.")
-    if old is not None:
-        old.photo_id, old.file_id, old.updated_at = photo_id, file_id, now
-        await session.flush()
-        return old, True
+    if (used or 0) >= economy.MAKE_MAX_WORKS:
+        raise GameError(
+            f"У вас уже {economy.MAKE_MAX_WORKS} работ. Удалите одну в «Мои работы», "
+            "чтобы прислать новую."
+        )
     entry = MakeEntry(contest=key, user_id=user.id, photo_id=photo_id, file_id=file_id)
     session.add(entry)
     await session.flush()
-    return entry, False
+    return entry, (used or 0) + 1
+
+
+async def delete_own(session: AsyncSession, user_id: int, entry_id: int, now: datetime) -> None:
+    """The author deletes his work while the contest takes works; its place is free again."""
+    entry = await session.get(MakeEntry, entry_id, with_for_update=True)
+    if entry is None or entry.user_id != user_id or entry.status == "deleted":
+        raise NotFound("Работа не найдена.")
+    if entry.status != "active":
+        raise GameError("Эту работу удалить нельзя.")
+    if not is_open(by_key(entry.contest), now):
+        raise GameError("Приём работ закрыт — удалять работы уже нельзя.")
+    entry.status, entry.updated_at = "deleted", now
 
 
 async def gallery(session: AsyncSession, key: str) -> list[tuple[MakeEntry, str]]:
@@ -160,7 +191,7 @@ async def remove(session: AsyncSession, admin_tg_id: int, entry_id: int) -> Make
     from hockey_bot.game.admin import audit
 
     entry = await _entry(session, entry_id)
-    if entry.status == "removed":
+    if entry.status in ("removed", "deleted"):
         raise GameError("Эта работа уже снята.")
     entry.status = "removed"
     await audit(session, admin_tg_id, "make_remove", entry.user_id, {"entry": entry.id})
@@ -174,7 +205,7 @@ async def pick_winner(
     from hockey_bot.game.admin import audit
 
     entry = await _entry(session, entry_id)
-    if entry.status == "removed":
+    if entry.status in ("removed", "deleted"):
         raise GameError("Эта работа снята — победителем её сделать нельзя.")
     fresh = entry.status != "winner"
     if fresh:

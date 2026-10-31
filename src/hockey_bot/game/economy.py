@@ -1289,11 +1289,13 @@ BEARS: dict = {
 }
 
 # --- FACEOFF MAKE: design contests of the players (game/make.py) ------------------------------
-# A player downloads the template, draws his version and sends the picture in the section; one
-# work per player and contest (a new one replaces it). Admins see every work, take one down or
-# pick the winner; the prize card is drawn by hand. Contests run one after another.
+# A player downloads the template, draws his version and sends the picture in the section; up to
+# MAKE_MAX_WORKS works per player and contest (he can delete one to free a place). Admins see
+# every work, take one down or pick the winner; the prize card is drawn by hand. Contests run one
+# after another.
+MAKE_MAX_WORKS = 5
 MAKE_REVIEW_DAYS = 14  # after the end the section still shows the contest and its result
-MAKE_INPUT_MINUTES = 15  # after «Отправить работу» the next picture is taken as the work
+MAKE_INPUT_MINUTES = 15  # after «Отправить работу» the pictures are taken as works
 MAKE_MAX_BYTES = 10 * 1024 * 1024  # a picture sent as a file: Telegram photos are up to 10 MB
 MAKE_CONTESTS: tuple[dict, ...] = (
     {

@@ -70,16 +70,15 @@ def screen_text(v: make.View) -> str:
     else:
         lines.append(texts.icon("history", "⏳") + f"Приём работ закрыт, итоги {c['result']}.")
     lines += ["", f"Работ прислано: <b>{v.entries}</b>"]
-    if v.mine is not None:
+    if v.mine or v.open:
         lines.append(
-            {
-                "active": texts.icon("check", "✅")
-                + "Ваша работа принята."
-                + (" Можно заменить её новой." if v.open else ""),
-                "winner": texts.icon("trophy", "🏆") + "<b>Ваша работа победила!</b>",
-                "removed": texts.icon("dot", "▫️") + "Ваша работа снята модератором.",
-            }[v.mine.status]
+            texts.icon("check", "✅") + f"Ваших работ: <b>{v.used} из {economy.MAKE_MAX_WORKS}</b>"
         )
+    if any(e.status == "winner" for e in v.mine):
+        lines.append(texts.icon("trophy", "🏆") + "<b>Ваша работа победила!</b>")
+    removed = sum(1 for e in v.mine if e.status == "removed")
+    if removed:
+        lines.append(texts.icon("dot", "▫️") + f"Снято модератором: {removed}.")
     if v.open:
         lines += [
             "",
@@ -87,7 +86,7 @@ def screen_text(v: make.View) -> str:
             "1. Скачайте шаблон.",
             "2. Нарисуйте свою версию — в любом редакторе, ИИ тоже можно.",
             "3. Нажмите «Отправить работу» и пришлите картинку.",
-            "Одна работа на игрока: новая заменяет прежнюю.",
+            f"До {economy.MAKE_MAX_WORKS} работ на игрока; лишнюю можно удалить в «Мои работы».",
         ]
     return "\n".join(lines)
 
@@ -95,59 +94,76 @@ def screen_text(v: make.View) -> str:
 ASK = (
     texts.icon("cards", "🎨")
     + "<b>Отправьте работу</b>\n\n"
-    + "Пришлите картинку одним сообщением: фото или файлом PNG / JPG до 10 МБ. "
-    + "Лучше файлом — так не теряется качество.\n\n"
-    + f"Жду картинку {economy.MAKE_INPUT_MINUTES} минут."
+    + "Пришлите картинку: фото или файлом PNG / JPG до 10 МБ. "
+    + "Лучше файлом — так не теряется качество. Можно несколько подряд, "
+    + f"всего до {economy.MAKE_MAX_WORKS} работ.\n\n"
+    + f"Жду картинки {economy.MAKE_INPUT_MINUTES} минут."
 )
 
 
-def accepted_text(contest: dict, replaced: bool) -> str:
+def accepted_text(contest: dict, used: int) -> str:
+    left = economy.MAKE_MAX_WORKS - used
+    tail = (
+        f"Можно прислать ещё {left} — просто отправьте следующую картинку."
+        if left
+        else "Это все места. Чтобы прислать другую, удалите одну в «Мои работы»."
+    )
     return (
         texts.icon("check", "✅")
-        + ("<b>Работа заменена!</b>" if replaced else "<b>Работа принята!</b>")
-        + f"\n\nКонкурс «{escape(contest['title'])}», итоги {contest['result']}. "
-        + "Пока приём открыт, работу можно заменить: просто отправьте новую."
+        + f"<b>Работа принята!</b> Ваших работ: {used} из {economy.MAKE_MAX_WORKS}.\n\n"
+        + f"Конкурс «{escape(contest['title'])}», итоги {contest['result']}. "
+        + tail
     )
 
 
 def entry_caption(contest: dict, index: int, total: int, name: str, status: str) -> str:
-    win = texts.icon("trophy", "🏆") + "<b>Победитель</b>\n" if status == "winner" else ""
+    mark = {
+        "winner": texts.icon("trophy", "🏆") + "<b>Победитель</b>\n",
+        "removed": texts.icon("dot", "▫️") + "Снята модератором\n",
+    }.get(status, "")
     return (
-        win
+        mark
         + f"<b>FACEOFF MAKE · «{escape(contest['title'])}»</b>\n"
         + f"Работа {index + 1} из {total} · {escape(name)}"
     )
 
 
-def admin_caption(contest: dict, entry: MakeEntry, user: User, replaced: bool) -> str:
+def admin_caption(contest: dict, entry: MakeEntry, user: User, used: int) -> str:
     return (
         f"FACEOFF MAKE · «{escape(contest['title'])}»\n"
-        + f"Работа #{entry.id}{' (замена)' if replaced else ''} · {escape(user.display_name)}, "
-        + f"tg {user.tg_id}, #{user.id}"
+        + f"Работа #{entry.id} ({used} из {economy.MAKE_MAX_WORKS} у игрока) · "
+        + f"{escape(user.display_name)}, tg {user.tg_id}, #{user.id}"
     )
 
 
 # --- keyboards -------------------------------------------------------------------------------
 def screen_kb(v: make.View) -> InlineKeyboardMarkup:
     rows = []
-    if v.open and (v.mine is None or v.mine.status == "active"):
-        label = "Заменить работу" if v.mine else "Отправить работу"
-        rows.append([_btn(label, MenuCb(action="mk_send"), "cards", "success")])
+    if v.can_send:
+        rows.append([_btn("Отправить работу", MenuCb(action="mk_send"), "cards", "success")])
     if v.open:
         rows.append([_btn("Скачать шаблон", MenuCb(action="mk_tpl"), "packs", "primary")])
+    if v.mine:
+        rows.append([_btn(f"Мои работы · {len(v.mine)}", MenuCb(action="mk_m_0"), "profile")])
     if v.entries:
         rows.append([_btn(f"Работы участников · {v.entries}", MenuCb(action="mk_g_0"), "top")])
     rows.append([_btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def gallery_kb(index: int, total: int) -> InlineKeyboardMarkup:
+def gallery_kb(
+    index: int, total: int, mine: bool = False, delete_id: int | None = None
+) -> InlineKeyboardMarkup:
+    """Pages of the gallery (all works) or of the player's own works (with «Удалить»)."""
+    step = "mk_mn_" if mine else "mk_n_"
     nav = []
     if index > 0:
-        nav.append(_btn("‹ Назад", MenuCb(action=f"mk_n_{index - 1}")))
+        nav.append(_btn("‹ Назад", MenuCb(action=f"{step}{index - 1}")))
     if index + 1 < total:
-        nav.append(_btn("Дальше ›", MenuCb(action=f"mk_n_{index + 1}")))
+        nav.append(_btn("Дальше ›", MenuCb(action=f"{step}{index + 1}")))
     rows = [nav] if nav else []
+    if delete_id is not None:
+        rows.append([_btn("Удалить работу", MenuCb(action=f"mk_x_{delete_id}"), None, "danger")])
     rows.append([_btn("FACEOFF MAKE", MenuCb(action="make"), "cards")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -205,8 +221,11 @@ async def on_send(query: CallbackQuery, sf, user: User) -> None:
         if not v.open:
             await query.answer("Сейчас приём работ закрыт.", show_alert=True)
             return
-        if v.mine is not None and v.mine.status != "active":
-            await query.answer("Эту работу заменить нельзя.", show_alert=True)
+        if not v.can_send:
+            await query.answer(
+                f"У вас уже {economy.MAKE_MAX_WORKS} работ. Удалите одну в «Мои работы».",
+                show_alert=True,
+            )
             return
         await make.ask(session, user.id, now)
     await query.answer()
@@ -252,16 +271,19 @@ async def on_picture(message: Message, sf, user: User, settings=None) -> None:
     try:
         async with sf() as session, session.begin():
             fresh = await session.get(User, user.id, with_for_update=True)
-            entry, replaced = await make.submit(session, fresh, photo_id, file_id, _now())
-            await make.stop_asking(session, user.id)
+            entry, used = await make.submit(session, fresh, photo_id, file_id, _now())
+            if used >= economy.MAKE_MAX_WORKS:  # all places taken: pictures are not works now
+                await make.stop_asking(session, user.id)
+            else:  # more pictures may follow: the waiting time starts again
+                await make.ask(session, user.id, _now())
             contest = make.by_key(entry.contest)
             entry_id = entry.id
-            caption = admin_caption(contest, entry, fresh, replaced)
+            caption = admin_caption(contest, entry, fresh, used)
     except GameError as exc:
         await message.answer(texts.icon("help", "❓") + escape(exc.message), reply_markup=back)
         return
     log.info("make entry", extra={"entry_id": entry_id, "user_id": user.id})
-    await show(message, accepted_text(contest, replaced), back, visual="list")
+    await show(message, accepted_text(contest, used), back, visual="list")
     for admin_id in getattr(settings, "admin_ids", ()) or ():
         try:
             await message.bot.send_photo(
@@ -272,18 +294,26 @@ async def on_picture(message: Message, sf, user: User, settings=None) -> None:
 
 
 # --- the gallery -----------------------------------------------------------------------------
-async def _gallery_page(sf, index: int):
-    contest = make.current(_now())
+async def _gallery_page(sf, index: int, owner: User | None = None):
+    """A page of all works, or of the owner's own works when `owner` is given."""
+    now = _now()
+    contest = make.current(now)
     if contest is None:
         return None
     async with sf() as session:
-        works = await make.gallery(session, contest["key"])
+        if owner is None:
+            works = await make.gallery(session, contest["key"])
+        else:
+            own = await make.mine_of(session, contest["key"], owner.id)
+            works = [(e, owner.display_name) for e in own]
     if not works:
         return None
     index = max(0, min(index, len(works) - 1))
     entry, name = works[index]
     caption = entry_caption(contest, index, len(works), name, entry.status)
-    return entry.photo_id, caption, gallery_kb(index, len(works))
+    deletable = owner is not None and entry.status == "active" and make.is_open(contest, now)
+    markup = gallery_kb(index, len(works), owner is not None, entry.id if deletable else None)
+    return entry.photo_id, caption, markup
 
 
 @router.callback_query(MenuCb.filter(F.action.startswith("mk_g_")))
@@ -297,13 +327,50 @@ async def on_gallery(query: CallbackQuery, callback_data: MenuCb, sf) -> None:
     await query.message.answer_photo(photo, caption=caption, reply_markup=markup)
 
 
+@router.callback_query(MenuCb.filter(F.action.startswith("mk_m_")))
+async def on_mine(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    page = await _gallery_page(sf, int(callback_data.action[5:]), user)
+    if page is None:
+        await query.answer("У вас пока нет работ.", show_alert=True)
+        return
+    await query.answer()
+    photo, caption, markup = page
+    await query.message.answer_photo(photo, caption=caption, reply_markup=markup)
+
+
 @router.callback_query(MenuCb.filter(F.action.startswith("mk_n_")))
 async def on_gallery_nav(query: CallbackQuery, callback_data: MenuCb, sf) -> None:
-    page = await _gallery_page(sf, int(callback_data.action[5:]))
+    await _flip(query, await _gallery_page(sf, int(callback_data.action[5:])))
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("mk_mn_")))
+async def on_mine_nav(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    await _flip(query, await _gallery_page(sf, int(callback_data.action[6:]), user))
+
+
+@router.callback_query(MenuCb.filter(F.action.startswith("mk_x_")))
+async def on_delete_own(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+    """The author deletes his work (owner and contest stage re-checked in make.delete_own)."""
+    try:
+        async with sf() as session, session.begin():
+            await make.delete_own(session, user.id, int(callback_data.action[5:]), _now())
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+    page = await _gallery_page(sf, 0, user)
+    if page is None:
+        await query.answer("Работа удалена")
+        await query.message.edit_reply_markup(reply_markup=None)
+        await open_screen(query.message, sf, user)
+        return
+    await _flip(query, page, "Работа удалена")
+
+
+async def _flip(query: CallbackQuery, page, note: str | None = None) -> None:
     if page is None:
         await query.answer("Работ пока нет.", show_alert=True)
         return
-    await query.answer()
+    await query.answer(note)
     photo, caption, markup = page
     try:
         await query.message.edit_media(

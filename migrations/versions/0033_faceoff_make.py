@@ -1,4 +1,4 @@
-"""FACEOFF MAKE: players' works in design contests.
+"""FACEOFF MAKE: players' works in design contests (up to five per player and contest).
 
 Revision ID: 0033
 Revises: 0032
@@ -35,12 +35,15 @@ def upgrade() -> None:
         sa.Column(
             "updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
-        sa.UniqueConstraint("contest", "user_id", name="uq_make_entry"),
-        sa.CheckConstraint("status IN ('active', 'removed', 'winner')", name="make_status_valid"),
+        sa.CheckConstraint(
+            "status IN ('active', 'removed', 'winner', 'deleted')", name="make_status_valid"
+        ),
     )
     op.create_index("ix_make_entries_contest", "make_entries", ["contest", "status", "id"])
+    op.create_index("ix_make_entries_user", "make_entries", ["contest", "user_id"])
 
 
 def downgrade() -> None:
+    op.drop_index("ix_make_entries_user", "make_entries")
     op.drop_index("ix_make_entries_contest", "make_entries")
     op.drop_table("make_entries")

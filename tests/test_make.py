@@ -1,4 +1,4 @@
-"""FACEOFF MAKE: one work per player and contest, replace, take down, winner, the screens."""
+"""FACEOFF MAKE: up to five works per player, delete own, take down, winner, the screens."""
 
 from __future__ import annotations
 
@@ -32,15 +32,15 @@ def test_the_first_contest_window():
 
 
 def test_screens_and_buttons():
-    open_view = make.View(FIRST, True, 3, None, [])
+    open_view = make.View(FIRST, True, 3, [], [])
     text = screens.screen_text(open_view)
     assert "Новогодний шаблон" in text and "30.11" in text and "Работ прислано: <b>3</b>" in text
     kb = str(screens.screen_kb(open_view))
     assert "mk_send" in kb and "mk_tpl" in kb and "mk_g_0" in kb
-    closed = make.View(FIRST, False, 3, None, ["Анна"])
+    closed = make.View(FIRST, False, 3, [], ["Анна"])
     assert "Победитель: <b>Анна</b>" in screens.screen_text(closed)
     assert "mk_send" not in str(screens.screen_kb(closed))
-    assert "Сейчас конкурса нет" in screens.screen_text(make.View(None, False, 0, None, []))
+    assert "Сейчас конкурса нет" in screens.screen_text(make.View(None, False, 0, [], []))
     nav = str(screens.gallery_kb(0, 3))
     assert "mk_n_1" in nav and "mk_n_-1" not in nav
     assert "m:make" in str(keyboards.more_menu())
@@ -61,41 +61,52 @@ def test_the_launch_post_goes_to_every_player():
 
 
 @pytest.mark.db
-async def test_one_work_per_player_replace_remove_winner(session_factory):
+async def test_five_works_delete_remove_winner(session_factory):
     sf = session_factory
     a = await new_player(sf, 8801)
     b = await new_player(sf, 8802)
+    limit = economy.MAKE_MAX_WORKS
     async with sf() as s, s.begin():
         user_a = await s.get(User, a)
-        entry, replaced = await make.submit(s, user_a, "P1", "F1", DURING)
-        assert not replaced
-        again, replaced = await make.submit(s, user_a, "P2", "F2", DURING)
-        assert replaced and again.id == entry.id and again.photo_id == "P2"
-        user_b = await s.get(User, b)
-        other, _ = await make.submit(s, user_b, "P3", "F3", DURING)
+        works = []
+        for i in range(limit):
+            entry, used = await make.submit(s, user_a, f"P{i}", f"F{i}", DURING)
+            assert used == i + 1
+            works.append(entry)
         with pytest.raises(GameError):
-            await make.submit(s, user_a, "P4", "F4", AFTER)  # closed
+            await make.submit(s, user_a, "P9", "F9", DURING)  # all places taken
+        other, _ = await make.submit(s, await s.get(User, b), "Q1", "G1", DURING)
+        with pytest.raises(GameError):
+            await make.submit(s, await s.get(User, b), "Q2", "G2", AFTER)  # closed
     async with sf() as s:
-        works = await make.gallery(s, "ny27")
-        assert [e.photo_id for e, _ in works] == ["P2", "P3"]
         view = await make.view(s, a, DURING)
-        assert view.entries == 2 and view.mine.photo_id == "P2" and view.open
+        assert view.entries == limit + 1 and view.used == limit and not view.can_send
     async with sf() as s, s.begin():
-        await make.remove(s, 1, other.id)
         with pytest.raises(GameError):
-            await make.submit(s, await s.get(User, b), "P5", "F5", DURING)  # taken down
-        _, author, fresh = await make.pick_winner(s, 1, entry.id)
+            await make.delete_own(s, b, works[0].id, DURING)  # not his work
+        await make.delete_own(s, a, works[0].id, DURING)  # frees a place
+        _, used = await make.submit(s, await s.get(User, a), "P10", "F10", DURING)
+        assert used == limit
+        with pytest.raises(GameError):
+            await make.delete_own(s, a, works[1].id, AFTER)  # the contest is closed
+        await make.remove(s, 1, works[1].id)  # taken down: the place stays taken
+        with pytest.raises(GameError):
+            await make.submit(s, await s.get(User, a), "P11", "F11", DURING)
+        with pytest.raises(GameError):
+            await make.delete_own(s, a, works[1].id, DURING)
+        _, author, fresh = await make.pick_winner(s, 1, works[2].id)
         assert fresh and author.id == a
-        _, _, fresh = await make.pick_winner(s, 1, entry.id)
+        _, _, fresh = await make.pick_winner(s, 1, works[2].id)
         assert not fresh  # a repeat changes nothing
         with pytest.raises(GameError):
-            await make.pick_winner(s, 1, other.id)
+            await make.pick_winner(s, 1, works[1].id)  # taken down
         with pytest.raises(GameError):
-            await make.submit(s, await s.get(User, a), "P6", "F6", DURING)  # the winner stays
+            await make.delete_own(s, a, works[2].id, DURING)  # the winner stays
     async with sf() as s:
-        assert [e.id for e, _ in await make.gallery(s, "ny27")] == [entry.id]
-        view = await make.view(s, b, AFTER)
-        assert view.winners and view.mine.status == "removed"
+        shown = [e.photo_id for e, _ in await make.gallery(s, "ny27")]
+        assert shown == ["P2", "P3", "P4", "Q1", "P10"]  # deleted and taken down are not shown
+        view = await make.view(s, a, AFTER)
+        assert view.winners == [view.winners[0]] and len(view.mine) == limit
 
 
 @pytest.mark.db
@@ -157,7 +168,19 @@ async def test_a_work_through_the_bot(session_factory, monkeypatch):
         assert await anna.press(tg.last(9971), data) == "Только для администраторов."
         async with session_factory() as s:
             view = await make.view(s, (await s.scalar(_uid(9971))), now)
-        assert view.entries == 1 and view.mine.photo_id == "work-1"
+        assert view.entries == 1 and view.mine[0].photo_id == "work-1"
+        # the waiting goes on: a second picture is a second work
+        photo["update_id"], photo["message"]["message_id"] = next(tg._updates), next(tg._ids)
+        photo["message"]["photo"][0]["file_id"] = "work-2"
+        await dp.feed_update(bot, Update.model_validate(photo, context={"bot": bot}))
+        assert "2 из 5" in tg.last(9971).text
+        await anna.press_button("FACEOFF MAKE", tg.last(9971))
+        await anna.press_button("Мои работы", tg.last(9971))
+        assert "Работа 1 из 2" in tg.last(9971).text
+        assert await anna.press_button("Удалить работу", tg.last(9971)) == "Работа удалена"
+        async with session_factory() as s:
+            view = await make.view(s, (await s.scalar(_uid(9971))), now)
+        assert [e.photo_id for e in view.mine] == ["work-2"]
     finally:
         await runner.stop()
 
