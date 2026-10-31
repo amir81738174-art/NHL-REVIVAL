@@ -928,3 +928,27 @@ class HuntTokens(Base):
     )
     tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     reached_at: Mapped[datetime] = _now()  # when the current number was reached (ties)
+
+
+class MakeEntry(Base):
+    """FACEOFF MAKE: a player's work in a design contest (one per player and contest).
+
+    `photo_id` is what the bot shows (a Telegram photo); `file_id` is what the player sent (the
+    same photo, or the original file in full quality). Status: active, removed (taken down by an
+    admin, cannot be sent again), winner."""
+
+    __tablename__ = "make_entries"
+    __table_args__ = (
+        UniqueConstraint("contest", "user_id", name="uq_make_entry"),
+        CheckConstraint("status IN ('active', 'removed', 'winner')", name="make_status_valid"),
+        Index("ix_make_entries_contest", "contest", "status", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    contest: Mapped[str] = mapped_column(String(32), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    photo_id: Mapped[str] = mapped_column(Text, nullable=False)
+    file_id: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
+    created_at: Mapped[datetime] = _now()
+    updated_at: Mapped[datetime] = _now()

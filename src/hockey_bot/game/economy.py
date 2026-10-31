@@ -1287,3 +1287,23 @@ BEARS: dict = {
     "winners": 3,
     "min_matches": 1,
 }
+
+# --- FACEOFF MAKE: design contests of the players (game/make.py) ------------------------------
+# A player downloads the template, draws his version and sends the picture in the section; one
+# work per player and contest (a new one replaces it). Admins see every work, take one down or
+# pick the winner; the prize card is drawn by hand. Contests run one after another.
+MAKE_REVIEW_DAYS = 14  # after the end the section still shows the contest and its result
+MAKE_INPUT_MINUTES = 15  # after «Отправить работу» the next picture is taken as the work
+MAKE_MAX_BYTES = 10 * 1024 * 1024  # a picture sent as a file: Telegram photos are up to 10 MB
+MAKE_CONTESTS: tuple[dict, ...] = (
+    {
+        "key": "ny27",
+        "title": "Новогодний шаблон",
+        "task": "Переделайте шаблон карточки под новогоднюю тематику. ИИ разрешён.",
+        "prize": "эксклюзивная карта в вашем шаблоне и 200 звёзд Telegram",
+        "start": "2026-10-31T00:00:00+00:00",
+        "end": "2026-11-30T21:00:00+00:00",  # works until 30.11 23:59 MSK
+        "result": "01.12",
+        "template": "make/ny27_template.png",
+    },
+)

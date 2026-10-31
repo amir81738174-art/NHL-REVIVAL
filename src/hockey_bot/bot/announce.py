@@ -530,6 +530,29 @@ def bears_text() -> str:
     )
 
 
+def make_launch_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import make
+
+    c = economy.MAKE_CONTESTS[0]
+    return (
+        icon("cards", "🎨")
+        + "<b>Новый раздел — FACEOFF MAKE</b>\n\n"
+        + "Конкурсы дизайна от игроков: рисуете свою карточку по нашему шаблону — лучшая "
+        + "работа становится настоящей картой в игре.\n\n"
+        + icon("event", "❄️")
+        + f"<b>Первый конкурс — «{c['title']}».</b> {c['task']}\n\n"
+        + icon("check", "✅")
+        + "Скачайте шаблон в разделе, нарисуйте свою версию и отправьте её там же. "
+        + "Одна работа на игрока, новая заменяет прежнюю.\n"
+        + icon("gift", "🎁")
+        + f"Приз: {c['prize']}.\n"
+        + icon("history", "⏳")
+        + f"Работы до {make.deadline(c)} включительно, итоги {c['result']}.\n\n"
+        + "Раздел — кнопка ниже, меню «Ещё…» или /make."
+    )
+
+
 def sp_bundle_post_text() -> str:
     from hockey_bot.bot.texts import icon
 
@@ -745,6 +768,15 @@ POSTS: tuple[Post, ...] = (
         totw4_nhl_text,
         lambda bot: [_button("Взять карту недели", action="packs")],
         after=("totw4_khl_dm", 60),
+    ),
+    # FACEOFF MAKE: the new section and its first contest, to every player (the channel has
+    # its own post)
+    Post(
+        "make_launch",
+        "make/ny27_template.png",
+        make_launch_text,
+        lambda bot: [_button("Открыть FACEOFF MAKE", action="make")],
+        until=economy.MAKE_CONTESTS[0]["end"],
     ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(

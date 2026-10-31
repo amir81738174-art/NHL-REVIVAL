@@ -102,6 +102,10 @@ def _event_buttons(now) -> list:
         )
     found += _steampunk_btn(now)
     found += _bashkortostan_btn(now)
+    from hockey_bot.game import make
+
+    if make.is_open(make.current(now), now):  # a design contest takes works
+        found.append(_btn("FACEOFF MAKE", MenuCb(action="make"), "cards"))
     # an event that is running beats one that only shows its results
     found.sort(key=lambda b: b.style != "success")
     return [*found, _btn("NHL vs KHL", MenuCb(action="event"), "event")]
@@ -177,7 +181,8 @@ def tasks_menu() -> InlineKeyboardMarkup:
 
 
 def more_menu() -> InlineKeyboardMarkup:
-    """«Ещё…»: the profile, trades, creators, friends, socials, rules, support, documents."""
+    """«Ещё…»: the profile, trades, creators, FACEOFF MAKE, friends, socials, rules, support,
+    documents."""
     rows = [
         [
             _btn("Профиль", MenuCb(action="profile"), "profile"),
@@ -187,6 +192,7 @@ def more_menu() -> InlineKeyboardMarkup:
             _btn("Креаторы", MenuCb(action="creators"), "trophy", "success"),
             _btn("Поддержка", MenuCb(action="support"), "help"),
         ],
+        [_btn("FACEOFF MAKE", MenuCb(action="make"), "cards", "primary")],
         [_btn("Позови друзей", MenuCb(action="friends"), "challenge")],
         [
             _btn("Наши соцсети", MenuCb(action="social"), "cards"),

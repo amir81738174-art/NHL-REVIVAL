@@ -20,6 +20,7 @@ from hockey_bot.bot.handlers import (
     credits,
     halloween,
     legal,
+    make,
     play,
     predict,
     promo,
@@ -135,6 +136,7 @@ def build_dispatcher(
     dp.include_router(themes.router.build())
     dp.include_router(credits.router.build())
     dp.include_router(creators.router.build())
+    dp.include_router(make.router.build())  # a picture sent for FACEOFF MAKE, before the rest
     dp.include_router(common.router.build())
     dp.include_router(collection.router.build())
     dp.include_router(play.router.build())

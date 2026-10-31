@@ -331,6 +331,19 @@ window; `bears.finish` (runner creators tick) draws the winners once after the e
 AppSetting `bears_2026:winners` (admins and banned accounts left out) and pushes `bear_win` notices;
 `TrickSync.bears_results` posts them to our channel and sends the admins the Telegram ids, once.
 
+## FACEOFF MAKE
+
+Design contests of the players: `economy.MAKE_CONTESTS` (one at a time: key, task, prize, dates,
+the template under `data/make/`), service `game/make.py`, screens `bot/handlers/make.py` (`/make`,
+`?start=make`, «Ещё…», «Играть ещё» while a contest is open). A work is a row of `make_entries`
+(migration 0033, unique per contest and player): `photo_id` is the Telegram photo the bot shows,
+`file_id` the original (a picture sent as a file is downloaded and re-sent once as a photo; the
+file stays for full quality). After «Отправить работу» the next picture is the work (AppSetting
+`make:input:<user>`, `MAKE_INPUT_MINUTES`), a new one replaces it. Every work goes to the admins
+with «Победитель» / «Снять работу» (re-checked against `ADMIN_IDS`; also `/make_entries`,
+`/make_win`, `/make_del`): a taken-down work cannot be sent again, the winner gets a notice and the
+admin the original file; both are audited. The prize card is drawn by hand.
+
 ## FACEOFF team cards
 
 `game/staff.py`, collection `staff` (trade-locked, never sold or in packs), listed in
