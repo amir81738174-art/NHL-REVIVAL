@@ -127,6 +127,10 @@ def build_dispatcher(
         observer.outer_middleware(check_gate)
     dp.callback_query.outer_middleware(ThrottleMiddleware(settings.callback_throttle_seconds))
 
+    if settings.test_mode:  # tester commands of the test bot, never in production
+        from hockey_bot.bot.handlers import testmode as test_handlers
+
+        dp.include_router(test_handlers.router.build())
     dp.include_router(admin.build_giver_router())
     dp.include_router(admin.build_router(settings.admin_ids))
     dp.include_router(legal.router.build())

@@ -40,6 +40,10 @@ class Settings:
     bot_token: str = field(default="", repr=False)
     database_url: str = field(default="", repr=False)
     admin_ids: frozenset[int] = frozenset()
+    # A separate test bot (game/testmode.py): season 2 starts at test_season_start, tester
+    # commands (/test). Never on in production (load_settings ignores it there).
+    test_mode: bool = False
+    test_season_start: datetime | None = None
 
     # None means public access; an explicit set limits all commands and callbacks.
     # With a launch time set, the list is not used: everyone waits for the launch.
@@ -108,10 +112,14 @@ def load_settings() -> Settings:
     launch_at = (
         None if launch_raw.lower() in {"", "off", "none"} else datetime.fromisoformat(launch_raw)
     )
+    app_env = getenv("APP_ENV", "development")
+    test_start = getenv("TEST_SEASON_START", "").strip()
     return Settings(
+        test_mode=_bool("TEST_MODE") and app_env != "production",
+        test_season_start=datetime.fromisoformat(test_start) if test_start else None,
         launch_at=launch_at,
         allowed_tg_ids=None if launch_at is not None else allowed_ids,
-        app_env=getenv("APP_ENV", "development"),
+        app_env=app_env,
         log_level=getenv("LOG_LEVEL", "INFO"),
         bot_token=getenv("BOT_TOKEN", ""),
         database_url=normalize_database_url(getenv("DATABASE_URL", "")),
