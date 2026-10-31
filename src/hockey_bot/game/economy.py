@@ -811,11 +811,17 @@ BS_BUNDLE_SELLER_TEXT = "Привет. Хочу купить башкирски�
 # FACEOFF Pass+ alone (without FACEOFF+), for the current pass season; sold by hand like the
 # bundles until the provider is on, given with /give_pass. Nothing random and no coins in it.
 PASS_PLUS_PRICE_RUB = 500
+# «Рывок» (seasons with PASS_RULES): FACEOFF Pass+ and PASS_BOOST_LEVELS levels at once, by the
+# season's curve from where the player is, once a season. Sold by hand like Pass+.
+PASS_BOOST_PRICE_RUB = 799
+PASS_BOOST_LEVELS = 10
+PASS_S2_POST_AT = "2026-11-02T09:00:00+00:00"  # 02.11 12:00 MSK: the post about season 2
 # what «Купить» types in the chat with the seller, per offer sold by hand
 SELLER_TEXTS = {
     "bs_bundle": BS_BUNDLE_SELLER_TEXT,
     "hw_bundle": "Привет. Хочу купить «Набор Хэллоуина»!",
     "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
+    "pass_boost": "Привет. Хочу купить FACEOFF Pass+ «Рывок»!",
     "starter": "Привет. Хочу купить «Стартовый набор»!",
     "sp_bundle": "Привет. Хочу купить «Стимпанк · Ранний доступ»!",
 }

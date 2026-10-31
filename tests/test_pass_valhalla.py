@@ -104,3 +104,44 @@ async def test_first_win_of_the_day_and_the_last_week(session_factory):
         assert nhlpass.final_week(nhlpass.season_at(late), late)
         assert (await nhlpass.add_xp(s, user, 100, late, is_plus=False))[0] == 150
         assert (await nhlpass.add_xp(s, user, 100, DAY3, is_plus=False))[0] == 100
+
+
+@pytest.mark.db
+async def test_pass_boost(session_factory):
+    from hockey_bot.bot import keyboards, rendering, texts
+    from hockey_bot.game import admin, shop
+    from hockey_bot.game.errors import GameError
+
+    sf = session_factory
+    uid = await player(sf, 8104)
+    async with sf() as s, s.begin():
+        user = await s.get(User, uid)
+        await nhlpass.add_xp(s, user, 1_000, DAY3, is_plus=False)  # level 2 and 200 XP more
+        _, levels = await admin.give_pass_boost(s, 1, f"#{uid}", DAY3)
+        assert levels == economy.PASS_BOOST_LEVELS
+        view = await nhlpass.view(s, uid, DAY3)
+        assert view.level == 12 and view.in_level == 200 and view.is_plus  # Pass+ opened too
+        _, again = await admin.give_pass_boost(s, 1, f"#{uid}", DAY3)
+        assert again == 0  # once a season
+        with pytest.raises(GameError):  # season 1 has no «Рывок»
+            await nhlpass.boost(s, uid, START - timedelta(hours=1), {})
+    assert "pass_boost" in [o.code for o in shop.offers(DAY3)]
+    assert "pass_boost" not in [o.code for o in shop.offers(START - timedelta(hours=1))]
+    buy = keyboards.offer("pass_boost").inline_keyboard[0][0]
+    assert buy.url and "799" in buy.text
+    assert rendering.render_summary(texts.offer_text("pass_boost"), "offer")[:2] == b"\xff\xd8"
+
+
+def test_the_season_post():
+    import re
+
+    from hockey_bot.bot import announce
+
+    post = next(p for p in announce.POSTS if p.code == "valhalla_start")
+    assert post.dm and post.public_buttons is not None and post.at == economy.PASS_S2_POST_AT
+    assert START <= datetime.fromisoformat(post.at) < END
+    text = post.text()
+    assert len(re.sub(r"<[^>]+>", "", text)) <= 1024
+    bare = re.sub(r"<tg-emoji[^>]*>.*?</tg-emoji>", "", text)
+    assert not re.findall(r"[\U0001F000-\U0001FAFF☀-➿]", bare)
+    assert "Кузн" in text and str(economy.PASS_BOOST_PRICE_RUB) in text

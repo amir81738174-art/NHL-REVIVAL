@@ -878,6 +878,20 @@ def pass_plus_offer_text() -> str:
     )
 
 
+def pass_boost_offer_text() -> str:
+    return (
+        icon("pass", "🎟")
+        + f"<b>FACEOFF Pass+ «Рывок» · {economy.PASS_BOOST_PRICE_RUB} ₽ за сезон</b>\n\n"
+        + "Всё, что даёт FACEOFF Pass+, и сразу +"
+        + f"{economy.PASS_BOOST_LEVELS} уровней пасса от того, где вы сейчас.\n"
+        + "• Петтерссон 77 и оформление «Вальхалла» сразу, Далин 78 ближе на 10 уровней\n"
+        + "• награды этих уровней на обеих дорожках и их руны — сразу в «Пассе»\n"
+        + "• игрок с 3 матчами в день доходит примерно до 21-го уровня вместо 18-го\n\n"
+        + "Один раз за сезон. Покупка через продавца: кнопка «Купить» откроет с ним чат, "
+        + "«Рывок» выдают на ваш аккаунт вручную."
+    )
+
+
 def _left(until) -> str:
     seconds = max(0, int((until - datetime.now(UTC)).total_seconds()))
     days, rest = divmod(seconds, 86400)
@@ -1504,6 +1518,8 @@ def offer_text(code: str) -> str:
         return "Акция: sp_bundle\n" + steampunk_bundle_text(steampunk.bundle_state())
     if code == "pass_plus":
         return "Акция: pass_plus\n" + pass_plus_offer_text()
+    if code == "pass_boost":
+        return "Акция: pass_boost\n" + pass_boost_offer_text()
     if code == "starter":
         return "Акция: starter\n" + starter_offer_text()
     if code == "cap_hit":

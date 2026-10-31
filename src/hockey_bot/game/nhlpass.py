@@ -181,6 +181,34 @@ async def grant_pass(session: AsyncSession, user_id: int, now: datetime, payload
     return True
 
 
+async def boost(session: AsyncSession, user_id: int, now: datetime, payload: dict) -> int:
+    """«Рывок»: FACEOFF Pass+ of the season and economy.PASS_BOOST_LEVELS levels at once (XP of
+    those levels by the curve, from where the player is; no multipliers). Once a season.
+    Returns the levels added, 0 if the player had it already."""
+    season = season_at(now)
+    if season is None or rules(season.code) is None:
+        raise GameError("«Рывок» продаётся только в сезоне «Вальхалла» и позже.")
+    if not await grant_once(session, user_id, f"passboost:{season.code}", payload):
+        return 0
+    await grant_once(session, user_id, pass_key(season), payload)  # Pass+ itself, if not yet
+    level = level_of(await get_xp(session, user_id, season), season.code)
+    curve, bonus = costs(season.code), rules(season.code)["bonus_xp"]
+    # the XP of the next levels: the progress inside the current level is kept
+    add = sum(
+        curve[lvl - 1] if lvl <= len(curve) else bonus
+        for lvl in range(level + 1, level + 1 + economy.PASS_BOOST_LEVELS)
+    )
+    stmt = insert(PassProgress).values(user_id=user_id, season=season.code, xp=add)
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[PassProgress.user_id, PassProgress.season],
+            set_={"xp": PassProgress.xp + add, "updated_at": now},
+        )
+    )
+    await notices.push(session, user_id, "pass_given", season=season.code)
+    return economy.PASS_BOOST_LEVELS
+
+
 async def paid_track(session: AsyncSession, user_id: int, now: datetime, is_plus: bool) -> bool:
     """The Pass+ track is open with FACEOFF+ or with Pass+ bought alone."""
     season = season_at(now)

@@ -198,6 +198,15 @@ def offers(now: datetime) -> list[Offer]:
                 nhlpass.season_at(now).ends_at,
             )
         )
+        if nhlpass.rules(nhlpass.season_at(now).code):  # «Рывок»: Pass+ and 10 levels
+            out.append(
+                Offer(
+                    "pass_boost",
+                    "FACEOFF Pass+ · Рывок",
+                    economy.PASS_BOOST_PRICE_RUB,
+                    nhlpass.season_at(now).ends_at,
+                )
+            )
     if not economy.PAYMENTS_ON:  # by hand: the event bundles; nothing else for money
         if halloween.bundle_state(now) == "on":
             out.append(
