@@ -228,6 +228,8 @@ THEME_ASSETS["steampunk"] = ("steampunk_theme", "sp", "Стимпанк в FACEO
 THEME_ASSETS["bashkortostan"] = ("bashkortostan_theme", "bs", "Башкортостан в FACEOFF", "#f2c230")
 # art: scripts/render_creator_theme.py (the creator mark of the Creators collection)
 THEME_ASSETS["creator"] = ("creator_theme", "cr", "Официальный креатор FACEOFF", "#4ade80")
+# art: scripts/render_valhalla_theme.py (runes and ravens of the Card Studio template Valhalla)
+THEME_ASSETS["valhalla"] = ("valhalla_theme", "va", "Вальхалла · FACEOFF Pass+", "#7fd4ff")
 
 
 @lru_cache(maxsize=8)
@@ -915,7 +917,9 @@ def render_pass(text: str) -> bytes:
     info = _find(lines, r"^До (\d\d\.\d\d) · уровень (\d+)/(\d+) · (\d+)/(\d+) опыта")
     if head is None or info is None:
         return render_list(text, "FACEOFF Pass")
-    member = any(line.startswith("FACEOFF Pass+ активен") for line in lines)
+    member = any(
+        line.startswith(("FACEOFF Pass+ активен", "FACEOFF Pass+ открыт")) for line in lines
+    )
     rows = [m.groups() for m in (re.match(r"^(\d+) · (.+) \| (.+)$", line) for line in lines) if m]
     end, level, top, have, need = info.groups()
     number_match = _find(lines, r"Сезон (\d+)")
