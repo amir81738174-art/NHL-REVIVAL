@@ -47,14 +47,13 @@ def screen_kb(v: forge.View) -> InlineKeyboardMarkup:
     for g in v.goods:
         if not g.left:
             continue
-        row = [_btn(f"{g.title} · {g.runes} рун", MenuCb(action=f"fg_{g.code}_r"), "gift")]
+        # one button per price, each with the whole title: no label rows that look like
+        # goods and no coloured button that looks pressed
+        rows.append([_btn(f"{g.title} · {g.runes} рун", MenuCb(action=f"fg_{g.code}_r"), "gift")])
         if g.coins:
-            row = [
-                _btn(f"{g.runes} рун", MenuCb(action=f"fg_{g.code}_r"), "gift", "success"),
-                _btn(f"{g.coins} монет", MenuCb(action=f"fg_{g.code}_c"), "coin"),
-            ]
-            rows.append([_btn(g.title, MenuCb(action="forge"))])
-        rows.append(row)
+            rows.append(
+                [_btn(f"{g.title} · {g.coins} монет", MenuCb(action=f"fg_{g.code}_c"), "coin")]
+            )
     rows.append(
         [_btn("FACEOFF Pass", MenuCb(action="pass"), "pass"), _btn("Меню", MenuCb(action="main"))]
     )

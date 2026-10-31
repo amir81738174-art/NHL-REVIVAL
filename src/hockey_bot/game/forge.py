@@ -114,4 +114,6 @@ async def buy(session: AsyncSession, user: User, code: str, currency: str, now: 
     if not await grant_once(session, user.id, key, {"currency": currency}):
         raise GameError("Эта покупка уже сделана.")
     text = await nhlpass._give(session, user, kind, value, key, season)
-    return text or title
+    if not text:  # the reward under this key exists already: roll the price back
+        raise GameError("Эта покупка уже сделана.")
+    return text
