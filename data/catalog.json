@@ -16290,14 +16290,14 @@
       "last_name": "NECAS",
       "number": 88,
       "position": "RW",
-      "base_ovr": 81,
+      "base_ovr": 82,
       "stats": {
-        "SKT": 83,
-        "SHT": 84,
-        "PAS": 82,
-        "HND": 83,
-        "DEF": 78,
-        "PHY": 80
+        "SKT": 84,
+        "SHT": 85,
+        "PAS": 83,
+        "HND": 84,
+        "DEF": 79,
+        "PHY": 81
       },
       "has_photo": true,
       "photo_key": "NECAS",
@@ -16306,7 +16306,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 81
+      "rendered_ovr": 82
     },
     {
       "id": "halloween_king:NHL_LOS_ANGELES_11_KOPITAR",
