@@ -28,6 +28,8 @@ async def test_one_match_enters_and_three_win_once(session_factory, monkeypatch)
     now = datetime.now(UTC)
     monkeypatch.setattr(bears, "START", now - timedelta(hours=1))
     monkeypatch.setattr(bears, "END", now + timedelta(hours=2))
+    # after the real end other tests that tick the runner draw for real: use an own key
+    monkeypatch.setattr(bears, "KEY", f"bears_test:{now.timestamp()}")
     uids = [await new_player(sf, 7600 + i) for i in range(6)]
     for uid in uids[:5]:
         await played(sf, uid, now)
@@ -55,3 +57,27 @@ def test_post_and_results_texts():
     assert "1 матч" in announce.bears_text() and "<tg-emoji" in announce.bears_text()
     assert "1. A" in tricksync.bears_post(["A", "B", "C"])
     assert "tg://user?id=5" in tricksync.bears_admin([("A", 5, "#1")])
+
+
+async def test_post_bears_reports_every_chat():
+    from types import SimpleNamespace
+
+    from aiogram.exceptions import TelegramForbiddenError
+    from aiogram.methods import SendMessage
+
+    class Bot:
+        def __init__(self):
+            self.sent = []
+
+        async def send_message(self, chat_id, text, **kw):
+            if chat_id == 2:
+                raise TelegramForbiddenError(SendMessage(chat_id=2, text=""), "bot was blocked")
+            self.sent.append((chat_id, text))
+
+    winner = SimpleNamespace(display_name="Игрок", tg_id=55, id=9)
+    bot = Bot()
+    report = await tricksync.post_bears(bot, [1, 2], [winner, None])
+    channel = economy.SOCIAL_CARDS["channel"][1]
+    assert report[channel] is None and report["1"] is None
+    assert "Forbidden" in report["2"]  # a closed chat is reported, not silent
+    assert any("Игрок" in text for chat, text in bot.sent if chat == channel)

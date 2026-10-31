@@ -49,6 +49,12 @@ async def entrants(session: AsyncSession, exclude_tg: Iterable[int] = ()) -> lis
     return list(await session.scalars(played))
 
 
+async def result(session: AsyncSession) -> dict | None:
+    """The stored draw: {"user_ids", "entrants", "at"}, or None before it."""
+    row = await session.get(AppSetting, KEY)
+    return dict(row.value) if row else None
+
+
 async def winners(session: AsyncSession) -> list[int] | None:
     row = await session.get(AppSetting, KEY)
     return list(row.value["user_ids"]) if row else None
