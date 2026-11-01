@@ -422,12 +422,12 @@ COMMUNITY_EVENTS: tuple[dict, ...] = (
         ),
     },
     {
-        # 50 000 messages in 14 days: counted from 02.11 00:00 MSK (whole days), the start post
-        # and the DMs at 10:00 MSK; until 16.11 00:00 MSK. Eleven steps, the first ones close,
-        # FACEOFF+ early so everyone tries it.
+        # 50 000 messages: from 01.11 15:00 MSK (started at once by the owner; the start post and
+        # the DMs go out with the deploy) until 16.11 00:00 MSK. Eleven steps, the first ones
+        # close, FACEOFF+ early so everyone tries it.
         "key": "community",
         "title": "Буст чата",
-        "start": "2026-11-02T07:00:00+00:00",
+        "start": "2026-11-01T12:00:00+00:00",
         "end": "2026-11-15T21:00:00+00:00",
         "grace": 7,
         # Kaprizov 81, untradable (scripts/build_chat_card.py); only to players with at least one
