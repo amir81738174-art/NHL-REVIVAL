@@ -78,7 +78,7 @@ def step_text(index: int) -> str:
     if index + 1 < len(steps):
         nxt, nxt_rewards = steps[index + 1]
         lines.append(
-            f"Следующая награда на {nxt:,}: {community.prose(nxt_rewards)}.".replace(",", " ")
+            f"Следующая награда на {nxt:,}".replace(",", " ") + f": {community.prose(nxt_rewards)}."
         )
     else:
         lines.append("Это была последняя ступень ивента.")
@@ -106,7 +106,9 @@ def start_text(site: str = "") -> str:
     for need, rewards in community.steps():
         name, fallback = STEP_ICONS.get(rewards[-1][0], ("trophy", "🏆"))
         lines.append(
-            icon(name, fallback) + f"<b>{need:,}</b>: {community.prose(rewards)}".replace(",", " ")
+            icon(name, fallback)
+            + f"<b>{need:,}</b>".replace(",", " ")
+            + f": {community.prose(rewards)}"
         )
     if ev["key"] == "community:bye":
         lines += [

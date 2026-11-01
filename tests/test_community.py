@@ -59,8 +59,20 @@ def test_current_event_by_date():
     late = datetime(2026, 10, 8, 0, 30, tzinfo=UTC)  # 03:30 MSK: over, rewards still paid
     assert not community.is_active(late) and community.is_visible(late)
     nov = datetime(2026, 11, 5, tzinfo=UTC)
-    assert community.current(nov)["key"] == "community" and community.goal(nov) == 100_000
+    assert community.current(nov)["key"] == "community" and community.goal(nov) == 50_000
+    assert len(community.steps(nov)) == 11 and community.steps(nov)[1][1] == (("plus", 3),)
     assert community.key("pin", oct7) != community.key("pin", nov)
+
+
+def test_reward_text_keeps_commas_and_day_plurals():
+    from hockey_bot.bot.community_sync import start_text
+
+    nov = datetime(2026, 11, 5, tzinfo=UTC)
+    last = community.steps(nov)[-1][1]
+    assert community.prose(last) == "эксклюзивная карта ивента, 3000 монет и FACEOFF+ на 7 дней"
+    assert community.reward_text((("plus", 3),)) == "FACEOFF+ на 3 дня"
+    assert community.reward_text((("plus", 1),)) == "FACEOFF+ на 1 день"
+    assert "ивента, 3000 монет" in start_text()
 
 
 def test_texts(monkeypatch):

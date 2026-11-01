@@ -421,19 +421,27 @@ COMMUNITY_EVENTS: tuple[dict, ...] = (
         ),
     },
     {
-        # 100 000 messages in 14 days, 02.11 00:00 - 16.11 00:00 MSK
+        # 50 000 messages in 14 days: counted from 02.11 00:00 MSK (whole days), the start post
+        # and the DMs at 10:00 MSK; until 16.11 00:00 MSK. Eleven steps, the first ones close,
+        # FACEOFF+ early so everyone tries it.
         "key": "community",
-        "title": "Ивент чата",
-        "start": "2026-11-01T21:00:00+00:00",
+        "title": "Буст чата",
+        "start": "2026-11-02T07:00:00+00:00",
         "end": "2026-11-15T21:00:00+00:00",
         "grace": 7,
         "card": None,  # exclusive card of the last step (set once designed)
         "steps": (
-            (10_000, (("coins", 1000),)),
-            (25_000, (("pack", "standard"),)),
-            (50_000, (("card", "first_line"), ("coins", 1000))),
-            (75_000, (("card", "totw"), ("pack", "standard"))),
-            (100_000, (("community_card", None), ("coins", 2000), ("plus", 7))),
+            (1_000, (("coins", 300),)),
+            (2_500, (("plus", 3),)),
+            (5_000, (("pack", "standard"),)),
+            (7_500, (("coins", 1000),)),
+            (10_000, (("pack", "pick72"),)),
+            (15_000, (("card", "first_line"),)),
+            (20_000, (("coins", 1500), ("plus", 3))),
+            (25_000, (("card", "totw"),)),
+            (30_000, (("pack", "pick74"),)),
+            (40_000, (("pack", "standard"), ("coins", 2000))),
+            (50_000, (("community_card", None), ("coins", 3000), ("plus", 7))),
         ),
     },
 )
@@ -449,7 +457,7 @@ RACE_TITLES = {1: "Железный человек", 2: "Марафонец", 3:
 # The old message-based mechanics stay in the code behind these flags: the daily top by chat
 # messages and the community events (Bye Bye Packs style) are off.
 CHAT_MESSAGE_TOP = False
-CHAT_MESSAGE_EVENTS = False
+CHAT_MESSAGE_EVENTS = True
 # Daily top-3 of our chat by messages (Moscow day, only with CHAT_MESSAGE_TOP). A message counts
 # if it has 3+ characters (or media) and comes CHAT_TOP_GAP_SECONDS after the previous one.
 CHAT_TOP_MIN_MESSAGES = 10
