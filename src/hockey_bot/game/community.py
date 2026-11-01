@@ -137,6 +137,7 @@ def reward_text(rewards) -> str:
                     "standard": "3 карты на выбор",
                     "bye5": "Bye Bye Pack: 5 карт",
                     "pick72": "карта на выбор до 72",
+                    "pick74": "карта на выбор до 74",
                 }.get(str(value), "карта на выбор")
             )
         elif kind == "card":
@@ -146,7 +147,13 @@ def reward_text(rewards) -> str:
                 )
             )
         elif kind == "plus":
-            parts.append(f"FACEOFF+ на {value} дней")
+            n = int(value)
+            days = (
+                "день"
+                if n % 10 == 1 and n % 100 != 11
+                else ("дня" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "дней")
+            )
+            parts.append(f"FACEOFF+ на {n} {days}")
         elif kind == "community_card":
             parts.append("эксклюзивная карта ивента")
     return " + ".join(parts)
