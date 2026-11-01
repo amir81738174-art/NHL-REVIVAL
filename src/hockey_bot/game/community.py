@@ -155,7 +155,7 @@ def reward_text(rewards) -> str:
             )
             parts.append(f"FACEOFF+ на {n} {days}")
         elif kind == "community_card":
-            parts.append("эксклюзивная карта ивента")
+            parts.append(current().get("card_label") or "эксклюзивная карта ивента")
     return " + ".join(parts)
 
 
@@ -173,12 +173,58 @@ async def _grant_step(session: AsyncSession, user: User, index: int) -> bool:
     for i, (kind, value) in enumerate(rewards):
         sub = f"{grant_key}:{i}"
         if kind == "community_card":
-            card = current()["card"]
-            if card:
-                await loot.grant(session, user, "template", (card, 0), sub)
+            await _give_card(session, user, grant_key)  # only to those who wrote in the chat
             continue
         await loot.grant(session, user, kind, value, sub)
     return True
+
+
+async def _give_card(session: AsyncSession, user: User, grant_key: str) -> bool:
+    """The card of the event, once, to a player with at least one counted chat message."""
+    card = current()["card"]
+    if not card or await contribution(session, user.tg_id) <= 0:
+        return False
+    if not await grant_once(session, user.id, f"{grant_key}:card"):
+        return False
+    await loot.grant(session, user, "template", (card, 0), f"{grant_key}:card")
+    return True
+
+
+def card_steps() -> list[int]:
+    return [
+        i
+        for i, (_, rewards) in enumerate(steps())
+        if any(k == "community_card" for k, _ in rewards)
+    ]
+
+
+async def late_cards(session: AsyncSession, index: int, limit: int = 200) -> list[User]:
+    """Players who got the card step before their first chat message and wrote since: the card
+    now. Returns those who got it."""
+    grant_key = key(str(steps()[index][0]))
+    first, last = _days()
+    writers = (
+        select(ChatActivity.tg_id)
+        .where(ChatActivity.day >= first, ChatActivity.day <= last)
+        .group_by(ChatActivity.tg_id)
+        .having(func.sum(_counted()) > 0)
+    )
+    got_step = select(RewardGrant.user_id).where(RewardGrant.source_key == grant_key)
+    got_card = select(RewardGrant.user_id).where(RewardGrant.source_key == f"{grant_key}:card")
+    users = (
+        await session.scalars(
+            select(User)
+            .where(
+                User.id.in_(got_step),
+                User.id.not_in(got_card),
+                User.tg_id.in_(writers),
+                User.is_banned.is_(False),
+            )
+            .order_by(User.id)
+            .limit(limit)
+        )
+    ).all()
+    return [u for u in users if await _give_card(session, u, grant_key)]
 
 
 async def pending_users(session: AsyncSession, index: int, limit: int = 500) -> list[User]:

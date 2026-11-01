@@ -378,6 +378,14 @@ updates `card_templates.base_ovr`). The runner's creators tick calls `staff.gran
 `STAFF_GRANT_EVERY_MINUTES`: an account with a bound Telegram id gets its card once
 (`grant_once("staff:<template>")`) at the role's level (Owner +5) and a `staff_card` notice.
 
+## Chat event card for writers only
+
+The `community_card` reward of a chat event step (`economy.COMMUNITY_EVENTS[...]["card"]`) goes
+only to players whose Telegram id has counted messages in `chat_activity` within the event days
+(`community._give_card`, its own source key `<step key>:card`). `community.late_cards` gives it to
+those who first wrote after the step; `bot/community_sync.py` runs it on every loop pass while the
+event is visible and sends them a short message.
+
 ## Screen sending
 
 A screen edit goes out in two steps (`bot/presentation.py`): the loading screen («Загружаю

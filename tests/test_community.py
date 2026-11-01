@@ -69,10 +69,10 @@ def test_reward_text_keeps_commas_and_day_plurals():
 
     nov = datetime(2026, 11, 5, tzinfo=UTC)
     last = community.steps(nov)[-1][1]
-    assert community.prose(last) == "эксклюзивная карта ивента, 3000 монет и FACEOFF+ на 7 дней"
+    assert community.prose(last).startswith("Капризов 81 (тем, кто писал в чате), 3000 монет")
     assert community.reward_text((("plus", 3),)) == "FACEOFF+ на 3 дня"
     assert community.reward_text((("plus", 1),)) == "FACEOFF+ на 1 день"
-    assert "ивента, 3000 монет" in start_text()
+    assert "Капризов 81 (тем, кто писал в чате)" in start_text()
 
 
 def test_texts(monkeypatch):
@@ -120,3 +120,58 @@ async def test_progress_pinned_in_chat_and_channel(session_factory):
     places = {c for _, c in calls}
     assert places == {"@nhl_card", "@nexcoreteam"}
     assert [k for k, _ in calls].count("send") == 2 and [k for k, _ in calls].count("edit") == 2
+
+
+def test_chat_card_is_in_the_catalog_and_untradable():
+    from hockey_bot.bot.rendering import asset_name
+    from hockey_bot.game.catalog_sync import load_catalog_file
+    from hockey_bot.paths import project_root
+
+    nov = datetime(2026, 11, 5, tzinfo=UTC)
+    card = community.current(nov)["card"]
+    by_id = {c["id"]: c for c in load_catalog_file()["cards"]}
+    assert (
+        by_id[card]["base_ovr"] == 81
+        and by_id[card]["collection"] in economy.TRADE_LOCKED_COLLECTIONS
+    )
+    for level in range(economy.MAX_LEVEL + 1):
+        assert (project_root() / "data/season_cards" / asset_name(card, level)).is_file()
+
+
+async def test_card_only_for_chat_writers_and_late_once(session_factory, monkeypatch):
+    from sqlalchemy import func, select
+
+    from hockey_bot.db.models import UserCard
+
+    sf = session_factory
+    card = "chat_boost:NHL_MINNESOTA_97_KAPRIZOV"
+    ev = {
+        **economy.COMMUNITY_EVENTS[-1],
+        "steps": ((2, (("community_card", None), ("coins", 100))),),
+    }
+    monkeypatch.setattr(economy, "COMMUNITY_EVENTS", (ev,))
+    writer = await new_player(sf, 7711)
+    silent = await new_player(sf, 7712)
+    first = (community.start() + community.MSK).date()
+
+    async def cards(s, uid):
+        return await s.scalar(
+            select(func.count()).where(UserCard.user_id == uid, UserCard.template_id == card)
+        )
+
+    async with sf() as s, s.begin():
+        await community.record(s, 7711, "w", first)
+        await community.record(s, 7711, "w", first)
+        w, q = await s.get(User, writer), await s.get(User, silent)
+        coins = q.coins
+        assert await community.grant(s, w, 0) and await community.grant(s, q, 0)
+        assert await cards(s, writer) == 1
+        assert await cards(s, silent) == 0  # no message, no card
+        assert (await s.get(User, silent)).coins == coins + 100  # the rest is for everyone
+        assert await community.late_cards(s, 0) == []
+        await community.record(s, 7712, "q", first)  # writes after the step
+    async with sf() as s, s.begin():
+        late = await community.late_cards(s, 0)
+        assert [u.id for u in late] == [silent]
+        assert await community.late_cards(s, 0) == []  # once
+        assert await cards(s, silent) == 1 and await cards(s, writer) == 1

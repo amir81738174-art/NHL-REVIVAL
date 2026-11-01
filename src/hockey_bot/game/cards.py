@@ -44,6 +44,7 @@ COLLECTION_NAMES = {
     "valhalla": "Вальхалла",
     "valhalla_pass": "Вальхалла · Pass+",
     "valhalla_legend": "Вальхалла · Легенда",
+    "chat_boost": "Буст чата",
 }
 
 
