@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from hockey_bot.bot.handlers import album as screens
 from hockey_bot.db.models import CardTemplate, Pack, User
@@ -80,7 +80,10 @@ async def test_league_reward_needs_every_club(session_factory):
     async with sf() as s, s.begin():
         got = await album.claim(s, await s.get(User, uid))
         clubs = {t.club for t in khl}
-        assert len(got) == len(clubs) + 1  # every KHL club and the league
+        plain = [g for g in got if not g.startswith("Эксклюзив")]
+        assert len(plain) == len(clubs) + 1  # every KHL club and the league
+        # 22 pages: the exclusives of 10 pages and of every KHL club, not 25 pages yet
+        assert len(got) - len(plain) == 2
         packs = (
             await s.scalars(
                 select(Pack).where(Pack.user_id == uid, Pack.source_key == "album:league:KHL")
@@ -108,3 +111,26 @@ async def test_screens(session_factory):
     assert any("alb_p_nhl_" in a for a in actions)
     assert all(len(a.encode()) <= 64 for a in actions)
     assert "Недостающие" in screens.page_text(nhl[0])
+
+
+async def test_milestone_exclusive_once(session_factory, monkeypatch):
+    sf = session_factory
+    uid = await player(sf, 8304)
+    code, _cond, title, card = economy.ALBUM_MILESTONES[0]
+    monkeypatch.setattr(economy, "ALBUM_MILESTONES", ((code, ("pages", 1), title, card),))
+    async with sf() as s, s.begin():
+        for t in await _club(s):
+            await add_card(s, uid, t.id, source="test")
+    async with sf() as s, s.begin():
+        user = await s.get(User, uid)
+        assert await album.ready_count(s, uid) == 2  # the page and the exclusive
+        got = await album.claim(s, user)
+        assert any("Эксклюзив" in g for g in got)
+        assert await album.claim(s, user) == []
+        from hockey_bot.db.models import UserCard
+
+        owned = await s.scalar(
+            select(func.count()).where(UserCard.user_id == uid, UserCard.template_id == card)
+        )
+        assert owned == 1
+        assert card.split(":")[0] in economy.TRADE_LOCKED_COLLECTIONS

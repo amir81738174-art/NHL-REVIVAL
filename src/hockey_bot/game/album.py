@@ -122,6 +122,24 @@ def league_done(all_pages: list[Page], section: str) -> bool:
     return bool(clubs) and all(p.done for p in clubs)
 
 
+def milestone_done(all_pages: list[Page], condition: tuple[str, object]) -> bool:
+    kind, value = condition
+    if kind == "pages":
+        return sum(1 for p in all_pages if p.done) >= int(value)
+    if kind == "league":
+        section = next(s for s, lg in LEAGUE_OF.items() if lg == value)
+        return league_done(all_pages, section)
+    return bool(all_pages) and all(p.done for p in all_pages)
+
+
+def milestones(all_pages: list[Page], claimed: set[str]) -> list[tuple[str, str, str, bool, bool]]:
+    """(code, title, card id, done, claimed) of every exclusive card of the album."""
+    return [
+        (code, title, card, milestone_done(all_pages, cond), f"ms:{code}" in claimed)
+        for code, cond, title, card in economy.ALBUM_MILESTONES
+    ]
+
+
 async def ready_count(session: AsyncSession, user_id: int) -> int:
     all_pages = await pages(session, user_id)
     claimed = await _claimed(session, user_id)
@@ -130,7 +148,8 @@ async def ready_count(session: AsyncSession, user_id: int) -> int:
         for s, lg in LEAGUE_OF.items()
         if league_done(all_pages, s) and f"league:{lg}" not in claimed
     )
-    return sum(1 for p in all_pages if p.ready) + leagues
+    cards = sum(1 for *_, done, got in milestones(all_pages, claimed) if done and not got)
+    return sum(1 for p in all_pages if p.ready) + leagues + cards
 
 
 async def claim(session: AsyncSession, user: User) -> list[str]:
@@ -142,7 +161,10 @@ async def claim(session: AsyncSession, user: User) -> list[str]:
     for section, league in LEAGUE_OF.items():
         if league_done(all_pages, section):
             jobs.append((f"league:{league}", SECTIONS[section], economy.ALBUM_LEAGUE_REWARD))
-    for code, title, (kind, value) in jobs:
+    for code, title, card, done, _ in milestones(all_pages, set()):
+        if done:
+            jobs.append((f"ms:{code}", f"Эксклюзив за {title}", ("template", (card, 0))))
+    for code, title, (kind, value) in jobs:  # grant_once makes every key pay once
         key = f"album:{code}"
         if not await grant_once(session, user.id, key, {"page": code}):
             continue

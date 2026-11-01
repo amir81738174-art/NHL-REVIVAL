@@ -53,6 +53,7 @@ COLLECTION_TITLES = {
     "valhalla": "Вальхалла",
     "valhalla_pass": "Вальхалла · Pass+",
     "valhalla_legend": "Вальхалла · Легенда",
+    "album": "Альбом · Эксклюзив",
 }
 PACK_PRODUCTS = {
     "standard": "pack_standard_coins",

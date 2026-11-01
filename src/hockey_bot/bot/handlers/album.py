@@ -24,7 +24,12 @@ def _mark(page: album.Page) -> str:
     return texts.icon("check", "✅") if page.done else ""
 
 
-def home_text(all_pages: list[album.Page], ready: int, got: list[str]) -> str:
+def home_text(
+    all_pages: list[album.Page],
+    ready: int,
+    got: list[str],
+    cards: list[tuple[str, bool, bool]] = (),
+) -> str:
     lines = [texts.icon("cards", "📒") + "<b>Альбом</b>", ""]
     lines.append(
         "Собирай страницы: все карты клуба или коллекции. За полную страницу — награда, "
@@ -44,6 +49,12 @@ def home_text(all_pages: list[album.Page], ready: int, got: list[str]) -> str:
         f"Страница клуба — {club}. Все клубы лиги — {league}. "
         "Страница коллекции — монеты по её размеру.",
     ]
+    if cards:
+        lines += ["", texts.icon("trophy", "🏆") + "<b>Эксклюзивы альбома</b>"]
+        for label, done, claimed in cards:
+            mark = texts.icon("check", "✅") if claimed else ("· " if not done else "")
+            note = " — получено" if claimed else (" — забери!" if done else "")
+            lines.append(f"{mark}{escape(label)}{note}")
     if ready:
         lines += ["", texts.icon("gift", "🎁") + f"Готово к получению: <b>{ready}</b>"]
     if got:
@@ -124,10 +135,19 @@ def page_text(page: album.Page) -> str:
 
 
 async def _home(target, sf, user: User, got: list[str] | None = None) -> None:
+    from hockey_bot.db.models import CardTemplate
+
     async with sf() as session:
         all_pages = await album.pages(session, user.id)
         ready = await album.ready_count(session, user.id)
-    await show(target, home_text(all_pages, ready, got or []), home_kb(ready), visual=None)
+        claimed = await album._claimed(session, user.id)
+        cards = []
+        for _code, title, card_id, done, have in album.milestones(all_pages, claimed):
+            t = await session.get(CardTemplate, card_id)
+            name = f"{t.last_name.title()} {t.base_ovr}" if t else "эксклюзив"
+            cards.append((f"{title}: {name}", done, have))
+    text = home_text(all_pages, ready, got or [], cards)
+    await show(target, text, home_kb(ready), visual=None)
 
 
 @router.message(Command("album"))

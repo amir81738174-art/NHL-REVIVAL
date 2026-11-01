@@ -365,6 +365,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "valhalla",
     "valhalla_pass",
     "valhalla_legend",
+    "album",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -1439,3 +1440,13 @@ ALBUM_CLUB_REWARD: tuple[str, object] = ("coins", 300)  # one club page (6 usual
 ALBUM_LEAGUE_REWARD: tuple[str, object] = ("pack", "pick74")  # every club of a league
 ALBUM_COLLECTION_COINS_PER_CARD = 150  # a collection page: coins by its size, within the bounds
 ALBUM_COLLECTION_COINS = (500, 3000)
+# The exclusive cards of the album (collection «album», untradable; scripts/build_album_cards.py):
+# (code, condition, title, card). Conditions: ("pages", n) pages done, ("league", "NHL"|"KHL") every
+# club of the league, ("all", None) every page. Each card once (source key album:ms:<code>).
+ALBUM_MILESTONES: tuple[tuple[str, tuple[str, object], str, str], ...] = (
+    ("p10", ("pages", 10), "10 страниц", "album:NHL_COLORADO_88_NECAS"),
+    ("p25", ("pages", 25), "25 страниц", "album:NHL_CHICAGO_98_BEDARD"),
+    ("khl", ("league", "KHL"), "все клубы КХЛ", "album:KHL_AVTOMOBILIST_0_BARABANOV"),
+    ("nhl", ("league", "NHL"), "все клубы НХЛ", "album:NHL_COLORADO_29_MACKINNON"),
+    ("all", ("all", None), "весь альбом", "album:NHL_WASHINGTON_8_OVECHKIN"),
+)

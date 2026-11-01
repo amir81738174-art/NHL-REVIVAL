@@ -16290,14 +16290,14 @@
       "last_name": "NECAS",
       "number": 88,
       "position": "RW",
-      "base_ovr": 82,
+      "base_ovr": 84,
       "stats": {
-        "SKT": 84,
-        "SHT": 85,
-        "PAS": 83,
-        "HND": 84,
-        "DEF": 79,
-        "PHY": 81
+        "SKT": 86,
+        "SHT": 87,
+        "PAS": 85,
+        "HND": 86,
+        "DEF": 81,
+        "PHY": 83
       },
       "has_photo": true,
       "photo_key": "NECAS",
@@ -16306,7 +16306,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 82
+      "rendered_ovr": 84
     },
     {
       "id": "halloween_king:NHL_LOS_ANGELES_11_KOPITAR",
@@ -16600,6 +16600,141 @@
       "has_photo": true,
       "photo_key": "BARKOV",
       "accent": "#7fd4ff",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:NHL_COLORADO_88_NECAS",
+      "collection": "album",
+      "league": "NHL",
+      "club": "COLORADO",
+      "club_ru": "Колорадо Эвеланш",
+      "first_name": "MARTIN",
+      "last_name": "NECAS",
+      "number": 88,
+      "position": "RW",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 82,
+        "SHT": 83,
+        "PAS": 77,
+        "HND": 82,
+        "DEF": 74,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "NECAS",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:NHL_CHICAGO_98_BEDARD",
+      "collection": "album",
+      "league": "NHL",
+      "club": "CHICAGO",
+      "club_ru": "Чикаго Блэкхокс",
+      "first_name": "CONNOR",
+      "last_name": "BEDARD",
+      "number": 98,
+      "position": "C",
+      "base_ovr": 79,
+      "stats": {
+        "SKT": 80,
+        "SHT": 80,
+        "PAS": 82,
+        "HND": 81,
+        "DEF": 76,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "BEDARD",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:KHL_AVTOMOBILIST_0_BARABANOV",
+      "collection": "album",
+      "league": "KHL",
+      "club": "AVTOMOBILIST",
+      "club_ru": "Автомобилист",
+      "first_name": "ALEXANDER",
+      "last_name": "BARABANOV",
+      "number": 0,
+      "position": "LW",
+      "base_ovr": 80,
+      "stats": {
+        "SKT": 82,
+        "SHT": 83,
+        "PAS": 80,
+        "HND": 82,
+        "DEF": 76,
+        "PHY": 79
+      },
+      "has_photo": true,
+      "photo_key": "BARABANOV",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:NHL_COLORADO_29_MACKINNON",
+      "collection": "album",
+      "league": "NHL",
+      "club": "COLORADO",
+      "club_ru": "Колорадо Эвеланш",
+      "first_name": "NATHAN",
+      "last_name": "MACKINNON",
+      "number": 29,
+      "position": "C",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 80,
+        "SHT": 84,
+        "PAS": 86,
+        "HND": 85,
+        "DEF": 76,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "MACKINNON",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:NHL_WASHINGTON_8_OVECHKIN",
+      "collection": "album",
+      "league": "NHL",
+      "club": "WASHINGTON",
+      "club_ru": "Вашингтон Кэпиталз",
+      "first_name": "ALEXANDER",
+      "last_name": "OVECHKIN",
+      "number": 8,
+      "position": "LW",
+      "base_ovr": 84,
+      "stats": {
+        "SKT": 86,
+        "SHT": 87,
+        "PAS": 84,
+        "HND": 86,
+        "DEF": 80,
+        "PHY": 83
+      },
+      "has_photo": true,
+      "photo_key": "OVECHKIN",
+      "accent": "#e2b65a",
       "images": {
         "archive": "season_cards",
         "files": []
