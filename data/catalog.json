@@ -16604,6 +16604,33 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "chat_boost:NHL_MINNESOTA_97_KAPRIZOV",
+      "collection": "chat_boost",
+      "league": "NHL",
+      "club": "MINNESOTA",
+      "club_ru": "Миннесота Уайлд",
+      "first_name": "KIRILL",
+      "last_name": "KAPRIZOV",
+      "number": 97,
+      "position": "LW",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 83,
+        "SHT": 86,
+        "PAS": 82,
+        "HND": 84,
+        "DEF": 73,
+        "PHY": 79
+      },
+      "has_photo": true,
+      "photo_key": "KAPRIZOV",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

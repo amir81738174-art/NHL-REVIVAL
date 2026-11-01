@@ -85,6 +85,15 @@ def step_text(index: int) -> str:
     return "\n".join(lines)
 
 
+def late_card_text() -> str:
+    label = community.current().get("card_label") or "карта ивента"
+    name = label.split(" (")[0]
+    return (
+        icon("cards", "🃏")
+        + f"<b>{community.title()}</b>: вы написали в чате — карта <b>{name}</b> уже у вас."
+    )
+
+
 STEP_ICONS = {"coins": ("coin", "🪙"), "pack": ("packs", "🎁"), "card": ("cards", "🃏")}
 
 
@@ -268,6 +277,17 @@ class CommunitySync:
                     await self._dm(
                         user.tg_id, step_text(index), keyboards.community(self.site), image
                     )
+        await self._late_cards(reached)
+
+    async def _late_cards(self, reached: list[int]) -> None:
+        """The card of the event to those who first wrote in the chat after its step."""
+        for index in community.card_steps():
+            if index not in reached:
+                continue
+            async with self.sf() as session, session.begin():
+                users = await community.late_cards(session, index)
+            for user in users:
+                await self._dm(user.tg_id, late_card_text(), keyboards.community(self.site))
 
     async def run(self) -> None:
         await asyncio.sleep(25)

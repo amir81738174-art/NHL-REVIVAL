@@ -365,6 +365,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "valhalla",
     "valhalla_pass",
     "valhalla_legend",
+    "chat_boost",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -429,7 +430,10 @@ COMMUNITY_EVENTS: tuple[dict, ...] = (
         "start": "2026-11-02T07:00:00+00:00",
         "end": "2026-11-15T21:00:00+00:00",
         "grace": 7,
-        "card": None,  # exclusive card of the last step (set once designed)
+        # Kaprizov 81, untradable (scripts/build_chat_card.py); only to players with at least one
+        # counted chat message during the event (game/community.py _give_card)
+        "card": "chat_boost:NHL_MINNESOTA_97_KAPRIZOV",
+        "card_label": "Капризов 81 (тем, кто писал в чате)",
         "steps": (
             (1_000, (("coins", 300),)),
             (2_500, (("plus", 3),)),
