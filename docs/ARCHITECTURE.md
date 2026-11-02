@@ -378,6 +378,22 @@ updates `card_templates.base_ovr`). The runner's creators tick calls `staff.gran
 `STAFF_GRANT_EVERY_MINUTES`: an account with a bound Telegram id gets its card once
 (`grant_once("staff:<template>")`) at the role's level (Owner +5) and a `staff_card` notice.
 
+## Team of the Week and Team of the Month cards
+
+From Week 05 the weekly TOTW cards and the monthly Team of the Month cards (collection `totm`,
+OVR 81–83, id suffix the month: `_OCT`) are listed in `scripts/build_totw_cards.py`, which writes
+the catalog entries and renders them with the Card Studio looks of `card-studio/dist/tm.js`
+(`tw2` «Holo» for the week, `totm2` «Platinum» for the month; the week or month is the header
+pill) through `scripts/render_staff_cards.cjs`. Weeks 01–04 keep their old images. Channel posters
+come from `scripts/render_totw_post.py --week NN | --month OCT`.
+Coin promos are `economy.promos()` (`TOTW_PROMO`, `TOTM_PROMO`): `packs.promo_for(kind)` finds the
+promo of a choice, `_check_promo` checks its dates and per-player limit under the player's row
+lock; a choice of a TOTW week that is no longer on sale is refused. Team of the Month also comes
+from the monthly SBC «Команда месяца» (`repeat="monthly"`, key `sbc:totm:m<YYYY-MM>`), the Elite
+pack tier `totm` (0.5 %) and `totw.award_past_month`: the top `TOTM_TOP_PLAYERS` of the past
+calendar month (MSK) by ranked wins against people (at least `TOTM_MIN_WINS`) get a TOTM choice
+once (`grant_once("totm:<YYYY-MM>")`), checked on every real-sync tick next to the weekly award.
+
 ## Chat event card for writers only
 
 The `community_card` reward of a chat event step (`economy.COMMUNITY_EVENTS[...]["card"]`) goes

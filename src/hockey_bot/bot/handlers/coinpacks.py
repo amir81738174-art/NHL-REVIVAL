@@ -22,6 +22,7 @@ TIER_MARK = {
     "rare": " · редкая",
     "elite": " · ЭЛИТНАЯ",
     "totw": " · TEAM OF THE WEEK",
+    "totm": " · TEAM OF THE MONTH",
     "tots": " · TEAM OF THE SEASON",
 }
 

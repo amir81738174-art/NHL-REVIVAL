@@ -1,6 +1,7 @@
 """Channel post pictures for a Team of the Week: one per league, six cards each.
 
     python scripts/render_totw_post.py --week 02 --dates "5–11 октября" --out <dir>
+    python scripts/render_totw_post.py --month OCT --dates "октября" --out <dir>  # month
 
 Takes the TOTW cards whose id ends with _W<week> from data/catalog.json and their level 0
 images from data/season_cards. Writes totw_<week>_khl.jpg and totw_<week>_nhl.jpg (not committed).
@@ -56,14 +57,20 @@ def _card(template_id: str) -> Image.Image:
     return card
 
 
-def render(league: str, cards: list[dict], week: str, dates: str) -> Image.Image:
+MONTHS = {"OCT": "October", "NOV": "November", "DEC": "December"}
+
+
+def render(
+    league: str, cards: list[dict], week: str, dates: str, month: str | None = None
+) -> Image.Image:
     img = _background()
     draw = ImageDraw.Draw(img)
-    eyebrow(draw, (60, 74), f"FACEOFF · Team of the Week · Week {week}", GOLD)
+    issue = f"Team of the Month · {MONTHS[month]}" if month else f"Team of the Week · Week {week}"
+    eyebrow(draw, (60, 74), f"FACEOFF · {issue}", GOLD)
     label(
         draw,
         (60, 112),
-        f"Команда недели · {'КХЛ' if league == 'KHL' else 'НХЛ'}",
+        f"Команда {'месяца' if month else 'недели'} · {'КХЛ' if league == 'KHL' else 'НХЛ'}",
         64,
         INK,
         weight="bold",
@@ -86,7 +93,9 @@ def render(league: str, cards: list[dict], week: str, dates: str) -> Image.Image
     label(
         draw,
         (W // 2, foot + 70),
-        "Карты TOTW — в наградах, паках и за топ недели",
+        "Карты TOTM — в магазине, сборке, паках и за топ месяца"
+        if month
+        else "Карты TOTW — в наградах, паках и за топ недели",
         26,
         SECONDARY,
         anchor="mm",
@@ -96,25 +105,29 @@ def render(league: str, cards: list[dict], week: str, dates: str) -> Image.Image
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--week", required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--week")
+    group.add_argument("--month", choices=sorted(MONTHS))
     parser.add_argument("--dates", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     catalog = json.loads((project_root() / "data/catalog.json").read_text(encoding="utf-8"))
+    collection, suffix = ("totm", f"_{args.month}") if args.month else ("totw", f"_W{args.week}")
+    tag = args.month.lower() if args.month else args.week
     week_cards = [
         c
         for c in catalog["cards"]
-        if c["collection"] == "totw"
-        and c["id"].endswith(f"_W{args.week}")
+        if c["collection"] == collection
+        and c["id"].endswith(suffix)
         and c["id"] not in economy.RETIRED_TEMPLATES
     ]
     args.out.mkdir(parents=True, exist_ok=True)
     for league in ("KHL", "NHL"):
         cards = [c for c in week_cards if c["league"] == league]
         if len(cards) != 6:
-            raise SystemExit(f"{league}: {len(cards)} cards for week {args.week}, expected 6")
-        path = args.out / f"totw_{args.week}_{league.lower()}.jpg"
-        render(league, cards, args.week, args.dates).save(path, "JPEG", quality=92)
+            raise SystemExit(f"{league}: {len(cards)} cards for {suffix}, expected 6")
+        path = args.out / f"{collection}_{tag}_{league.lower()}.jpg"
+        render(league, cards, args.week, args.dates, args.month).save(path, "JPEG", quality=92)
         print(path)
 
 

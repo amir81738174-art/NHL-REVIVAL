@@ -213,6 +213,14 @@ class RealSync:
                     f"{realsources.tg_emoji('top', '🏆')} <b>Team of the Week</b>\n{place}-е место по победам за неделю.\n"
                     f"Новая карточка: {card}",
                 )
+            async with self.sf() as session, session.begin():
+                monthly = await totw.award_past_month(session, now)
+            for user_id, place, card in monthly:
+                await self.notify(
+                    user_id,
+                    f"{realsources.tg_emoji('top', '🏆')} <b>Team of the Month</b>\n"
+                    f"{place}-е место по победам за месяц.\nНаграда: {card}",
+                )
 
     async def notify(self, user_id: int, text: str) -> None:
         async with self.sf() as session:

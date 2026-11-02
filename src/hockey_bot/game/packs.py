@@ -24,6 +24,7 @@ from hockey_bot.game.ledger import change_coins
 COLLECTION_TITLES = {
     "first_line": "First Line",
     "totw": "Team of the Week",
+    "totm": "Team of the Month",
     "prediction_pass": "Prediction Pass",
     "first_ice": "Первый лёд",
     "nhl_make": "FACEOFF Make",
@@ -64,6 +65,8 @@ PACK_PRODUCTS = {
     "totw2": "pack_totw2_coins",
     "totw3": "pack_totw3_coins",
     "totw4": "pack_totw4_coins",
+    "totw5": "pack_totw5_coins",
+    "totm10": "pack_totm10_coins",
 }
 SLOTS = ("LW", "C", "RW", "LD", "RD", "G")
 FALLBACK = ("Карта на выбор · до 70", 1, "default", 70)  # a fully collected collection
@@ -231,13 +234,19 @@ class OpenedPack:
     extras: tuple[str, ...] = ()
 
 
-def promo_on(now: datetime) -> bool:
-    start, end = (datetime.fromisoformat(x) for x in economy.TOTW_PROMO["sale"])
+def promo_for(pack_type: str) -> dict | None:
+    """The coin promo (TOTW week or TOTM month) that sells this choice, if any."""
+    return next((p for p in economy.promos() if p["kind"] == pack_type), None)
+
+
+def promo_on(now: datetime, promo: dict | None = None) -> bool:
+    promo = promo or economy.TOTW_PROMO
+    start, end = (datetime.fromisoformat(x) for x in promo["sale"])
     return start <= now < end
 
 
-async def promo_bought(session: AsyncSession, user_id: int) -> int:
-    code = PACK_PRODUCTS[economy.TOTW_PROMO["kind"]]
+async def promo_bought(session: AsyncSession, user_id: int, promo: dict | None = None) -> int:
+    code = PACK_PRODUCTS[(promo or economy.TOTW_PROMO)["kind"]]
     return int(
         await session.scalar(
             select(func.count())
@@ -252,28 +261,34 @@ async def promo_bought(session: AsyncSession, user_id: int) -> int:
     )
 
 
-async def _check_promo(session: AsyncSession, user_id: int, code: str, now: datetime) -> None:
-    """The TOTW promo: only during its dates and at most `limit` per player."""
-    if not promo_on(now):
+async def _check_promo(session: AsyncSession, user_id: int, promo: dict, now: datetime) -> None:
+    """A coin promo: only during its dates and at most `limit` per player."""
+    if not promo_on(now, promo):
         raise GameError("Акция не идёт.")
     # the player's row lock makes two quick presses with different keys wait for each other
     await session.execute(select(User.id).where(User.id == user_id).with_for_update())
-    if await promo_bought(session, user_id) >= economy.TOTW_PROMO["limit"]:
-        raise GameError(f"По акции можно купить не больше {economy.TOTW_PROMO['limit']} карт.")
+    if await promo_bought(session, user_id, promo) >= promo["limit"]:
+        limit = promo["limit"]
+        raise GameError(
+            "По акции можно купить только одну карту."
+            if limit == 1
+            else f"По акции можно купить не больше {limit} карт."
+        )
 
 
 async def buy_pack_with_coins(
     session: AsyncSession, user_id: int, idempotency_key: str, pack_type: str = "standard"
 ) -> int:
     """Buy a choice for coins. A repeated press with the same key never charges twice."""
-    if pack_type in economy.PICK_ID_SUFFIX and pack_type != economy.TOTW_PROMO["kind"]:
+    promo = promo_for(pack_type)
+    if pack_type in economy.PICK_ID_SUFFIX and promo is None:
         raise GameError("Эта акция уже закончилась.")  # a button of a past TOTW week
     code = PACK_PRODUCTS.get(pack_type)
     product = await session.get(Product, code) if code else None
     if product is None or not product.enabled or product.price_coins is None:
         raise GameError("Магазин сейчас недоступен.")
-    if pack_type == economy.TOTW_PROMO["kind"]:
-        await _check_promo(session, user_id, product.code, datetime.now(UTC))
+    if promo is not None:
+        await _check_promo(session, user_id, promo, datetime.now(UTC))
     from hockey_bot.game import plus, sales
 
     amount = plus.price(

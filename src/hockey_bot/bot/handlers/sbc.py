@@ -18,7 +18,12 @@ from hockey_bot.game import economy, sbc
 from hockey_bot.game.errors import GameError
 
 router = RouteTable("sbc")
-REPEAT = {"once": "один раз", "daily": "каждый день", "weekly": "каждую неделю"}
+REPEAT = {
+    "once": "один раз",
+    "daily": "каждый день",
+    "weekly": "каждую неделю",
+    "monthly": "каждый месяц",
+}
 
 
 def _left(until: datetime | None, now: datetime) -> str:

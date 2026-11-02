@@ -1,4 +1,4 @@
-"""Team of the Week: the best players of the past week get a TOTW card (idempotent)."""
+"""Team of the Week / Month: the best players of the past week (month) get a card (idempotent)."""
 
 from __future__ import annotations
 
@@ -22,8 +22,18 @@ def week_start(now: datetime) -> datetime:
     return start - timedelta(days=local.weekday())
 
 
+def month_start(now: datetime) -> datetime:
+    """The 1st 00:00 Moscow time of the month containing `now` (as UTC)."""
+    local = day_start(now) + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)
+    return day_start(now) - timedelta(days=local.day - 1)
+
+
 async def week_leaders(
-    session: AsyncSession, start: datetime, end: datetime
+    session: AsyncSession,
+    start: datetime,
+    end: datetime,
+    min_wins: int | None = None,
+    top: int | None = None,
 ) -> list[tuple[int, int]]:
     bot = aliased(User)
     bots = select(bot.id).where(bot.is_bot.is_(True))
@@ -43,9 +53,9 @@ async def week_leaders(
                 Match.winner_user_id.is_not(None),
             )
             .group_by(Match.winner_user_id)
-            .having(func.count() >= economy.TOTW_MIN_WINS)
+            .having(func.count() >= (min_wins or economy.TOTW_MIN_WINS))
             .order_by(func.count().desc(), Match.winner_user_id)
-            .limit(economy.TOTW_TOP_PLAYERS)
+            .limit(top or economy.TOTW_TOP_PLAYERS)
         )
     ).all()
     return [(int(uid), int(wins)) for uid, wins in rows]
@@ -64,6 +74,28 @@ async def award_past_week(
             continue
         user = await session.get(User, user_id)
         reward = await loot.grant(session, user, "card", "totw", key, rng)
+        if reward is not None:
+            awarded.append((user_id, place, reward.text))
+    return awarded
+
+
+async def award_past_month(
+    session: AsyncSession, now: datetime, rng: random.Random | None = None
+) -> list[tuple[int, int, str]]:
+    """Award the month that ended at the last 1st 00:00 MSK. Returns (user, place, text)."""
+    end = month_start(now)
+    start = month_start(end - timedelta(days=1))
+    month = (start + timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)).strftime("%Y-%m")
+    leaders = await week_leaders(
+        session, start, end, economy.TOTM_MIN_WINS, economy.TOTM_TOP_PLAYERS
+    )
+    awarded = []
+    for place, (user_id, wins) in enumerate(leaders, 1):
+        key = f"totm:{month}"
+        if not await grant_once(session, user_id, key, {"place": place, "wins": wins}):
+            continue
+        user = await session.get(User, user_id)
+        reward = await loot.grant(session, user, "card", "totm", key, rng)
         if reward is not None:
             awarded.append((user_id, place, reward.text))
     return awarded

@@ -28,7 +28,7 @@ MSK = timedelta(hours=economy.DAILY_RESET_UTC_OFFSET_HOURS)
 class Spec:
     code: str
     title: str
-    repeat: str  # once | daily | weekly
+    repeat: str  # once | daily | weekly | monthly
     count: int
     min_each: int | None = None
     min_avg: float | None = None
@@ -86,6 +86,8 @@ def period_key(spec: Spec, now: datetime) -> str:
         return f"sbc:{spec.code}:{day.isoformat()}"
     if spec.repeat == "weekly":
         return f"sbc:{spec.code}:w{(day - timedelta(days=day.weekday())).isoformat()}"
+    if spec.repeat == "monthly":
+        return f"sbc:{spec.code}:m{day:%Y-%m}"
     return f"sbc:{spec.code}"
 
 
@@ -95,6 +97,8 @@ def resets_at(spec: Spec, now: datetime) -> datetime | None:
         nxt = day + timedelta(days=1)
     elif spec.repeat == "weekly":
         nxt = day - timedelta(days=day.weekday()) + timedelta(days=7)
+    elif spec.repeat == "monthly":
+        nxt = (day.replace(day=28) + timedelta(days=4)).replace(day=1)
     else:
         return None
     return datetime(nxt.year, nxt.month, nxt.day, tzinfo=now.tzinfo) - MSK

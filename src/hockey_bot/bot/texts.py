@@ -1481,6 +1481,17 @@ def shop_text(view, waiting: int, now) -> str:
             f"{coins_word(promo['price'])}, "
             f"не больше {promo['limit']} на игрока ({left}) · до {ends:%d.%m}",
         ]
+    if getattr(view, "totm_left", None) is not None:
+        totm = economy.TOTM_PROMO
+        ends = datetime.fromisoformat(totm["sale"][1]) + timedelta(hours=3, seconds=-1)
+        lines += [
+            "",
+            icon("trophy", "🏆") + f"<b>Team of the Month · {totm['week']}</b> за монеты",
+            f"Любая карта {totm['week_ru']} на выбор (OVR 81–83): {totm['price']} "
+            f"{coins_word(totm['price'])}, одна на игрока"
+            + (" · вы уже купили" if not view.totm_left else "")
+            + f" · до {ends:%d.%m}",
+        ]
     if getattr(view, "live_daily", None):
         t, price, bought = view.live_daily
         done = " · куплено" if bought else ""
