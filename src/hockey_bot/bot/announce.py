@@ -418,6 +418,58 @@ def totw4_nhl_text() -> str:
     )
 
 
+def totw5_khl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда недели КХЛ · Week 05</b> (26 октября – 1 ноября)\n\n"
+        + _totw_lines(
+            [
+                (
+                    "G",
+                    "Максим Моторыгин (Динамо Москва) · 78",
+                    "лучший вратарь недели: 2 победы, 98,4% отражённых бросков, «сухарь» Минску",
+                ),
+                (
+                    "D",
+                    "Василий Мачулин (Амур) · 77",
+                    "лучший защитник недели: 3 (1+2) очка, «+4»",
+                ),
+                (
+                    "LW",
+                    "Егор Виноградов (Торпедо) · 78",
+                    "лучший нападающий недели: 6 (5+1) очков и две победные шайбы",
+                ),
+                ("RW", "Максим Мамин (ЦСКА) · 77", "4 (2+2) очка в двух победах, «+4»"),
+                ("C", "Джованни Фьоре (Локомотив) · 76", "3 (1+2) очка в победе над «Сочи» (6:2)"),
+                ("D", "Джейк Масси (Барыс) · 76", "2 (1+1) очка и 13 блокированных бросков"),
+            ]
+        )
+        + _totw_tail("08.11")
+    )
+
+
+def totw5_nhl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда недели НХЛ · Week 05</b> (26 октября – 1 ноября)\n\n"
+        + _totw_lines(
+            [
+                ("LW", "Каттер Готье (Анахайм) · 78", "6 (5+1) очков, 19 бросков за 3 матча"),
+                ("C", "Тейдж Томпсон (Баффало) · 78", "8 (5+3) очков за 3 матча, «+4»"),
+                ("RW", "Мэтт Коронато (Калгари) · 77", "6 (1+5) очков, «+3»"),
+                ("D", "Дрю Даути (Лос-Анджелес) · 77", "6 (1+5) очков, «+6»"),
+                ("D", "Джексон Лакомб (Анахайм) · 76", "6 передач за 3 матча"),
+                ("G", "Пётр Кочетков (Каролина) · 77", "3 победы из 3, 95,6% отражённых, «сухарь»"),
+            ]
+        )
+        + _totw_tail("08.11")
+    )
+
+
 def _event_picture() -> bytes:
     from hockey_bot.bot import rendering, texts
     from hockey_bot.game import bashkortostan, economy
@@ -805,6 +857,39 @@ POSTS: tuple[Post, ...] = (
         totw4_nhl_text,
         lambda bot: [_button("Взять карту недели", action="packs")],
         after=("totw4_khl_dm", 60),
+    ),
+    # TOTW Week 05 (the new Holo design): the channel, then every player
+    Post(
+        "totw5_khl",
+        "announce/totw_05_khl.jpg",
+        totw5_khl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totw5_nhl",
+        "announce/totw_05_nhl.jpg",
+        totw5_nhl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        after=("totw5_khl", 60),
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totw5_khl_dm",
+        "announce/totw_05_khl.jpg",
+        totw5_khl_text,
+        lambda bot: [_button("Взять карту недели", action="packs")],
+    ),
+    Post(
+        "totw5_nhl_dm",
+        "announce/totw_05_nhl.jpg",
+        totw5_nhl_text,
+        lambda bot: [_button("Взять карту недели", action="packs")],
+        after=("totw5_khl_dm", 60),
     ),
     # FACEOFF MAKE: the new section and its first contest, to every player (the channel has
     # its own post)

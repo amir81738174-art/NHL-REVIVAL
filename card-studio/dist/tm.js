@@ -14,7 +14,7 @@ const TM_STYLES={
   totm4:{name:'Team of the Month · Four Weeks',kind:'month',a:'#9b7bff',b:'#5ce1ff',ink:'#0c0820',deep:'#0c0820',mid:'#241a52',tag:'4 WEEKS · 1 TEAM',title:'Четыре недели.',hint:'Месяц из четырёх панелей W1–W4, фиолетовый и бирюзовый.'},
   totm5:{name:'Team of the Month · Moon Phases',kind:'month',a:'#f1e9d2',b:'#8fb8ff',ink:'#070b1c',deep:'#070b1c',mid:'#18224a',tag:'FULL MONTH',title:'Фазы луны.',hint:'Ночное небо, дуга из фаз луны за месяц, жемчужные акценты.'},
   tw1:{name:'Team of the Week · Black Gold',kind:'week',a:'#f3c95d',b:'#9a6e16',ink:'#0a0a0b',deep:'#0a0a0b',mid:'#1d1d21',tag:'TOTW',title:'Чёрное золото.',hint:'Матовый чёрный, золотые шевроны и огромный номер недели.'},
-  tw2:{name:'Team of the Week · Holo',kind:'week',a:'#7ff0ff',b:'#ff8af0',ink:'#0b1020',deep:'#0b1020',mid:'#1c2a4a',tag:'HOLO',title:'Голограмма.',hint:'Переливающаяся фольга, косые радужные полосы и блики.'},
+  tw2:{name:'Team of the Week · Holo',kind:'week',a:'#7ff0ff',b:'#ff8af0',ink:'#0b1020',deep:'#0b1020',mid:'#1c2a4a',tag:'TOTW',title:'Голограмма.',hint:'Переливающаяся фольга, косые радужные полосы и блики.'},
   tw3:{name:'Team of the Week · Highlight Reel',kind:'week',a:'#ff3b3b',b:'#ffd0d0',ink:'#120405',deep:'#120405',mid:'#3a0b0e',tag:'HIGHLIGHTS',title:'Нарезка недели.',hint:'Красная плёнка: семь кадров — семь дней недели, метки записи.'},
   tw4:{name:'Team of the Week · Boxscore',kind:'week',a:'#18a058',b:'#0d2b1c',ink:'#0d2b1c',deep:'#0d2b1c',mid:'#f4f1e8',tag:'BOXSCORE',title:'Протокол.',hint:'Светлый лист протокола: строки статистики, отметки маркером.',light:true},
   tw5:{name:'Team of the Week · Neon Rink',kind:'week',a:'#00e5ff',b:'#ff2bd6',ink:'#03060d',deep:'#03060d',mid:'#0a1730',tag:'NEON',title:'Неоновая площадка.',hint:'Разметка площадки сверху неоном: круги вбрасывания, синие линии.'},
@@ -54,7 +54,9 @@ function drawTmMotif(ctx){
     const g=ctx.createLinearGradient(0,95,900,865);g.addColorStop(0,'#59606d');g.addColorStop(.45,'#c9d0d9');g.addColorStop(.55,'#8e97a4');g.addColorStop(1,'#2b3038');ctx.fillStyle=g;ctx.fillRect(0,95,900,770);
     const rb=sRand(9);ctx.globalAlpha=.12;ctx.strokeStyle='#ffffff';for(let y=95;y<865;y+=3){ctx.lineWidth=rb()<.5?1:.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(900,y);ctx.stroke();}
     ctx.globalAlpha=.25;ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;for(let i=0;i<48;i++){const a=i/48*Math.PI*2;ctx.beginPath();ctx.moveTo(660+Math.cos(a)*120,390+Math.sin(a)*120);ctx.lineTo(660+Math.cos(a)*520,390+Math.sin(a)*520);ctx.stroke();}
-    ctx.globalAlpha=.22;drawText(ctx,tmIssue().slice(0,3),640,560,300,'#1b1f26',620,'Termina','center');ctx.globalAlpha=1;
+    // the month engraved above the player's head: a dark cut with a light edge under it
+    ctx.globalAlpha=.55;drawText(ctx,tmIssue(),603,233,96,'#ffffff',500,'Termina','center');
+    ctx.globalAlpha=.5;drawText(ctx,tmIssue(),600,230,96,'#1b1f26',500,'Termina','center');ctx.globalAlpha=1;
   }else if(c==='totm3'){
     tmGlow(ctx,640,520,420,'#f5c45155');
     for(const [x,a] of [[380,.35],[900,-.4],[640,0]]){ctx.save();ctx.translate(x,95);ctx.rotate(a);const g=ctx.createLinearGradient(0,0,0,700);g.addColorStop(0,'#fff1c299');g.addColorStop(1,'#fff1c200');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(20,0);ctx.lineTo(160,760);ctx.lineTo(-160,760);ctx.closePath();ctx.fill();ctx.restore();}
@@ -116,6 +118,7 @@ function drawTmPlate(ctx,theme,level){
   roundRect(ctx,x+w-118,y+176,94,46,23,light?s.ink:s.a);drawText(ctx,state.position,x+w-71,y+208,23,light?'#ffffff':s.ink,80,'Termina','center');ctx.restore();
 }
 function drawTmFront(ctx){
+  if(!state.photo)return;  // the placeholder keeps its NO PHOTO line free
   const s=tmS(),light=!!s.light;ctx.save();ctx.translate(680,726);ctx.rotate(-.02);ctx.shadowColor='#00000066';ctx.shadowBlur=18;ctx.shadowOffsetY=6;
   const w=Math.max(220,s.tag.length*21+70);roundRect(ctx,-w/2,-36,w,72,36,light?s.ink:s.a);ctx.shadowColor='transparent';
   drawText(ctx,s.tag,0,10,22,light?'#ffffff':s.ink,w-50,'Termina','center');ctx.restore();

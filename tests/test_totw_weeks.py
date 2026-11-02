@@ -13,7 +13,7 @@ from hockey_bot.paths import project_root
 KHL_W03 = ["C", "C", "D", "G", "LW", "RW"]  # the league's rookie of the week is a centre
 
 
-@pytest.mark.parametrize("suffix", ["_W02", "_W03", "_W04"])
+@pytest.mark.parametrize("suffix", ["_W02", "_W03", "_W04", "_W05"])
 def test_week_is_in_the_collection_with_images_and_known_clubs(suffix):
     cards = json.loads((project_root() / "data/catalog.json").read_text(encoding="utf-8"))["cards"]
     from hockey_bot.game import economy

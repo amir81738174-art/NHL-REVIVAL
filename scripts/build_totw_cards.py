@@ -1,0 +1,130 @@
+"""Team of the Week cards from Week 05 on: add them to data/catalog.json and draw them.
+
+    python scripts/build_totw_cards.py [--catalog-only]
+
+Weeks 01–04 keep their old images (the dark gold Studio template). From Week 05 the cards are
+drawn with the Card Studio look «Team of the Week · Holo» (tw2, card-studio/dist/tm.js), the
+week in the header pill. Stats are shaped by position from the OVR, like the earlier weeks.
+NHL photos are NHL headshots in data/special_photos/<KEY>.png; a player without one gets the
+Studio placeholder (initials, NO PHOTO). A jersey number we could not confirm stays empty.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from build_season_cards import import_png  # noqa: E402
+
+KEYS = ("SKT", "SHT", "PAS", "HND", "DEF", "PHY")
+# stat offsets from the OVR, the same shapes as Week 04
+SHAPE = {
+    "C": (1, 1, 4, 3, -3, -2),
+    "LW": (3, 3, 1, 2, -6, -3),
+    "RW": (3, 3, 1, 2, -6, -3),
+    "D": (-1, -4, 1, -2, 5, 4),
+    "G": (2, 1, 0, 1, -1, 2),
+}
+# suffix -> (Studio look, header text, players)
+# player: league, club (as on the Default cards), first, last, number, position, OVR, photo key
+WEEKS = {
+    # 26.10–01.11. NHL: boxscores of all 47 games, nobody from an earlier week. KHL: the league's
+    # players of week 8 (Motorygin, Machulin, Vinogradov; the rookie Zagrebin was TOTW in Week 03),
+    # Sovsport's team of the week (Massie, Mamin; McLeod was TOTW in Week 03) and Fiore (1+2 in
+    # Lokomotiv 6:2 Sochi, 29.10).
+    "_W05": (
+        "tw2",
+        "WEEK 05",
+        (
+            ("NHL", "ANAHEIM", "CUTTER", "GAUTHIER", 61, "LW", 78, "GAUTHIER"),
+            ("NHL", "BUFFALO", "TAGE", "THOMPSON", 72, "C", 78, "THOMPSON"),
+            ("NHL", "CALGARY", "MATT", "CORONATO", 27, "RW", 77, "CORONATO"),
+            ("NHL", "LOS ANGELES", "DREW", "DOUGHTY", 8, "D", 77, "DOUGHTY"),
+            ("NHL", "ANAHEIM", "JACKSON", "LACOMBE", 2, "D", 76, "LACOMBE"),
+            ("NHL", "CAROLINA", "PYOTR", "KOCHETKOV", 52, "G", 77, "KOCHETKOV"),
+            ("KHL", "TORPEDO", "YEGOR", "VINOGRADOV", 92, "LW", 78, None),
+            ("KHL", "LOKOMOTIV", "GIOVANNI", "FIORE", 13, "C", 76, None),
+            ("KHL", "CSKA", "MAXIM", "MAMIN", 98, "RW", 77, None),
+            ("KHL", "AMUR", "VASILY", "MACHULIN", None, "D", 77, None),
+            ("KHL", "BARYS", "JAKE", "MASSIE", None, "D", 76, None),
+            ("KHL", "DINAMO MOSCOW", "MAXIM", "MOTORYGIN", None, "G", 78, None),
+        ),
+    ),
+}
+
+
+def entries(catalog: dict) -> list[tuple[dict, str, str]]:
+    club_ru = {c["club"]: c["club_ru"] for c in catalog["cards"] if c["collection"] == "default"}
+    out = []
+    for suffix, (look, issue, players) in WEEKS.items():
+        for league, club, first, last, number, position, ovr, photo in players:
+            card = {
+                "id": f"totw:{league}_{club.replace(' ', '_')}_{last}{suffix}",
+                "collection": "totw",
+                "league": league,
+                "club": club,
+                "club_ru": club_ru[club],
+                "first_name": first,
+                "last_name": last,
+                "number": number,
+                "position": position,
+                "base_ovr": ovr,
+                "stats": {k: ovr + d for k, d in zip(KEYS, SHAPE[position], strict=True)},
+                "has_photo": photo is not None,
+                "photo_key": photo,
+                "accent": "#0b0b0c",
+                "images": {"archive": "season_cards", "files": []},
+            }
+            out.append((card, look, issue))
+    return out
+
+
+def main() -> None:
+    path = ROOT / "data/catalog.json"
+    catalog = json.loads(path.read_text("utf-8"))
+    new = entries(catalog)
+    ours = {card["id"] for card, _, _ in new}
+    catalog["cards"] = [c for c in catalog["cards"] if c["id"] not in ours] + [c for c, _, _ in new]
+    path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    print(f"catalog: {len(new)} Team of the Week cards")
+    if "--catalog-only" in sys.argv:
+        return
+    jobs = [
+        {
+            "id": card["id"],
+            "collection": look,
+            "firstName": card["first_name"],
+            "lastName": card["last_name"],
+            "league": card["league"],
+            "position": card["position"],
+            "number": card["number"] or "",
+            "club": card["club"],
+            "ovr": card["base_ovr"],
+            "stats": [card["stats"][k] for k in KEYS],
+            "role": issue,  # the header pill (editionLabel)
+            "accent": card["accent"],
+            "photo": str(ROOT / "data/special_photos" / f"{card['photo_key']}.png")
+            if card["photo_key"]
+            else None,
+        }
+        for card, look, issue in new
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        jobs_file = Path(tmp) / "jobs.json"
+        jobs_file.write_text(json.dumps(jobs), "utf-8")
+        out = Path(tmp) / "png"
+        subprocess.run(
+            ["node", str(ROOT / "scripts/render_staff_cards.cjs"), str(jobs_file), str(out)],
+            check=True,
+        )
+        import_png(out)
+
+
+if __name__ == "__main__":
+    main()

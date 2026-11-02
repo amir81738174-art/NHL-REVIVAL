@@ -78,20 +78,21 @@ PICKS: dict[str, tuple[str, int, str, int | None]] = {
     "totw2": ("Team of the Week · Week 02 на выбор", 1, "totw", None),
     "totw3": ("Team of the Week · Week 03 на выбор", 1, "totw", None),
     "totw4": ("Team of the Week · Week 04 на выбор", 1, "totw", None),
+    "totw5": ("Team of the Week · Week 05 на выбор", 1, "totw", None),
 }
 # choices limited to the cards whose template id ends with this (one TOTW week of the collection)
-PICK_ID_SUFFIX = {"totw2": "_W02", "totw3": "_W03", "totw4": "_W04"}
+PICK_ID_SUFFIX = {"totw2": "_W02", "totw3": "_W03", "totw4": "_W04", "totw5": "_W05"}
 # Cards taken out of choices and rewards (kept in the catalog for players who already have them):
 # McDavid was TOTW in Week 01, Week 03 has Reinhart instead.
 RETIRED_TEMPLATES = frozenset({"totw:NHL_EDMONTON_MCDAVID_W03"})
 # Coin promo in the shop: one card of a TOTW week to choose, at most `limit` per player.
 TOTW_PROMO = {
-    "kind": "totw4",
-    "week": "04",
-    "week_ru": "четвёртой недели",
+    "kind": "totw5",
+    "week": "05",
+    "week_ru": "пятой недели",
     "price": 5_000,
     "limit": 2,
-    "sale": ("2026-10-25T21:00:00+00:00", "2026-11-01T21:00:00+00:00"),  # 26.10 – 01.11 MSK
+    "sale": ("2026-11-01T21:00:00+00:00", "2026-11-08T21:00:00+00:00"),  # 02.11 – 08.11 MSK
 }
 # coin shop: type -> price
 # Prices of 12.10 (real players play ~3-10 matches a day, not 33): a choice up to 75 is ~4 days of
