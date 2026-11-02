@@ -116,10 +116,13 @@ def build_dispatcher(
     from hockey_bot.bot.humancheck import CheckGate
 
     check_gate = CheckGate(settings.admin_ids)
+    from hockey_bot.bot.chatframes import ChatFrames
     from hockey_bot.bot.chattop import ChatCounter
 
+    frames = ChatFrames(session_factory, bot_username)  # FACEOFF frames in group chats
     for observer in (dp.message, dp.callback_query):
         observer.outer_middleware(LoggingMiddleware())
+        observer.outer_middleware(frames)
         if observer is dp.message:
             observer.outer_middleware(ChatCounter(session_factory, settings.admin_ids))
         observer.outer_middleware(user_mw)
