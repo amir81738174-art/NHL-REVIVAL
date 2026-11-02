@@ -421,7 +421,7 @@ waits for them.
 button while it runs), table `elite_members` (migration 0035: 🩷 balance `hearts`, `earned` for the
 top, the last check `pink`/`checked_at`, `daily_on`). The bot layer downloads the player's current
 profile photo (`getUserProfilePhotos`, the 160 px size, never stored) and `elite.is_pink` judges it
-(pure Pillow: the share of pixels with a hue of 285°–355°, `ELITE_PINK_SHARE`). The first pink check
+(pure Pillow: the share of pink pixels — hue 285°–359°, a pale one near red, never crimson or skin; `ELITE_PINK_SHARE` 12 %). The first pink check
 joins the elite and gives the start card (`grant_once("elite:join")`); `/elite_ok` lets an admin
 confirm an avatar hidden by privacy. 🩷 come from rewarded matches (`elite.on_match` from
 `rewards.finalize_match`, key `elite:match:<id>`) and «Отметиться» once a Moscow day

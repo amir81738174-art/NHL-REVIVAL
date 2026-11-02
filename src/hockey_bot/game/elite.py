@@ -60,9 +60,17 @@ def msk_day(now: datetime) -> date:
 
 # --- The avatar -----------------------------------------------------------------------------
 def _is_pink(r: int, g: int, b: int) -> bool:
-    """Pink, rose, magenta and fuchsia: hue 285°–355°, not grey, not black."""
+    """Pink, pastel rose, hot pink, magenta and fuchsia — not red and not skin.
+
+    Hue 285°–359°, not grey (saturation ≥ 0.07), not dark (value ≥ 0.4). From 345° on the hue is
+    red's neighbour: only a pale one (saturation ≤ 0.6) is pink, a deep crimson is red. Hues of
+    0°–30° are skin and red, never pink. Calibrated on the community avatar (≈20 % pink) and 50+
+    headshots and posters of the bot (at most ≈9 %)."""
     h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-    return 285 / 360 <= h <= 355 / 360 and s >= 0.18 and v >= 0.35
+    h *= 360
+    if not 285 <= h < 359.5 or s < 0.07 or v < 0.4:
+        return False
+    return h < 345 or s <= 0.6
 
 
 def pink_share(data: bytes) -> float:
@@ -70,7 +78,10 @@ def pink_share(data: bytes) -> float:
     from PIL import Image
 
     with Image.open(BytesIO(data)) as src:
-        small = src.convert("RGB").resize((48, 48))
+        rgba = src.convert("RGBA")
+        flat = Image.new("RGBA", rgba.size, (255, 255, 255, 255))  # transparency counts as white
+        flat.alpha_composite(rgba)
+        small = flat.convert("RGB").resize((48, 48))
         pixels = list(small.get_flattened_data())
     return sum(1 for p in pixels if _is_pink(*p)) / len(pixels)
 

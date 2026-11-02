@@ -47,14 +47,19 @@ def running(monkeypatch):
 
 def test_pink_avatars():
     hot, light, magenta = (255, 79, 163), (255, 192, 203), (230, 40, 200)
-    assert elite.pink_share(picture(hot)) > 0.95
-    assert elite.pink_share(picture(light)) > 0.95
-    assert elite.pink_share(picture(magenta)) > 0.95
-    for other in ((220, 30, 30), (40, 90, 220), (128, 128, 128), (250, 250, 250), (20, 5, 10)):
+    pastel = (248, 213, 219)  # the pale hoodie of the community avatar
+    for pink in (hot, light, magenta, pastel):
+        assert elite.pink_share(picture(pink)) > 0.95, pink
+    crimson, skin, light_skin = (200, 16, 46), (224, 172, 150), (240, 200, 190)
+    for other in (crimson, skin, light_skin, (220, 30, 30), (40, 90, 220), (128, 128, 128)):
+        assert elite.pink_share(picture(other)) < 0.05, other
+    for other in ((250, 250, 250), (20, 5, 10)):
         assert elite.pink_share(picture(other)) < 0.05, other
     assert 0.4 < elite.pink_share(picture(hot, (40, 90, 220))) < 0.6
-    assert elite.is_pink(picture(hot, (40, 90, 220), (20, 20, 20)))  # a third pink is enough
-    assert not elite.is_pink(picture((20, 20, 20), (40, 90, 220), (250, 250, 250)))
+    # a pink hoodie on a fifth of the picture is enough, a pink detail on a tenth is not
+    assert elite.is_pink(picture(pastel, skin, (40, 90, 220), (20, 20, 20), (250, 250, 250)))
+    tenth = [skin] * 9 + [hot]
+    assert not elite.is_pink(picture(*tenth))
 
 
 def test_cards_of_the_event_are_in_the_catalog():
