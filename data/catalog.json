@@ -17279,6 +17279,168 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "elite:NHL_ANAHEIM_61_GAUTHIER",
+      "collection": "elite",
+      "league": "NHL",
+      "club": "ANAHEIM",
+      "club_ru": "Анахайм Дакс",
+      "first_name": "CUTTER",
+      "last_name": "GAUTHIER",
+      "number": 61,
+      "position": "LW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 76,
+        "SHT": 76,
+        "PAS": 73,
+        "HND": 75,
+        "DEF": 67,
+        "PHY": 71
+      },
+      "has_photo": true,
+      "photo_key": "GAUTHIER",
+      "accent": "#ff4fa3",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "elite_pick:NHL_CHICAGO_98_BEDARD",
+      "collection": "elite_pick",
+      "league": "NHL",
+      "club": "CHICAGO",
+      "club_ru": "Чикаго Блэкхокс",
+      "first_name": "CONNOR",
+      "last_name": "BEDARD",
+      "number": 98,
+      "position": "C",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 78,
+        "SHT": 78,
+        "PAS": 80,
+        "HND": 79,
+        "DEF": 74,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "BEDARD",
+      "accent": "#ff4fa3",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "elite_pick:NHL_MINNESOTA_43_HUGHES",
+      "collection": "elite_pick",
+      "league": "NHL",
+      "club": "MINNESOTA",
+      "club_ru": "Миннесота Уайлд",
+      "first_name": "QUINN",
+      "last_name": "HUGHES",
+      "number": 43,
+      "position": "LD",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 80,
+        "SHT": 75,
+        "PAS": 82,
+        "HND": 79,
+        "DEF": 77,
+        "PHY": 72
+      },
+      "has_photo": true,
+      "photo_key": "HUGHES",
+      "accent": "#ff4fa3",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "elite_pick:NHL_EDMONTON_2_BOUCHARD",
+      "collection": "elite_pick",
+      "league": "NHL",
+      "club": "EDMONTON",
+      "club_ru": "Эдмонтон Ойлерз",
+      "first_name": "EVAN",
+      "last_name": "BOUCHARD",
+      "number": 2,
+      "position": "RD",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 79,
+        "SHT": 73,
+        "PAS": 77,
+        "HND": 73,
+        "DEF": 81,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "BOUCHARD",
+      "accent": "#ff4fa3",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "elite_gold:NHL_BOSTON_88_PASTRNAK",
+      "collection": "elite_gold",
+      "league": "NHL",
+      "club": "BOSTON",
+      "club_ru": "Бостон Брюинз",
+      "first_name": "DAVID",
+      "last_name": "PASTRNAK",
+      "number": 88,
+      "position": "RW",
+      "base_ovr": 80,
+      "stats": {
+        "SKT": 80,
+        "SHT": 82,
+        "PAS": 83,
+        "HND": 84,
+        "DEF": 77,
+        "PHY": 79
+      },
+      "has_photo": true,
+      "photo_key": "PASTRNAK",
+      "accent": "#ff4fa3",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "elite_crown:NHL_EDMONTON_97_MCDAVID",
+      "collection": "elite_crown",
+      "league": "NHL",
+      "club": "EDMONTON",
+      "club_ru": "Эдмонтон Ойлерз",
+      "first_name": "CONNOR",
+      "last_name": "MCDAVID",
+      "number": 97,
+      "position": "C",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 87,
+        "SHT": 83,
+        "PAS": 85,
+        "HND": 86,
+        "DEF": 76,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "MCDAVID",
+      "accent": "#ff4fa3",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

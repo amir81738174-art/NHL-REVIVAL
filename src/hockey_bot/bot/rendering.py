@@ -230,6 +230,8 @@ THEME_ASSETS["bashkortostan"] = ("bashkortostan_theme", "bs", "Башкорто�
 THEME_ASSETS["creator"] = ("creator_theme", "cr", "Официальный креатор FACEOFF", "#4ade80")
 # art: scripts/render_valhalla_theme.py (runes and ravens of the Card Studio template Valhalla)
 THEME_ASSETS["valhalla"] = ("valhalla_theme", "va", "Вальхалла · FACEOFF Pass+", "#7fd4ff")
+# art: scripts/render_elite_theme.py (hearts and sparkles of the Card Studio template Pink Elite)
+THEME_ASSETS["elite"] = ("elite_theme", "el", "Элита FACEOFF", "#ff4fa3")
 
 
 @lru_cache(maxsize=8)

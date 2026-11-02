@@ -413,3 +413,30 @@ A picture Telegram already has (file_id cache) is still sent in one step. A new 
 AppSetting `screen:frames:v2`, uploaded once per theme) and gets its picture from the same queue.
 Callback answers go through the Bot API request middleware `AnswerInBackground`: a handler never
 waits for them.
+
+## «Элита FACEOFF»
+
+72 hours (`economy.ELITE_START`–`ELITE_END`) of the pink avatar of the community: service
+`game/elite.py`, screens `bot/handlers/elite.py` (`/elite`, `?start=elite`, the main menu event
+button while it runs), table `elite_members` (migration 0035: 🩷 balance `hearts`, `earned` for the
+top, the last check `pink`/`checked_at`, `daily_on`). The bot layer downloads the player's current
+profile photo (`getUserProfilePhotos`, the 160 px size, never stored) and `elite.is_pink` judges it
+(pure Pillow: the share of pink pixels — hue 285°–359°, a pale one near red, never crimson or skin; `ELITE_PINK_SHARE` 12 %). The first pink check
+joins the elite and gives the start card (`grant_once("elite:join")`); `/elite_ok` lets an admin
+confirm an avatar hidden by privacy. 🩷 come from rewarded matches (`elite.on_match` from
+`rewards.finalize_match`, key `elite:match:<id>`) and «Отметиться» once a Moscow day
+(`elite:daily:<date>`), only while the last check is pink. Every purchase of `ELITE_SHOP` and every
+goal claim needs a pink check younger than `elite.CHECK_FRESH` (else the handler checks again):
+the purchase is `elite:shop:<code>:<n>` (the limit counts these), the balance is taken by a
+conditional UPDATE, the reward has its own key `elite:got:<code>:<n>`. Shared goals
+(`ELITE_GOALS`) count the members whose last check is pink; a reached goal is latched in AppSetting
+`elite:goal:<n>` (it never goes back), every pink member gets an `elite_goal` notice and claims it
+on the screen (`elite:goal:<n>` + `elite:goalgot:<n>`). The shop and the claims stay open
+`ELITE_SHOP_GRACE_HOURS` after the end; the runner's creators tick calls `elite.finish` once
+(AppSetting `elite:finished`) for the top by `earned` (`ELITE_TOP`). Cards (collections `elite`,
+`elite_pick`, `elite_gold`, `elite_crown`, untradable): `scripts/build_elite_cards.py` (Card Studio
+`pink1` «Pink Elite · Duotone», `card-studio/dist/pink.js`); interface theme `elite`:
+`scripts/render_elite_theme.py`; poster `data/announce/elite.jpg`: `scripts/render_elite_post.py`. The premium 🩷 (`texts.heart`) is a
+one-emoji custom set «faceoff_elite_by_<bot>» the bot creates itself at start
+(`bot/elite_emoji.py`, owner: the first admin who started the bot) and registers as the icon «heart»
+(`realsources.register_ui_emoji`); the interface set cannot hold it, Telegram recolours that one.

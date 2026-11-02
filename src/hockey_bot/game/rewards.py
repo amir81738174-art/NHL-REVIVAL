@@ -363,6 +363,13 @@ async def finalize_match(
             )
             if tr is not None:
                 info["trick"] = tr
+            from hockey_bot.game import elite
+
+            hearts = await elite.on_match(
+                session, user, match, won=won, vs_bot=opponent.is_bot, now=now
+            )
+            if hearts:
+                info["elite"] = hearts
 
         if user.matches_played >= economy.FREE_PACK_AFTER_MATCHES:
             if await grant_pack(session, user.id, "standard", "free_pack_first3") is not None:

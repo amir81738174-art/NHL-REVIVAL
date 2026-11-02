@@ -111,6 +111,14 @@ class CPackCb(CallbackData, prefix="cpk"):
     key: str = ""
 
 
+class EliteCb(CallbackData, prefix="elite"):
+    """«Элита FACEOFF»: check (the avatar), daily, buy (`code` of ELITE_SHOP), goal (`n`)."""
+
+    action: str
+    code: str = ""
+    n: int = 0
+
+
 class HuntCb(CallbackData, prefix="hunt"):
     """«Охота за элитой»: claim a reached step (`step` = its number of tokens)."""
 

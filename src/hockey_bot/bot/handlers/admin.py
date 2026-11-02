@@ -52,6 +52,7 @@ ADMIN_HELP = (
     "/give_plus &lt;tg_id|#id&gt; &lt;дни&gt; — выдать FACEOFF+ для теста\n"
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Набор Хэллоуина»\n"
+    "/elite_ok &lt;tg_id|#id&gt; — подтвердить розовую аву «Элиты FACEOFF» (бот её не видит)\n"
     "/give_pass &lt;tg_id|#id&gt; — выдать FACEOFF Pass+ на текущий сезон\n"
     "/starter &lt;tg_id|#id&gt; — выдать «Стартовый набор» (только первая покупка)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
@@ -408,6 +409,19 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             async with sf() as s, s.begin():
                 user, got = await admin.give_hw_bundle(s, message.from_user.id, parts[0])
             return f"Набор Хэллоуина игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
+
+        await run(message, do)
+
+    @router.message(Command("elite_ok"))
+    async def cmd_elite_ok(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, got = await admin.elite_ok(
+                    s, message.from_user.id, parts[0], datetime.now(UTC)
+                )
+            state = "вступил в элиту, карта выдана" if got.joined else "ава подтверждена"
+            return f"Элита FACEOFF, игрок #{user.id}: {state}"
 
         await run(message, do)
 

@@ -143,6 +143,11 @@ async def cmd_start(
 
         await open_screen(message, sf, user)
         return
+    if payload == "elite":
+        from hockey_bot.bot.handlers.elite import open_screen as open_elite
+
+        await open_elite(message, sf, user)
+        return
     if payload == "trick":
         from hockey_bot.bot.handlers.trick import cmd_trick
 

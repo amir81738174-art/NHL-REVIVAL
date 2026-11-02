@@ -148,6 +148,11 @@ def _ui_map() -> dict[str, str]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
+def register_ui_emoji(name: str, emoji_id: str) -> None:
+    """Add an icon found at run time (bot/elite_emoji.py) next to the ones of data/ui_emoji.json."""
+    _ui_map()[name] = emoji_id
+
+
 def ui_emoji_id(name: str) -> str | None:
     """Interface icon (set created by scripts/build_ui_emoji.py, recoloured by Telegram)."""
     return _ui_map().get(name)

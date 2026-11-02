@@ -256,6 +256,22 @@ class TelegramNotifier:
 
             await send_screen(self.bot, chat, win_text(p["place"]), None, visual="list")
             return
+        if kind == "elite_goal":
+            from hockey_bot.bot.handlers.elite import goal_notice
+
+            await send_screen(self.bot, chat, goal_notice(p["goals"]), None, visual="list")
+            return
+        if kind == "elite_top":
+            from hockey_bot.bot.handlers.elite import top_notice
+
+            await send_screen(
+                self.bot,
+                chat,
+                top_notice(p["place"], p["hearts"], p["prize"]),
+                None,
+                visual="list",
+            )
+            return
         if kind == "hunt_top":
             from hockey_bot.bot.handlers.hunt import top_notice
 
