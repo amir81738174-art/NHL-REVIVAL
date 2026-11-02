@@ -381,8 +381,7 @@ updates `card_templates.base_ovr`). The runner's creators tick calls `staff.gran
 ## Team of the Week and Team of the Month cards
 
 From Week 05 the weekly TOTW cards and the monthly Team of the Month cards (collection `totm`,
-OVR 84–86, id suffix the month: `_OCT`; every TOTM card is above every card of any other
-collection, `tests/test_totm.py` keeps it so) are listed in `scripts/build_totw_cards.py`, which writes
+OVR 81–83, id suffix the month: `_OCT`) are listed in `scripts/build_totw_cards.py`, which writes
 the catalog entries and renders them with the Card Studio looks of `card-studio/dist/tm.js`
 (`tw2` «Holo» for the week, `totm2` «Platinum» for the month; the week or month is the header
 pill) through `scripts/render_staff_cards.cjs`. Weeks 01–04 keep their old images. Channel posters

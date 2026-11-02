@@ -4,8 +4,8 @@
 
 Weeks 01–04 keep their old images (the dark gold Studio template). From Week 05 the cards are
 drawn with the Card Studio look «Team of the Week · Holo» (tw2, card-studio/dist/tm.js), the
-week in the header pill. Team of the Month (collection `totm`, OVR 84–86, above every other card)
-uses «Team of the Month · Platinum» (totm2) with the month in the pill; id suffix the month (_OCT).
+week in the header pill. Team of the Month (collection `totm`, OVR 81–83) uses «Team of the
+Month · Platinum» (totm2) with the month in the pill; its id suffix is the month (_OCT).
 Stats are shaped by position from the OVR, like the earlier weeks.
 NHL photos are NHL headshots in data/special_photos/<KEY>.png; a player without one gets the
 Studio placeholder (initials, NO PHOTO). A jersey number we could not confirm stays empty.
@@ -67,18 +67,18 @@ SETS = {
         "totm2",
         "OCTOBER",
         (
-            ("NHL", "MINNESOTA", "KIRILL", "KAPRIZOV", 97, "LW", 85, "KAPRIZOV"),
-            ("NHL", "EDMONTON", "CONNOR", "MCDAVID", 97, "C", 86, "MCDAVID"),
-            ("NHL", "BOSTON", "DAVID", "PASTRNAK", 88, "RW", 84, "PASTRNAK"),
-            ("NHL", "MINNESOTA", "QUINN", "HUGHES", 43, "D", 85, "HUGHES"),
-            ("NHL", "EDMONTON", "EVAN", "BOUCHARD", 2, "D", 84, "BOUCHARD"),
-            ("NHL", "CAROLINA", "PYOTR", "KOCHETKOV", 52, "G", 84, "KOCHETKOV"),
-            ("KHL", "BARYS", "JUSTIN", "BAILEY", 8, "LW", 84, None),
-            ("KHL", "SALAVAT YULAEV", "MAXIM", "ZAGREBIN", None, "C", 84, None),
-            ("KHL", "METALLURG", "NATHAN", "TODD", 27, "RW", 85, None),
-            ("KHL", "SEVERSTAL", "YANNI", "KALDIS", 8, "D", 85, None),
-            ("KHL", "TRAKTOR", "GRIGORIY", "DRONOV", 2, "D", 84, None),
-            ("KHL", "BARYS", "ANDREI", "SHUTOV", None, "G", 85, None),
+            ("NHL", "MINNESOTA", "KIRILL", "KAPRIZOV", 97, "LW", 82, "KAPRIZOV"),
+            ("NHL", "EDMONTON", "CONNOR", "MCDAVID", 97, "C", 83, "MCDAVID"),
+            ("NHL", "BOSTON", "DAVID", "PASTRNAK", 88, "RW", 81, "PASTRNAK"),
+            ("NHL", "MINNESOTA", "QUINN", "HUGHES", 43, "D", 82, "HUGHES"),
+            ("NHL", "EDMONTON", "EVAN", "BOUCHARD", 2, "D", 81, "BOUCHARD"),
+            ("NHL", "CAROLINA", "PYOTR", "KOCHETKOV", 52, "G", 81, "KOCHETKOV"),
+            ("KHL", "BARYS", "JUSTIN", "BAILEY", 8, "LW", 81, None),
+            ("KHL", "SALAVAT YULAEV", "MAXIM", "ZAGREBIN", None, "C", 81, None),
+            ("KHL", "METALLURG", "NATHAN", "TODD", 27, "RW", 82, None),
+            ("KHL", "SEVERSTAL", "YANNI", "KALDIS", 8, "D", 82, None),
+            ("KHL", "TRAKTOR", "GRIGORIY", "DRONOV", 2, "D", 81, None),
+            ("KHL", "BARYS", "ANDREI", "SHUTOV", None, "G", 82, None),
         ),
     ),
 }

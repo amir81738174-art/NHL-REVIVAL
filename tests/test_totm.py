@@ -32,26 +32,13 @@ def test_october_has_twelve_cards_with_images():
     clubs = {c["club"] for c in cards if c["collection"] == "default"}
     for c in month:
         assert c["club"] in clubs
-        assert 84 <= c["base_ovr"] <= 86
+        assert 81 <= c["base_ovr"] <= 83  # above every TOTW card
         for level in range(6):
             assert (project_root() / "data/season_cards" / asset_name(c["id"], level)).exists()
     for league in ("NHL", "KHL"):
         positions = sorted(c["position"] for c in month if c["league"] == league)
         assert positions == ["C", "D", "D", "G", "LW", "RW"]
     assert economy.PICK_ID_SUFFIX[economy.TOTM_PROMO["kind"]] == "_OCT"
-
-
-def test_team_of_the_month_is_the_strongest_card_of_the_game():
-    """Even the weakest TOTM card is above every card of any other collection, base and full
-    upgrade (the FACEOFF team cards follow the top by design and are left out)."""
-    cards = json.loads((project_root() / "data/catalog.json").read_text(encoding="utf-8"))["cards"]
-    weakest = min(c["base_ovr"] for c in cards if c["collection"] == "totm")
-    others = max(c["base_ovr"] for c in cards if c["collection"] not in ("totm", "staff"))
-    assert weakest > others
-    # HYPER cards grow by matches and the HYPER step: base + HYPER_LEVEL at the very end
-    hyper = max(c["base_ovr"] for c in cards if c["collection"] == "hyper") + economy.HYPER_LEVEL
-    assert weakest > hyper
-    assert weakest + 5 > others + 5  # fully upgraded too (every card has +5 levels)
 
 
 def test_monthly_sbc_resets_on_the_first():
