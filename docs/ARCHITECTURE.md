@@ -413,3 +413,20 @@ A picture Telegram already has (file_id cache) is still sent in one step. A new 
 AppSetting `screen:frames:v2`, uploaded once per theme) and gets its picture from the same queue.
 Callback answers go through the Bot API request middleware `AnswerInBackground`: a handler never
 waits for them.
+
+## FACEOFF frames in group chats
+
+Only in groups, never in the private chat and never touching the game: `bot/chatframes.py` is an
+outer middleware right after logging (the game middlewares drop group updates), so it sees group
+messages and the presses of its own button `cframe:add`; group messages go on to the chat counter
+afterwards. A photo or an image file with the bot's @mention in the caption, or a text with the
+mention in reply to a photo, is drawn into the FACEOFF frame (`bot/rendering_frame.py`, Pillow:
+the photo fills the window in proportion, the text below, the first line big) and answered with
+«В мой стикерпак». Sticker packs are made in Telegram for the person (`createNewStickerSet` with his
+id: he must have started the bot): «/newpack Название» in reply to a frame, the title gets
+« (@bot)», the name `fo<tg_id>_<n>_by_<bot>` (`game/chatframes.py`, at most 5 packs). The bot
+keeps only the person's packs and the current one (AppSetting `cframe:packs:<id>`,
+`cframe:pack:<id>`) and the frames already added (`cframe:add:…`, claimed before the Telegram call
+and released if it fails, so a repeated press never adds twice). «/mypacks», «/usepack N».
+The bot needs to see group messages (privacy mode off, or an admin of the group).
+
