@@ -228,10 +228,39 @@ async def test_screen_and_posts(session_factory, running):
     assert any("Карта Элиты 77" in t for t in labels)
     assert "Проверить аву" not in labels  # the check is fresh
     assert "72 часа" in announce.elite_text() and "Пастрняк 80" in announce.elite_text()
-    assert "последние 6 часов" in announce.elite_last_text()
+    assert "последние 2 часа" in announce.elite_last_text()
     assert (ROOT / "data/announce/elite.jpg").exists()
 
 
 async def _user(sf, uid: int) -> User:
     async with sf() as s:
         return await s.get(User, uid)
+
+
+async def test_the_premium_heart_is_made_once(monkeypatch):
+    from types import SimpleNamespace
+
+    from hockey_bot.bot import elite_emoji, texts
+    from hockey_bot.game import realsources
+
+    monkeypatch.setattr(realsources, "_ui_map", lambda cache={}: cache)  # a clean map
+    made: list[int] = []
+
+    class FakeBot:
+        async def get_sticker_set(self, name):
+            if not made:
+                raise RuntimeError("STICKERSET_INVALID")
+            return SimpleNamespace(stickers=[SimpleNamespace(custom_emoji_id="555")])
+
+        async def create_new_sticker_set(self, user_id, **kwargs):
+            if user_id == 1:  # this admin never started the bot
+                raise RuntimeError("PEER_ID_INVALID")
+            made.append(user_id)
+
+    assert texts.heart() == "🩷"
+    assert await elite_emoji.ensure_heart(FakeBot(), "nhlplay_bot", frozenset({1, 2})) == "555"
+    assert made == [2]
+    assert texts.heart() == '<tg-emoji emoji-id="555">🩷</tg-emoji>'
+    assert await elite_emoji.ensure_heart(FakeBot(), "nhlplay_bot", frozenset({1, 2})) == "555"
+    assert made == [2]  # registered: never made twice
+    assert elite_emoji.heart_png().startswith(b"\x89PNG")

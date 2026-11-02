@@ -436,4 +436,7 @@ on the screen (`elite:goal:<n>` + `elite:goalgot:<n>`). The shop and the claims 
 (AppSetting `elite:finished`) for the top by `earned` (`ELITE_TOP`). Cards (collections `elite`,
 `elite_pick`, `elite_gold`, `elite_crown`, untradable): `scripts/build_elite_cards.py` (Card Studio
 `pink1` «Pink Elite · Duotone», `card-studio/dist/pink.js`); interface theme `elite`:
-`scripts/render_elite_theme.py`; poster `data/announce/elite.jpg`: `scripts/render_elite_post.py`.
+`scripts/render_elite_theme.py`; poster `data/announce/elite.jpg`: `scripts/render_elite_post.py`. The premium 🩷 (`texts.heart`) is a
+one-emoji custom set «faceoff_elite_by_<bot>» the bot creates itself at start
+(`bot/elite_emoji.py`, owner: the first admin who started the bot) and registers as the icon «heart»
+(`realsources.register_ui_emoji`); the interface set cannot hold it, Telegram recolours that one.

@@ -292,7 +292,7 @@ async def buy(session: AsyncSession, user: User, code: str, now: datetime):
         .values(hearts=EliteMember.hearts - price)
     )
     if paid.rowcount != 1:
-        raise GameError(f"Не хватает 🩷: нужно {price}, у вас {m.hearts}.")
+        raise GameError(f"Не хватает сердец: нужно {price}, у вас {m.hearts}.")
     if not await grant_once(session, user.id, key, {"price": price}):
         raise AlreadyDone("Эта покупка уже сделана.")
     # the reward has its own key outside «elite:shop:», so it never counts as a purchase

@@ -99,7 +99,14 @@ async def run() -> None:
         community_sync = CommunitySync(sf, bot, settings.public_url)
         community_sync.start()
         from hockey_bot.bot import announce
+        from hockey_bot.bot.elite_emoji import ensure_heart
 
+        try:  # the premium 🩷 of «Элита FACEOFF» before any post or screen uses it
+            await asyncio.wait_for(
+                ensure_heart(bot, me.username or "nhlplay_bot", settings.admin_ids), 20
+            )
+        except Exception:
+            log.warning("elite emoji skipped", exc_info=True)
         announce_task = asyncio.create_task(announce.run(bot, sf), name="announce")
         stop = asyncio.Event()
         loop = asyncio.get_running_loop()

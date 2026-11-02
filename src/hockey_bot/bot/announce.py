@@ -272,13 +272,15 @@ def elite_text() -> str:
 
 
 def elite_last_text() -> str:
-    """«Элита FACEOFF»: the last 6 hours."""
+    """«Элита FACEOFF»: the last 2 hours."""
     from hockey_bot.bot.texts import heart
+    from hockey_bot.game import elite
 
+    end = (elite.END + timedelta(hours=3)).strftime("%H:%M")
     return (
         heart()
-        + f" <b>{economy.ELITE_TITLE}: последние 6 часов</b>\n\n"
-        + "В 18:00 МСК закрываются сердечки и топ. Кто ещё без розовой авы — успейте "
+        + f" <b>{economy.ELITE_TITLE}: последние 2 часа</b>\n\n"
+        + f"В {end} МСК закрываются сердечки и топ. Кто ещё без розовой авы — успейте "
         + "вступить: карта Элиты сразу, а цель «40 в элите» даёт каждому Пастрняка 80.\n\n"
         + "Лавка и цели работают ещё сутки после конца, потом сердечки сгорают."
     )
@@ -1123,7 +1125,7 @@ POSTS: tuple[Post, ...] = (
         at=economy.PASS_S2_POST_AT,
         until=economy.NHL_PASS_SEASONS[1][3],
     ),
-    # «Элита FACEOFF»: players, the chat and the channel at the start, a reminder 6 hours before
+    # «Элита FACEOFF»: players, the chat and the channel at the start, a reminder 2 hours before
     # the end
     Post(
         "elite_start",
@@ -1140,7 +1142,7 @@ POSTS: tuple[Post, ...] = (
         elite_last_text,
         lambda bot: [_button("Открыть ивент", action="elite")],
         lambda bot: [_button("Вступить в элиту", url=f"https://t.me/{bot}?start=elite")],
-        at="2026-11-06T09:00:00+00:00",  # 06.11 12:00 MSK
+        at=economy.ELITE_LAST_POST_AT,
         until=economy.ELITE_END,
     ),
     # «Стимпанк · Ранний доступ» on sale (09.11 12:00 MSK): players, the chat and the channel
