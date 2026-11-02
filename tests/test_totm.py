@@ -41,6 +41,15 @@ def test_october_has_twelve_cards_with_images():
     assert economy.PICK_ID_SUFFIX[economy.TOTM_PROMO["kind"]] == "_OCT"
 
 
+def test_team_of_the_month_has_the_strongest_card_of_the_game():
+    """The best TOTM card is above every card of any other collection (the FACEOFF team cards
+    follow the top by design and are left out); a stronger new collection fails here."""
+    cards = json.loads((project_root() / "data/catalog.json").read_text(encoding="utf-8"))["cards"]
+    best = max(c["base_ovr"] for c in cards if c["collection"] == "totm")
+    others = max(c["base_ovr"] for c in cards if c["collection"] not in ("totm", "staff"))
+    assert best > others
+
+
 def test_monthly_sbc_resets_on_the_first():
     spec = sbc.BY_CODE["totm"]
     oct_30 = datetime(2026, 10, 30, 12, tzinfo=UTC)
