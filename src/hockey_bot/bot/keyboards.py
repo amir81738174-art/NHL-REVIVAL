@@ -69,8 +69,17 @@ def _event_buttons(now) -> list:
     from hockey_bot.game import community, halloween, hunt
 
     found = []
-    from hockey_bot.game import trick
+    from hockey_bot.game import elite, trick
 
+    if elite.is_open(now):  # «Элита FACEOFF» takes the main menu button for its 72 hours
+        found.append(
+            _btn(
+                "Элита FACEOFF",
+                MenuCb(action="elite"),
+                "event",
+                "success" if elite.is_active(now) else None,
+            )
+        )
     if trick.is_active(now):  # the day of «Trick or Treating» takes the main menu button
         found.append(_btn("Trick or Treating", MenuCb(action="trick"), "gift", "success"))
     if halloween.bundle_state(now) != "soon" and now < halloween.END + timedelta(days=3):

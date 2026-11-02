@@ -395,6 +395,10 @@ TRADE_LOCKED_COLLECTIONS = (
     "valhalla_pass",
     "valhalla_legend",
     "chat_boost",
+    "elite",
+    "elite_pick",
+    "elite_gold",
+    "elite_crown",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -405,7 +409,7 @@ TRADE_LOCKED_UNTIL: dict[str, str] = {
     "haunted_ice_legend": HALLOWEEN_EVENT_END,
 }
 # Card rewards from these collections never repeat a card the player already has.
-NO_DUPLICATE_COLLECTIONS = ("haunted_ice", "valhalla")
+NO_DUPLICATE_COLLECTIONS = ("haunted_ice", "valhalla", "elite_pick")
 
 # --- Referral pass: rewards for friends who joined by your link and played ------------------
 # A friend counts after REFERRAL_QUALIFY_MATCHES rewarded ranked matches (friendlies do not
@@ -1246,6 +1250,47 @@ HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
     (30, "coin_pack", "rare"),
     (50, "coin_pack", "elite"),
 )
+# --- Event «Элита FACEOFF»: the pink avatar of the community, 72 hours ------------------------
+# A player whose Telegram avatar is pink (game/elite.py pink_share) joins the elite: the start card
+# at once, then 🩷 for matches and a daily check of the avatar. 🩷 are spent in the event shop;
+# the shop and every claim re-check the avatar. Shared goals by the number of the elite give
+# every elite player a reward; the top by earned 🩷 gets the cards of the top.
+ELITE_TITLE = "Элита FACEOFF"
+ELITE_START = "2026-11-03T15:00:00+00:00"  # 03.11 18:00 MSK
+ELITE_END = "2026-11-06T15:00:00+00:00"  # 06.11 18:00 MSK (72 hours)
+ELITE_SHOP_GRACE_HOURS = 24  # the shop and the goals stay open a day after the end
+ELITE_POST_AT = ELITE_START
+ELITE_PINK_SHARE = 0.25  # the share of pink pixels that makes an avatar pink
+ELITE_HEARTS_PVP_WIN = 2
+ELITE_HEARTS_PVP_LOSS = 1
+ELITE_HEARTS_BOT = 1
+ELITE_HEARTS_DAILY = 5  # «Отметиться»: once a Moscow day, with the avatar still pink
+ELITE_START_CARD = "elite:NHL_ANAHEIM_61_GAUTHIER"  # 74, at the entry
+ELITE_GOAL_CARD = "elite_gold:NHL_BOSTON_88_PASTRNAK"  # 80, the goal of 40 avatars
+ELITE_TOP_CARD = "elite_crown:NHL_EDMONTON_97_MCDAVID"  # 82, the one card of the top-1
+ELITE_THEME = "elite"
+# code: (title, price in 🩷, limit, reward kind, value)
+ELITE_SHOP: dict[str, tuple[str, int, int, str, object]] = {
+    "pick77": ("Карта Элиты 77 на выбор", 60, 1, "card", "elite_pick"),
+    "pick75": ("Карта до 75 на выбор", 35, 2, "pack", "pick75"),
+    "rare": ("Редкий пак", 20, 3, "coin_pack", "rare"),
+    "coins": ("500 монет", 10, 5, "coins", 500),
+    "xp": ("+500 опыта звену", 8, 10, "lineup_xp", 500),
+}
+# (players of the elite, reward kind, value, title): given to every elite player on the screen
+ELITE_GOALS: tuple[tuple[int, str, object, str], ...] = (
+    (10, "coins", 500, "500 монет"),
+    (20, "coin_pack", "rare", "Редкий пак"),
+    (30, "theme", ELITE_THEME, "оформление «Элита FACEOFF»"),
+    (40, "template", ELITE_GOAL_CARD, "Пастрняк 80 · Элита FACEOFF"),
+)
+# place (and the places below it down to the next key): reward kind, value, title
+ELITE_TOP: dict[int, tuple[str, object, str]] = {
+    1: ("template", ELITE_TOP_CARD, "Макдэвид 82 · единственная на сервере"),
+    2: ("card", "elite_pick", "карта Элиты 77 на выбор"),  # places 2–5
+    6: ("coins", 1000, "1000 монет"),  # places 6–20
+}
+ELITE_TOP_SIZE = 20
 # --- HYPER cards: an exclusive that grows with matches, then a super version for coins ---------
 # Every player takes the exclusive card once for free. It starts at its base OVR and grows +1
 # at the HYPER_LEVEL_MATCHES of its owner since he took it, up to +HYPER_MAX_LEVEL.

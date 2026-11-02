@@ -23,6 +23,7 @@ GAME_TABLES = [
     "race_events",
     "daily_matches",
     "hunt_tokens",
+    "elite_members",
     "notices",
     "giveaway_entries",
     "giveaways",
@@ -124,6 +125,7 @@ async def session_factory(engine):
         await conn.execute(text("DELETE FROM app_settings WHERE key LIKE 'hw\\_%'"))
         await conn.execute(text("DELETE FROM app_settings WHERE key LIKE 'creator%'"))
         await conn.execute(text("DELETE FROM app_settings WHERE key LIKE 'hunt%'"))
+        await conn.execute(text("DELETE FROM app_settings WHERE key LIKE 'elite%'"))
         await conn.execute(text("UPDATE app_settings SET value = '{\"enabled\": true}'"))
     return create_session_factory(engine)
 

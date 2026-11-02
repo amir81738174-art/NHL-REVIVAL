@@ -46,6 +46,10 @@ COLLECTION_NAMES = {
     "valhalla_pass": "Вальхалла · Pass+",
     "valhalla_legend": "Вальхалла · Легенда",
     "chat_boost": "Буст чата",
+    "elite": "Элита FACEOFF",
+    "elite_pick": "Элита FACEOFF",
+    "elite_gold": "Элита FACEOFF · 40",
+    "elite_crown": "Элита FACEOFF · Корона",
 }
 
 

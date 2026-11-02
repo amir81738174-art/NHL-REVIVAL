@@ -243,6 +243,47 @@ def hunt_text() -> str:
     )
 
 
+def elite_text() -> str:
+    """«Элита FACEOFF»: the start post (players, the chat, the channel)."""
+    from hockey_bot.bot.texts import heart
+    from hockey_bot.game import elite
+
+    h = heart()
+    end = (elite.END + timedelta(hours=3)).strftime("%d.%m %H:%M")
+    shop = "; ".join(f"{title} — {price}" for title, price, *_ in economy.ELITE_SHOP.values())
+    goals = "\n".join(f"• {n} — {title}" for n, _k, _v, title in economy.ELITE_GOALS)
+    return (
+        h
+        + f" <b>{economy.ELITE_TITLE} — 72 часа, до {end} МСК</b>\n\n"
+        + "Розовая ава — знак элиты комьюнити. Поставьте её, откройте ивент и нажмите "
+        + "«Проверить аву»: бот сам посмотрит аву и сразу даст карту Элиты — Готье 74.\n\n"
+        + f"<b>Сердечки {h}</b> — только элите: победа над человеком "
+        + f"{economy.ELITE_HEARTS_PVP_WIN}, поражение {economy.ELITE_HEARTS_PVP_LOSS}, "
+        + f"матч с ботом {economy.ELITE_HEARTS_BOT}, «Отметиться» раз в день "
+        + f"{economy.ELITE_HEARTS_DAILY}.\n"
+        + f"<b>Лавка элиты</b>: {shop}.\n\n"
+        + "<b>Соберём элиту вместе</b> — награда каждому с розовой авой:\n"
+        + goals
+        + "\n\n"
+        + f"Топ по {h}: 1 место — {economy.ELITE_TOP[1][2]}, 2–5 — {economy.ELITE_TOP[2][2]}, "
+        + f"6–{economy.ELITE_TOP_SIZE} — {economy.ELITE_TOP[6][2]}.\n\n"
+        + "Сняли аву — лавка и награды закрываются, пока не вернёте."
+    )
+
+
+def elite_last_text() -> str:
+    """«Элита FACEOFF»: the last 6 hours."""
+    from hockey_bot.bot.texts import heart
+
+    return (
+        heart()
+        + f" <b>{economy.ELITE_TITLE}: последние 6 часов</b>\n\n"
+        + "В 18:00 МСК закрываются сердечки и топ. Кто ещё без розовой авы — успейте "
+        + "вступить: карта Элиты сразу, а цель «40 в элите» даёт каждому Пастрняка 80.\n\n"
+        + "Лавка и цели работают ещё сутки после конца, потом сердечки сгорают."
+    )
+
+
 def _hunt_picture() -> bytes:
     from hockey_bot.bot.rendering import render_summary
 
@@ -1081,6 +1122,26 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
         at=economy.PASS_S2_POST_AT,
         until=economy.NHL_PASS_SEASONS[1][3],
+    ),
+    # «Элита FACEOFF»: players, the chat and the channel at the start, a reminder 6 hours before
+    # the end
+    Post(
+        "elite_start",
+        "announce/elite.jpg",
+        elite_text,
+        lambda bot: [_button("Проверить аву", action="elite")],
+        lambda bot: [_button("Вступить в элиту", url=f"https://t.me/{bot}?start=elite")],
+        at=economy.ELITE_POST_AT,
+        until=economy.ELITE_END,
+    ),
+    Post(
+        "elite_last",
+        "announce/elite.jpg",
+        elite_last_text,
+        lambda bot: [_button("Открыть ивент", action="elite")],
+        lambda bot: [_button("Вступить в элиту", url=f"https://t.me/{bot}?start=elite")],
+        at="2026-11-06T09:00:00+00:00",  # 06.11 12:00 MSK
+        until=economy.ELITE_END,
     ),
     # «Стимпанк · Ранний доступ» on sale (09.11 12:00 MSK): players, the chat and the channel
     Post(

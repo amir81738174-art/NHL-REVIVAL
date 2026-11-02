@@ -33,6 +33,13 @@ def name(user: User | None) -> str:
     return escape(user.display_name if user else "Игрок")
 
 
+def heart() -> str:
+    """The 🩷 of «Элита FACEOFF» (premium emoji «heart» of data/ui_emoji.json when it is set)."""
+    from hockey_bot.game.realsources import tg_emoji
+
+    return tg_emoji("heart", "🩷")
+
+
 def icon(name: str, fallback: str) -> str:
     """Premium emoji (falls back to a normal one) in front of a screen title."""
     from hockey_bot.game.realsources import tg_emoji
@@ -584,6 +591,8 @@ def _final_block(match: Match, me: Side) -> list[str]:
     trick_line = trick_match_line(info.get("trick") or {})
     if trick_line:
         lines.append(trick_line)
+    if info.get("elite"):
+        lines.append(f"Элита FACEOFF: +{info['elite']} {heart()}")
     trophy = info.get("trophy")
     if trophy:
         lines.append(

@@ -10,7 +10,7 @@ const PINK_STYLES={
   pink3:{name:'Pink Elite · Members Club',deep:'#08040a',a:'#ff2e93',b:'#ffb3d9',ink:'#08040a',title:'Только для своих.',hint:'Чёрное с неоновым розовым: MEMBERS ONLY, клубный пропуск со штрихкодом и номером участника, искры.'},
 };
 for(const [key,s] of Object.entries(PINK_STYLES)){
-  collections[key]={name:s.name,fileTag:'PinkElite',label:'PINK ELITE',issue:'COMMUNITY',eyebrow:s.name.toUpperCase(),title:s.title,
+  collections[key]={name:s.name,fileTag:'PinkElite',label:'FACEOFF ELITE',issue:'COMMUNITY',eyebrow:s.name.toUpperCase(),title:s.title,
     hint:s.hint+' Карта элиты комьюнити — тем, кто поставил розовую аву. Поле «Участник» — ник на плашке.',surfaceA:s.deep,surfaceB:s.deep,ink:'#ffffff',muted:'#f2c6dc',band:s.deep,plate:'#000',stats:s.deep,statInk:'#ffffff',dark:true,accentA:s.a,accentB:s.b,numInk:'#ffffff10'};
 }
 const pinkS=()=>PINK_STYLES[state.collection]||PINK_STYLES.pink1;
@@ -56,7 +56,7 @@ function drawPinkMotif(ctx){
 function drawPinkHeader(ctx){
   const s=pinkS();ctx.fillStyle=state.collection==='pink2'?'#ffffff':'#000000';ctx.fillRect(0,0,900,95);
   const ink=state.collection==='pink2'?s.deep:'#ffffff';pkHeart(ctx,66,52,1.5,s.a);
-  drawText(ctx,'PINK ELITE',108,64,32,ink,420);
+  drawText(ctx,'FACEOFF ELITE',108,64,32,ink,420);
   roundRect(ctx,680,27,180,42,21,s.a);drawText(ctx,'COMMUNITY',770,57,18,'#ffffff',160,'Termina','center');
   const g=ctx.createLinearGradient(0,0,900,0);g.addColorStop(0,s.a);g.addColorStop(1,s.b);ctx.fillStyle=g;ctx.fillRect(0,91,900,4);
 }

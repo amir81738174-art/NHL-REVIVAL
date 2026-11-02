@@ -933,6 +933,32 @@ class HuntTokens(Base):
     reached_at: Mapped[datetime] = _now()  # when the current number was reached (ties)
 
 
+class EliteMember(Base):
+    """«Элита FACEOFF»: a player who joined with a pink avatar (one row per player).
+
+    `hearts` is the balance of the shop, `earned` every 🩷 ever got (the top, ties by
+    `reached_at`). `pink` is the result of the last avatar check at `checked_at`: the shared count
+    and every claim use it. `daily_on` is the Moscow day of the last «Отметиться».
+    """
+
+    __tablename__ = "elite_members"
+    __table_args__ = (
+        CheckConstraint("hearts >= 0", name="elite_hearts_non_negative"),
+        Index("ix_elite_members_rank", "earned", "reached_at"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    hearts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    earned: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    pink: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    joined_at: Mapped[datetime] = _now()
+    checked_at: Mapped[datetime] = _now()
+    reached_at: Mapped[datetime] = _now()
+    daily_on: Mapped[date | None] = mapped_column(Date)
+
+
 class MakeEntry(Base):
     """FACEOFF MAKE: a player's work in a design contest (up to MAKE_MAX_WORKS per player).
 

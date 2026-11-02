@@ -258,6 +258,15 @@ async def give_starter(session: AsyncSession, admin_tg_id: int, ref: str) -> tup
     return user, await starter.grant(session, user)
 
 
+async def elite_ok(session: AsyncSession, admin_tg_id: int, ref: str, now) -> tuple[User, object]:
+    """«Элита FACEOFF»: confirm a pink avatar the bot cannot see (hidden by privacy)."""
+    from hockey_bot.game import elite
+
+    user = await find_user(session, ref)
+    await audit(session, admin_tg_id, "elite_ok", user.id, {})
+    return user, await elite.confirm(session, user, now)
+
+
 async def give_hw_bundle(
     session: AsyncSession, admin_tg_id: int, ref: str
 ) -> tuple[User, list[str]]:
