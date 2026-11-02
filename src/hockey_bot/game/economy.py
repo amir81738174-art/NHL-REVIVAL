@@ -79,9 +79,16 @@ PICKS: dict[str, tuple[str, int, str, int | None]] = {
     "totw3": ("Team of the Week · Week 03 на выбор", 1, "totw", None),
     "totw4": ("Team of the Week · Week 04 на выбор", 1, "totw", None),
     "totw5": ("Team of the Week · Week 05 на выбор", 1, "totw", None),
+    "totm10": ("Team of the Month · Октябрь на выбор", 1, "totm", None),
 }
 # choices limited to the cards whose template id ends with this (one TOTW week of the collection)
-PICK_ID_SUFFIX = {"totw2": "_W02", "totw3": "_W03", "totw4": "_W04", "totw5": "_W05"}
+PICK_ID_SUFFIX = {
+    "totw2": "_W02",
+    "totw3": "_W03",
+    "totw4": "_W04",
+    "totw5": "_W05",
+    "totm10": "_OCT",
+}
 # Cards taken out of choices and rewards (kept in the catalog for players who already have them):
 # McDavid was TOTW in Week 01, Week 03 has Reinhart instead.
 RETIRED_TEMPLATES = frozenset({"totw:NHL_EDMONTON_MCDAVID_W03"})
@@ -94,6 +101,24 @@ TOTW_PROMO = {
     "limit": 2,
     "sale": ("2026-11-01T21:00:00+00:00", "2026-11-08T21:00:00+00:00"),  # 02.11 – 08.11 MSK
 }
+# Team of the Month (collection «totm», OVR 81-83): the best of a month in each league, drawn in
+# «Team of the Month · Platinum». Sold the whole next month, one card per player; also the top-3
+# of the month by ranked wins, the monthly SBC «Команда месяца» and a small chance in Elite packs.
+TOTM_PROMO = {
+    "kind": "totm10",
+    "week": "Октябрь",  # the label of the button and the screen line (a month here)
+    "week_ru": "октября",
+    "price": 15_000,
+    "limit": 1,
+    "sale": ("2026-11-01T21:00:00+00:00", "2026-11-30T21:00:00+00:00"),  # 02.11 – 30.11 MSK
+}
+
+
+def promos() -> tuple[dict, ...]:
+    """The shop promos for coins: one card of a TOTW week / the TOTM month to choose."""
+    return (TOTW_PROMO, TOTM_PROMO)
+
+
 # coin shop: type -> price
 # Prices of 12.10 (real players play ~3-10 matches a day, not 33): a choice up to 75 is ~4 days of
 # 10 matches, a TOTW promo card ~5 days. See docs/ECONOMY.md «Prices of 12.10».
@@ -131,6 +156,9 @@ TROPHY_LADDER: tuple[tuple[str, str, str, object], ...] = (
 # Team of the Week: the top players by ranked wins of the past week (Mon 00:00 MSK) get a card.
 TOTW_TOP_PLAYERS = 3
 TOTW_MIN_WINS = 10
+# Team of the Month: the top of a calendar month (MSK) by ranked wins against people.
+TOTM_TOP_PLAYERS = 3
+TOTM_MIN_WINS = 30
 
 # Prediction Pass: free predictions on real NHL/KHL games (winner incl. OT/shootout).
 PREDICTION_CORRECT = 2
@@ -1000,6 +1028,15 @@ SBC: tuple[dict, ...] = (
         "rewards": (("card", "live"),),
     },
     {
+        "code": "totm",
+        "title": "Команда месяца",
+        "repeat": "monthly",
+        "count": 6,
+        "positions": ("LW", "C", "RW", "LD", "RD", "G"),
+        "min_avg": 74,
+        "rewards": (("card", "totm"),),
+    },
+    {
         "code": "vets",
         "title": "Ветераны",
         "repeat": "weekly",
@@ -1154,6 +1191,7 @@ PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collecti
     "rare": ("редкая", "default", 70, 72),
     "elite": ("элитная", "default", 73, 75),
     "totw": ("Team of the Week", "totw", 0, 99),
+    "totm": ("Team of the Month", "totm", 0, 99),
     "tots": ("Team of the Season", "tots", 0, 99),
     "live": ("LIVE", "live", 0, 99),
 }
@@ -1163,7 +1201,8 @@ COIN_PACKS: dict[str, dict] = {  # odds per card, in percent; they add up to 100
     "rare": {"title": "Редкий пак", "price": 1200, "cards": 3,
              "odds": {"common": 35, "rare": 50, "elite": 10, "live": 3, "totw": 1.8, "tots": 0.2}},
     "elite": {"title": "Элитный пак", "price": 3000, "cards": 3,
-              "odds": {"common": 0, "rare": 58, "elite": 30, "live": 6, "totw": 5, "tots": 1}},
+              "odds": {"common": 0, "rare": 58, "elite": 30, "live": 6, "totw": 4.5, "totm": 0.5,
+                       "tots": 1}},
 }  # fmt: skip
 PACK_PITY_TIER = "elite"
 PACK_PITY_EVERY = 10  # the 10th pack in a row without an elite (or better) card has one for sure

@@ -9,7 +9,7 @@
    a film strip of the seven days, a boxscore sheet, neon rink lines. */
 const TM_STYLES={
   totm1:{name:'Team of the Month · Calendar',kind:'month',a:'#7fb4ff',b:'#e6eefc',ink:'#06122b',deep:'#06122b',mid:'#123064',tag:'TEAM OF THE MONTH',title:'Календарь месяца.',hint:'Тёмно-синий, сетка календаря месяца за игроком, игровые дни подсвечены.'},
-  totm2:{name:'Team of the Month · Platinum',kind:'month',a:'#e8edf3',b:'#9aa6b4',ink:'#15181d',deep:'#15181d',mid:'#3b4250',tag:'PLATINUM',title:'Платина.',hint:'Шлифованная платина, месяц выгравирован крупно, тонкие радиальные линии.'},
+  totm2:{name:'Team of the Month · Platinum',kind:'month',a:'#e8edf3',b:'#9aa6b4',ink:'#15181d',deep:'#15181d',mid:'#3b4250',tag:'TOTM',title:'Платина.',hint:'Шлифованная платина, месяц выгравирован крупно, тонкие радиальные линии.'},
   totm3:{name:'Team of the Month · Trophy Night',kind:'month',a:'#f5c451',b:'#fff1c2',ink:'#0b0904',deep:'#0b0904',mid:'#2a2110',tag:'MONTHLY AWARD',title:'Ночь наград.',hint:'Чёрное с золотом, лучи прожекторов и силуэт кубка за игроком.'},
   totm4:{name:'Team of the Month · Four Weeks',kind:'month',a:'#9b7bff',b:'#5ce1ff',ink:'#0c0820',deep:'#0c0820',mid:'#241a52',tag:'4 WEEKS · 1 TEAM',title:'Четыре недели.',hint:'Месяц из четырёх панелей W1–W4, фиолетовый и бирюзовый.'},
   totm5:{name:'Team of the Month · Moon Phases',kind:'month',a:'#f1e9d2',b:'#8fb8ff',ink:'#070b1c',deep:'#070b1c',mid:'#18224a',tag:'FULL MONTH',title:'Фазы луны.',hint:'Ночное небо, дуга из фаз луны за месяц, жемчужные акценты.'},

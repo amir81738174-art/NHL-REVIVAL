@@ -25,7 +25,7 @@ from hockey_bot.game.cards import OwnedCard, add_card
 from hockey_bot.game.errors import AlreadyDone, GameError
 from hockey_bot.game.ledger import change_coins, grant_once, lock_user
 
-TIER_ORDER = ("common", "rare", "elite", "live", "totw", "tots")  # from the weakest
+TIER_ORDER = ("common", "rare", "elite", "live", "totw", "totm", "tots")  # from the weakest
 _SYSTEM = random.SystemRandom()
 
 

@@ -470,6 +470,74 @@ def totw5_nhl_text() -> str:
     )
 
 
+def _totm_tail() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        "\n\n"
+        + icon("shop", "🛒")
+        + "Любую карту месяца (OVR 81–83) можно взять за 15 000 монет — одну, до 30.11. "
+        + "Ещё карты месяца дают сборка «Команда месяца», Элитный пак и топ-3 месяца "
+        + "по победам — @nhlplay_bot"
+    )
+
+
+def totm10_khl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда месяца КХЛ · Октябрь</b> — новая коллекция Team of the Month\n\n"
+        + _totw_lines(
+            [
+                (
+                    "G",
+                    "Андрей Шутов (Барыс) · 82",
+                    "лучший вратарь октября: 5 побед в 7 матчах, 94,57% отражённых бросков",
+                ),
+                (
+                    "D",
+                    "Янни Калдис (Северсталь) · 82",
+                    "лучший защитник октября: 10 (2+8) очков в 13 матчах, «+11»",
+                ),
+                (
+                    "RW",
+                    "Нэйтан Тодд (Металлург) · 82",
+                    "лучший нападающий октября: 12 (5+7) очков в 12 матчах",
+                ),
+                (
+                    "C",
+                    "Максим Загребин (Салават Юлаев) · 81",
+                    "лучший новичок октября: 7 (3+4) очков в 11 матчах",
+                ),
+                ("LW", "Джастин Бэйли (Барыс) · 81", "лидер гонки бомбардиров лиги"),
+                ("D", "Григорий Дронов (Трактор) · 81", "один из самых результативных защитников"),
+            ]
+        )
+        + _totm_tail()
+    )
+
+
+def totm10_nhl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда месяца НХЛ · Октябрь</b> — новая коллекция Team of the Month\n\n"
+        + _totw_lines(
+            [
+                ("C", "Коннор Макдэвид (Эдмонтон) · 83", "35 (8+27) очков в 13 матчах, «+17»"),
+                ("LW", "Кирилл Капризов (Миннесота) · 82", "24 (14+10) очка, 14 голов за месяц"),
+                ("RW", "Давид Пастрняк (Бостон) · 81", "19 (8+11) очков"),
+                ("D", "Куинн Хьюз (Миннесота) · 82", "20 (4+16) очков"),
+                ("D", "Эван Бушар (Эдмонтон) · 81", "18 (4+14) очков, «+18»"),
+                ("G", "Пётр Кочетков (Каролина) · 81", "9 побед в 9 матчах"),
+            ]
+        )
+        + _totm_tail()
+    )
+
+
 def _event_picture() -> bytes:
     from hockey_bot.bot import rendering, texts
     from hockey_bot.game import bashkortostan, economy
@@ -890,6 +958,39 @@ POSTS: tuple[Post, ...] = (
         totw5_nhl_text,
         lambda bot: [_button("Взять карту недели", action="packs")],
         after=("totw5_khl_dm", 60),
+    ),
+    # Team of the Month · October (the new collection, Platinum): the channel, then every player
+    Post(
+        "totm10_khl",
+        "announce/totm_oct_khl.jpg",
+        totm10_khl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totm10_nhl",
+        "announce/totm_oct_nhl.jpg",
+        totm10_nhl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        after=("totm10_khl", 60),
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totm10_khl_dm",
+        "announce/totm_oct_khl.jpg",
+        totm10_khl_text,
+        lambda bot: [_button("Взять карту месяца", action="packs")],
+    ),
+    Post(
+        "totm10_nhl_dm",
+        "announce/totm_oct_nhl.jpg",
+        totm10_nhl_text,
+        lambda bot: [_button("Взять карту месяца", action="packs")],
+        after=("totm10_khl_dm", 60),
     ),
     # FACEOFF MAKE: the new section and its first contest, to every player (the channel has
     # its own post)

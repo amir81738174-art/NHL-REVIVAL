@@ -1,10 +1,12 @@
-"""Team of the Week cards from Week 05 on: add them to data/catalog.json and draw them.
+"""Team of the Week (from Week 05) and Team of the Month cards: add them to the catalog, draw them.
 
     python scripts/build_totw_cards.py [--catalog-only]
 
 Weeks 01–04 keep their old images (the dark gold Studio template). From Week 05 the cards are
 drawn with the Card Studio look «Team of the Week · Holo» (tw2, card-studio/dist/tm.js), the
-week in the header pill. Stats are shaped by position from the OVR, like the earlier weeks.
+week in the header pill. Team of the Month (collection `totm`, OVR 81–83) uses «Team of the
+Month · Platinum» (totm2) with the month in the pill; its id suffix is the month (_OCT).
+Stats are shaped by position from the OVR, like the earlier weeks.
 NHL photos are NHL headshots in data/special_photos/<KEY>.png; a player without one gets the
 Studio placeholder (initials, NO PHOTO). A jersey number we could not confirm stays empty.
 """
@@ -31,14 +33,15 @@ SHAPE = {
     "D": (-1, -4, 1, -2, 5, 4),
     "G": (2, 1, 0, 1, -1, 2),
 }
-# suffix -> (Studio look, header text, players)
+# suffix -> (collection, Studio look, header text, players)
 # player: league, club (as on the Default cards), first, last, number, position, OVR, photo key
-WEEKS = {
+SETS = {
     # 26.10–01.11. NHL: boxscores of all 47 games, nobody from an earlier week. KHL: the league's
     # players of week 8 (Motorygin, Machulin, Vinogradov; the rookie Zagrebin was TOTW in Week 03),
     # Sovsport's team of the week (Massie, Mamin; McLeod was TOTW in Week 03) and Fiore (1+2 in
     # Lokomotiv 6:2 Sochi, 29.10).
     "_W05": (
+        "totw",
         "tw2",
         "WEEK 05",
         (
@@ -56,17 +59,39 @@ WEEKS = {
             ("KHL", "DINAMO MOSCOW", "MAXIM", "MOTORYGIN", None, "G", 78, None),
         ),
     ),
+    # October 2026. NHL: boxscores of all 218 games of the month (points, wins). KHL: the league's
+    # players of October (Shutov, Kaldis, Todd, the rookie Zagrebin), the scoring leader Bailey and
+    # Dronov, one of the top scoring defencemen.
+    "_OCT": (
+        "totm",
+        "totm2",
+        "OCTOBER",
+        (
+            ("NHL", "MINNESOTA", "KIRILL", "KAPRIZOV", 97, "LW", 82, "KAPRIZOV"),
+            ("NHL", "EDMONTON", "CONNOR", "MCDAVID", 97, "C", 83, "MCDAVID"),
+            ("NHL", "BOSTON", "DAVID", "PASTRNAK", 88, "RW", 81, "PASTRNAK"),
+            ("NHL", "MINNESOTA", "QUINN", "HUGHES", 43, "D", 82, "HUGHES"),
+            ("NHL", "EDMONTON", "EVAN", "BOUCHARD", 2, "D", 81, "BOUCHARD"),
+            ("NHL", "CAROLINA", "PYOTR", "KOCHETKOV", 52, "G", 81, "KOCHETKOV"),
+            ("KHL", "BARYS", "JUSTIN", "BAILEY", 8, "LW", 81, None),
+            ("KHL", "SALAVAT YULAEV", "MAXIM", "ZAGREBIN", None, "C", 81, None),
+            ("KHL", "METALLURG", "NATHAN", "TODD", 27, "RW", 82, None),
+            ("KHL", "SEVERSTAL", "YANNI", "KALDIS", 8, "D", 82, None),
+            ("KHL", "TRAKTOR", "GRIGORIY", "DRONOV", 2, "D", 81, None),
+            ("KHL", "BARYS", "ANDREI", "SHUTOV", None, "G", 82, None),
+        ),
+    ),
 }
 
 
 def entries(catalog: dict) -> list[tuple[dict, str, str]]:
     club_ru = {c["club"]: c["club_ru"] for c in catalog["cards"] if c["collection"] == "default"}
     out = []
-    for suffix, (look, issue, players) in WEEKS.items():
+    for suffix, (collection, look, issue, players) in SETS.items():
         for league, club, first, last, number, position, ovr, photo in players:
             card = {
-                "id": f"totw:{league}_{club.replace(' ', '_')}_{last}{suffix}",
-                "collection": "totw",
+                "id": f"{collection}:{league}_{club.replace(' ', '_')}_{last}{suffix}",
+                "collection": collection,
                 "league": league,
                 "club": club,
                 "club_ru": club_ru[club],
@@ -92,7 +117,7 @@ def main() -> None:
     ours = {card["id"] for card, _, _ in new}
     catalog["cards"] = [c for c in catalog["cards"] if c["id"] not in ours] + [c for c, _, _ in new]
     path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", "utf-8")
-    print(f"catalog: {len(new)} Team of the Week cards")
+    print(f"catalog: {len(new)} Team of the Week / Month cards")
     if "--catalog-only" in sys.argv:
         return
     jobs = [

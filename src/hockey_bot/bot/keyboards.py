@@ -1283,6 +1283,16 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
                 "primary",
             )
         )
+    if getattr(view, "totm_left", None):
+        totm = economy.TOTM_PROMO
+        kb.row(
+            _btn(
+                f"Team of the Month · {totm['week']} · {_sale_price(totm['price'])} монет",
+                PackCb(action="buy", key=secrets.token_hex(6), kind=totm["kind"]),
+                "trophy",
+                "primary",
+            )
+        )
     live_daily = getattr(view, "live_daily", None)
     if live_daily and not live_daily[2]:
         t, price, _ = live_daily

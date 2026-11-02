@@ -19,6 +19,7 @@ COLLECTION_NAMES = {
     "default": "Default",
     "first_line": "First Line",
     "totw": "Team of the Week",
+    "totm": "Team of the Month",
     "prediction_pass": "Prediction Pass",
     "first_ice": "Первый лёд",
     "nhl_make": "FACEOFF Make",

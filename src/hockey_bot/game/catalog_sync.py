@@ -104,7 +104,7 @@ async def seed_reference_data(session: AsyncSession, now: datetime | None = None
             }
             for kind, price in (
                 *economy.SHOP_PRICES.items(),
-                (economy.TOTW_PROMO["kind"], economy.TOTW_PROMO["price"]),
+                *((p["kind"], p["price"]) for p in economy.promos()),
             )
         ),
         {

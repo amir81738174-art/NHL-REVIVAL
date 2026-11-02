@@ -16290,14 +16290,14 @@
       "last_name": "NECAS",
       "number": 88,
       "position": "RW",
-      "base_ovr": 82,
+      "base_ovr": 83,
       "stats": {
-        "SKT": 84,
-        "SHT": 85,
-        "PAS": 83,
-        "HND": 84,
-        "DEF": 79,
-        "PHY": 81
+        "SKT": 85,
+        "SHT": 86,
+        "PAS": 84,
+        "HND": 85,
+        "DEF": 80,
+        "PHY": 82
       },
       "has_photo": true,
       "photo_key": "NECAS",
@@ -16306,7 +16306,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 82
+      "rendered_ovr": 83
     },
     {
       "id": "halloween_king:NHL_LOS_ANGELES_11_KOPITAR",
@@ -16947,6 +16947,330 @@
         "HND": 79,
         "DEF": 77,
         "PHY": 80
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:NHL_MINNESOTA_KAPRIZOV_OCT",
+      "collection": "totm",
+      "league": "NHL",
+      "club": "MINNESOTA",
+      "club_ru": "Миннесота Уайлд",
+      "first_name": "KIRILL",
+      "last_name": "KAPRIZOV",
+      "number": 97,
+      "position": "LW",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 85,
+        "SHT": 85,
+        "PAS": 83,
+        "HND": 84,
+        "DEF": 76,
+        "PHY": 79
+      },
+      "has_photo": true,
+      "photo_key": "KAPRIZOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:NHL_EDMONTON_MCDAVID_OCT",
+      "collection": "totm",
+      "league": "NHL",
+      "club": "EDMONTON",
+      "club_ru": "Эдмонтон Ойлерз",
+      "first_name": "CONNOR",
+      "last_name": "MCDAVID",
+      "number": 97,
+      "position": "C",
+      "base_ovr": 83,
+      "stats": {
+        "SKT": 84,
+        "SHT": 84,
+        "PAS": 87,
+        "HND": 86,
+        "DEF": 80,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "MCDAVID",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:NHL_BOSTON_PASTRNAK_OCT",
+      "collection": "totm",
+      "league": "NHL",
+      "club": "BOSTON",
+      "club_ru": "Бостон Брюинз",
+      "first_name": "DAVID",
+      "last_name": "PASTRNAK",
+      "number": 88,
+      "position": "RW",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 84,
+        "SHT": 84,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 75,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "PASTRNAK",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:NHL_MINNESOTA_HUGHES_OCT",
+      "collection": "totm",
+      "league": "NHL",
+      "club": "MINNESOTA",
+      "club_ru": "Миннесота Уайлд",
+      "first_name": "QUINN",
+      "last_name": "HUGHES",
+      "number": 43,
+      "position": "D",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 81,
+        "SHT": 78,
+        "PAS": 83,
+        "HND": 80,
+        "DEF": 87,
+        "PHY": 86
+      },
+      "has_photo": true,
+      "photo_key": "HUGHES",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:NHL_EDMONTON_BOUCHARD_OCT",
+      "collection": "totm",
+      "league": "NHL",
+      "club": "EDMONTON",
+      "club_ru": "Эдмонтон Ойлерз",
+      "first_name": "EVAN",
+      "last_name": "BOUCHARD",
+      "number": 2,
+      "position": "D",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 80,
+        "SHT": 77,
+        "PAS": 82,
+        "HND": 79,
+        "DEF": 86,
+        "PHY": 85
+      },
+      "has_photo": true,
+      "photo_key": "BOUCHARD",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:NHL_CAROLINA_KOCHETKOV_OCT",
+      "collection": "totm",
+      "league": "NHL",
+      "club": "CAROLINA",
+      "club_ru": "Каролина Харрикейнз",
+      "first_name": "PYOTR",
+      "last_name": "KOCHETKOV",
+      "number": 52,
+      "position": "G",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 83,
+        "SHT": 82,
+        "PAS": 81,
+        "HND": 82,
+        "DEF": 80,
+        "PHY": 83
+      },
+      "has_photo": true,
+      "photo_key": "KOCHETKOV",
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:KHL_BARYS_BAILEY_OCT",
+      "collection": "totm",
+      "league": "KHL",
+      "club": "BARYS",
+      "club_ru": "Барыс",
+      "first_name": "JUSTIN",
+      "last_name": "BAILEY",
+      "number": 8,
+      "position": "LW",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 84,
+        "SHT": 84,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 75,
+        "PHY": 78
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:KHL_SALAVAT_YULAEV_ZAGREBIN_OCT",
+      "collection": "totm",
+      "league": "KHL",
+      "club": "SALAVAT YULAEV",
+      "club_ru": "Салават Юлаев",
+      "first_name": "MAXIM",
+      "last_name": "ZAGREBIN",
+      "number": null,
+      "position": "C",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 82,
+        "SHT": 82,
+        "PAS": 85,
+        "HND": 84,
+        "DEF": 78,
+        "PHY": 79
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:KHL_METALLURG_TODD_OCT",
+      "collection": "totm",
+      "league": "KHL",
+      "club": "METALLURG",
+      "club_ru": "Металлург Мг",
+      "first_name": "NATHAN",
+      "last_name": "TODD",
+      "number": 27,
+      "position": "RW",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 85,
+        "SHT": 85,
+        "PAS": 83,
+        "HND": 84,
+        "DEF": 76,
+        "PHY": 79
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:KHL_SEVERSTAL_KALDIS_OCT",
+      "collection": "totm",
+      "league": "KHL",
+      "club": "SEVERSTAL",
+      "club_ru": "Северсталь",
+      "first_name": "YANNI",
+      "last_name": "KALDIS",
+      "number": 8,
+      "position": "D",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 81,
+        "SHT": 78,
+        "PAS": 83,
+        "HND": 80,
+        "DEF": 87,
+        "PHY": 86
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:KHL_TRAKTOR_DRONOV_OCT",
+      "collection": "totm",
+      "league": "KHL",
+      "club": "TRAKTOR",
+      "club_ru": "Трактор",
+      "first_name": "GRIGORIY",
+      "last_name": "DRONOV",
+      "number": 2,
+      "position": "D",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 80,
+        "SHT": 77,
+        "PAS": 82,
+        "HND": 79,
+        "DEF": 86,
+        "PHY": 85
+      },
+      "has_photo": false,
+      "photo_key": null,
+      "accent": "#0b0b0c",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "totm:KHL_BARYS_SHUTOV_OCT",
+      "collection": "totm",
+      "league": "KHL",
+      "club": "BARYS",
+      "club_ru": "Барыс",
+      "first_name": "ANDREI",
+      "last_name": "SHUTOV",
+      "number": null,
+      "position": "G",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 84,
+        "SHT": 83,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 81,
+        "PHY": 84
       },
       "has_photo": false,
       "photo_key": null,
