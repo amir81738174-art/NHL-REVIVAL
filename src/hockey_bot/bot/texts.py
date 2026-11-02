@@ -1487,7 +1487,7 @@ def shop_text(view, waiting: int, now) -> str:
         lines += [
             "",
             icon("trophy", "🏆") + f"<b>Team of the Month · {totm['week']}</b> за монеты",
-            f"Любая карта {totm['week_ru']} на выбор (OVR 81–83): {totm['price']} "
+            f"Любая карта {totm['week_ru']} на выбор (OVR 84–86): {totm['price']} "
             f"{coins_word(totm['price'])}, одна на игрока"
             + (" · вы уже купили" if not view.totm_left else "")
             + f" · до {ends:%d.%m}",

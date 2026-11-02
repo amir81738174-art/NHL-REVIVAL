@@ -101,9 +101,10 @@ TOTW_PROMO = {
     "limit": 2,
     "sale": ("2026-11-01T21:00:00+00:00", "2026-11-08T21:00:00+00:00"),  # 02.11 – 08.11 MSK
 }
-# Team of the Month (collection «totm», OVR 81-83): the best of a month in each league, drawn in
-# «Team of the Month · Platinum». Sold the whole next month, one card per player; also the top-3
-# of the month by ranked wins, the monthly SBC «Команда месяца» and a small chance in Elite packs.
+# Team of the Month (collection «totm», OVR 84-86): the strongest cards of the game, the best of a
+# month in each league, drawn in «Team of the Month · Platinum». Sold the whole next month, one
+# card per player; also the top-3 of the month by ranked wins, the monthly SBC «Команда месяца»
+# and a small chance in Elite packs. Keep every new collection below it (tests/test_totm.py).
 TOTM_PROMO = {
     "kind": "totm10",
     "week": "Октябрь",  # the label of the button and the screen line (a month here)
