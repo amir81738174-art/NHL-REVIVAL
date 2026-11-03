@@ -1425,8 +1425,8 @@ STAFF_CARDS: dict[str, tuple[str, int | None]] = {
     "staff:NHL_COLORADO_88_NECAS": ("owner", 719227130),
     "staff:KHL_AVANGARD_22_POTURALSKI": ("head_admin", 6292333381),  # Wiplid
     "staff:KHL_SALAVAT_YULAEV_57_BROSSEAU": ("admin", 8331659591),  # DevBrosso
-    "staff:NHL_MINNESOTA_97_KAPRIZOV": ("tester", 6240614043),  # naice
-    # Legare#29 — admin, Chris Driedger (KHL, 8140598410): his KHL club and photo are not known yet
+    "staff:NHL_TAMPA_BAY_88_VASILEVSKIY": ("tester", 6240614043),  # naice
+    "staff:KHL_TRAKTOR_DRIEDGER": ("admin", 8140598410),  # Legare#29 (his number is not known yet)
 }
 STAFF_GRANT_EVERY_MINUTES = 10
 

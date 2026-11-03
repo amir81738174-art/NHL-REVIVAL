@@ -17499,15 +17499,15 @@
       "rendered_ovr": 79
     },
     {
-      "id": "staff:NHL_MINNESOTA_97_KAPRIZOV",
+      "id": "staff:NHL_TAMPA_BAY_88_VASILEVSKIY",
       "collection": "staff",
       "league": "NHL",
-      "club": "MINNESOTA",
-      "club_ru": "Миннесота Уайлд",
-      "first_name": "KIRILL",
-      "last_name": "KAPRIZOV",
-      "number": 97,
-      "position": "LW",
+      "club": "TAMPA BAY",
+      "club_ru": "Тампа-Бэй Лайтнинг",
+      "first_name": "ANDREI",
+      "last_name": "VASILEVSKIY",
+      "number": 88,
+      "position": "G",
       "base_ovr": 78,
       "stats": {
         "SKT": 76,
@@ -17518,13 +17518,41 @@
         "PHY": 75
       },
       "has_photo": true,
-      "photo_key": "KAPRIZOV",
-      "accent": "#154734",
+      "photo_key": "VASILEVSKIY",
+      "accent": "#002868",
       "images": {
         "archive": "season_cards",
         "files": []
       },
       "rendered_ovr": 78
+    },
+    {
+      "id": "staff:KHL_TRAKTOR_DRIEDGER",
+      "collection": "staff",
+      "league": "KHL",
+      "club": "TRAKTOR",
+      "club_ru": "Трактор",
+      "first_name": "CHRIS",
+      "last_name": "DRIEDGER",
+      "number": null,
+      "position": "G",
+      "base_ovr": 79,
+      "stats": {
+        "SKT": 78,
+        "SHT": 75,
+        "PAS": 78,
+        "HND": 79,
+        "DEF": 84,
+        "PHY": 82
+      },
+      "has_photo": true,
+      "photo_key": "DRIEDGER",
+      "accent": "#C8102E",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      },
+      "rendered_ovr": 79
     }
   ]
 }
