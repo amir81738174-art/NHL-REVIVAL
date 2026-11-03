@@ -1256,9 +1256,9 @@ HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
 # the shop and every claim re-check the avatar. Shared goals by the number of the elite give
 # every elite player a reward; the top by earned 🩷 gets the cards of the top.
 ELITE_TITLE = "Элита FACEOFF"
-ELITE_START = "2026-11-03T08:11:00+00:00"  # 03.11 11:11 MSK
-ELITE_END = "2026-11-06T08:11:00+00:00"  # 06.11 11:11 MSK (72 hours)
-ELITE_LAST_POST_AT = "2026-11-06T06:11:00+00:00"  # 06.11 09:11 MSK: the last 2 hours
+ELITE_START = "2026-11-03T07:00:00+00:00"  # 03.11 10:00 MSK (started at once)
+ELITE_END = "2026-11-06T07:00:00+00:00"  # 06.11 10:00 MSK (72 hours)
+ELITE_LAST_POST_AT = "2026-11-06T05:00:00+00:00"  # 06.11 08:00 MSK: the last 2 hours
 ELITE_SHOP_GRACE_HOURS = 24  # the shop and the goals stay open a day after the end
 ELITE_POST_AT = ELITE_START
 ELITE_PINK_SHARE = 0.12  # pink pixels of an avatar: the community one ≈20 %, plain photos ≤ 9 %
