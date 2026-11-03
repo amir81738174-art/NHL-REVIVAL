@@ -88,7 +88,7 @@ class TelegramNotifier:
         try:
             async with self.session_factory() as session:
                 match = await session.get(Match, match_id)
-                if match is None or match.stage != 0:
+                if match is None or match.stage != 1:  # a match is created at stage 1
                     return
                 sends = []
                 for side in Side:
