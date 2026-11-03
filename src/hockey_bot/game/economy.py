@@ -1427,6 +1427,7 @@ STAFF_CARDS: dict[str, tuple[str, int | None]] = {
     "staff:KHL_SALAVAT_YULAEV_57_BROSSEAU": ("admin", 8331659591),  # DevBrosso
     "staff:NHL_TAMPA_BAY_88_VASILEVSKIY": ("tester", 6240614043),  # naice
     "staff:KHL_TRAKTOR_DRIEDGER": ("admin", 8140598410),  # Legare#29 (his number is not known yet)
+    "staff:KHL_SALAVAT_YULAEV_HOSANG": ("tester", 8781220400),  # Yukito (number not known yet)
 }
 STAFF_GRANT_EVERY_MINUTES = 10
 

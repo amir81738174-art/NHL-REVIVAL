@@ -440,3 +440,41 @@ async def finish(session: AsyncSession, now: datetime) -> list[Place] | None:
             session, p.user_id, "elite_top", place=p.place, hearts=p.hearts, prize=title
         )
     return winners
+
+
+@dataclass(frozen=True, slots=True)
+class Stats:
+    joined: int  # ever joined the elite
+    pink: int  # the last check is pink (the shared count)
+    earned: int  # 🩷 earned by everyone
+    spent: int  # 🩷 spent in the shop
+    goals: list[int]  # reached shared goals
+    top: list[Place]
+
+
+async def stats(session: AsyncSession) -> Stats:
+    """The numbers of the event for the admins (/elite_stats)."""
+    people = (
+        select(EliteMember)
+        .join(User, User.id == EliteMember.user_id)
+        .where(User.is_bot.is_(False), User.is_banned.is_(False))
+        .subquery()
+    )
+    row = (
+        await session.execute(
+            select(
+                func.count(),
+                func.count().filter(people.c.pink.is_(True)),
+                func.coalesce(func.sum(people.c.earned), 0),
+                func.coalesce(func.sum(people.c.earned - people.c.hearts), 0),
+            ).select_from(people)
+        )
+    ).one()
+    return Stats(
+        int(row[0]),
+        int(row[1]),
+        int(row[2]),
+        int(row[3]),
+        sorted(await reached_goals(session)),
+        await top(session, 5),
+    )

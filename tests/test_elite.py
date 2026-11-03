@@ -264,3 +264,18 @@ async def test_the_premium_heart_is_made_once(monkeypatch):
     assert await elite_emoji.ensure_heart(FakeBot(), "nhlplay_bot", frozenset({1, 2})) == "555"
     assert made == [2]  # registered: never made twice
     assert elite_emoji.heart_png().startswith(b"\x89PNG")
+
+
+async def test_admin_stats(session_factory, running):
+    sf = session_factory
+    a, b = await new_player(sf, 8161), await new_player(sf, 8162)
+    async with sf() as s, s.begin():
+        await elite.check(s, await s.get(User, a), True, running)
+        await elite.check(s, await s.get(User, b), True, running)
+        await elite.add(s, a, 30, "test:stats", running)
+        await elite.buy(s, await s.get(User, a), "coins", running)
+        await elite.check(s, await s.get(User, b), False, running)
+    async with sf() as s:
+        st = await elite.stats(s)
+    assert (st.joined, st.pink, st.earned, st.spent) == (2, 1, 30, 10)
+    assert [p.user_id for p in st.top] == [a]

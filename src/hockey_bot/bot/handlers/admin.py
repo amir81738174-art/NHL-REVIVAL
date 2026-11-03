@@ -53,6 +53,7 @@ ADMIN_HELP = (
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Набор Хэллоуина»\n"
     "/elite_ok &lt;tg_id|#id&gt; — подтвердить розовую аву «Элиты FACEOFF» (бот её не видит)\n"
+    "/elite_stats — сколько людей в «Элите FACEOFF», сердечки, цели, топ-5\n"
     "/give_pass &lt;tg_id|#id&gt; — выдать FACEOFF Pass+ на текущий сезон\n"
     "/starter &lt;tg_id|#id&gt; — выдать «Стартовый набор» (только первая покупка)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
@@ -411,6 +412,22 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             return f"Набор Хэллоуина игроку #{user.id}: " + escape("; ".join(got) or "уже выдан")
 
         await run(message, do)
+
+    @router.message(Command("elite_stats"))
+    async def cmd_elite_stats(message: Message, sf) -> None:
+        from hockey_bot.game import elite
+
+        async with sf() as s:
+            st = await elite.stats(s)
+        goals = ", ".join(str(n) for n in st.goals) or "пока нет"
+        top = "\n".join(f"{p.place}. {escape(p.name)} — {p.hearts}" for p in st.top) or "—"
+        await message.answer(
+            "<b>Элита FACEOFF</b>\n\n"
+            f"Вступили: <b>{st.joined}</b>\n"
+            f"Сейчас с розовой авой (счётчик): <b>{st.pink}</b>\n"
+            f"Сердечек заработано: {st.earned}, потрачено: {st.spent}\n"
+            f"Взятые цели: {goals}\n\n<b>Топ-5</b>\n{top}"
+        )
 
     @router.message(Command("elite_ok"))
     async def cmd_elite_ok(message: Message, command: CommandObject, sf) -> None:
