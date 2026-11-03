@@ -542,3 +542,57 @@ def visible_events(match: Match) -> list[SimEvent]:
     if match.phase == "playback" and match.playback:
         events += match.playback["events"][: match.playback.get("revealed", 0)]
     return [SimEvent.from_dict(e) for e in events]
+
+
+@dataclass(frozen=True, slots=True)
+class RivalCard:
+    """A card of the opponent's frozen line, as much as its picture needs."""
+
+    template_id: str
+    level: int
+    gear: str
+    ovr: int
+    position: str
+    name: str
+    league: str
+
+
+async def rival_line(session: AsyncSession, match: Match, side: Side):
+    """The line the opponent of `side` took into this match, for the screen before the start:
+    (opponent, [(slot, RivalCard | None)] in lineup order, line strength or None). Everything
+    comes from the frozen match lineup (a bot's cards exist only there); a line frozen before the
+    lineup kept the card template looks the template up by the card id."""
+    from hockey_bot.db.models import UserCard
+    from hockey_bot.sim.ratings import team_ratings
+
+    other = side.other
+    opponent = await session.get(
+        User, match.home_user_id if other is Side.HOME else match.away_user_id
+    )
+    snapshot = match.home_lineup if other is Side.HOME else match.away_lineup
+    by_slot: dict[str, RivalCard] = {}
+    for item in snapshot or []:
+        template, level = str(item.get("template", "")), int(item.get("level", 0))
+        card_id = str(item.get("card_id", ""))
+        if not template and card_id.isdigit():
+            row = await session.get(UserCard, int(card_id))
+            if row is not None:
+                template, level = row.template_id, row.level
+        if not template:
+            continue
+        by_slot[str(item["slot"])] = RivalCard(
+            template,
+            level,
+            str(item.get("gear", "")),
+            int(item["ovr"]),
+            str(item["position"]),
+            str(item["name"]),
+            str(item.get("league", "")),
+        )
+    slots = ("LW", "C", "RW", "LD", "RD", "G")
+    line = [(slot, by_slot.get(slot)) for slot in slots]
+    try:
+        strength = team_ratings(Lineup.from_list(snapshot)).line_strength if snapshot else None
+    except (GameError, ValueError, KeyError):
+        strength = None
+    return opponent, line, strength

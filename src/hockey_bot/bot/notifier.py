@@ -38,7 +38,74 @@ class TelegramNotifier:
         self._board_stage: dict[tuple[int, str], int] = {}  # board re-sent at each pause
 
     async def match_started(self, match_id: int) -> None:
+        await self.show_rivals(match_id)
         await self.match_updated(match_id)
+
+    async def _staff_card(self, chat: int, p: dict) -> None:
+        from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
+
+        from hockey_bot.bot import creator_texts as ct
+        from hockey_bot.bot.callbacks import CardsCb, MenuCb
+        from hockey_bot.bot.keyboards import _btn
+        from hockey_bot.bot.presentation import send_screen
+        from hockey_bot.bot.rendering import card_picture
+
+        text = ct.staff_card_text(p)
+        markup = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [_btn("Открыть коллекцию", CardsCb(page=0), "cards", "primary")],
+                [_btn("Оформление", MenuCb(action="themes"), "predict")],
+            ]
+        )
+        picture = card_picture(str(p.get("template", "")), int(p.get("level", 0)))
+        if picture is not None:
+            cap, mode = rich_caption(text)
+            try:
+                await self._call(
+                    lambda: self.bot.send_photo(
+                        chat,
+                        BufferedInputFile(picture, filename="faceoff-team.jpg"),
+                        caption=cap,
+                        parse_mode=mode,
+                        reply_markup=markup,
+                    )
+                )
+                return
+            except TelegramForbiddenError:
+                return
+            except TelegramBadRequest:
+                log.warning("staff card picture failed", exc_info=True)
+        await send_screen(self.bot, chat, text, markup, visual="cr_notice")
+
+    async def show_rivals(self, match_id: int) -> None:
+        """Before the first board: every person sees the line of his opponent as a picture.
+        A failed picture never holds the match: the board goes out anyway."""
+        from hockey_bot.bot.presentation import send_screen
+        from hockey_bot.game.matches import rival_line
+
+        try:
+            async with self.session_factory() as session:
+                match = await session.get(Match, match_id)
+                if match is None or match.stage != 0:
+                    return
+                sends = []
+                for side in Side:
+                    me = await session.get(
+                        User, match.home_user_id if side is Side.HOME else match.away_user_id
+                    )
+                    if me is None or me.is_bot:
+                        continue
+                    opponent, line, strength = await rival_line(session, match, side)
+                    chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
+                    sends.append((chat_id, texts.rival_text(opponent, strength), line))
+            await asyncio.gather(
+                *(
+                    send_screen(self.bot, chat, text, None, visual="rival", cards=line)
+                    for chat, text, line in sends
+                )
+            )
+        except Exception:
+            log.warning("rival line not shown", exc_info=True)
 
     async def queue_timeout(self, chat_id: int) -> None:
         await self._safe_send(
@@ -255,6 +322,9 @@ class TelegramNotifier:
             from hockey_bot.bot.handlers.contest import win_text
 
             await send_screen(self.bot, chat, win_text(p["place"]), None, visual="list")
+            return
+        if kind == "staff_card":  # the card itself with the welcome under it
+            await self._staff_card(chat, p)
             return
         if kind == "elite_goal":
             from hockey_bot.bot.handlers.elite import goal_notice

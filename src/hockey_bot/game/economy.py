@@ -1422,7 +1422,11 @@ STAFF_ROLES: dict[str, dict] = {
 }
 # template id -> (role, Telegram id of the member; None until known: nobody gets it yet)
 STAFF_CARDS: dict[str, tuple[str, int | None]] = {
-    "staff:NHL_COLORADO_88_NECAS": ("owner", None),
+    "staff:NHL_COLORADO_88_NECAS": ("owner", 719227130),
+    "staff:KHL_AVANGARD_22_POTURALSKI": ("head_admin", 6292333381),  # Wiplid
+    "staff:KHL_SALAVAT_YULAEV_57_BROSSEAU": ("admin", 8331659591),  # DevBrosso
+    "staff:NHL_TAMPA_BAY_88_VASILEVSKIY": ("tester", 6240614043),  # naice
+    "staff:KHL_TRAKTOR_DRIEDGER": ("admin", 8140598410),  # Legare#29 (his number is not known yet)
 }
 STAFF_GRANT_EVERY_MINUTES = 10
 

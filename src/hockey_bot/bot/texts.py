@@ -1811,3 +1811,17 @@ def trick_match_line(tr: dict) -> str | None:
         )
         return " · ".join([text, *map(escape, tr.get("extra") or [])])
     return None
+
+
+def rival_text(opponent: User | None, strength: float | None) -> str:
+    """The caption of the opponent's line shown before a match (bot/notifier.match_started)."""
+    who = name(opponent)
+    rating = f" · рейтинг {opponent.rating}" if opponent is not None and not opponent.is_bot else ""
+    lines = [
+        icon("lineup", "👕") + "<b>Состав соперника</b>",
+        f"Соперник: {who}{rating}",
+        f"Сила звена: <b>{strength:.1f}</b>" if strength else "Состав соперника неполный.",
+        "",
+        "Матч начинается — тактику выбирайте на табло ниже.",
+    ]
+    return "\n".join(lines)

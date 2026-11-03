@@ -56,6 +56,11 @@ async def test_member_gets_his_card_once_at_the_role_level(session_factory, monk
         assert "OWNER" in notice("staff_card", sent[0].payload, None, None, None, {})
         theirs = select(func.count()).where(UserCard.user_id == other)
         assert await s.scalar(theirs.where(UserCard.template_id == OWNER)) == 0
+        from hockey_bot.game import themes
+
+        assert await themes.owned(s, uid) == [staff.STAFF_THEME]  # the team theme, switched on
+        assert (await s.get(User, uid)).theme == staff.STAFF_THEME
+        assert await themes.owned(s, other) == []
 
 
 async def test_unbound_cards_go_to_nobody(session_factory, monkeypatch):
@@ -64,3 +69,35 @@ async def test_unbound_cards_go_to_nobody(session_factory, monkeypatch):
     monkeypatch.setitem(economy.STAFF_CARDS, OWNER, ("owner", None))
     async with sf() as s, s.begin():
         assert await staff.grant_due(s) == 0
+
+
+async def test_the_welcome_shows_the_card_itself():
+    from types import SimpleNamespace
+
+    from hockey_bot.bot import creator_texts
+    from hockey_bot.bot.notifier import TelegramNotifier
+    from hockey_bot.bot.rendering import card_picture
+
+    payload = {
+        "card": "Martin Necas · Staff · OVR 88",
+        "role": "owner",
+        "template": OWNER,
+        "level": 5,
+    }
+    text = creator_texts.staff_card_text(payload)
+    assert "Добро пожаловать в команду FACEOFF" in text and "OWNER" in text
+    assert "Команда FACEOFF" in text
+    assert card_picture(OWNER, 5)[:2] == b"\xff\xd8"  # the shipped JPEG of the level
+    sent = []
+
+    async def send_photo(chat, photo, **kwargs):
+        sent.append((chat, kwargs["reply_markup"]))
+
+    notifier = TelegramNotifier(SimpleNamespace(send_photo=send_photo), None)
+    await notifier._staff_card(42, payload)
+    chat, markup = sent[0]
+    assert chat == 42
+    assert [b.text for row in markup.inline_keyboard for b in row] == [
+        "Открыть коллекцию",
+        "Оформление",
+    ]
