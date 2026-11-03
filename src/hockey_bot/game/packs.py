@@ -59,6 +59,7 @@ COLLECTION_TITLES = {
     "elite_pick": "Элита FACEOFF",
     "elite_gold": "Элита FACEOFF · 40",
     "elite_crown": "Элита FACEOFF · Корона",
+    "album": "Альбом · Эксклюзив",
 }
 PACK_PRODUCTS = {
     "standard": "pack_standard_coins",

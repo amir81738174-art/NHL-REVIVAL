@@ -399,6 +399,7 @@ TRADE_LOCKED_COLLECTIONS = (
     "elite_pick",
     "elite_gold",
     "elite_crown",
+    "album",
     "career",
     "achievements",
 )  # personal rewards: referral pass, contributors
@@ -1513,4 +1514,43 @@ MAKE_CONTESTS: tuple[dict, ...] = (
         "result": "01.12",
         "template": "make/ny27_template.png",
     },
+)
+
+
+# --- «Альбом» (game/album.py): a permanent book of the cards a player owns ------------------
+# Pages: every club of the usual cards (6 cards each, NHL and KHL apart) and every collection in
+# ALBUM_COLLECTIONS. A page is done while the player owns every enabled card of it; its reward
+# is given once (source key album:<page>). Personal collections (achievements, career, staff,
+# creators) and one-card collections stay out.
+ALBUM_COLLECTIONS: tuple[str, ...] = (
+    "totw",
+    "totm",
+    "live",
+    "cap_hit",
+    "transfers",
+    "first_line",
+    "first_ice",
+    "haunted_ice",
+    "steampunk",
+    "steampunk_craft",
+    "prediction_pass",
+    "tots",
+    "valhalla",
+    "valhalla_pass",
+    "pass_plus",
+    "nhl_make",
+)
+ALBUM_CLUB_REWARD: tuple[str, object] = ("coins", 300)  # one club page (6 usual cards)
+ALBUM_LEAGUE_REWARD: tuple[str, object] = ("pack", "pick74")  # every club of a league
+ALBUM_COLLECTION_COINS_PER_CARD = 150  # a collection page: coins by its size, within the bounds
+ALBUM_COLLECTION_COINS = (500, 3000)
+# The exclusive cards of the album (collection «album», untradable; scripts/build_album_cards.py):
+# (code, condition, title, card). Conditions: ("pages", n) pages done, ("league", "NHL"|"KHL") every
+# club of the league, ("all", None) every page. Each card once (source key album:ms:<code>).
+ALBUM_MILESTONES: tuple[tuple[str, tuple[str, object], str, str], ...] = (
+    ("p10", ("pages", 10), "10 страниц", "album:NHL_COLORADO_88_NECAS"),
+    ("p25", ("pages", 25), "25 страниц", "album:NHL_CHICAGO_98_BEDARD"),
+    ("khl", ("league", "KHL"), "все клубы КХЛ", "album:KHL_AVTOMOBILIST_0_BARABANOV"),
+    ("nhl", ("league", "NHL"), "все клубы НХЛ", "album:NHL_COLORADO_29_MACKINNON"),
+    ("all", ("all", None), "весь альбом", "album:NHL_WASHINGTON_8_OVECHKIN"),
 )

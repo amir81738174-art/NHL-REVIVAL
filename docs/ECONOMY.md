@@ -70,6 +70,17 @@ a use (the open problem of coins piling up). Note: the legend raised the top OVR
 82, so the FACEOFF team cards follow it (Owner 82, `scripts/build_staff_cards.py`).
 `scripts/economy_sim.py` still models season 1 rules only.
 
+## «Альбом»
+
+A full club page (6 usual cards) gives 300 coins; every club of a league gives a «Карта на выбор ·
+до 74» more. A full collection page gives 150 coins per card, at least 500 and at most 3000. Each
+reward once per player. Constants: `ALBUM_*` in `game/economy.py`.
+
+Exclusive cards of the album (collection «album», untradable, template «Album · Leather Book» with
+the fire of the exclusives; `scripts/build_album_cards.py`): 10 pages — Nečas 77, 25 pages —
+Bedard 79, every KHL club — Barabanov 80, every NHL club — MacKinnon 81, the whole album —
+Ovechkin 84, the new top card of the game (the FACEOFF team cards follow it: owner 84).
+
 ## Prices of 12.10
 
 Production logs of 09–12.10: 20–35 players a day, ~100–130 matches a day in total; the median

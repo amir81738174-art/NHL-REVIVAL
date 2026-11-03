@@ -16290,14 +16290,14 @@
       "last_name": "NECAS",
       "number": 88,
       "position": "RW",
-      "base_ovr": 83,
+      "base_ovr": 84,
       "stats": {
-        "SKT": 85,
-        "SHT": 86,
-        "PAS": 84,
-        "HND": 85,
-        "DEF": 80,
-        "PHY": 82
+        "SKT": 86,
+        "SHT": 87,
+        "PAS": 85,
+        "HND": 86,
+        "DEF": 81,
+        "PHY": 83
       },
       "has_photo": true,
       "photo_key": "NECAS",
@@ -16306,7 +16306,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 83
+      "rendered_ovr": 84
     },
     {
       "id": "halloween_king:NHL_LOS_ANGELES_11_KOPITAR",
@@ -17452,14 +17452,14 @@
       "last_name": "POTURALSKI",
       "number": 22,
       "position": "C",
-      "base_ovr": 80,
+      "base_ovr": 81,
       "stats": {
-        "SKT": 80,
-        "SHT": 79,
-        "PAS": 82,
-        "HND": 80,
-        "DEF": 81,
-        "PHY": 78
+        "SKT": 81,
+        "SHT": 80,
+        "PAS": 83,
+        "HND": 81,
+        "DEF": 82,
+        "PHY": 79
       },
       "has_photo": true,
       "photo_key": "POTURALSKI",
@@ -17468,7 +17468,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 80
+      "rendered_ovr": 81
     },
     {
       "id": "staff:KHL_SALAVAT_YULAEV_57_BROSSEAU",
@@ -17480,14 +17480,14 @@
       "last_name": "BROSSEAU",
       "number": 57,
       "position": "C",
-      "base_ovr": 79,
+      "base_ovr": 80,
       "stats": {
-        "SKT": 78,
-        "SHT": 75,
-        "PAS": 78,
-        "HND": 79,
-        "DEF": 84,
-        "PHY": 82
+        "SKT": 79,
+        "SHT": 76,
+        "PAS": 79,
+        "HND": 80,
+        "DEF": 85,
+        "PHY": 83
       },
       "has_photo": true,
       "photo_key": "BROSSEAU",
@@ -17496,7 +17496,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 79
+      "rendered_ovr": 80
     },
     {
       "id": "staff:NHL_TAMPA_BAY_88_VASILEVSKIY",
@@ -17508,14 +17508,14 @@
       "last_name": "VASILEVSKIY",
       "number": 88,
       "position": "G",
-      "base_ovr": 78,
+      "base_ovr": 79,
       "stats": {
-        "SKT": 76,
-        "SHT": 80,
-        "PAS": 77,
-        "HND": 83,
-        "DEF": 75,
-        "PHY": 75
+        "SKT": 77,
+        "SHT": 81,
+        "PAS": 78,
+        "HND": 84,
+        "DEF": 76,
+        "PHY": 76
       },
       "has_photo": true,
       "photo_key": "VASILEVSKIY",
@@ -17524,7 +17524,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 78
+      "rendered_ovr": 79
     },
     {
       "id": "staff:KHL_TRAKTOR_DRIEDGER",
@@ -17536,14 +17536,14 @@
       "last_name": "DRIEDGER",
       "number": null,
       "position": "G",
-      "base_ovr": 79,
+      "base_ovr": 80,
       "stats": {
-        "SKT": 78,
-        "SHT": 75,
-        "PAS": 78,
-        "HND": 79,
-        "DEF": 84,
-        "PHY": 82
+        "SKT": 79,
+        "SHT": 76,
+        "PAS": 79,
+        "HND": 80,
+        "DEF": 85,
+        "PHY": 83
       },
       "has_photo": true,
       "photo_key": "DRIEDGER",
@@ -17552,7 +17552,7 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 79
+      "rendered_ovr": 80
     },
     {
       "id": "staff:KHL_SALAVAT_YULAEV_HOSANG",
@@ -17564,14 +17564,14 @@
       "last_name": "HO-SANG",
       "number": null,
       "position": "RW",
-      "base_ovr": 78,
+      "base_ovr": 79,
       "stats": {
-        "SKT": 76,
-        "SHT": 80,
-        "PAS": 77,
-        "HND": 83,
-        "DEF": 75,
-        "PHY": 75
+        "SKT": 77,
+        "SHT": 81,
+        "PAS": 78,
+        "HND": 84,
+        "DEF": 76,
+        "PHY": 76
       },
       "has_photo": true,
       "photo_key": "HOSANG",
@@ -17580,7 +17580,142 @@
         "archive": "season_cards",
         "files": []
       },
-      "rendered_ovr": 78
+      "rendered_ovr": 79
+    },
+    {
+      "id": "album:NHL_COLORADO_88_NECAS",
+      "collection": "album",
+      "league": "NHL",
+      "club": "COLORADO",
+      "club_ru": "Колорадо Эвеланш",
+      "first_name": "MARTIN",
+      "last_name": "NECAS",
+      "number": 88,
+      "position": "RW",
+      "base_ovr": 77,
+      "stats": {
+        "SKT": 82,
+        "SHT": 83,
+        "PAS": 77,
+        "HND": 82,
+        "DEF": 74,
+        "PHY": 74
+      },
+      "has_photo": true,
+      "photo_key": "NECAS",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:NHL_CHICAGO_98_BEDARD",
+      "collection": "album",
+      "league": "NHL",
+      "club": "CHICAGO",
+      "club_ru": "Чикаго Блэкхокс",
+      "first_name": "CONNOR",
+      "last_name": "BEDARD",
+      "number": 98,
+      "position": "C",
+      "base_ovr": 79,
+      "stats": {
+        "SKT": 80,
+        "SHT": 80,
+        "PAS": 82,
+        "HND": 81,
+        "DEF": 76,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "BEDARD",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:KHL_AVTOMOBILIST_0_BARABANOV",
+      "collection": "album",
+      "league": "KHL",
+      "club": "AVTOMOBILIST",
+      "club_ru": "Автомобилист",
+      "first_name": "ALEXANDER",
+      "last_name": "BARABANOV",
+      "number": 0,
+      "position": "LW",
+      "base_ovr": 80,
+      "stats": {
+        "SKT": 82,
+        "SHT": 83,
+        "PAS": 80,
+        "HND": 82,
+        "DEF": 76,
+        "PHY": 79
+      },
+      "has_photo": true,
+      "photo_key": "BARABANOV",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:NHL_COLORADO_29_MACKINNON",
+      "collection": "album",
+      "league": "NHL",
+      "club": "COLORADO",
+      "club_ru": "Колорадо Эвеланш",
+      "first_name": "NATHAN",
+      "last_name": "MACKINNON",
+      "number": 29,
+      "position": "C",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 80,
+        "SHT": 84,
+        "PAS": 86,
+        "HND": 85,
+        "DEF": 76,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "MACKINNON",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "album:NHL_WASHINGTON_8_OVECHKIN",
+      "collection": "album",
+      "league": "NHL",
+      "club": "WASHINGTON",
+      "club_ru": "Вашингтон Кэпиталз",
+      "first_name": "ALEXANDER",
+      "last_name": "OVECHKIN",
+      "number": 8,
+      "position": "LW",
+      "base_ovr": 84,
+      "stats": {
+        "SKT": 86,
+        "SHT": 87,
+        "PAS": 84,
+        "HND": 86,
+        "DEF": 80,
+        "PHY": 83
+      },
+      "has_photo": true,
+      "photo_key": "OVECHKIN",
+      "accent": "#e2b65a",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

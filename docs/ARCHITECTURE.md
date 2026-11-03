@@ -404,6 +404,16 @@ only to players whose Telegram id has counted messages in `chat_activity` within
 those who first wrote after the step; `bot/community_sync.py` runs it on every loop pass while the
 event is visible and sends them a short message.
 
+## «Альбом» (permanent)
+
+`game/album.py` builds the pages on every view from `card_templates` and the player's `user_cards`:
+a page per club of the usual cards (sections «Клубы НХЛ» / «Клубы КХЛ», 6 cards each) and per
+collection in `economy.ALBUM_COLLECTIONS`. Nothing is stored except the rewards: a full page is
+paid once through `grant_once` under `album:<page code>` (`club:<league>:<club>`, `col:<collection>`)
+and every club of a league once more under `album:league:<league>`. A page that later gets a new
+card is open again, but its key is never paid twice. Screens: `bot/handlers/album.py` (`/album`,
+«Задания» → «Альбом»); the profile shows «Альбом: N из M страниц».
+
 ## Screen sending
 
 A screen edit goes out in two steps (`bot/presentation.py`): the loading screen («Загружаю

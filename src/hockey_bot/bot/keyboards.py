@@ -183,6 +183,7 @@ def tasks_menu() -> InlineKeyboardMarkup:
     rows = [
         [_btn("Квесты", MenuCb(action="quests"), "trophy")],
         [_btn("Сборки", MenuCb(action="sbc"), "cards", "success")],
+        [_btn("Альбом", MenuCb(action="album"), "cards")],
         *([[_btn("Ачивки", MenuCb(action="ach"), "trophy")]] if achievements.is_open() else []),
         [_btn("Меню", MenuCb(action="main"))],
     ]
