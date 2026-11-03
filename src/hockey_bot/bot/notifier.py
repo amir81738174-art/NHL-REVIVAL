@@ -38,7 +38,38 @@ class TelegramNotifier:
         self._board_stage: dict[tuple[int, str], int] = {}  # board re-sent at each pause
 
     async def match_started(self, match_id: int) -> None:
+        await self.show_rivals(match_id)
         await self.match_updated(match_id)
+
+    async def show_rivals(self, match_id: int) -> None:
+        """Before the first board: every person sees the line of his opponent as a picture.
+        A failed picture never holds the match: the board goes out anyway."""
+        from hockey_bot.bot.presentation import send_screen
+        from hockey_bot.game.matches import rival_line
+
+        try:
+            async with self.session_factory() as session:
+                match = await session.get(Match, match_id)
+                if match is None or match.stage != 0:
+                    return
+                sends = []
+                for side in Side:
+                    me = await session.get(
+                        User, match.home_user_id if side is Side.HOME else match.away_user_id
+                    )
+                    if me is None or me.is_bot:
+                        continue
+                    opponent, line, strength = await rival_line(session, match, side)
+                    chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
+                    sends.append((chat_id, texts.rival_text(opponent, strength), line))
+            await asyncio.gather(
+                *(
+                    send_screen(self.bot, chat, text, None, visual="rival", cards=line)
+                    for chat, text, line in sends
+                )
+            )
+        except Exception:
+            log.warning("rival line not shown", exc_info=True)
 
     async def queue_timeout(self, chat_id: int) -> None:
         await self._safe_send(

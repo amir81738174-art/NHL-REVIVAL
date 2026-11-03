@@ -17441,6 +17441,90 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "staff:KHL_AVANGARD_22_POTURALSKI",
+      "collection": "staff",
+      "league": "KHL",
+      "club": "AVANGARD",
+      "club_ru": "Авангард",
+      "first_name": "ANDREW",
+      "last_name": "POTURALSKI",
+      "number": 22,
+      "position": "C",
+      "base_ovr": 80,
+      "stats": {
+        "SKT": 80,
+        "SHT": 79,
+        "PAS": 82,
+        "HND": 80,
+        "DEF": 81,
+        "PHY": 78
+      },
+      "has_photo": true,
+      "photo_key": "POTURALSKI",
+      "accent": "#C8102E",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      },
+      "rendered_ovr": 80
+    },
+    {
+      "id": "staff:KHL_SALAVAT_YULAEV_57_BROSSEAU",
+      "collection": "staff",
+      "league": "KHL",
+      "club": "SALAVAT YULAEV",
+      "club_ru": "Салават Юлаев",
+      "first_name": "DEVIN",
+      "last_name": "BROSSEAU",
+      "number": 57,
+      "position": "C",
+      "base_ovr": 79,
+      "stats": {
+        "SKT": 78,
+        "SHT": 75,
+        "PAS": 78,
+        "HND": 79,
+        "DEF": 84,
+        "PHY": 82
+      },
+      "has_photo": true,
+      "photo_key": "BROSSEAU",
+      "accent": "#00843D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      },
+      "rendered_ovr": 79
+    },
+    {
+      "id": "staff:NHL_MINNESOTA_97_KAPRIZOV",
+      "collection": "staff",
+      "league": "NHL",
+      "club": "MINNESOTA",
+      "club_ru": "Миннесота Уайлд",
+      "first_name": "KIRILL",
+      "last_name": "KAPRIZOV",
+      "number": 97,
+      "position": "LW",
+      "base_ovr": 78,
+      "stats": {
+        "SKT": 76,
+        "SHT": 80,
+        "PAS": 77,
+        "HND": 83,
+        "DEF": 75,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "KAPRIZOV",
+      "accent": "#154734",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      },
+      "rendered_ovr": 78
     }
   ]
 }

@@ -4,7 +4,7 @@ economy.STAFF_CARDS binds each card to a role and a Telegram id. The OVR is not 
 the best base OVR of every other collection minus the role's «below» (`rating`), with the role's
 stat shape (`stats`); scripts/build_staff_cards.py writes both into data/catalog.json and renders
 the pictures. `grant_due` (runner) gives each card once to the account with its Telegram id, at
-the role's level (the Owner card fully upgraded), with a notice.
+the role's level (the Owner card fully upgraded), with a notice, and the team's interface theme.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from hockey_bot.game.ledger import grant_once
 from hockey_bot.sim.types import STAT_KEYS
 
 COLLECTION = "staff"
+STAFF_THEME = "staff"  # the interface theme «Команда FACEOFF», only for the team
 
 
 def top_ovr(cards: Iterable[dict]) -> int:
@@ -42,8 +43,12 @@ async def grant_due(session: AsyncSession) -> int:
     if not bound:
         return 0
     given = 0
+    from hockey_bot.game import themes
+
     for user in await session.scalars(select(User).where(User.tg_id.in_(bound))):
         template_id, role = bound[user.tg_id]
+        # the interface theme of the team, once (switched on when it is given)
+        await themes.grant(session, user.id, STAFF_THEME, "staff")
         key = f"staff:{template_id}"
         if await session.get(CardTemplate, template_id) is None:
             continue

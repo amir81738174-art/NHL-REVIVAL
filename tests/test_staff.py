@@ -56,6 +56,11 @@ async def test_member_gets_his_card_once_at_the_role_level(session_factory, monk
         assert "OWNER" in notice("staff_card", sent[0].payload, None, None, None, {})
         theirs = select(func.count()).where(UserCard.user_id == other)
         assert await s.scalar(theirs.where(UserCard.template_id == OWNER)) == 0
+        from hockey_bot.game import themes
+
+        assert await themes.owned(s, uid) == [staff.STAFF_THEME]  # the team theme, switched on
+        assert (await s.get(User, uid)).theme == staff.STAFF_THEME
+        assert await themes.owned(s, other) == []
 
 
 async def test_unbound_cards_go_to_nobody(session_factory, monkeypatch):

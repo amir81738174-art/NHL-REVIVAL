@@ -377,6 +377,8 @@ without a rebuild, so every owner's card follows the top on the next deploy (the
 updates `card_templates.base_ovr`). The runner's creators tick calls `staff.grant_due` every
 `STAFF_GRANT_EVERY_MINUTES`: an account with a bound Telegram id gets its card once
 (`grant_once("staff:<template>")`) at the role's level (Owner +5) and a `staff_card` notice.
+Every bound member also gets the interface theme `staff` («Команда FACEOFF», art:
+`scripts/render_staff_theme.py`) once, switched on.
 
 ## Team of the Week and Team of the Month cards
 
@@ -456,4 +458,14 @@ keeps only the person's packs and the current one (AppSetting `cframe:packs:<id>
 `cframe:pack:<id>`) and the frames already added (`cframe:add:…`, claimed before the Telegram call
 and released if it fails, so a repeated press never adds twice). «/mypacks», «/usepack N».
 The bot needs to see group messages (privacy mode off, or an admin of the group).
+
+## The opponent's line before a match
+
+`bot/notifier.match_started` first sends every person the line of his opponent as a picture
+(`show_rivals`: `game/matches.rival_line` reads the frozen match lineup, `rendering` kind `rival` —
+the line screen titled «Состав соперника», the opponent's name and rating as the eyebrow), then the
+first board. A failed picture is logged and never holds the match. The frozen lineup keeps each
+card's `template` and `level` (`sim/types.PlayerCard`, omitted when empty, so old matches keep
+their shape): a bot's cards exist only in the match, and the simulation never reads these fields,
+so `ENGINE_VERSION` stays. Lines frozen before that look the template up by the card id.
 

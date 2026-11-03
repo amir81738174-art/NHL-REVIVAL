@@ -47,12 +47,18 @@ class PlayerCard:
     club: str = ""
     league: str = ""
     gear: str = ""  # event equipment "code:tier" (team-wide effect), "" for none
+    # the card picture only (the opponent's line before a match); never read by the simulation
+    template: str = ""
+    level: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["stats"] = dict(self.stats)
         if not self.gear:
             data.pop("gear")  # old matches and gear-free lines keep their stored shape
+        if not self.template:
+            data.pop("template")
+            data.pop("level")
         return data
 
     @classmethod
@@ -67,6 +73,8 @@ class PlayerCard:
             club=str(data.get("club", "")),
             league=str(data.get("league", "")),
             gear=str(data.get("gear", "")),
+            template=str(data.get("template", "")),
+            level=int(data.get("level", 0)),
         )
 
 

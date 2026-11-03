@@ -230,6 +230,8 @@ THEME_ASSETS["bashkortostan"] = ("bashkortostan_theme", "bs", "Башкорто�
 THEME_ASSETS["creator"] = ("creator_theme", "cr", "Официальный креатор FACEOFF", "#4ade80")
 # art: scripts/render_valhalla_theme.py (runes and ravens of the Card Studio template Valhalla)
 THEME_ASSETS["valhalla"] = ("valhalla_theme", "va", "Вальхалла · FACEOFF Pass+", "#7fd4ff")
+# art: scripts/render_staff_theme.py (the gold geometry of the Card Studio template Staff · Seraph)
+THEME_ASSETS["staff"] = ("staff_theme", "st", "Команда FACEOFF", "#f5c542")
 # art: scripts/render_elite_theme.py (hearts and sparkles of the Card Studio template Pink Elite)
 THEME_ASSETS["elite"] = ("elite_theme", "el", "Элита FACEOFF", "#ff4fa3")
 
@@ -1282,12 +1284,12 @@ def _render_card(text: str, card) -> bytes:
     return encode(image)
 
 
-def _render_lineup(text: str, cards: list) -> bytes:
+def _render_lineup(text: str, cards: list, title: str = "Состав", subtitle: str = "Звено") -> bytes:
     probe = Image.new("RGB", (WIDTH, 10))
-    y = header(probe, "Состав", "Звено")
+    y = header(probe, title, subtitle)
     probe.close()
     image, draw = canvas(y + 10 + 1450 + 150)
-    y = header(image, "Состав", "Звено")
+    y = header(image, title, subtitle)
     tile_w, tile_h = 280, 392
     rink_top = y + 10
     draw.rounded_rectangle((28, rink_top, WIDTH - 28, rink_top + 1450), 170, outline=LINE, width=3)
@@ -1393,6 +1395,10 @@ def render_cards(text: str, cards: list, kind: str) -> bytes:
         return _render_referral(text, cards)
     if kind == "lineup":
         return _render_lineup(text, cards)
+    if kind == "rival":  # the opponent's line before a match (bot/notifier.match_started)
+        rival = re.search(r"Соперник: (.+)", plain(text))
+        who = clean(rival.group(1))[:40] if rival else "Соперник"
+        return _render_lineup(text, cards, "Состав соперника", who)
     if kind == "career":
         return _render_career(text, cards)
     if kind == "shop":

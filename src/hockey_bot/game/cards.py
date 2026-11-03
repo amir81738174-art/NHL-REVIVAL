@@ -138,6 +138,8 @@ class OwnedCard:
             club=self.club,
             league=self.league,
             gear=self.gear or self.ability,
+            template=self.template_id,
+            level=self.level,
         )
 
 
