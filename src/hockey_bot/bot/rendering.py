@@ -1175,6 +1175,16 @@ def render_match(text: str) -> bytes:
 # --- cards ------------------------------------------------------------------------------------
 
 
+def card_picture(template_id: str, level: int) -> bytes | None:
+    """The card's own picture file (JPEG) at a level, or None if it is not shipped."""
+    name = asset_name(template_id, level)
+    for folder in ("render_cards", "season_cards"):
+        path = project_root() / "data" / folder / name
+        if path.is_file():
+            return path.read_bytes()
+    return None
+
+
 @lru_cache(maxsize=128)
 def _tile_bytes(name: str, width: int, height: int) -> tuple[bytes, tuple[int, int]] | None:
     """A card picture decoded and fitted once (raw RGB): screens reuse it instead of decoding

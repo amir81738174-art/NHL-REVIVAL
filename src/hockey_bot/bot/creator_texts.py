@@ -709,12 +709,7 @@ def notice(
             f"Конфет: {p.get('candies')}. Приз: {escape(str(p.get('reward') or ''))}."
         )
     if kind == "staff_card":
-        role = economy.STAFF_ROLES.get(str(p.get("role")), {}).get("title", "")
-        return (
-            icon("trophy", "🏆") + f"<b>Карта команды FACEOFF · {escape(role)}</b>\n\n"
-            f"{escape(str(p.get('card', '')))} — уже в коллекции. Её рейтинг идёт за самой сильной "
-            "картой игры, её нельзя купить, продать или обменять."
-        )
+        return staff_card_text(p)
     if kind == "gw_won":
         return (
             icon("gift", "🎁") + f"<b>Вы выиграли в розыгрыше {handle(creator)}!</b>\n\n"
@@ -733,3 +728,20 @@ def notice(
             f"Вы были среди самых активных фанатов. Награда: {got}"
         )
     return ""
+
+
+def staff_card_text(p: dict) -> str:
+    """The welcome of a FACEOFF team member: the caption under the picture of his card."""
+    from hockey_bot.game import themes
+
+    role = economy.STAFF_ROLES.get(str(p.get("role")), {}).get("title", "")
+    theme = themes.THEMES["staff"][0]
+    return (
+        icon("trophy", "🏆") + "<b>Добро пожаловать в команду FACEOFF!</b>\n\n"
+        f"Ваша роль — <b>{escape(role)}</b>. Именная карта уже в коллекции: "
+        f"<b>{escape(str(p.get('card', '')))}</b>.\n\n"
+        "• рейтинг карты идёт за самой сильной картой игры — она всегда в топе\n"
+        "• её нельзя купить, продать или обменять: она есть только у вас\n"
+        f"• оформление «{escape(theme)}» — индиго и золото на всех экранах — уже включено\n\n"
+        "Спасибо, что делаете игру вместе с нами."
+    )

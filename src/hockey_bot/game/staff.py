@@ -57,7 +57,13 @@ async def grant_due(session: AsyncSession) -> int:
         level = int(economy.STAFF_ROLES[role]["level"])
         got = await loot.grant(session, user, "template", (template_id, level), key)
         await notices.push(
-            session, user.id, "staff_card", card=got.text if got else template_id, role=role
+            session,
+            user.id,
+            "staff_card",
+            card=got.text if got else template_id,
+            role=role,
+            template=template_id,
+            level=level,
         )
         given += 1
     return given

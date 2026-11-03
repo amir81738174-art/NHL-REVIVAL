@@ -69,3 +69,35 @@ async def test_unbound_cards_go_to_nobody(session_factory, monkeypatch):
     monkeypatch.setitem(economy.STAFF_CARDS, OWNER, ("owner", None))
     async with sf() as s, s.begin():
         assert await staff.grant_due(s) == 0
+
+
+async def test_the_welcome_shows_the_card_itself():
+    from types import SimpleNamespace
+
+    from hockey_bot.bot import creator_texts
+    from hockey_bot.bot.notifier import TelegramNotifier
+    from hockey_bot.bot.rendering import card_picture
+
+    payload = {
+        "card": "Martin Necas · Staff · OVR 88",
+        "role": "owner",
+        "template": OWNER,
+        "level": 5,
+    }
+    text = creator_texts.staff_card_text(payload)
+    assert "Добро пожаловать в команду FACEOFF" in text and "OWNER" in text
+    assert "Команда FACEOFF" in text
+    assert card_picture(OWNER, 5)[:2] == b"\xff\xd8"  # the shipped JPEG of the level
+    sent = []
+
+    async def send_photo(chat, photo, **kwargs):
+        sent.append((chat, kwargs["reply_markup"]))
+
+    notifier = TelegramNotifier(SimpleNamespace(send_photo=send_photo), None)
+    await notifier._staff_card(42, payload)
+    chat, markup = sent[0]
+    assert chat == 42
+    assert [b.text for row in markup.inline_keyboard for b in row] == [
+        "Открыть коллекцию",
+        "Оформление",
+    ]
