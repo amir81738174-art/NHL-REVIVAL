@@ -450,6 +450,16 @@ def live_event(e: SimEvent, me: Side, names: dict[Side, str]) -> str:
     return event_line(e, me, names)
 
 
+LIVE_FEED_LINES = 12  # the last lines of a segment's live feed message
+
+
+def live_feed(segment: int, lines: list[str]) -> str:
+    """The «Эфир» message of a segment: its broadcast lines, penalties and saves, edited in place."""
+    title = _segment_title(segment).split(" · ")[0]
+    shown = lines[-LIVE_FEED_LINES:]
+    return "\n".join([icon("history", "⏱") + f"<b>Эфир · {title}</b>", *shown])
+
+
 def _segment_title(index: int) -> str:
     if index < REGULATION_SEGMENTS:
         start = index * SEGMENT_MINUTES

@@ -469,3 +469,11 @@ card's `template` and `level` (`sim/types.PlayerCard`, omitted when empty, so ol
 their shape): a bot's cards exist only in the match, and the simulation never reads these fields,
 so `ENGINE_VERSION` stays. Lines frozen before that look the template up by the card id.
 
+## The live feed of a match
+
+`bot/notifier._feed`: the shown events of a segment (broadcast lines, saves, penalties) go into one
+silent «Эфир» message per player and segment, edited in place as the playback reveals them (the
+last `texts.LIVE_FEED_LINES`); a goal is sent as a message of its own (it rings) and the feed goes on
+in a new message under it. The feed message is kept in memory (`_live`), so after a restart the
+next lines start a new one.
+

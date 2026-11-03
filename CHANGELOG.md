@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Fewer messages in a match: the broadcast of a segment (faceoffs, shots, hits, chances, saves, penalties) is one silent «Эфир · Отрезок N» message that fills up as the segment plays, instead of a message per line; a goal is still a message of its own and rings, the feed goes on under it. About 10 messages a match instead of ~40.
 - Before a match every player gets a picture of the opponent's line: the six cards on the rink by slot, the opponent's name and rating, the line strength; then the board as before. Bot opponents too.
 - FACEOFF team cards for the team: Andrew Poturalski — Head Admin 80 (Wiplid), Devin Brosseau — Admin 79 (DevBrosso), Chris Driedger (Traktor) — Admin 79 (Legare#29), Andrei Vasilevskiy — Tester 78 (naice); the Owner card Martin Nečas is bound to the owner. Each comes once to the member's account with a welcome: the card's own picture, the role, what the card is and the team theme, buttons «Открыть коллекцию» and «Оформление».
 - Interface theme «Команда FACEOFF» only for the FACEOFF team, in the look of the Staff · Seraph cards: night indigo and gold, circles, a six-pointed star and the flower of life, a gold halo and stars; given with the team card and switched on.

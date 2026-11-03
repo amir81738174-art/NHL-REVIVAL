@@ -36,6 +36,8 @@ class TelegramNotifier:
         self._locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._sent: dict[tuple[int, str], int] = {}  # (match, side) -> shown events sent
         self._board_stage: dict[tuple[int, str], int] = {}  # board re-sent at each pause
+        # the live feed of a segment: one message edited in place, (match, side) -> (id, lines)
+        self._live: dict[tuple[int, str], tuple[int, int, list[str]]] = {}
 
     async def match_started(self, match_id: int) -> None:
         await self.show_rivals(match_id)
@@ -147,12 +149,7 @@ class TelegramNotifier:
                 key = (match.id, side.value)
                 # after a restart old events are not repeated
                 start = self._sent.get(key, 0 if match.stage == 0 else len(shown))
-                for e in shown[start:]:
-                    line = texts.live_event(e, side, names)
-                    if line:  # broadcast lines are silent, goals and penalties ring
-                        await self._safe_send(
-                            chat_id, line, None, silent=e.kind.startswith("c_") or e.kind == "save"
-                        )
+                await self._feed(match, side, chat_id, shown[start:], names)
                 self._sent[key] = len(shown)
                 if (
                     match.status == "active"
@@ -202,6 +199,54 @@ class TelegramNotifier:
                 for side in Side:
                     self._sent.pop((match.id, side.value), None)
                     self._board_stage.pop((match.id, side.value), None)
+                    self._live.pop((match.id, side.value), None)
+
+    async def _feed(self, match: Match, side: Side, chat_id: int, new: list, names) -> None:
+        """The match broadcast without a flood of messages: every line of a segment goes into one
+        silent «Эфир» message edited in place; only a goal is a message of its own (it rings),
+        and the feed goes on in a new message under it, so the chat keeps the order."""
+        key = (match.id, side.value)
+        segment = int((match.playback or {}).get("segment_index", match.segment_index or 0))
+        stage, message_id, lines = self._live.get(key, (segment, 0, []))
+        if stage != segment:  # a new segment: a new feed message
+            message_id, lines = 0, []
+        dirty = False
+        for e in new:
+            line = texts.live_event(e, side, names)
+            if not line:
+                continue
+            if e.kind in ("goal", "shootout_goal"):
+                if dirty:
+                    message_id = await self._feed_flush(chat_id, message_id, segment, lines)
+                await self._safe_send(chat_id, line, None)
+                message_id, lines, dirty = 0, [], False
+                continue
+            lines.append(line)
+            dirty = True
+        if dirty:
+            message_id = await self._feed_flush(chat_id, message_id, segment, lines)
+        self._live[key] = (segment, message_id, lines)
+
+    async def _feed_flush(
+        self, chat_id: int, message_id: int, segment: int, lines: list[str]
+    ) -> int:
+        text = texts.live_feed(segment, lines)
+        if message_id:
+            try:
+                await self._call(
+                    lambda: self.bot.edit_message_text(
+                        text=text, chat_id=chat_id, message_id=message_id
+                    )
+                )
+                return message_id
+            except TelegramForbiddenError:
+                return message_id
+            except TelegramBadRequest as exc:
+                if "not modified" in str(exc):
+                    return message_id
+                log.info("live feed edit failed, a new message", exc_info=True)
+        sent = await self._safe_send(chat_id, text, None, silent=True)
+        return sent.message_id if sent is not None else 0
 
     async def _move_board_down(self, match: Match, side: Side) -> None:
         """Delete the old board so the new one (with buttons) comes after the events."""
