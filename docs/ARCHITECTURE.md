@@ -477,3 +477,10 @@ last `texts.LIVE_FEED_LINES`); a goal is sent as a message of its own (it rings)
 in a new message under it. The feed message is kept in memory (`_live`), so after a restart the
 next lines start a new one.
 
+## The greeting of our chat
+
+`bot/chatwelcome.ChatWelcome`, an outer message middleware next to the chat frames: on the «new
+members» service message of our chat (`economy.SOCIAL_CARDS["chat"]`) it posts one greeting for
+the people (not bots) who joined, with a URL button into the bot, and deletes the previous greeting
+(the message id is kept in memory). The message always goes on to the chat counter.
+

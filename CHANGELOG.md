@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- A greeting in our chat @nhl_card for everyone who joins: their names, what FACEOFF is, the start bonus (6 cards, 300 coins, a free pack after three matches), the running event, a button «Играть в FACEOFF» into the bot. People joining together get one greeting; the previous greeting is removed, so at most one hangs in the chat; bots joining are skipped.
 - FACEOFF team card for Yukito: Josh Ho-Sang (Salavat Yulaev) — Tester 78. Admin /elite_stats: how many joined «Элита FACEOFF», how many have the pink avatar now (the shared count), hearts earned and spent, reached goals, the top-5.
 - Fewer messages in a match: the broadcast of a segment (faceoffs, shots, hits, chances, saves, penalties) is one silent «Эфир · Отрезок N» message that fills up as the segment plays, instead of a message per line; a goal is still a message of its own and rings, the feed goes on under it. About 10 messages a match instead of ~40.
 - Before a match every player gets a picture of the opponent's line: the six cards on the rink by slot, the opponent's name, the line strength; then the board as before. Bot opponents too (no rating is shown, so a fill-in bot looks like any player). Fix: the picture never went out (it waited for stage 0, a match starts at stage 1).
