@@ -76,6 +76,7 @@ function themeKit(){
   if(/^val\d/.test(c))return {motif:drawValMotif,header:drawValHeader,front:drawValFront,plate:drawValPlate,frame:drawValFrame};
   if(/^alb\d/.test(c))return {motif:drawAlbMotif,header:drawAlbHeader,front:drawAlbFront,plate:drawAlbPlate,frame:drawAlbFrame};
   if(/^(totm|tw)\d/.test(c))return {motif:drawTmMotif,header:drawTmHeader,front:drawTmFront,plate:drawTmPlate,frame:drawTmFrame};
+  if(/^nc\d/.test(c))return {motif:drawNcMotif,header:drawNcHeader,front:drawNcFront,plate:drawNcPlate,frame:drawNcFrame};
   if(/^ny\d/.test(c))return {motif:drawNyMotif,header:drawNyHeader,front:drawNyFront,plate:drawNyPlate,frame:drawNyFrame};
   if(/^pink\d/.test(c))return {motif:drawPinkMotif,header:drawPinkHeader,front:drawPinkFront,plate:drawPinkPlate,frame:drawPinkFrame};
   if(/^king\d/.test(c))return {motif:drawKingMotif,header:drawKingHeader,front:drawKingFront,plate:drawKingPlate,frame:drawKingFrame};
