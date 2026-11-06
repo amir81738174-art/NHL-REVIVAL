@@ -1554,3 +1554,33 @@ ALBUM_MILESTONES: tuple[tuple[str, tuple[str, object], str, str], ...] = (
     ("nhl", ("league", "NHL"), "все клубы НХЛ", "album:NHL_COLORADO_29_MACKINNON"),
     ("all", ("all", None), "весь альбом", "album:NHL_WASHINGTON_8_OVECHKIN"),
 )
+
+# --- Clans (game/clans.py) ---------------------------------------------------------------------
+# A clan: up to CLAN_MAX_MEMBERS players, created for CLAN_CREATE_PRICE coins. Rewarded ranked and
+# tournament matches of a member bring points to his clan during a clan season; a match against a
+# member of the same clan brings nothing. After leaving a clan a player waits CLAN_REJOIN_HOURS
+# before joining another; the last CLAN_FREEZE_HOURS of a season nobody joins (no last-minute
+# hopping into the winner). At the end the places are paid once to every member who brought at
+# least CLAN_MIN_POINTS to the clan in that season and is still in it.
+CLAN_CREATE_PRICE = 2000
+CLAN_MAX_MEMBERS = 20
+CLAN_NAME_MIN = 3
+CLAN_NAME_MAX = 20
+CLAN_REJOIN_HOURS = 24
+CLAN_FREEZE_HOURS = 24
+CLAN_MIN_POINTS = 15  # a member's own points in the season to get the clan's reward
+# points of one match: (won, opponent is a person) -> points
+CLAN_POINTS = {(True, True): 3, (False, True): 1, (True, False): 1, (False, False): 0}
+# (code, title, start, end) in UTC; the end is the moment of the results
+CLAN_SEASONS: tuple[tuple[str, str, str, str], ...] = (
+    ("ny27", "Новогодний кубок кланов", "2026-11-30T21:00:00+00:00", "2026-12-31T21:00:00+00:00"),
+)
+# (first place, last place, rewards of every counted member)
+CLAN_PRIZES: tuple[tuple[int, int, tuple[tuple[str, object], ...]], ...] = (
+    (1, 1, (("coins", 5000), ("card", "totw"), ("plus", 7))),
+    (2, 3, (("coins", 3000), ("pack", "pick75"))),
+    (4, 10, (("coins", 1500), ("pack", "pick74"))),
+)
+# every other clan with at least CLAN_SEASON_MIN_SCORE points: a small reward to its counted members
+CLAN_SEASON_MIN_SCORE = 150
+CLAN_TAKING_PART: tuple[tuple[str, object], ...] = (("coins", 500),)

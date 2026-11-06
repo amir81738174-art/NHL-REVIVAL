@@ -487,3 +487,28 @@ last `texts.LIVE_FEED_LINES`); a goal is sent as a message of its own (it rings)
 in a new message under it. The feed message is kept in memory (`_live`), so after a restart the
 next lines start a new one.
 
+
+## Clans
+
+`game/clans.py` with `economy.CLAN_*`, screens `bot/handlers/clans.py` (`/clan`, «Играть ещё» →
+«Кланы», `?start=cl_<invite>`), tables of migration 0036: `clans` (unique `lower(name)`, the invite
+code), `clan_members` (one row per player: one clan at most, role owner | member) and `clan_points`
+(season, clan, player → points); `users.clan_left_at` holds the pause before the next clan.
+Creating takes `CLAN_CREATE_PRICE` coins under the ledger key `clan:create:<user>:<message id>`
+(the reply to the bot's ForceReply question carries the name, no stored state) inside a
+transaction-level advisory lock, so two equal names never both pass the check. Joining locks the
+player, then the clan row (members are counted under it): an open clan from «Найти клан», any clan
+with its invite code; `CLAN_REJOIN_HOURS` after leaving and the last `CLAN_FREEZE_HOURS` of a season
+nobody joins. The owner hands the role over, removes a member (a `clan_kicked` notice), closes the
+clan and changes the link; the owner alone leaving dissolves it (its rows cascade). Every button is
+re-checked in the service (owner, membership), so a repeated press is refused.
+
+`clans.on_match` runs in `rewards.finalize_match` inside the paid-once block (`grant_once
+match:<id>`) for ranked and tournament matches: `CLAN_POINTS` by the result and whether the opponent
+is a person, nothing against a member of the same clan, an upsert of the player's own row (no lock
+on other players or the clan row, so no deadlock with the match locks). A clan's score is the sum of
+its rows, so a player who leaves takes nothing away. The runner's creators tick calls
+`clans.finish`: after the end of a season of `CLAN_SEASONS` the AppSetting marker
+`clans:settled:<season>` lets it run once; members still in a placed clan with at least
+`CLAN_MIN_POINTS` of their own get `CLAN_PRIZES` through `loot.grant` under `clan:<season>:<n>` and
+a `clan_result` notice. Admin `/clan_rename <id> <name>` (audited) renames an offensive clan.

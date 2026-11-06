@@ -160,7 +160,8 @@ class FakeTelegram:
             ]
             if stored.photo
             else None,
-            reply_markup=stored.markup,
+            # a ForceReply is not echoed back by Telegram either
+            reply_markup=stored.markup if isinstance(stored.markup, InlineKeyboardMarkup) else None,
         )
 
     # --- helpers for tests --------------------------------------------------------------------

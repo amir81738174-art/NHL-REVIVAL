@@ -167,6 +167,7 @@ def play_more() -> InlineKeyboardMarkup:
             else []
         ),
         [_btn("Турниры", CrCb(action="tlist"), "challenge", "success")],
+        [_btn("Кланы", MenuCb(action="clan"), "challenge", "primary")],
     ]
     rows += [[b] for b in _event_buttons(now)]  # event names are long: one per row
     rows += [

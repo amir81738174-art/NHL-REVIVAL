@@ -370,6 +370,12 @@ async def finalize_match(
             )
             if hearts:
                 info["elite"] = hearts
+            if match.mode in ("ranked", "tournament"):
+                from hockey_bot.game import clans
+
+                clan_points = await clans.on_match(session, user, opponent, won=won, now=now)
+                if clan_points:
+                    info["clan"] = clan_points
 
         if user.matches_played >= economy.FREE_PACK_AFTER_MATCHES:
             if await grant_pack(session, user.id, "standard", "free_pack_first3") is not None:

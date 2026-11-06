@@ -113,6 +113,8 @@ async def cmd_start(
             welcome += "\n\nПромокод сохранён: карта придёт сразу после выбора стороны."
         if payload.startswith("tr_"):
             welcome += "\n\nЧтобы открыть обмен, выберите сторону и откройте ссылку друга ещё раз."
+        if payload.startswith("cl_"):
+            welcome += "\n\nЧтобы вступить в клан, выберите сторону и откройте ссылку ещё раз."
         await show(message, welcome, keyboards.choose_side(token), visual="welcome")
         return
     if token:
@@ -137,6 +139,14 @@ async def cmd_start(
         await creator_screens.show_tournament(
             message, sf, user, tournaments.parse(payload), bot_username
         )
+        return
+    from hockey_bot.game import clans as clan_service
+
+    clan_code = clan_service.parse(payload)
+    if clan_code is not None:
+        from hockey_bot.bot.handlers.clans import open_by_link as open_clan
+
+        await open_clan(message, sf, user, clan_code)
         return
     if payload == "make":
         from hockey_bot.bot.handlers.make import open_screen

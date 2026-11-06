@@ -267,6 +267,17 @@ async def elite_ok(session: AsyncSession, admin_tg_id: int, ref: str, now) -> tu
     return user, await elite.confirm(session, user, now)
 
 
+async def clan_rename(
+    session: AsyncSession, admin_tg_id: int, clan_id: int, name: str
+) -> tuple[str, str]:
+    """A new name for a clan (an offensive one). Returns (old, new)."""
+    from hockey_bot.game import clans
+
+    old, new = await clans.rename(session, clan_id, name)
+    await audit(session, admin_tg_id, "clan_rename", None, {"clan_id": clan_id, "old": old})
+    return old, new
+
+
 async def give_hw_bundle(
     session: AsyncSession, admin_tg_id: int, ref: str
 ) -> tuple[User, list[str]]:

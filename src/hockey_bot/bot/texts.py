@@ -603,6 +603,8 @@ def _final_block(match: Match, me: Side) -> list[str]:
         lines.append(trick_line)
     if info.get("elite"):
         lines.append(f"Элита FACEOFF: +{info['elite']} {heart()}")
+    if info.get("clan"):
+        lines.append(f"Клан: +{info['clan']} " + ("очко" if info["clan"] == 1 else "очка"))
     trophy = info.get("trophy")
     if trophy:
         lines.append(

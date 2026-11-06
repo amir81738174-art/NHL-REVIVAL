@@ -330,3 +330,22 @@ A card is tradable once its owner has played 30 matches since getting it
 (`user_cards.acquired_matches`); the new owner waits again. Not tradable: cards in the line and
 NHL Make. No daily limit. Level and XP move with the card, card points reset to 0. Every rule
 is checked again under row locks at the swap.
+
+## Clans
+
+Constants: `CLAN_*` in `game/economy.py`. Creating a clan costs 2000 coins (about a week of play for a
+usual player), up to 20 members. Points of a rewarded ranked or tournament match: win vs a person 3,
+loss vs a person 1, win vs a bot 1, loss vs a bot 0; nothing against a member of the same clan, so a
+clan cannot farm itself. A member is paid only with at least 15 own points in the season (5 wins
+against people) and only if still in the clan at the end; joining stops the last 24 hours, and a
+player who left waits 24 hours, so nobody hops into the winner for the prize.
+
+| Place | Every counted member |
+|---|---|
+| 1 | 5000 coins + a TOTW card to choose + FACEOFF+ 7 days |
+| 2–3 | 3000 coins + a card up to 75 to choose |
+| 4–10 | 1500 coins + a card up to 74 to choose |
+| other clans with 150+ points | 500 coins |
+
+First season «Новогодний кубок кланов»: 01.12 00:00 – 01.01 00:00 MSK (`CLAN_SEASONS`); the next
+seasons are added to that tuple.

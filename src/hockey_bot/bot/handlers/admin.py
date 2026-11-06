@@ -53,6 +53,7 @@ ADMIN_HELP = (
     "/sp_bundle &lt;tg_id|#id&gt; — выдать «Ранний доступ» (Стимпанк)\n"
     "/hw_bundle &lt;tg_id|#id&gt; — выдать «Набор Хэллоуина»\n"
     "/elite_ok &lt;tg_id|#id&gt; — подтвердить розовую аву «Элиты FACEOFF» (бот её не видит)\n"
+    "/clan_rename &lt;id клана&gt; &lt;новое название&gt; — переименовать клан\n"
     "/elite_stats — сколько людей в «Элите FACEOFF», сердечки, цели, топ-5\n"
     "/give_pass &lt;tg_id|#id&gt; — выдать FACEOFF Pass+ на текущий сезон\n"
     "/starter &lt;tg_id|#id&gt; — выдать «Стартовый набор» (только первая покупка)\n"
@@ -428,6 +429,18 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             f"Сердечек заработано: {st.earned}, потрачено: {st.spent}\n"
             f"Взятые цели: {goals}\n\n<b>Топ-5</b>\n{top}"
         )
+
+    @router.message(Command("clan_rename"))
+    async def cmd_clan_rename(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            raw_id, _, name = (command.args or "").strip().partition(" ")
+            if not raw_id.isdigit() or not name.strip():
+                raise GameError("Формат: /clan_rename <id клана> <новое название>")
+            async with sf() as s, s.begin():
+                old, new = await admin.clan_rename(s, message.from_user.id, int(raw_id), name)
+            return f"Клан #{raw_id}: «{escape(old)}» → «{escape(new)}»"
+
+        await run(message, do)
 
     @router.message(Command("elite_ok"))
     async def cmd_elite_ok(message: Message, command: CommandObject, sf) -> None:

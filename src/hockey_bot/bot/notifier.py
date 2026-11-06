@@ -387,6 +387,16 @@ class TelegramNotifier:
                 visual="list",
             )
             return
+        if kind in ("clan_result", "clan_kicked", "clan_owner"):
+            from hockey_bot.bot.handlers import clans as clan_screens
+
+            make = {
+                "clan_result": clan_screens.result_notice,
+                "clan_kicked": clan_screens.kicked_notice,
+                "clan_owner": clan_screens.owner_notice,
+            }[kind]
+            await send_screen(self.bot, chat, make(p), None, visual="list")
+            return
         if kind == "hunt_top":
             from hockey_bot.bot.handlers.hunt import top_notice
 

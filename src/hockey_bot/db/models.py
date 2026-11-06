@@ -101,6 +101,7 @@ class User(Base):
     # «Топ дня по матчам»: personal notices about a new leader (on by default) and the last one
     race_notify: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     race_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    clan_left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 
@@ -982,4 +983,54 @@ class MakeEntry(Base):
     file_id: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
     created_at: Mapped[datetime] = _now()
+    updated_at: Mapped[datetime] = _now()
+
+
+class Clan(Base):
+    """A clan of players (game/clans.py). `invite` is the code of its link; an open clan is also
+    listed in «Найти клан». The name is unique without regard to case."""
+
+    __tablename__ = "clans"
+    __table_args__ = (Index("uq_clans_name", func.lower(text("name")), unique=True),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    name: Mapped[str] = mapped_column(String(24), nullable=False)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    invite: Mapped[str] = mapped_column(String(16), unique=True, nullable=False)
+    is_open: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    created_at: Mapped[datetime] = _now()
+
+
+class ClanMember(Base):
+    """A player in a clan (one clan per player). role: owner | member."""
+
+    __tablename__ = "clan_members"
+    __table_args__ = (Index("ix_clan_members_clan", "clan_id"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    clan_id: Mapped[int] = mapped_column(ForeignKey("clans.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(8), default="member", server_default="member")
+    joined_at: Mapped[datetime] = _now()
+
+
+class ClanPoints(Base):
+    """Points a player brought to a clan in a clan season (rewarded matches). The clan's score is
+    the sum of its rows; a player who leaves keeps his row with the old clan."""
+
+    __tablename__ = "clan_points"
+    __table_args__ = (
+        Index("ix_clan_points_clan", "season", "clan_id"),
+        CheckConstraint("points >= 0", name="clan_points_non_negative"),
+    )
+
+    season: Mapped[str] = mapped_column(String(16), primary_key=True)
+    clan_id: Mapped[int] = mapped_column(
+        ForeignKey("clans.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    points: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     updated_at: Mapped[datetime] = _now()
