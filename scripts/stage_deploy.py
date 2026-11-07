@@ -8,7 +8,9 @@ from pathlib import Path
 from hockey_bot.bot.rendering import asset_name
 from hockey_bot.paths import project_root
 
-SKIP_DATA = {"season_cards_new"}  # work in progress, not used by the bot
+# not read by the bot: work in progress and the source photos of the card builders
+SKIP_DATA = {"season_cards_new", "special_photos"}
+# Railway refuses an upload above 200 MiB (413 from its edge); the gzip of the release must fit
 
 
 def main():
