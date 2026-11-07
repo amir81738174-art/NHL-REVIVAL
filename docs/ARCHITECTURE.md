@@ -536,3 +536,11 @@ Cards: `scripts/build_neon_cards.py` (twelve, collections `neon_crown`, `neon_wa
 `neon_loading`, `neon_drive`, `neon_sunset`, untradable, OVR 81–82 — below the best Team of the
 Month card) in the Card Studio template «Neon Coast» (`card-studio/dist/nc.js`); photos are NHL
 headshots and the Sochi players from hcsochi.ru in `data/special_photos/`.
+
+## The greeting of our chat
+
+`bot/chatwelcome.ChatWelcome`, an outer message middleware next to the chat frames: on the «new
+members» service message of our chat (`economy.SOCIAL_CARDS["chat"]`) it posts one greeting for
+the people (not bots) who joined, with a URL button into the bot, and deletes the previous greeting
+(the message id is kept in memory). The message always goes on to the chat counter.
+
