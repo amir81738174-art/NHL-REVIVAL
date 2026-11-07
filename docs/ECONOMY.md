@@ -350,3 +350,28 @@ player who left waits 24 hours, so nobody hops into the winner for the prize.
 
 First season «Новогодний кубок кланов»: 01.12 00:00 – 01.01 00:00 MSK (`CLAN_SEASONS`); the next
 seasons are added to that tuple.
+
+## «Neon Coast: Большой куш» (01.12–08.12)
+
+Constants: `NEON_*` in `game/economy.py`. Calibrated on ~20 players a day: a usual one plays
+1–3 matches, an active one 8–10, about 5 on average with 2–3 wins. With the stars and arrests a
+win averages ~16 cash, contracts ~15 a day: a usual player launders ~40 a day (~250 a week), an
+active one ~100 (~600), the server ~1 100 a day (~7 500 a week).
+
+| Win with stars | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| dirty cash | 10 | 12 | 15 | 20 | 25 | 30 |
+
+A loss with 3+ stars burns half the dirty cash. Bots lift the stars to 3 at most.
+
+| Shared goal (server laundered) | Expected | Every participant (30+ own) |
+|---|---|---|
+| 1 000 | day 1 | 500 coins |
+| 2 500 | day 3 | Rare pack |
+| 4 000 | day 4 | a card up to 75 to choose |
+| 5 500 | day 6 (with a third fewer players too) | Sunset 81 to choose |
+
+Shop (clean cash): Sunset 81 — 200 (a usual player, once), Night Drive 81 — 300, Loading Screen 82 —
+450 (active players), 300 coins — 40, +500 line XP — 30. Mission Map (Aho 82) for 15 of 21 contracts.
+Top by laundered: 1 — Eichel 82 (the one card of the server), 2–3 — a Tkachuk 82 to choose, 4–10 —
+1000 coins.

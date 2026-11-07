@@ -17716,6 +17716,330 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "neon_crown:NHL_VEGAS_9_EICHEL",
+      "collection": "neon_crown",
+      "league": "NHL",
+      "club": "VEGAS",
+      "club_ru": "Вегас Голден Найтс",
+      "first_name": "JACK",
+      "last_name": "EICHEL",
+      "number": 9,
+      "position": "C",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 85,
+        "SHT": 82,
+        "PAS": 89,
+        "HND": 83,
+        "DEF": 81,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "EICHEL",
+      "accent": "#B4975A",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_wanted:NHL_FLORIDA_19_TKACHUK",
+      "collection": "neon_wanted",
+      "league": "NHL",
+      "club": "FLORIDA",
+      "club_ru": "Флорида Пантерз",
+      "first_name": "MATTHEW",
+      "last_name": "TKACHUK",
+      "number": 19,
+      "position": "LW",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 82,
+        "SHT": 84,
+        "PAS": 84,
+        "HND": 83,
+        "DEF": 79,
+        "PHY": 85
+      },
+      "has_photo": true,
+      "photo_key": "MTKACHUK",
+      "accent": "#C8102E",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_wanted:NHL_FLORIDA_8_TKACHUK",
+      "collection": "neon_wanted",
+      "league": "NHL",
+      "club": "FLORIDA",
+      "club_ru": "Флорида Пантерз",
+      "first_name": "BRADY",
+      "last_name": "TKACHUK",
+      "number": 8,
+      "position": "LW",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 85,
+        "SHT": 85,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 75,
+        "PHY": 82
+      },
+      "has_photo": true,
+      "photo_key": "BTKACHUK",
+      "accent": "#C8102E",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_map:NHL_CAROLINA_20_AHO",
+      "collection": "neon_map",
+      "league": "NHL",
+      "club": "CAROLINA",
+      "club_ru": "Каролина Харрикейнз",
+      "first_name": "SEBASTIAN",
+      "last_name": "AHO",
+      "number": 20,
+      "position": "C",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 83,
+        "SHT": 83,
+        "PAS": 85,
+        "HND": 84,
+        "DEF": 79,
+        "PHY": 80
+      },
+      "has_photo": true,
+      "photo_key": "AHO",
+      "accent": "#CC0000",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_loading:NHL_PITTSBURGH_65_KARLSSON",
+      "collection": "neon_loading",
+      "league": "NHL",
+      "club": "PITTSBURGH",
+      "club_ru": "Питтсбург Пингвинз",
+      "first_name": "ERIK",
+      "last_name": "KARLSSON",
+      "number": 65,
+      "position": "RD",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 81,
+        "SHT": 78,
+        "PAS": 81,
+        "HND": 77,
+        "DEF": 85,
+        "PHY": 87
+      },
+      "has_photo": true,
+      "photo_key": "KARLSSON",
+      "accent": "#FCB514",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_loading:NHL_SAN_JOSE_9_ORLOV",
+      "collection": "neon_loading",
+      "league": "NHL",
+      "club": "SAN_JOSE",
+      "club_ru": "Сан-Хосе Шаркс",
+      "first_name": "DMITRY",
+      "last_name": "ORLOV",
+      "number": 9,
+      "position": "LD",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 80,
+        "SHT": 77,
+        "PAS": 81,
+        "HND": 79,
+        "DEF": 86,
+        "PHY": 84
+      },
+      "has_photo": true,
+      "photo_key": "ORLOV",
+      "accent": "#006D75",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_drive:NHL_ANAHEIM_98_MINTYUKOV",
+      "collection": "neon_drive",
+      "league": "NHL",
+      "club": "ANAHEIM",
+      "club_ru": "Анахайм Дакс",
+      "first_name": "PAVEL",
+      "last_name": "MINTYUKOV",
+      "number": 98,
+      "position": "LD",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 81,
+        "SHT": 77,
+        "PAS": 82,
+        "HND": 79,
+        "DEF": 85,
+        "PHY": 83
+      },
+      "has_photo": true,
+      "photo_key": "MINTYUKOV",
+      "accent": "#F47A38",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_drive:NHL_SAN_JOSE_2_SMITH",
+      "collection": "neon_drive",
+      "league": "NHL",
+      "club": "SAN_JOSE",
+      "club_ru": "Сан-Хосе Шаркс",
+      "first_name": "WILL",
+      "last_name": "SMITH",
+      "number": 2,
+      "position": "C",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 83,
+        "SHT": 84,
+        "PAS": 79,
+        "HND": 81,
+        "DEF": 75,
+        "PHY": 77
+      },
+      "has_photo": true,
+      "photo_key": "WSMITH",
+      "accent": "#006D75",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_sunset:KHL_SOCHI_97_GUSEV",
+      "collection": "neon_sunset",
+      "league": "KHL",
+      "club": "SOCHI",
+      "club_ru": "Сочи",
+      "first_name": "NIKITA",
+      "last_name": "GUSEV",
+      "number": 97,
+      "position": "LW",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 82,
+        "SHT": 83,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 75,
+        "PHY": 80
+      },
+      "has_photo": true,
+      "photo_key": "GUSEV",
+      "accent": "#00A3E0",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_sunset:KHL_SOCHI_77_GUSKOV",
+      "collection": "neon_sunset",
+      "league": "KHL",
+      "club": "SOCHI",
+      "club_ru": "Сочи",
+      "first_name": "MATVEJ",
+      "last_name": "GUSKOV",
+      "number": 77,
+      "position": "RW",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 84,
+        "SHT": 84,
+        "PAS": 82,
+        "HND": 82,
+        "DEF": 78,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "GUSKOV",
+      "accent": "#00A3E0",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_sunset:KHL_SOCHI_64_GRAHAM",
+      "collection": "neon_sunset",
+      "league": "KHL",
+      "club": "SOCHI",
+      "club_ru": "Сочи",
+      "first_name": "JESSE",
+      "last_name": "GRAHAM",
+      "number": 64,
+      "position": "LD",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 81,
+        "SHT": 77,
+        "PAS": 82,
+        "HND": 79,
+        "DEF": 85,
+        "PHY": 83
+      },
+      "has_photo": true,
+      "photo_key": "GRAHAM",
+      "accent": "#00A3E0",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "neon_sunset:KHL_SOCHI_1_ANDREYANOV",
+      "collection": "neon_sunset",
+      "league": "KHL",
+      "club": "SOCHI",
+      "club_ru": "Сочи",
+      "first_name": "PETR",
+      "last_name": "ANDREYANOV",
+      "number": 1,
+      "position": "G",
+      "base_ovr": 81,
+      "stats": {
+        "SKT": 75,
+        "SHT": 70,
+        "PAS": 77,
+        "HND": 71,
+        "DEF": 91,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "ANDREYANOV",
+      "accent": "#00A3E0",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

@@ -148,6 +148,9 @@ class MatchRunner:
             from hockey_bot.game import clans
 
             await clans.finish(session, now)
+            from hockey_bot.game import neon
+
+            await neon.finish(session, now)
             from hockey_bot.game import bears
 
             await bears.finish(session, now, self.settings.admin_ids)

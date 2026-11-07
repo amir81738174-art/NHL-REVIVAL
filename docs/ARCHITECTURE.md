@@ -512,3 +512,27 @@ its rows, so a player who leaves takes nothing away. The runner's creators tick 
 `clans:settled:<season>` lets it run once; members still in a placed clan with at least
 `CLAN_MIN_POINTS` of their own get `CLAN_PRIZES` through `loot.grant` under `clan:<season>:<n>` and
 a `clan_result` notice. Admin `/clan_rename <id> <name>` (audited) renames an offensive clan.
+
+## «Neon Coast: Большой куш»
+
+A week of the wanted level (`economy.NEON_*`): service `game/neon.py`, screens
+`bot/handlers/neon.py` (`/neon`, `?start=neon`, the main menu event button while it is open), table
+`neon_players` (migration 0037: stars, `dirty` / `clean` / `laundered` cash, arrests, today's
+contracts and their total). `neon.on_match` runs in `rewards.finalize_match` inside the paid-once
+block for ranked and tournament matches, keyed `grant_once("neon:match:<id>")` on top of it, and
+touches only the player's own row (locked after his user row). A win adds `NEON_WIN_CASH[stars]`
+dirty cash and a star (bots lift them to `NEON_BOT_MAX_STARS`), a loss with `NEON_ARREST_STARS`+
+burns half the dirty cash, a smaller loss resets the stars; the day's three contracts
+(`contracts_of(day)` rotates `NEON_CONTRACTS` by the date, the same for everyone) pay clean cash
+at once. `launder` moves dirty cash to `clean` and `laundered` under the player's row lock. The
+shop takes clean cash and records `neon:shop:<good>:<n>` (the limit counts these), the reward
+goes through `elite._give` under its own key. The shared goal sums `laundered` of people; a reached
+step is latched in AppSetting `neon:goal:<need>` (never back) with a `neon_goal` notice to every
+participant (`NEON_MIN_LAUNDERED`), who claims it on the screen once. The Mission Map card is
+claimed once for `NEON_MAP_CONTRACTS` contracts. The runner's creators tick calls `neon.finish`
+once after the end (AppSetting `neon:finished`): what is dirty is laundered, the top by `laundered`
+(ties by `reached_at`) is paid (`neon:top:<place>`) with a `neon_top` notice. Nothing is random.
+Cards: `scripts/build_neon_cards.py` (twelve, collections `neon_crown`, `neon_wanted`, `neon_map`,
+`neon_loading`, `neon_drive`, `neon_sunset`, untradable, OVR 81–82 — below the best Team of the
+Month card) in the Card Studio template «Neon Coast» (`card-studio/dist/nc.js`); photos are NHL
+headshots and the Sochi players from hcsochi.ru in `data/special_photos/`.

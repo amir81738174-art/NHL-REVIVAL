@@ -399,6 +399,12 @@ TRADE_LOCKED_COLLECTIONS = (
     "elite_pick",
     "elite_gold",
     "elite_crown",
+    "neon_crown",
+    "neon_wanted",
+    "neon_map",
+    "neon_loading",
+    "neon_drive",
+    "neon_sunset",
     "album",
     "career",
     "achievements",
@@ -1584,3 +1590,57 @@ CLAN_PRIZES: tuple[tuple[int, int, tuple[tuple[str, object], ...]], ...] = (
 # every other clan with at least CLAN_SEASON_MIN_SCORE points: a small reward to its counted members
 CLAN_SEASON_MIN_SCORE = 150
 CLAN_TAKING_PART: tuple[tuple[str, object], ...] = (("coins", 500),)
+
+# --- Event «Neon Coast: Большой куш» (game/neon.py) ----------------------------------------------
+# A week of the wanted level. A rewarded ranked/tournament win brings «грязный» cash by the stars
+# the player has (NEON_WIN_CASH[stars]) and +1 star (up to 5; a win against a bot lifts them to 3 at
+# most). A loss with NEON_ARREST_STARS or more is an arrest: half of the unlaundered cash burns,
+# the stars go to 0; a loss with fewer stars only resets them. «Отмыть» moves the cash to the
+# clean balance (the shop) and to `laundered` (the top and the shared goal), the stars go to 0.
+# Three daily contracts (one match each) pay clean cash at once. Calibrated on ~20 players a
+# day: ~55 laundered a day each, ~7 500 the server in a week; the last shared goal on day 6.
+NEON_TITLE = "Neon Coast: Большой куш"
+NEON_START = "2026-11-30T21:00:00+00:00"  # 01.12 00:00 MSK
+NEON_END = "2026-12-07T21:00:00+00:00"  # 08.12 00:00 MSK (a week)
+NEON_SHOP_GRACE_HOURS = 24  # the shop, the goals and the cards stay open a day after the end
+NEON_WIN_CASH = (10, 12, 15, 20, 25, 30)  # a win with 0..5 stars
+NEON_MAX_STARS = 5
+NEON_BOT_MAX_STARS = 3  # a win against a bot never lifts the stars above this
+NEON_ARREST_STARS = 3
+NEON_ARREST_SHARE = 0.5  # the share of the unlaundered cash an arrest burns
+NEON_CONTRACT_CASH = 10
+NEON_CONTRACTS_PER_DAY = 3
+# code: (title, the check on one match). The day's three rotate through this list by the date.
+NEON_CONTRACTS: dict[str, str] = {
+    "win_pvp": "Обыграй живого игрока",
+    "shutout": "Победа всухую",
+    "big_win": "Победа с разницей 3+ шайбы",
+    "goals5": "Забей 5+ шайб в матче",
+    "ot_win": "Победа в овертайме или по буллитам",
+    "any_win": "Любая победа",
+}
+NEON_MAP_CONTRACTS = 15  # contracts done in the event for the Mission Map card (21 possible)
+NEON_MAP_CARD = "neon_map:NHL_CAROLINA_20_AHO"
+NEON_TOP_CARD = "neon_crown:NHL_VEGAS_9_EICHEL"
+NEON_MIN_LAUNDERED = 30  # a participant of the shared goals (about two wins)
+# code: (title, price in clean cash, limit, reward kind, value)
+NEON_SHOP: dict[str, tuple[str, int, int, str, object]] = {
+    "sunset": ("Neon Coast · Sunset 81 на выбор", 200, 1, "card", "neon_sunset"),
+    "drive": ("Neon Coast · Night Drive 81 на выбор", 300, 1, "card", "neon_drive"),
+    "loading": ("Neon Coast · Loading Screen 82 на выбор", 450, 1, "card", "neon_loading"),
+    "coins": ("300 монет", 40, 10, "coins", 300),
+    "xp": ("+500 опыта звену", 30, 10, "lineup_xp", 500),
+}
+# the server's laundered cash: (need, reward kind, value, title)
+NEON_GOALS: tuple[tuple[int, str, object, str], ...] = (
+    (1000, "coins", 500, "500 монет"),
+    (2500, "coin_pack", "rare", "Редкий пак"),
+    (4000, "pack", "pick75", "карта до 75 на выбор"),
+    (5500, "card", "neon_sunset", "Neon Coast · Sunset 81 на выбор"),
+)
+NEON_TOP: dict[int, tuple[str, object, str]] = {
+    1: ("template", NEON_TOP_CARD, "Айкел 82 · единственная на сервере"),
+    2: ("card", "neon_wanted", "Ткачак 82 (Wanted) на выбор"),  # places 2–3
+    4: ("coins", 1000, "1000 монет"),  # places 4–10
+}
+NEON_TOP_SIZE = 10

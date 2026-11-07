@@ -370,6 +370,21 @@ async def finalize_match(
             )
             if hearts:
                 info["elite"] = hearts
+            from hockey_bot.game import neon
+
+            heist = await neon.on_match(
+                session,
+                user,
+                match,
+                won=won,
+                vs_bot=opponent.is_bot,
+                score=team.score,
+                against=opp_team.score,
+                decided=state.decided_in or "REG",
+                now=now,
+            )
+            if heist is not None:
+                info["neon"] = heist.to_dict()
             if match.mode in ("ranked", "tournament"):
                 from hockey_bot.game import clans
 

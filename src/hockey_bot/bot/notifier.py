@@ -387,6 +387,16 @@ class TelegramNotifier:
                 visual="list",
             )
             return
+        if kind in ("neon_goal", "neon_top"):
+            from hockey_bot.bot.handlers import neon as neon_screens
+
+            text = (
+                neon_screens.goal_notice(p["goals"])
+                if kind == "neon_goal"
+                else neon_screens.top_notice(p["place"], p["cash"], p["prize"])
+            )
+            await send_screen(self.bot, chat, text, None, visual="list")
+            return
         if kind in ("clan_result", "clan_kicked", "clan_owner"):
             from hockey_bot.bot.handlers import clans as clan_screens
 

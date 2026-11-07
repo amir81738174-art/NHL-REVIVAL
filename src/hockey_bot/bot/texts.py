@@ -40,6 +40,21 @@ def heart() -> str:
     return tg_emoji("heart", "🩷")
 
 
+def neon_match_line(h: dict) -> str:
+    """The line of «Neon Coast: Большой куш» under a match result."""
+    from hockey_bot.game.neon import stars_line
+
+    if h.get("arrested"):
+        line = f"Neon Coast: арест! Сгорело {h['arrested']} грязного кэша, розыск снят"
+    elif h.get("cash"):
+        line = f"Neon Coast: +{h['cash']} грязного кэша · розыск {stars_line(h['stars'])}"
+    else:
+        line = "Neon Coast: погоня сорвалась, розыск снят"
+    if h.get("contracts"):
+        line += f" · контракты: {', '.join(h['contracts'])} (+{h['contract_cash']} чистого)"
+    return line
+
+
 def icon(name: str, fallback: str) -> str:
     """Premium emoji (falls back to a normal one) in front of a screen title."""
     from hockey_bot.game.realsources import tg_emoji
@@ -603,6 +618,9 @@ def _final_block(match: Match, me: Side) -> list[str]:
         lines.append(trick_line)
     if info.get("elite"):
         lines.append(f"Элита FACEOFF: +{info['elite']} {heart()}")
+    heist = info.get("neon")
+    if heist:
+        lines.append(neon_match_line(heist))
     if info.get("clan"):
         lines.append(f"Клан: +{info['clan']} " + ("очко" if info["clan"] == 1 else "очка"))
     trophy = info.get("trophy")

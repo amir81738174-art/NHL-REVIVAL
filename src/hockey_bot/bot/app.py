@@ -24,6 +24,7 @@ from hockey_bot.bot.handlers import (
     halloween,
     legal,
     make,
+    neon,
     play,
     predict,
     promo,
@@ -148,6 +149,7 @@ def build_dispatcher(
     dp.include_router(forge.router.build())
     dp.include_router(album.router.build())
     dp.include_router(clans.router.build())
+    dp.include_router(neon.router.build())
     dp.include_router(creators.router.build())
     dp.include_router(make.router.build())  # a picture sent for FACEOFF MAKE, before the rest
     dp.include_router(common.router.build())

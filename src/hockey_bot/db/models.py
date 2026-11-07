@@ -1034,3 +1034,34 @@ class ClanPoints(Base):
     )
     points: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     updated_at: Mapped[datetime] = _now()
+
+
+class NeonPlayer(Base):
+    """«Neon Coast: Большой куш» (game/neon.py): one row per player of the event.
+
+    `dirty` is cash not laundered yet (an arrest burns half), `clean` the balance of the shop,
+    `laundered` every laundered cash (the top, ties by `reached_at`, and the shared goal).
+    `contracts_day` / `contracts_done` are today's contracts (codes done), `contracts_total` all
+    of them in the event."""
+
+    __tablename__ = "neon_players"
+    __table_args__ = (
+        CheckConstraint(
+            "dirty >= 0 AND clean >= 0 AND laundered >= 0", name="neon_cash_non_negative"
+        ),
+        CheckConstraint("stars BETWEEN 0 AND 5", name="neon_stars_range"),
+        Index("ix_neon_players_rank", "laundered", "reached_at"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    stars: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    dirty: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    clean: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    laundered: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    arrests: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    contracts_day: Mapped[date | None] = mapped_column(Date)
+    contracts_done: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
+    contracts_total: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reached_at: Mapped[datetime] = _now()

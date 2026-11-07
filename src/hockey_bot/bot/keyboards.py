@@ -69,8 +69,17 @@ def _event_buttons(now) -> list:
     from hockey_bot.game import community, halloween, hunt
 
     found = []
-    from hockey_bot.game import elite, trick
+    from hockey_bot.game import elite, neon, trick
 
+    if neon.is_open(now):  # «Neon Coast: Большой куш» takes the main menu button for its week
+        found.append(
+            _btn(
+                "Neon Coast",
+                MenuCb(action="neon"),
+                "event",
+                "success" if neon.is_active(now) else None,
+            )
+        )
     if elite.is_open(now):  # «Элита FACEOFF» takes the main menu button for its 72 hours
         found.append(
             _btn(

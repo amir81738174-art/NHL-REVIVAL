@@ -59,6 +59,12 @@ COLLECTION_TITLES = {
     "elite_pick": "Элита FACEOFF",
     "elite_gold": "Элита FACEOFF · 40",
     "elite_crown": "Элита FACEOFF · Корона",
+    "neon_crown": "Neon Coast · Корона",
+    "neon_wanted": "Neon Coast · Wanted",
+    "neon_map": "Neon Coast · Mission Map",
+    "neon_loading": "Neon Coast · Loading Screen",
+    "neon_drive": "Neon Coast · Night Drive",
+    "neon_sunset": "Neon Coast · Sunset",
     "album": "Альбом · Эксклюзив",
 }
 PACK_PRODUCTS = {
