@@ -1598,10 +1598,11 @@ CLAN_TAKING_PART: tuple[tuple[str, object], ...] = (("coins", 500),)
 # the stars go to 0; a loss with fewer stars only resets them. «Отмыть» moves the cash to the
 # clean balance (the shop) and to `laundered` (the top and the shared goal), the stars go to 0.
 # Three daily contracts (one match each) pay clean cash at once. Calibrated on ~20 players a
-# day: ~55 laundered a day each, ~7 500 the server in a week; the last shared goal on day 6.
+# day: ~55 laundered a day each, ~13 500 the server in 12 days; the last shared goal on day ~8
+# (by the end even with a third fewer players).
 NEON_TITLE = "Neon Coast: Большой куш"
-NEON_START = "2026-11-30T21:00:00+00:00"  # 01.12 00:00 MSK
-NEON_END = "2026-12-07T21:00:00+00:00"  # 08.12 00:00 MSK (a week)
+NEON_START = "2026-11-07T13:00:00+00:00"  # 07.11 16:00 MSK (started at once)
+NEON_END = "2026-11-19T21:00:00+00:00"  # 20.11 00:00 MSK: the whole of 19.11 counts
 NEON_SHOP_GRACE_HOURS = 24  # the shop, the goals and the cards stay open a day after the end
 NEON_WIN_CASH = (10, 12, 15, 20, 25, 30)  # a win with 0..5 stars
 NEON_MAX_STARS = 5
@@ -1619,24 +1620,24 @@ NEON_CONTRACTS: dict[str, str] = {
     "ot_win": "Победа в овертайме или по буллитам",
     "any_win": "Любая победа",
 }
-NEON_MAP_CONTRACTS = 15  # contracts done in the event for the Mission Map card (21 possible)
+NEON_MAP_CONTRACTS = 25  # contracts done in the event for the Mission Map card (~37 possible)
 NEON_MAP_CARD = "neon_map:NHL_CAROLINA_20_AHO"
 NEON_TOP_CARD = "neon_crown:NHL_VEGAS_9_EICHEL"
 NEON_MIN_LAUNDERED = 30  # a participant of the shared goals (about two wins)
 # code: (title, price in clean cash, limit, reward kind, value)
 NEON_SHOP: dict[str, tuple[str, int, int, str, object]] = {
-    "sunset": ("Neon Coast · Sunset 81 на выбор", 200, 1, "card", "neon_sunset"),
-    "drive": ("Neon Coast · Night Drive 81 на выбор", 300, 1, "card", "neon_drive"),
-    "loading": ("Neon Coast · Loading Screen 82 на выбор", 450, 1, "card", "neon_loading"),
+    "sunset": ("Neon Coast · Sunset 81 на выбор", 250, 1, "card", "neon_sunset"),
+    "drive": ("Neon Coast · Night Drive 81 на выбор", 400, 1, "card", "neon_drive"),
+    "loading": ("Neon Coast · Loading Screen 82 на выбор", 600, 1, "card", "neon_loading"),
     "coins": ("300 монет", 40, 10, "coins", 300),
     "xp": ("+500 опыта звену", 30, 10, "lineup_xp", 500),
 }
 # the server's laundered cash: (need, reward kind, value, title)
 NEON_GOALS: tuple[tuple[int, str, object, str], ...] = (
     (1000, "coins", 500, "500 монет"),
-    (2500, "coin_pack", "rare", "Редкий пак"),
-    (4000, "pack", "pick75", "карта до 75 на выбор"),
-    (5500, "card", "neon_sunset", "Neon Coast · Sunset 81 на выбор"),
+    (3500, "coin_pack", "rare", "Редкий пак"),
+    (6500, "pack", "pick75", "карта до 75 на выбор"),
+    (9000, "card", "neon_sunset", "Neon Coast · Sunset 81 на выбор"),
 )
 NEON_TOP: dict[int, tuple[str, object, str]] = {
     1: ("template", NEON_TOP_CARD, "Айкел 82 · единственная на сервере"),

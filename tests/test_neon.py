@@ -130,9 +130,9 @@ async def test_shop_goals_map_and_top(session_factory, monkeypatch):
     lurker = await new_player(sf, 9213)
     async with sf() as s, s.begin():
         s.add(
-            NeonPlayer(user_id=a, clean=500, laundered=3000, contracts_total=15, reached_at=DURING)
+            NeonPlayer(user_id=a, clean=500, laundered=5000, contracts_total=25, reached_at=DURING)
         )
-        s.add(NeonPlayer(user_id=b, clean=50, laundered=2600, reached_at=DURING))
+        s.add(NeonPlayer(user_id=b, clean=50, laundered=4600, reached_at=DURING))
         s.add(NeonPlayer(user_id=lurker, clean=0, laundered=10, reached_at=DURING))
     async with sf() as s, s.begin():
         user = await s.get(User, a)
@@ -140,7 +140,7 @@ async def test_shop_goals_map_and_top(session_factory, monkeypatch):
         assert "Sunset" in got or "выберите" in got
         with pytest.raises(Exception, match="Лимит"):
             await neon.buy(s, user, "sunset", DURING)
-        assert (await s.get(NeonPlayer, a)).clean == 300
+        assert (await s.get(NeonPlayer, a)).clean == 250
     async with sf() as s, s.begin():
         with pytest.raises(Exception, match="Не хватает"):
             await neon.buy(s, await s.get(User, b), "drive", DURING)
@@ -148,7 +148,7 @@ async def test_shop_goals_map_and_top(session_factory, monkeypatch):
         packs = (await s.scalars(select(Pack.pack_type).where(Pack.user_id == a))).all()
         assert "pick:neon_sunset" in packs
 
-    # the shared goal: 5610 laundered — every step reached
+    # the shared goal: 9610 laundered — every step reached
     async with sf() as s, s.begin():
         assert await neon.latch_goals(s, DURING) == [g[0] for g in economy.NEON_GOALS]
         assert await neon.latch_goals(s, DURING) == []
@@ -161,7 +161,7 @@ async def test_shop_goals_map_and_top(session_factory, monkeypatch):
         with pytest.raises(Exception, match="отмыл от"):
             await neon.claim_goal(s, await s.get(User, lurker), 1000, DURING)
 
-    # the Mission Map card for 15 contracts
+    # the Mission Map card for 25 contracts
     async with sf() as s, s.begin():
         await neon.claim_map(s, await s.get(User, a), DURING)
         with pytest.raises(Exception, match="уже"):
@@ -202,5 +202,5 @@ def test_screen_texts():
     assert "Контракты дня" in text and "1000 — 500 монет" in text
     kb = [b.text for row in screens.screen_kb(DURING, p).inline_keyboard for b in row]
     assert "Отмыть 80 кэша" in kb
-    assert "Начнётся 01.12" in screens.screen_text(neon.START - timedelta(1), None, None, 0, [])
+    assert "Начнётся 07.11" in screens.screen_text(neon.START - timedelta(1), None, None, 0, [])
     assert DURING.tzinfo is UTC and datetime.now(UTC)

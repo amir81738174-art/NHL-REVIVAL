@@ -351,12 +351,12 @@ player who left waits 24 hours, so nobody hops into the winner for the prize.
 First season «Новогодний кубок кланов»: 01.12 00:00 – 01.01 00:00 MSK (`CLAN_SEASONS`); the next
 seasons are added to that tuple.
 
-## «Neon Coast: Большой куш» (01.12–08.12)
+## «Neon Coast: Большой куш» (07.11 16:00 – 20.11 00:00 MSK, 12 days)
 
 Constants: `NEON_*` in `game/economy.py`. Calibrated on ~20 players a day: a usual one plays
 1–3 matches, an active one 8–10, about 5 on average with 2–3 wins. With the stars and arrests a
-win averages ~16 cash, contracts ~15 a day: a usual player launders ~40 a day (~250 a week), an
-active one ~100 (~600), the server ~1 100 a day (~7 500 a week).
+win averages ~16 cash, contracts ~15 a day: a usual player launders ~40 a day (~480 in the event),
+an active one ~100 (~1 200), the server ~1 100 a day (~13 500).
 
 | Win with stars | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
@@ -367,11 +367,11 @@ A loss with 3+ stars burns half the dirty cash. Bots lift the stars to 3 at most
 | Shared goal (server laundered) | Expected | Every participant (30+ own) |
 |---|---|---|
 | 1 000 | day 1 | 500 coins |
-| 2 500 | day 3 | Rare pack |
-| 4 000 | day 4 | a card up to 75 to choose |
-| 5 500 | day 6 (with a third fewer players too) | Sunset 81 to choose |
+| 3 500 | day 3–4 | Rare pack |
+| 6 500 | day 6 | a card up to 75 to choose |
+| 9 000 | day 8 (by the end with a third fewer players too) | Sunset 81 to choose |
 
-Shop (clean cash): Sunset 81 — 200 (a usual player, once), Night Drive 81 — 300, Loading Screen 82 —
-450 (active players), 300 coins — 40, +500 line XP — 30. Mission Map (Aho 82) for 15 of 21 contracts.
-Top by laundered: 1 — Eichel 82 (the one card of the server), 2–3 — a Tkachuk 82 to choose, 4–10 —
-1000 coins.
+Shop (clean cash): Sunset 81 — 250 (a usual player, once), Night Drive 81 — 400, Loading Screen 82 —
+600 (active players), 300 coins — 40, +500 line XP — 30. Mission Map (Aho 82) for 25 of ~37
+contracts. Top by laundered: 1 — Eichel 82 (the one card of the server), 2–3 — a Tkachuk 82 to
+choose, 4–10 — 1000 coins.
