@@ -844,6 +844,13 @@ PROMO_CODES: dict[str, dict] = {
         "limit": 100,
         "until": None,
     },
+    # the paid post in @memeroster (2.4k): Nikolai Goldobin, SKA, Promo 74
+    "MEM87": {
+        "card": "promo:KHL_SKA_87_GOLDOBIN",
+        "blogger": "@memeroster · пост",
+        "limit": 300,
+        "until": None,
+    },
 }
 
 GIFT_WEEK_START = "2026-10-13T09:00:00+00:00"
