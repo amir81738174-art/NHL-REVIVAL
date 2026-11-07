@@ -71,15 +71,22 @@ def _event_buttons(now) -> list:
     found = []
     from hockey_bot.game import elite, neon, trick
 
-    if neon.is_open(now):  # «Neon Coast: Большой куш» takes the main menu button for its week
-        found.append(
+    neon_btn = (
+        [
             _btn(
                 "Neon Coast",
                 MenuCb(action="neon"),
                 "event",
                 "success" if neon.is_active(now) else None,
             )
-        )
+        ]
+        if neon.is_open(now)
+        else []
+    )
+    # «Neon Coast» is the main menu button until Steampunk starts (16.11), then right after it
+    neon_first = now < datetime.fromisoformat(economy.SP_START)
+    if neon_first:
+        found += neon_btn
     if elite.is_open(now):  # «Элита FACEOFF» takes the main menu button for its 72 hours
         found.append(
             _btn(
@@ -119,6 +126,8 @@ def _event_buttons(now) -> list:
             )
         )
     found += _steampunk_btn(now)
+    if not neon_first:
+        found += neon_btn
     found += _bashkortostan_btn(now)
     from hockey_bot.game import make
 

@@ -204,3 +204,11 @@ def test_screen_texts():
     assert "Отмыть 80 кэша" in kb
     assert "Начнётся 07.11" in screens.screen_text(neon.START - timedelta(1), None, None, 0, [])
     assert DURING.tzinfo is UTC and datetime.now(UTC)
+
+
+def test_steampunk_takes_the_main_button_from_its_start():
+    sp = datetime.fromisoformat(economy.SP_START)
+    before = [b.text for b in keyboards._event_buttons(sp - timedelta(hours=1))]
+    after = [b.text for b in keyboards._event_buttons(sp + timedelta(hours=1))]
+    assert before[0] == "Neon Coast"
+    assert after[0] == "Стимпанк" and "Neon Coast" in after
