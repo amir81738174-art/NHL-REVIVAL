@@ -79,7 +79,8 @@ reward once per player. Constants: `ALBUM_*` in `game/economy.py`.
 Exclusive cards of the album (collection «album», untradable, template «Album · Leather Book» with
 the fire of the exclusives; `scripts/build_album_cards.py`): 10 pages — Nečas 77, 25 pages —
 Bedard 79, every KHL club — Barabanov 80, every NHL club — MacKinnon 81, the whole album —
-Ovechkin 84, the new top card of the game (the FACEOFF team cards follow it: owner 84).
+Ovechkin 82 — below Team of the Month (83), which stays the strongest card of the game
+(tests/test_totm.py).
 
 ## Prices of 12.10
 

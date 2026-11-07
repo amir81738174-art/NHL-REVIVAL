@@ -4,7 +4,7 @@
 
 Five cards, collection `album`, one per milestone of game/album.py (economy.ALBUM_MILESTONES):
 10 pages — Nečas 77, 25 pages — Bedard 79, every KHL club — Barabanov 80, every NHL club —
-MacKinnon 81, the whole album — Ovechkin 84. Stats follow the player's source card raised by
+MacKinnon 81, the whole album — Ovechkin 82. Stats follow the player's source card raised by
 the OVR difference. Images: Card Studio template «Album · Leather Book» (alb3) with the fire of
 the exclusives, through scripts/render_staff_cards.cjs, imported into data/season_cards/.
 Photos: data/special_photos/<KEY>.png (NHL headshots; Barabanov from the Card Studio photos).
@@ -32,7 +32,7 @@ CARDS = (
     ("cap_hit:NHL_CHICAGO_98_BEDARD", 79, "BEDARD"),
     ("cap_hit:KHL_AVTOMOBILIST_0_BARABANOV", 80, "BARABANOV"),
     ("default:NHL_COLORADO_29_MACKINNON", 81, "MACKINNON"),
-    ("career:NHL_WASHINGTON_8_OVECHKIN", 84, "OVECHKIN"),
+    ("career:NHL_WASHINGTON_8_OVECHKIN", 82, "OVECHKIN"),
 )
 
 
