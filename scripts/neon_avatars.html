@@ -1,0 +1,64 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#888">
+<script>
+const S=1024;
+function rnd(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
+function glow(c,x,y,r,col){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
+function palm(c,x,y,h,lean,col){c.save();c.strokeStyle=col;c.fillStyle=col;c.lineCap='round';
+  const tx=x+lean,ty=y-h;c.lineWidth=h*.055;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+lean*.2,y-h*.55,tx,ty);c.stroke();
+  for(let i=0;i<8;i++){const a=-Math.PI+i/7*Math.PI+(i%2?.12:-.08),L=h*(.42+(i%3)*.06);const ex=tx+Math.cos(a)*L,ey=ty+Math.sin(a)*L*.55+L*.35;
+    c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+Math.cos(a)*L*.55,ty+Math.sin(a)*L*.6-L*.18,ex,ey);c.quadraticCurveTo(tx+Math.cos(a)*L*.5,ty+Math.sin(a)*L*.55-L*.05,tx,ty);c.fill();}
+  c.restore();}
+// the FACEOFF mark: a faceoff circle with a dot and two hash marks on each side
+function mark(c,x,y,R,col,neon){
+  c.save();c.translate(x,y);const w=R*.2;
+  const draw=()=>{c.lineWidth=w;c.beginPath();c.arc(0,0,R,0,Math.PI*2);c.stroke();c.beginPath();c.arc(0,0,R*.27,0,Math.PI*2);c.fill();
+    for(const sx of [-1,1])for(const sy of [-1,1]){c.beginPath();c.roundRect(sx>0?R*1.02:-R*1.62,sy*R*.3-w*.36,R*.6,w*.72,w*.36);c.fill();}};
+  if(neon){c.shadowColor=neon;for(const b of [60,30,12]){c.shadowBlur=b;c.strokeStyle=neon;c.fillStyle=neon;draw();}}
+  c.shadowBlur=0;c.strokeStyle=col;c.fillStyle=col;draw();c.restore();}
+function sun(c,cx,cy,R,top,mid,bot,stripe){
+  const g=c.createLinearGradient(0,cy-R,0,cy+R);g.addColorStop(0,top);g.addColorStop(.55,mid);g.addColorStop(1,bot);
+  c.save();c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.clip();c.fillStyle=g;c.fillRect(cx-R,cy-R,R*2,R*2);
+  c.fillStyle=stripe;for(let i=0;i<7;i++){const y=cy+R*.05+i*R*.13,h=R*(.018+i*.014);c.fillRect(cx-R,y,R*2,h);}c.restore();}
+function word(c,text,x,y,size,col,shadow1,shadow2){c.save();c.font=`900 ${size}px Termina`;c.textAlign='center';c.textBaseline='alphabetic';
+  c.translate(x,y);c.transform(1,0,-.12,1,0,0);
+  if(shadow2){c.fillStyle=shadow2;c.fillText(text,size*.08,size*.08);}
+  if(shadow1){c.fillStyle=shadow1;c.fillText(text,size*.04,size*.04);}
+  c.fillStyle=col;c.fillText(text,0,0);c.restore();}
+
+function render(kind,withName){
+  const cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d');
+  const dark=kind==='dark';
+  // sky
+  const sky=c.createLinearGradient(0,0,0,S);
+  if(dark){sky.addColorStop(0,'#05020f');sky.addColorStop(.55,'#2a0c52');sky.addColorStop(1,'#5a1466');}
+  else{sky.addColorStop(0,'#fff4e6');sky.addColorStop(.6,'#ffd9e6');sky.addColorStop(1,'#ffc2a8');}
+  c.fillStyle=sky;c.fillRect(0,0,S,S);
+  if(dark){const r=rnd(7);c.fillStyle='#fff';for(let i=0;i<90;i++){c.globalAlpha=.25+r()*.6;c.beginPath();c.arc(r()*S,r()*S*.55,.8+r()*1.8,0,Math.PI*2);c.fill();}c.globalAlpha=1;}
+  const horizon=withName?640:690, sunY=withName?440:470, sunR=withName?250:290;
+  glow(c,512,sunY,sunR*1.9,dark?'#ff3ec955':'#ff8a3d55');
+  if(dark)sun(c,512,sunY,sunR,'#ffe66d','#ff6a8d','#c42bd6','#2a0c52');
+  else sun(c,512,sunY,sunR,'#ffd36b','#ff8a5a','#ff4fa3','#ffe0ea');
+  // sea / grid below the horizon
+  c.fillStyle=dark?'#12052a':'#9fe3f0';c.fillRect(0,horizon,S,S-horizon);
+  if(dark){c.save();c.strokeStyle='#ff3ec9';c.globalAlpha=.55;c.lineWidth=3;for(let i=-12;i<=12;i++){c.beginPath();c.moveTo(512,horizon);c.lineTo(512+i*140,S);c.stroke();}
+    for(let k=1;k<8;k++){const y=horizon+Math.pow(k/7,1.8)*(S-horizon);c.beginPath();c.moveTo(0,y);c.lineTo(S,y);c.stroke();}c.restore();
+    c.save();c.shadowColor='#3ef0ff';c.shadowBlur=24;c.strokeStyle='#3ef0ff';c.lineWidth=5;c.beginPath();c.moveTo(0,horizon);c.lineTo(S,horizon);c.stroke();c.restore();}
+  else{const r=rnd(3);for(let i=0;i<14;i++){c.globalAlpha=.6;c.fillStyle='#ffffff';const y=horizon+14+i*20,w=(260-i*12)*(.6+r()*.5);c.fillRect(512-w/2,y,w,5);}c.globalAlpha=1;}
+  // palms on both sides
+  const pc=dark?'#07020f':'#3a1046';
+  palm(c,120,S+30,withName?400:440,-40,pc);palm(c,40,S+50,withName?320:350,-20,pc);
+  palm(c,905,S+30,withName?420:460,40,pc);palm(c,990,S+50,withName?310:340,20,pc);
+  // the mark
+  if(withName){mark(c,512,330,120,dark?'#ffffff':'#2a0a2e',dark?'#ff3ec9':null);}
+  else{mark(c,512,470,150,dark?'#ffffff':'#2a0a2e',dark?'#ff3ec9':null);}
+  if(withName){
+    // a dark plate behind the name keeps it readable over the sun and the sea
+    word(c,'FACEOFF',512,600,118,dark?'#ffffff':'#2a0a2e',dark?'#ff3ec9':'#ff4fa3',dark?'#3ef0ff':'#ffb347');
+    word(c,'NEON COAST',512,680,44,dark?'#3ef0ff':'#ff4fa3',dark?'#05020f':'#ffffff',null);
+  }
+  return cv.toDataURL('image/png');
+}
+window.renderAll=async()=>{await document.fonts.load('900 100px Termina');const out={};
+  for(const k of ['dark','light'])for(const n of [false,true])out[`${k}${n?'_name':''}`]=render(k,n);return out;};
+</script>
+<style>@font-face{font-family:Termina;src:url('../card-studio/dist/assets/Termina-Black.otf');font-weight:900}</style>
