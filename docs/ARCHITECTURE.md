@@ -490,6 +490,12 @@ next lines start a new one.
 
 ## Clans
 
+Released with the New Year update: `clans.is_open` / `album.is_open` (economy.CLANS_OPEN_AT,
+ALBUM_OPEN_AT) hide both sections until then. `bot/soon.py` `gate` registers the first handlers of
+their routers: while closed they take every command and button of the section and answer when it
+opens; the menus, the profile line and the invite link check the same dates. Migration 0038 removed
+the clans made before the release and refunded their price through the ledger (`clan:refund:…`).
+
 `game/clans.py` with `economy.CLAN_*`, screens `bot/handlers/clans.py` (`/clan`, «Играть ещё» →
 «Кланы», `?start=cl_<invite>`), tables of migration 0036: `clans` (unique `lower(name)`, the invite
 code), `clan_members` (one row per player: one clan at most, role owner | member) and `clan_points`

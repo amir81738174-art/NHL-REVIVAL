@@ -1586,8 +1586,13 @@ CLAN_MIN_POINTS = 15  # a member's own points in the season to get the clan's re
 CLAN_POINTS = {(True, True): 3, (False, True): 1, (True, False): 1, (False, False): 0}
 # (code, title, start, end) in UTC; the end is the moment of the results
 CLAN_SEASONS: tuple[tuple[str, str, str, str], ...] = (
-    ("ny27", "Новогодний кубок кланов", "2026-11-30T21:00:00+00:00", "2026-12-31T21:00:00+00:00"),
+    ("ny27", "Новогодний кубок кланов", "2026-12-31T21:00:00+00:00", "2027-01-31T21:00:00+00:00"),
 )
+# Clans and «Альбом» come out with the New Year update: until then every screen, command, button
+# and link of theirs says when they open (the code is in production, hidden).
+NEW_YEAR_RELEASE = "2026-12-31T21:00:00+00:00"  # 01.01 00:00 MSK
+CLANS_OPEN_AT = NEW_YEAR_RELEASE
+ALBUM_OPEN_AT = NEW_YEAR_RELEASE
 # (first place, last place, rewards of every counted member)
 CLAN_PRIZES: tuple[tuple[int, int, tuple[tuple[str, object], ...]], ...] = (
     (1, 1, (("coins", 5000), ("card", "totw"), ("plus", 7))),

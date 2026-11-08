@@ -32,6 +32,11 @@ CREATE_LOCK = 7_800_000_001  # pg_advisory_xact_lock key: one clan creation at a
 _NAME = re.compile(r"^[0-9A-Za-zА-Яа-яЁё][0-9A-Za-zА-Яа-яЁё .\-_]*[0-9A-Za-zА-Яа-яЁё.]$")
 
 
+def is_open(now: datetime) -> bool:
+    """Clans come out with the New Year update (economy.CLANS_OPEN_AT)."""
+    return now >= datetime.fromisoformat(economy.CLANS_OPEN_AT)
+
+
 # --- seasons ---------------------------------------------------------------------------------
 @dataclass(frozen=True, slots=True)
 class Season:

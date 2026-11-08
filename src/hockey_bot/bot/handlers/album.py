@@ -13,10 +13,19 @@ from hockey_bot.bot.callbacks import MenuCb
 from hockey_bot.bot.keyboards import _btn
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
+from hockey_bot.bot.soon import gate
 from hockey_bot.db.models import User
 from hockey_bot.game import album, economy
 
 router = RouteTable("album")
+gate(
+    router,
+    album.is_open,
+    "«Альбом» откроется",
+    economy.ALBUM_OPEN_AT,
+    lambda a: a == "album" or a.startswith("alb_"),
+    ("album",),
+)
 PER_SCREEN = 8  # page buttons on one screen of a section
 
 

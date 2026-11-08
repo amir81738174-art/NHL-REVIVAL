@@ -134,3 +134,14 @@ async def test_milestone_exclusive_once(session_factory, monkeypatch):
         )
         assert owned == 1
         assert card.split(":")[0] in economy.TRADE_LOCKED_COLLECTIONS
+
+
+def test_album_closed_until_the_new_year():
+    from datetime import UTC, datetime, timedelta
+
+    from hockey_bot.bot import keyboards
+
+    opens = datetime.fromisoformat(economy.ALBUM_OPEN_AT)
+    assert not album.is_open(opens - timedelta(seconds=1)) and album.is_open(opens)
+    if not album.is_open(datetime.now(UTC)):
+        assert "m:album" not in str(keyboards.tasks_menu())
