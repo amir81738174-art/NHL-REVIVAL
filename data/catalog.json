@@ -18364,6 +18364,33 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "promo:KHL_SKA_87_GOLDOBIN",
+      "collection": "promo",
+      "league": "KHL",
+      "club": "SKA",
+      "club_ru": "СКА",
+      "first_name": "NIKOLAI",
+      "last_name": "GOLDOBIN",
+      "number": 87,
+      "position": "LW",
+      "base_ovr": 74,
+      "stats": {
+        "SKT": 77,
+        "SHT": 79,
+        "PAS": 74,
+        "HND": 77,
+        "DEF": 71,
+        "PHY": 75
+      },
+      "has_photo": true,
+      "photo_key": "GOLDOBIN",
+      "accent": "#D4213D",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

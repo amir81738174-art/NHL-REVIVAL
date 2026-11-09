@@ -176,3 +176,19 @@ async def test_first_win_bonus_once(session_factory):
     async with sf() as s:
         packs = (await s.scalars(select(Pack.pack_type).where(Pack.user_id == winner))).all()
         assert "pick72" in packs
+
+
+def test_memeroster_code_gives_goldobin():
+    import json
+
+    from hockey_bot.paths import project_root
+
+    spec = economy.PROMO_CODES["MEM87"]
+    cards = {
+        c["id"]: c
+        for c in json.loads((project_root() / "data/catalog.json").read_text("utf-8"))["cards"]
+    }
+    card = cards[spec["card"]]
+    assert card["collection"] == "promo" and card["last_name"] == "GOLDOBIN"
+    assert card["base_ovr"] == 74 and card["club"] == "SKA"
+    assert promo.parse("p_mem87") == "MEM87"

@@ -251,8 +251,8 @@ def test_screen_texts():
     home = screens.home_text(IN_SEASON, SEASON, None, None, None, 0, 0, 0)
     assert "Создать свой клан" in home and "1 место" in home
     before = screens.season_line(SEASON, SEASON.start - timedelta(days=1))
-    assert "начнётся 01.12" in before
-    assert "итоги 01.01" in screens.season_line(SEASON, IN_SEASON)
+    assert "начнётся 01.01" in before
+    assert "итоги 01.02" in screens.season_line(SEASON, IN_SEASON)
     clan = Clan(id=1, name="Волки", owner_id=1, invite="abc", is_open=True)
     text = screens.home_text(IN_SEASON, SEASON, clan, "owner", 2, 40, 3, 4)
     assert "глава" in text and "для награды нужно" in text and "<b>2</b>" in text
@@ -261,7 +261,8 @@ def test_screen_texts():
     assert "Закрыть клан" in labels and "Выйти из клана" in labels
 
 
-async def test_bot_create_invite_and_join(session_factory):
+async def test_bot_create_invite_and_join(session_factory, monkeypatch):
+    monkeypatch.setattr(economy, "CLANS_OPEN_AT", "2026-01-01T00:00:00+00:00")  # released
     from .test_creators_bot import wait_for
     from .test_e2e_bot import make_world, onboard
 
@@ -296,3 +297,29 @@ async def test_bot_create_invite_and_join(session_factory):
     finally:
         await runner.stop()
         await bot.session.close()
+
+
+async def test_closed_until_the_new_year(session_factory):
+    """Before the release: no menu button, every command and button says when clans open."""
+    from hockey_bot.bot import keyboards
+
+    from .test_creators_bot import wait_for
+    from .test_e2e_bot import make_world, onboard
+
+    before = datetime.fromisoformat(economy.CLANS_OPEN_AT) - timedelta(days=1)
+    assert not clans.is_open(before) and clans.is_open(SEASON.start)
+    assert SEASON.start >= datetime.fromisoformat(economy.CLANS_OPEN_AT)  # no points before it
+    if not clans.is_open(datetime.now(UTC)):
+        assert "m:clan" not in str(keyboards.play_more())
+        tg, bot, dp, runner, settings = await make_world(session_factory)
+        try:
+            anna = await onboard(tg, dp, bot, 9171, "Анна", "Играть за НХЛ")
+            await anna.send("/clan")
+            await wait_for(tg, 9171, "Кланы откроются 01.01")
+            await anna.send("/start cl_abc123")
+            await wait_for(tg, 9171, "Кланы откроются 01.01")
+            async with session_factory() as s:
+                assert await s.scalar(select(func.count()).select_from(Clan)) == 0
+        finally:
+            await runner.stop()
+            await bot.session.close()

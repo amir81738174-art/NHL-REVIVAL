@@ -212,3 +212,21 @@ def test_steampunk_takes_the_main_button_from_its_start():
     after = [b.text for b in keyboards._event_buttons(sp + timedelta(hours=1))]
     assert before[0] == "Neon Coast"
     assert after[0] == "Стимпанк" and "Neon Coast" in after
+
+
+def test_the_channel_post():
+    import re
+
+    from hockey_bot.bot import announce
+
+    post = next(p for p in announce.POSTS if p.code == "neon_start")
+    assert post.channel_only and not post.dm and post.public_buttons is not None
+    assert (project_root() / "data" / post.image).is_file()
+    text = post.text()
+    assert "Айкел 82" in text and "19.11" in text
+    assert len(re.sub(r"<[^>]+>", "", text)) <= 1024
+    bare = re.sub(r"<tg-emoji[^>]*>.*?</tg-emoji>", "", text)
+    assert not re.findall(r"[\U0001F000-\U0001FAFF☀-➿]", bare)
+    # it goes before any post still waiting for its time (posts go one after another)
+    later = [p for p in announce.POSTS if p.at and p.at > economy.NEON_START]
+    assert all(announce.POSTS.index(post) < announce.POSTS.index(p) for p in later)

@@ -21,11 +21,20 @@ from hockey_bot.bot.callbacks import MenuCb
 from hockey_bot.bot.keyboards import _btn
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
+from hockey_bot.bot.soon import gate, soon_text
 from hockey_bot.db.models import Clan, User
 from hockey_bot.game import clans, economy
 from hockey_bot.game.errors import GameError
 
 router = RouteTable("clans")
+gate(
+    router,
+    clans.is_open,
+    "Кланы откроются",
+    economy.CLANS_OPEN_AT,
+    lambda a: a == "clan" or a.startswith("cln_"),
+    ("clan",),
+)
 MSK = timedelta(hours=3)
 # The question of the name; the reply to this exact text creates the clan (no stored state).
 ASK = (
@@ -277,6 +286,9 @@ async def on_new(query: CallbackQuery, sf, user: User) -> None:
 
 @router.message(F.reply_to_message.text == ASK, F.text)
 async def on_name(message: Message, sf, user: User) -> None:
+    if not clans.is_open(_now()):
+        await message.answer(soon_text("Кланы откроются", economy.CLANS_OPEN_AT))
+        return
     key = f"{user.id}:{message.message_id}"
     try:
         async with sf() as session, session.begin():
@@ -338,6 +350,9 @@ async def on_view(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -
 
 
 async def open_by_link(message: Message, sf, user: User, code: str) -> None:
+    if not clans.is_open(_now()):
+        await message.answer(soon_text("Кланы откроются", economy.CLANS_OPEN_AT))
+        return
     async with sf() as session:
         clan = await clans.by_invite(session, code)
     if clan is None:

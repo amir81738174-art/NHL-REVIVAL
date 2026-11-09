@@ -10,6 +10,7 @@ is open again, but its reward is never paid twice. Nothing here is random.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,12 @@ from hockey_bot.db.models import CardTemplate, RewardGrant, User, UserCard
 from hockey_bot.game import economy, loot
 from hockey_bot.game.ledger import grant_once, lock_user
 from hockey_bot.game.packs import COLLECTION_TITLES
+
+
+def is_open(now: datetime) -> bool:
+    """«Альбом» comes out with the New Year update (economy.ALBUM_OPEN_AT)."""
+    return now >= datetime.fromisoformat(economy.ALBUM_OPEN_AT)
+
 
 SECTIONS = {"nhl": "Клубы НХЛ", "khl": "Клубы КХЛ", "col": "Коллекции"}
 LEAGUE_OF = {"nhl": "NHL", "khl": "KHL"}

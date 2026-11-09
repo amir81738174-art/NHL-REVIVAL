@@ -185,14 +185,23 @@ def play_more() -> InlineKeyboardMarkup:
             else []
         ),
         [_btn("Турниры", CrCb(action="tlist"), "challenge", "success")],
-        [_btn("Кланы", MenuCb(action="clan"), "challenge", "primary")],
     ]
+    from hockey_bot.game import clans
+
+    if clans.is_open(now):
+        rows.append([_btn("Кланы", MenuCb(action="clan"), "challenge", "primary")])
     rows += [[b] for b in _event_buttons(now)]  # event names are long: one per row
     rows += [
         [_btn("История матчей", MenuCb(action="history"), "history")],
         [_btn("Меню", MenuCb(action="main"))],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _album_open() -> bool:
+    from hockey_bot.game import album
+
+    return album.is_open(datetime.now(UTC))
 
 
 def tasks_menu() -> InlineKeyboardMarkup:
@@ -202,7 +211,7 @@ def tasks_menu() -> InlineKeyboardMarkup:
     rows = [
         [_btn("Квесты", MenuCb(action="quests"), "trophy")],
         [_btn("Сборки", MenuCb(action="sbc"), "cards", "success")],
-        [_btn("Альбом", MenuCb(action="album"), "cards")],
+        *([[_btn("Альбом", MenuCb(action="album"), "cards")]] if _album_open() else []),
         *([[_btn("Ачивки", MenuCb(action="ach"), "trophy")]] if achievements.is_open() else []),
         [_btn("Меню", MenuCb(action="main"))],
     ]

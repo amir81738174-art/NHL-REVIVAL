@@ -753,6 +753,34 @@ def bears_text() -> str:
     )
 
 
+def neon_start_text() -> str:
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import neon
+
+    end = (neon.END + timedelta(hours=3) - timedelta(seconds=1)).strftime("%d.%m")
+    cash = economy.NEON_WIN_CASH
+    return (
+        icon("event", "🌴")
+        + f"<b>{economy.NEON_TITLE}</b>\n"
+        + f"Новый ивент в @nhlplay_bot — уже идёт, до {end} включительно.\n\n"
+        + "Побеждай в рейтинговых матчах: каждая победа — грязный кэш и звезда розыска. "
+        + f"Чем выше розыск, тем жирнее куш — от {cash[0]} до {cash[-1]} за победу. "
+        + f"Проиграешь на {economy.NEON_ARREST_STARS}+ звёздах — арест, половина кэша сгорает. "
+        + "Успей отмыть!\n\n"
+        + icon("check", "✅")
+        + f"{economy.NEON_CONTRACTS_PER_DAY} контракта каждый день\n"
+        + icon("shop", "🛒")
+        + "Магазин: карты Neon Coast 81–82 — Карлссон, Орлов, Минтюков, Смит и «Сочи»: "
+        + "Гусев, Гуськов, Грэм, Андреянов\n"
+        + icon("gift", "🎁")
+        + "«Большое ограбление» — общая цель сервера, награда каждому\n"
+        + icon("cards", "🗺")
+        + f"Ахо 82 — за {economy.NEON_MAP_CONTRACTS} контрактов\n"
+        + icon("trophy", "🏆")
+        + "Топ: 1 место — единственный на сервере <b>Айкел 82</b>, 2–3 — <b>Ткачак 82</b>"
+    )
+
+
 def make_launch_text() -> str:
     from hockey_bot.bot.texts import icon
     from hockey_bot.game import make
@@ -1237,6 +1265,18 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Вступить в элиту", url=f"https://t.me/{bot}?start=elite")],
         at=economy.ELITE_LAST_POST_AT,
         until=economy.ELITE_END,
+    ),
+    # «Neon Coast: Большой куш» (07.11 – 20.11): only our channel, at once
+    Post(
+        "neon_start",
+        "announce/neon.jpg",
+        neon_start_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в Neon Coast", url=f"https://t.me/{bot}?start=neon")],
+        at=economy.NEON_START,
+        until=economy.NEON_END,
+        dm=False,
+        channel_only=True,
     ),
     # «Стимпанк · Ранний доступ» on sale (09.11 12:00 MSK): players, the chat and the channel
     Post(

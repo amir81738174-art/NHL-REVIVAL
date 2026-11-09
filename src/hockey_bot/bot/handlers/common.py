@@ -364,9 +364,11 @@ async def _profile_text(sf, user: User) -> str:
         cups = await trophies.total(session, user.id)
         from hockey_bot.game import album
 
-        done, total = await album.summary(session, user.id)
+        shown = album.is_open(datetime.now(UTC))
+        done, total = await album.summary(session, user.id) if shown else (0, 0)
     text = texts.profile_text(fresh, rank, n_cards, n_packs, cups)
-    text += f"\nАльбом: <b>{done}</b> из {total} страниц"
+    if shown:
+        text += f"\nАльбом: <b>{done}</b> из {total} страниц"
     if until:
         text += f"\nFACEOFF+: активна до {texts._date(until)}"
     return text
