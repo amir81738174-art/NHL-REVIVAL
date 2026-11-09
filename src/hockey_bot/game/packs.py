@@ -77,6 +77,7 @@ PACK_PRODUCTS = {
     "totw3": "pack_totw3_coins",
     "totw4": "pack_totw4_coins",
     "totw5": "pack_totw5_coins",
+    "totw6": "pack_totw6_coins",
     "totm10": "pack_totm10_coins",
 }
 SLOTS = ("LW", "C", "RW", "LD", "RD", "G")

@@ -87,7 +87,7 @@ async def test_newcomers_do_not_get_old_posts(session_factory):
     assert old != newcomer
 
 
-@pytest.mark.parametrize("week", ["totw3", "totw4", "totw5", "totm10"])
+@pytest.mark.parametrize("week", ["totw3", "totw4", "totw5", "totw6", "totm10"])
 async def test_totw_posts_go_to_the_channel_only(session_factory, monkeypatch, week):
     import re
 
@@ -117,7 +117,7 @@ async def test_totw_posts_go_to_the_channel_only(session_factory, monkeypatch, w
     assert bot.sent == []  # once
 
 
-@pytest.mark.parametrize("week", ["totw3", "totw4", "totw5", "totm10"])
+@pytest.mark.parametrize("week", ["totw3", "totw4", "totw5", "totw6", "totm10"])
 async def test_totw_posts_to_players_with_the_shop_button(session_factory, monkeypatch, week):
     sf = session_factory
     await new_player(sf, 7540)

@@ -581,6 +581,66 @@ def totm10_nhl_text() -> str:
     )
 
 
+def totw6_khl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда недели КХЛ · Week 06</b> (2–8 ноября)\n\n"
+        + _totw_lines(
+            [
+                (
+                    "G",
+                    "Никита Бояркин (Адмирал) · 82",
+                    "лучший вратарь недели: 2 победы, 95,35% отражённых, «сухарь» СКА и гол",
+                ),
+                (
+                    "D",
+                    "Рушан Рафиков (Локомотив) · 81",
+                    "лучший защитник недели: 6 (1+5) очков за 4 матча, «+4»",
+                ),
+                (
+                    "RW",
+                    "Нэйтан Легаре (Трактор) · 81",
+                    "лучший нападающий недели: 4 (3+1) очка за 3 матча, «+5»",
+                ),
+                (
+                    "C",
+                    "Никита Гусев (Сочи) · 81",
+                    "победа в овертайме над минским «Динамо», 11 матчей подряд с очками",
+                ),
+                (
+                    "LW",
+                    "Егор Коробкин (Металлург) · 80",
+                    "дубль, одна шайба в меньшинстве, в разгроме «Нефтехимика» 8:1",
+                ),
+                ("D", "Григорий Дронов (Трактор) · 80", "гол в камбэке над «Ак Барсом» 5:3"),
+            ]
+        )
+        + _totw_tail("15.11")
+    )
+
+
+def totw6_nhl_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("trophy", "🏆")
+        + "<b>Команда недели НХЛ · Week 06</b> (2–8 ноября)\n\n"
+        + _totw_lines(
+            [
+                ("LW", "Йеспер Братт (Нью-Джерси) · 80", "6 (1+5) очков за 4 матча, «+6»"),
+                ("C", "Микаэль Гранлунд (Анахайм) · 82", "10 (2+8) очков за 4 матча, «+6»"),
+                ("RW", "Беккетт Сеннеке (Анахайм) · 81", "10 (2+8) очков за 4 матча, «+5»"),
+                ("D", "Эрик Чернак (Тампа-Бэй) · 81", "5 передач за 4 матча, «+5»"),
+                ("D", "Томас Харли (Даллас) · 80", "5 (1+4) очков за 3 матча"),
+                ("G", "Коннор Хеллебайк (Нью-Джерси) · 80", "3 победы из 3 и «сухарь»"),
+            ]
+        )
+        + _totw_tail("15.11")
+    )
+
+
 def _event_picture() -> bytes:
     from hockey_bot.bot import rendering, texts
     from hockey_bot.game import bashkortostan, economy
@@ -1001,6 +1061,39 @@ POSTS: tuple[Post, ...] = (
         totw5_nhl_text,
         lambda bot: [_button("Взять карту недели", action="packs")],
         after=("totw5_khl_dm", 60),
+    ),
+    # TOTW Week 06 (80–82, one below Team of the Month): the channel, then every player
+    Post(
+        "totw6_khl",
+        "announce/totw_06_khl.jpg",
+        totw6_khl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totw6_nhl",
+        "announce/totw_06_nhl.jpg",
+        totw6_nhl_text,
+        lambda bot: [],
+        lambda bot: [_button("Играть в боте", url=f"https://t.me/{bot}")],
+        after=("totw6_khl", 60),
+        dm=False,
+        channel_only=True,
+    ),
+    Post(
+        "totw6_khl_dm",
+        "announce/totw_06_khl.jpg",
+        totw6_khl_text,
+        lambda bot: [_button("Взять карту недели", action="packs")],
+    ),
+    Post(
+        "totw6_nhl_dm",
+        "announce/totw_06_nhl.jpg",
+        totw6_nhl_text,
+        lambda bot: [_button("Взять карту недели", action="packs")],
+        after=("totw6_khl_dm", 60),
     ),
     # Team of the Month · October (the new collection, Platinum): the channel, then every player
     Post(
