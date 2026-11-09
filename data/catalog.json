@@ -17574,8 +17574,8 @@
         "DEF": 74,
         "PHY": 77
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "KOROBKIN",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17655,8 +17655,8 @@
         "DEF": 86,
         "PHY": 85
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "RAFIKOV",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17709,8 +17709,8 @@
         "DEF": 81,
         "PHY": 84
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "BOYARKIN",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17898,8 +17898,8 @@
         "DEF": 72,
         "PHY": 75
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "VINOGRADOV",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17925,8 +17925,8 @@
         "DEF": 73,
         "PHY": 74
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "FIORE",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17952,8 +17952,8 @@
         "DEF": 71,
         "PHY": 74
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "MAMIN",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17979,8 +17979,8 @@
         "DEF": 82,
         "PHY": 81
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "MACHULIN",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -18006,8 +18006,8 @@
         "DEF": 81,
         "PHY": 80
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "MASSIE",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -18033,8 +18033,8 @@
         "DEF": 77,
         "PHY": 80
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "MOTORYGIN",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -18222,8 +18222,8 @@
         "DEF": 75,
         "PHY": 78
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "BAILEY",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -18249,8 +18249,8 @@
         "DEF": 78,
         "PHY": 79
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "ZAGREBIN",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -18276,8 +18276,8 @@
         "DEF": 76,
         "PHY": 79
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "TODD",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -18303,8 +18303,8 @@
         "DEF": 87,
         "PHY": 86
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "KALDIS",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -18357,8 +18357,8 @@
         "DEF": 81,
         "PHY": 84
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "SHUTOV",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
