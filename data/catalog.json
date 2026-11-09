@@ -17563,7 +17563,7 @@
       "club_ru": "Металлург Мг",
       "first_name": "EGOR",
       "last_name": "KOROBKIN",
-      "number": null,
+      "number": 94,
       "position": "LW",
       "base_ovr": 80,
       "stats": {
@@ -17601,8 +17601,8 @@
         "DEF": 78,
         "PHY": 79
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "GUSEV",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17628,8 +17628,8 @@
         "DEF": 75,
         "PHY": 78
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "LEGARE",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17682,8 +17682,8 @@
         "DEF": 85,
         "PHY": 84
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "DRONOV",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -17968,7 +17968,7 @@
       "club_ru": "Амур",
       "first_name": "VASILY",
       "last_name": "MACHULIN",
-      "number": null,
+      "number": 23,
       "position": "D",
       "base_ovr": 77,
       "stats": {
@@ -17995,7 +17995,7 @@
       "club_ru": "Барыс",
       "first_name": "JAKE",
       "last_name": "MASSIE",
-      "number": null,
+      "number": 2,
       "position": "D",
       "base_ovr": 76,
       "stats": {
@@ -18022,7 +18022,7 @@
       "club_ru": "Динамо Москва",
       "first_name": "MAXIM",
       "last_name": "MOTORYGIN",
-      "number": null,
+      "number": 99,
       "position": "G",
       "base_ovr": 78,
       "stats": {
@@ -18238,7 +18238,7 @@
       "club_ru": "Салават Юлаев",
       "first_name": "MAXIM",
       "last_name": "ZAGREBIN",
-      "number": null,
+      "number": 37,
       "position": "C",
       "base_ovr": 81,
       "stats": {
@@ -18330,8 +18330,8 @@
         "DEF": 86,
         "PHY": 85
       },
-      "has_photo": false,
-      "photo_key": null,
+      "has_photo": true,
+      "photo_key": "DRONOV",
       "accent": "#0b0b0c",
       "images": {
         "archive": "season_cards",
@@ -18346,7 +18346,7 @@
       "club_ru": "Барыс",
       "first_name": "ANDREI",
       "last_name": "SHUTOV",
-      "number": null,
+      "number": 43,
       "position": "G",
       "base_ovr": 82,
       "stats": {
