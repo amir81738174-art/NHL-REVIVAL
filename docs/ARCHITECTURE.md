@@ -554,3 +554,12 @@ members» service message of our chat (`economy.SOCIAL_CARDS["chat"]`) it posts 
 the people (not bots) who joined, with a URL button into the bot, and deletes the previous greeting
 (the message id is kept in memory). The message always goes on to the chat counter.
 
+## Free rewards of the shop
+
+Opening the shop (`bot/handlers/collection._shop`) first calls `game/shop.collect_free`: every free
+reward the shop view offers (gift of the day, gift week, Transfers gift, free HYPER and LIVE cards,
+FACEOFF+ bonus) is taken in its own savepoint with its usual idempotent grant, so a failing one or
+one taken a moment ago on another device never blocks the rest or pays twice. The screen shows what
+was taken in one «Собрано автоматически» block; a failure of the whole step is logged and the shop
+opens as before.
+

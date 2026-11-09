@@ -363,3 +363,42 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
             else None
         ),
     )
+
+
+async def collect_free(session: AsyncSession, user: User, now: datetime) -> list[str]:
+    """Take every free reward of the shop at once (opening the shop does it): the gift of the
+    day, the gift week, the Transfers gift, free HYPER and LIVE cards, the FACEOFF+ bonus.
+
+    Each one runs in its own savepoint with its own idempotent grant, so one that fails or was
+    taken a moment ago (another device, a double press) never blocks the rest and never pays
+    twice. Returns what was given, one short line each."""
+    from hockey_bot.game import giftweek, hyper, live, transfers
+
+    v = await view(session, user, now)
+    steps = []
+    if v.gift_ready:
+        steps.append(("Подарок дня", lambda: daily_gift(session, user, now)))
+    if v.gift_week and v.gift_week[1]:
+        steps.append(("Неделя подарков", lambda: giftweek.claim(session, user, now)))
+    if v.transfer_gift:
+        steps.append(("Подарок Transfers", lambda: transfers.claim_gift(session, user, now)))
+    ids = list(economy.HYPER_CARDS)
+    for index, title in v.hyper:
+        steps.append((title, lambda tid=ids[index]: hyper.take(session, user.id, tid)))
+    if v.live_free:
+        steps.append(("LIVE", lambda: live.take_free(session, user.id)))
+    if v.plus_ready:
+        steps.append(("FACEOFF+", lambda: plus_bonus(session, user, now)))
+    got = []
+    for title, step in steps:
+        try:
+            async with session.begin_nested():
+                result = await step()
+        except GameError:
+            continue
+        if isinstance(result, list):
+            result = ", ".join(result)
+        elif not isinstance(result, str):  # a card
+            result = f"{result.name} · {result.ovr}"
+        got.append(f"{title}: {result}")
+    return got

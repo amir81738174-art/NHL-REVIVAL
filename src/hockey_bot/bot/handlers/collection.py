@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
+from html import escape
 
 from aiogram import F
 from aiogram.filters import Command
@@ -16,6 +18,8 @@ from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import LineupSlot, User
 from hockey_bot.game import cards, economy, packs, quests, trades
 from hockey_bot.game.errors import GameError
+
+log = logging.getLogger(__name__)
 
 router = RouteTable("collection")
 PER_PAGE = 6
@@ -235,6 +239,21 @@ async def _shop(sf, user_id: int, note: str = ""):
     from hockey_bot.game import shop
 
     now = datetime.now(UTC)
+    # every free reward is taken on opening: no row of «забрать» buttons
+    try:
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user_id, with_for_update=True)
+            collected = await shop.collect_free(session, fresh, now)
+    except Exception:
+        log.warning("shop autocollect failed", exc_info=True)
+        collected = []
+    if collected:
+        auto = (
+            texts.icon("gift", "🎁")
+            + "<b>Собрано автоматически</b>\n"
+            + "\n".join(f"• {escape(line)}" for line in collected)
+        )
+        note = auto + ("\n\n" + note if note else "")
     async with sf() as session:
         user = await session.get(User, user_id)
         view = await shop.view(session, user, now)
