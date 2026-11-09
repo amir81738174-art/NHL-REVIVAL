@@ -36,6 +36,31 @@ SHAPE = {
 # suffix -> (collection, Studio look, header text, players)
 # player: league, club (as on the Default cards), first, last, number, position, OVR, photo key
 SETS = {
+    # 02.11–08.11, ratings 80–82 (one below Team of the Month). NHL: boxscores of all 51 games,
+    # nobody from an earlier week (Quinn Hughes is left to Team of the Month). KHL: the league's
+    # players of week 9 (Boyarkin, Rafikov, Legare; the rookie Zagrebin was TOTW in Week 03) and the
+    # week's reviews: Gusev (the OT winner over Dinamo Minsk, an 11-game point streak, a club
+    # record), Korobkin (two goals, one shorthanded, in Metallurg 8:1 Neftekhimik), Dronov (a goal
+    # in Traktor's 5:3 comeback over Ak Bars).
+    "_W06": (
+        "totw",
+        "tw2",
+        "WEEK 06",
+        (
+            ("NHL", "NEW JERSEY", "JESPER", "BRATT", 63, "LW", 80, "BRATT"),
+            ("NHL", "ANAHEIM", "MIKAEL", "GRANLUND", 64, "C", 82, "GRANLUND"),
+            ("NHL", "ANAHEIM", "BECKETT", "SENNECKE", 45, "RW", 81, "SENNECKE"),
+            ("NHL", "TAMPA BAY", "ERIK", "CERNAK", 81, "D", 81, "CERNAK"),
+            ("NHL", "DALLAS", "THOMAS", "HARLEY", 55, "D", 80, "HARLEY"),
+            ("NHL", "NEW JERSEY", "CONNOR", "HELLEBUYCK", 37, "G", 80, "HELLEBUYCK"),
+            ("KHL", "METALLURG", "EGOR", "KOROBKIN", None, "LW", 80, None),
+            ("KHL", "SOCHI", "NIKITA", "GUSEV", None, "C", 81, None),
+            ("KHL", "TRAKTOR", "NATHAN", "LEGARE", 29, "RW", 81, None),
+            ("KHL", "LOKOMOTIV", "RUSHAN", "RAFIKOV", 87, "D", 81, None),
+            ("KHL", "TRAKTOR", "GRIGORIY", "DRONOV", 2, "D", 80, None),
+            ("KHL", "ADMIRAL", "NIKITA", "BOYARKIN", 1, "G", 82, None),
+        ),
+    ),
     # 26.10–01.11. NHL: boxscores of all 47 games, nobody from an earlier week. KHL: the league's
     # players of week 8 (Motorygin, Machulin, Vinogradov; the rookie Zagrebin was TOTW in Week 03),
     # Sovsport's team of the week (Massie, Mamin; McLeod was TOTW in Week 03) and Fiore (1+2 in

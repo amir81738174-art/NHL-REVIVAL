@@ -79,6 +79,7 @@ PICKS: dict[str, tuple[str, int, str, int | None]] = {
     "totw3": ("Team of the Week · Week 03 на выбор", 1, "totw", None),
     "totw4": ("Team of the Week · Week 04 на выбор", 1, "totw", None),
     "totw5": ("Team of the Week · Week 05 на выбор", 1, "totw", None),
+    "totw6": ("Team of the Week · Week 06 на выбор", 1, "totw", None),
     "totm10": ("Team of the Month · Октябрь на выбор", 1, "totm", None),
 }
 # choices limited to the cards whose template id ends with this (one TOTW week of the collection)
@@ -87,6 +88,7 @@ PICK_ID_SUFFIX = {
     "totw3": "_W03",
     "totw4": "_W04",
     "totw5": "_W05",
+    "totw6": "_W06",
     "totm10": "_OCT",
 }
 # Cards taken out of choices and rewards (kept in the catalog for players who already have them):
@@ -94,12 +96,12 @@ PICK_ID_SUFFIX = {
 RETIRED_TEMPLATES = frozenset({"totw:NHL_EDMONTON_MCDAVID_W03"})
 # Coin promo in the shop: one card of a TOTW week to choose, at most `limit` per player.
 TOTW_PROMO = {
-    "kind": "totw5",
-    "week": "05",
-    "week_ru": "пятой недели",
+    "kind": "totw6",
+    "week": "06",
+    "week_ru": "шестой недели",
     "price": 5_000,
     "limit": 2,
-    "sale": ("2026-11-01T21:00:00+00:00", "2026-11-08T21:00:00+00:00"),  # 02.11 – 08.11 MSK
+    "sale": ("2026-11-08T21:00:00+00:00", "2026-11-15T21:00:00+00:00"),  # 09.11 – 15.11 MSK
 }
 # Team of the Month (collection «totm», OVR 81-83): the best of a month in each league, drawn in
 # «Team of the Month · Platinum». Sold the whole next month, one card per player; also the top-3
