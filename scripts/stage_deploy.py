@@ -8,7 +8,9 @@ from pathlib import Path
 from hockey_bot.bot.rendering import asset_name
 from hockey_bot.paths import project_root
 
-SKIP_DATA = {"season_cards_new"}  # work in progress, not used by the bot
+# not used by the bot: work in progress, and the source photos the card scripts draw from (the
+# drawn cards are in season_cards)
+SKIP_DATA = {"season_cards_new", "special_photos"}
 # Railway refuses an upload over 200 MiB (413 from its edge). Keep a margin under it.
 UPLOAD_LIMIT = 200 * 1024 * 1024
 UPLOAD_BUDGET = 190 * 1024 * 1024
