@@ -21,20 +21,34 @@ DURING = datetime.fromisoformat(FIRST["start"]) + timedelta(days=3)
 AFTER = datetime.fromisoformat(FIRST["end"]) + timedelta(days=1)
 
 
-def test_the_first_contest_window():
+def test_the_contests_one_after_another():
     assert make.current(DURING)["key"] == "ny27" and make.is_open(make.current(DURING), DURING)
-    assert make.deadline(FIRST) == "30.11"
-    review = make.current(AFTER)
-    assert review is FIRST and not make.is_open(review, AFTER)  # the result is still shown
-    later = AFTER + timedelta(days=economy.MAKE_REVIEW_DAYS)
+    assert make.deadline(FIRST) == "10.11"  # closed early by the owner
+    free = make.by_key("free1")
+    assert make.current(AFTER) is free and make.is_open(free, AFTER)  # the later one is shown
+    assert not make.is_open(FIRST, AFTER)
+    assert make.deadline(free) == "12.11" and free["participation_coins"] == 1000
+    later = datetime.fromisoformat(free["end"]) + timedelta(days=economy.MAKE_REVIEW_DAYS)
     assert make.current(later) is None
-    assert (project_root() / "data" / FIRST["template"]).is_file()
+    for c in economy.MAKE_CONTESTS:
+        assert (project_root() / "data" / c["template"]).is_file()
+
+
+def test_the_free_theme_post_and_screen():
+    post = next(p for p in announce.POSTS if p.code == "make_free1")
+    text = post.text()
+    assert "Свободная тема" in text and "300 звёзд" in text and "1000 монет" in text
+    assert len(re.sub(r"<[^>]+>", "", text)) <= 1024
+    first_timed = next(i for i, p in enumerate(announce.POSTS) if p.at)
+    assert announce.POSTS.index(post) < first_timed
+    screen = screens.screen_text(make.View(make.by_key("free1"), True, 0, [], []))
+    assert "За участие — 1000 монет" in screen and "Тема — любая" in screen
 
 
 def test_screens_and_buttons():
     open_view = make.View(FIRST, True, 3, [], [])
     text = screens.screen_text(open_view)
-    assert "Новогодний шаблон" in text and "30.11" in text and "Работ прислано: <b>3</b>" in text
+    assert "Новогодний шаблон" in text and "10.11" in text and "Работ прислано: <b>3</b>" in text
     kb = str(screens.screen_kb(open_view))
     assert "mk_send" in kb and "mk_tpl" in kb and "mk_g_0" in kb
     closed = make.View(FIRST, False, 3, [], ["Анна"])
@@ -61,7 +75,8 @@ def test_the_launch_post_goes_to_every_player():
 
 
 @pytest.mark.db
-async def test_five_works_delete_remove_winner(session_factory):
+async def test_five_works_delete_remove_winner(session_factory, monkeypatch):
+    monkeypatch.setattr(economy, "MAKE_CONTESTS", (FIRST,))  # one contest: «after» is closed
     sf = session_factory
     a = await new_player(sf, 8801)
     b = await new_player(sf, 8802)
@@ -189,3 +204,37 @@ def _uid(tg_id: int):
     from sqlalchemy import select
 
     return select(User.id).where(User.tg_id == tg_id)
+
+
+@pytest.mark.db
+async def test_participants_get_their_coins_once(session_factory):
+    from sqlalchemy import func, select
+
+    from hockey_bot.db.models import CoinLedger, Notice
+
+    sf = session_factory
+    free = make.by_key("free1")
+    during = datetime.fromisoformat(free["start"]) + timedelta(hours=1)
+    after = datetime.fromisoformat(free["end"]) + timedelta(minutes=1)
+    a = await new_player(sf, 8901)
+    b = await new_player(sf, 8902)
+    c = await new_player(sf, 8903)
+    async with sf() as s, s.begin():
+        await make.submit(s, await s.get(User, a), "p1", "f1", during)
+        await make.submit(s, await s.get(User, a), "p2", "f2", during)
+        taken_down, _ = await make.submit(s, await s.get(User, b), "p3", "f3", during)
+        taken_down.status = "removed"  # an admin took b's only work down: no coins
+    async with sf() as s, s.begin():
+        assert await make.pay_participants(s, during) == 0  # not before the end
+        coins = {uid: (await s.get(User, uid)).coins for uid in (a, b, c)}
+        assert await make.pay_participants(s, after) == 1
+        assert await make.pay_participants(s, after) == 0  # once
+    async with sf() as s:
+        assert (await s.get(User, a)).coins == coins[a] + 1000
+        assert (await s.get(User, b)).coins == coins[b]
+        assert (await s.get(User, c)).coins == coins[c]
+        rows = await s.scalar(
+            select(func.count()).where(CoinLedger.source_key == "make:free1:part")
+        )
+        assert rows == 1
+        assert await s.scalar(select(func.count()).where(Notice.kind == "make_part")) == 1

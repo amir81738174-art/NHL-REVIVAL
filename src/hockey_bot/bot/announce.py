@@ -804,6 +804,30 @@ def make_launch_text() -> str:
     )
 
 
+def make_free_text() -> str:
+    """FACEOFF MAKE «Свободная тема»: players, the chat and the channel at the start."""
+    from hockey_bot.bot.texts import icon
+    from hockey_bot.game import make
+
+    c = make.by_key("free1")
+    return (
+        icon("cards", "🎨")
+        + f"<b>FACEOFF MAKE · «{c['title']}» — 2 дня</b>\n\n"
+        + f"{c['task']}\n\n"
+        + icon("check", "✅")
+        + "Скачайте шаблон в разделе, сделайте свою карточку и отправьте её там же. "
+        + f"До {economy.MAKE_MAX_WORKS} работ на игрока.\n"
+        + icon("gift", "🎁")
+        + f"Приз: {c['prize']}.\n"
+        + icon("coin", "🪙")
+        + f"За участие — {c['participation_coins']} монет каждому, чья работа останется в "
+        + "галерее.\n"
+        + icon("history", "⏳")
+        + f"Работы до {make.deadline(c)} включительно, итоги {c['result']}.\n\n"
+        + "Раздел — кнопка ниже, меню «Ещё…» или /make."
+    )
+
+
 def valhalla_start_text() -> str:
     from hockey_bot.bot.texts import icon
 
@@ -1164,6 +1188,15 @@ POSTS: tuple[Post, ...] = (
         make_launch_text,
         lambda bot: [_button("Открыть FACEOFF MAKE", action="make")],
         until=economy.MAKE_CONTESTS[0]["end"],
+    ),
+    # FACEOFF MAKE «Свободная тема»: players, the chat and the channel at the start
+    Post(
+        "make_free1",
+        "make/ny27_template.png",
+        make_free_text,
+        lambda bot: [_button("Открыть FACEOFF MAKE", action="make")],
+        lambda bot: [_button("Участвовать", url=f"https://t.me/{bot}?start=make")],
+        until="2026-11-12T21:00:00+00:00",
     ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(

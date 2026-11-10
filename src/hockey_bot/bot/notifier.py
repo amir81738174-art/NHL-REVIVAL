@@ -363,6 +363,13 @@ class TelegramNotifier:
         from hockey_bot.game import giveaways
 
         chat = user.tg_id
+        if kind == "make_part":
+            from hockey_bot.bot.handlers.make import part_notice
+
+            await send_screen(
+                self.bot, chat, part_notice(p["title"], p["coins"]), None, visual="list"
+            )
+            return
         if kind == "contest_win":
             from hockey_bot.bot.handlers.contest import win_text
 
