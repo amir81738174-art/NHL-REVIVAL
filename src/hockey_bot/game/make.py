@@ -53,8 +53,18 @@ def is_open(contest: dict | None, now: datetime | None = None) -> bool:
 
 
 def deadline(contest: dict) -> str:
-    """The last day for works, Moscow time (the end is at 00:00 MSK of the next day)."""
-    return (_end(contest) + timedelta(hours=3) - timedelta(seconds=1)).strftime("%d.%m")
+    """The last day for works, Moscow time: «30.11» when the end is at 00:00 MSK of the next day,
+    else the day and the hour, «13.11 12:00 МСК»."""
+    end = _end(contest) + timedelta(hours=3)
+    if end.hour == 0 and end.minute == 0:
+        return (end - timedelta(seconds=1)).strftime("%d.%m")
+    return end.strftime("%d.%m %H:%M") + " МСК"
+
+
+def until_phrase(contest: dict) -> str:
+    """«до 30.11 включительно» for a whole last day, «до 13.11 12:00 МСК» for an hour."""
+    when = deadline(contest)
+    return f"до {when}" if "МСК" in when else f"до {when} включительно"
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,3 +222,31 @@ async def pick_winner(
         entry.status = "winner"
         await audit(session, admin_tg_id, "make_winner", entry.user_id, {"entry": entry.id})
     return entry, await session.get(User, entry.user_id), fresh
+
+
+async def pay_participants(session: AsyncSession, now: datetime) -> int:
+    """After a contest with «participation_coins» ends: every player whose work stayed in the
+    gallery (not taken down by an admin) gets the coins once. Returns the players paid now."""
+    from hockey_bot.game import notices
+    from hockey_bot.game.ledger import change_coins
+
+    paid = 0
+    for contest in economy.MAKE_CONTESTS:
+        coins = int(contest.get("participation_coins") or 0)
+        if not coins or now < _end(contest):
+            continue
+        key = contest["key"]
+        users = (
+            await session.scalars(
+                select(MakeEntry.user_id)
+                .where(MakeEntry.contest == key, MakeEntry.status.in_(SHOWN))
+                .distinct()
+            )
+        ).all()
+        for user_id in users:
+            if await change_coins(session, user_id, coins, "make", f"make:{key}:part"):
+                await notices.push(
+                    session, user_id, "make_part", title=contest["title"], coins=coins
+                )
+                paid += 1
+    return paid

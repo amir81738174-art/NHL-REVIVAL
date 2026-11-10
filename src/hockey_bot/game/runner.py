@@ -145,6 +145,9 @@ class MatchRunner:
             from hockey_bot.game import elite
 
             await elite.finish(session, now)
+            from hockey_bot.game import make
+
+            await make.pay_participants(session, now)
             from hockey_bot.game import clans
 
             await clans.finish(session, now)

@@ -59,10 +59,15 @@ def screen_text(v: make.View) -> str:
         "",
         texts.icon("gift", "🎁") + f"Приз: {escape(c['prize'])}.",
     ]
+    if c.get("participation_coins"):
+        lines.append(
+            texts.icon("coin", "🪙")
+            + f"За участие — {c['participation_coins']} монет каждому, чья работа в галерее, "
+            "после конца конкурса."
+        )
     if v.open:
         lines.append(
-            texts.icon("history", "⏳")
-            + f"Работы до {make.deadline(c)} включительно, итоги {c['result']}."
+            texts.icon("history", "⏳") + f"Работы {make.until_phrase(c)}, итоги {c['result']}."
         )
     elif v.winners:
         names = ", ".join(escape(n) for n in v.winners)
@@ -526,3 +531,11 @@ async def cmd_decide(message: Message, sf, settings=None) -> None:
     except GameError as exc:
         note = exc.message
     await message.answer(note)
+
+
+def part_notice(title: str, coins: int) -> str:
+    return (
+        texts.icon("coin", "🪙")
+        + f"<b>FACEOFF MAKE · «{escape(title)}»: +{coins} монет за участие</b>\n\n"
+        + "Спасибо за работу! Итоги конкурса — в разделе FACEOFF MAKE."
+    )

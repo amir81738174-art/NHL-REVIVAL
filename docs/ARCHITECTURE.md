@@ -371,6 +371,10 @@ cannot be got round), deleted (by the author in «Мои работы» while wo
 place). Every work goes to the admins with «Победитель» / «Снять работу» (re-checked against
 `ADMIN_IDS`; also `/make_entries`, `/make_win`, `/make_del`): the winner gets a notice and the
 admin the original file; both are audited. The prize card is drawn by hand.
+A contest may set `participation_coins`: after its end the runner's creators tick calls
+`make.pay_participants`, which pays every player with a work still in the gallery once
+(coin ledger key `make:<contest>:part`) and pushes a `make_part` notice. Admins get every work of
+the current contest in one ZIP with `/make_zip` (`bot/make_zip.py`).
 
 ## FACEOFF team cards
 
