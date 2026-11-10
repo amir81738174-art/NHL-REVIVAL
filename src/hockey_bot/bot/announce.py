@@ -799,7 +799,7 @@ def make_launch_text() -> str:
         + icon("gift", "🎁")
         + f"Приз: {c['prize']}.\n"
         + icon("history", "⏳")
-        + f"Работы до {make.deadline(c)} включительно, итоги {c['result']}.\n\n"
+        + f"Работы {make.until_phrase(c)}, итоги {c['result']}.\n\n"
         + "Раздел — кнопка ниже, меню «Ещё…» или /make."
     )
 
@@ -823,7 +823,7 @@ def make_free_text() -> str:
         + f"За участие — {c['participation_coins']} монет каждому, чья работа останется в "
         + "галерее.\n"
         + icon("history", "⏳")
-        + f"Работы до {make.deadline(c)} включительно, итоги {c['result']}.\n\n"
+        + f"Работы {make.until_phrase(c)}, итоги {c['result']}.\n\n"
         + "Раздел — кнопка ниже, меню «Ещё…» или /make."
     )
 
@@ -1189,15 +1189,6 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Открыть FACEOFF MAKE", action="make")],
         until=economy.MAKE_CONTESTS[0]["end"],
     ),
-    # FACEOFF MAKE «Свободная тема»: players, the chat and the channel at the start
-    Post(
-        "make_free1",
-        "make/ny27_template.png",
-        make_free_text,
-        lambda bot: [_button("Открыть FACEOFF MAKE", action="make")],
-        lambda bot: [_button("Участвовать", url=f"https://t.me/{bot}?start=make")],
-        until="2026-11-12T21:00:00+00:00",
-    ),
     # Timed posts stay last: run() sends the posts one by one and this one waits for its time.
     Post(
         "gift_week",
@@ -1324,6 +1315,16 @@ POSTS: tuple[Post, ...] = (
         at=economy.SP_BUNDLE_POST_AT,
         until=economy.SP_BUNDLE_SALE[1],
         video="announce/sp_early_guide.mp4",
+    ),
+    # FACEOFF MAKE «Свободная тема»: players, the chat and the channel at the start
+    Post(
+        "make_free1",
+        "make/ny27_template.png",
+        make_free_text,
+        lambda bot: [_button("Открыть FACEOFF MAKE", action="make")],
+        lambda bot: [_button("Участвовать", url=f"https://t.me/{bot}?start=make")],
+        at="2026-11-11T09:00:00+00:00",  # 11.11 12:00 MSK, the start
+        until="2026-11-13T09:00:00+00:00",
     ),
     # «Стимпанк» starts (16.11 12:00 MSK): the guide video to players, the chat and the channel
     Post(

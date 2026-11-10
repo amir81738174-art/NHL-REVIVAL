@@ -67,8 +67,7 @@ def screen_text(v: make.View) -> str:
         )
     if v.open:
         lines.append(
-            texts.icon("history", "⏳")
-            + f"Работы до {make.deadline(c)} включительно, итоги {c['result']}."
+            texts.icon("history", "⏳") + f"Работы {make.until_phrase(c)}, итоги {c['result']}."
         )
     elif v.winners:
         names = ", ".join(escape(n) for n in v.winners)

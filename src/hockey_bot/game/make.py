@@ -53,8 +53,18 @@ def is_open(contest: dict | None, now: datetime | None = None) -> bool:
 
 
 def deadline(contest: dict) -> str:
-    """The last day for works, Moscow time (the end is at 00:00 MSK of the next day)."""
-    return (_end(contest) + timedelta(hours=3) - timedelta(seconds=1)).strftime("%d.%m")
+    """The last day for works, Moscow time: «30.11» when the end is at 00:00 MSK of the next day,
+    else the day and the hour, «13.11 12:00 МСК»."""
+    end = _end(contest) + timedelta(hours=3)
+    if end.hour == 0 and end.minute == 0:
+        return (end - timedelta(seconds=1)).strftime("%d.%m")
+    return end.strftime("%d.%m %H:%M") + " МСК"
+
+
+def until_phrase(contest: dict) -> str:
+    """«до 30.11 включительно» for a whole last day, «до 13.11 12:00 МСК» for an hour."""
+    when = deadline(contest)
+    return f"до {when}" if "МСК" in when else f"до {when} включительно"
 
 
 @dataclass(frozen=True, slots=True)
