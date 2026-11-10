@@ -473,8 +473,42 @@ async def cmd_entries(message: Message, sf, settings=None) -> None:
         f"#{e.id} · {escape(name)}{' · победитель' if e.status == 'winner' else ''}"
         for e, name in works[-60:]
     ]
-    lines += ["", "/make_win &lt;id&gt; — победитель, /make_del &lt;id&gt; — снять работу"]
+    lines += [
+        "",
+        "/make_win &lt;id&gt; — победитель, /make_del &lt;id&gt; — снять работу",
+        "/make_zip — все работы одним архивом",
+    ]
     await message.answer("\n".join(lines))
+
+
+@router.message(Command("make_zip"))
+async def cmd_zip(message: Message, sf, settings=None) -> None:
+    """Every work of the contest in one ZIP (originals + a contact sheet), for the admins."""
+    from aiogram.types import BufferedInputFile
+
+    from hockey_bot.bot.make_zip import build
+
+    if not _is_admin(message, settings):
+        return
+    contest = make.current(_now()) or economy.MAKE_CONTESTS[-1]
+    async with sf() as session:
+        works = await make.gallery(session, contest["key"])
+    if not works:
+        await message.answer("Работ пока нет.")
+        return
+    await message.answer(f"Собираю архив: работ {len(works)}…")
+    parts, packed, failed = await build(message.bot, [(e.id, name, e.file_id) for e, name in works])
+    for i, data in enumerate(parts, start=1):
+        suffix = f"_part{i}" if len(parts) > 1 else ""
+        caption = f"FACEOFF MAKE · «{escape(contest['title'])}» · работ {packed}"
+        if len(parts) > 1:
+            caption += f" · часть {i} из {len(parts)}"
+        if failed and i == 1:
+            caption += f" · не скачалось: {failed}"
+        await message.answer_document(
+            BufferedInputFile(data, f"faceoff_make_{contest['key']}{suffix}.zip"),
+            caption=caption,
+        )
 
 
 @router.message(Command("make_win", "make_del"))
