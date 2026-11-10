@@ -3,6 +3,7 @@
 All notable user-visible changes are recorded here.
 
 ## Unreleased
+- Admin /make_zip: every work of the FACEOFF MAKE contest in one ZIP — the originals as the players sent them, named «<номер>_<автор>», and «_all.jpg», a contact sheet of every work with its number and author; a set over 45 MB comes in parts.
 - The shop takes every free reward by itself when it opens — the gift of the day, the gift week, the Transfers gift, free HYPER and LIVE cards, the FACEOFF+ bonus — and says in one block «Собрано автоматически» what was taken; the row of «забрать» buttons is gone. Each reward is taken once and on its own (one that fails never blocks the rest). Gusev, Legare and Dronov sit lower on their cards, at the level of the other KHL photos.
 - Every KHL card of Team of the Week 05, 06 and Team of the Month · October has a photo now: Massie from the Barys site, 13 studio headshots from sport-express.net (background cut out, sized like the NHL headshots); the Traktor photos (Legare, Dronov) lost the club's blue octagon frame.
 - KHL photos on the Team of the Week / Month cards: Legare, Dronov (from the Traktor site) and Gusev (from the Sochi site); confirmed numbers from the KHL API: Korobkin 94, Machulin 23, Massie 2, Motorygin 99, Zagrebin 37, Shutov 43.
