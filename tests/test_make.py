@@ -43,6 +43,7 @@ def test_the_free_theme_post_and_screen():
     assert announce.POSTS.index(post) < first_timed
     screen = screens.screen_text(make.View(make.by_key("free1"), True, 0, [], []))
     assert "За участие — 1000 монет" in screen and "Тема — любая" in screen
+    assert "свой шаблон карточки" in screen
 
 
 def test_screens_and_buttons():
