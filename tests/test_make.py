@@ -25,7 +25,8 @@ def test_the_contests_one_after_another():
     assert make.current(DURING)["key"] == "ny27" and make.is_open(make.current(DURING), DURING)
     assert make.deadline(FIRST) == "10.11 19:00 МСК"  # closed early by the owner
     free = make.by_key("free1")
-    assert make.current(AFTER) is FIRST and not make.is_open(FIRST, AFTER)  # before 11.11 12:00
+    between = datetime.fromisoformat(FIRST["end"]) + timedelta(hours=1)  # before 11.11 12:00
+    assert make.current(between) is FIRST and not make.is_open(FIRST, between)
     start = datetime.fromisoformat(free["start"])
     assert make.current(start) is free and make.is_open(free, start)  # the later one is shown
     assert make.deadline(free) == "13.11 12:00 МСК" and free["participation_coins"] == 1000
