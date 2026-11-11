@@ -1323,8 +1323,8 @@ POSTS: tuple[Post, ...] = (
         make_free_text,
         lambda bot: [_button("Открыть FACEOFF MAKE", action="make")],
         lambda bot: [_button("Участвовать", url=f"https://t.me/{bot}?start=make")],
-        at="2026-11-11T09:00:00+00:00",  # 11.11 12:00 MSK, the start
-        until="2026-11-13T09:00:00+00:00",
+        at="2026-11-11T07:00:00+00:00",  # 11.11 10:00 MSK, the start
+        until="2026-11-13T07:00:00+00:00",
     ),
     # «Стимпанк» starts (16.11 12:00 MSK): the guide video to players, the chat and the channel
     Post(

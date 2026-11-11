@@ -1543,8 +1543,8 @@ MAKE_CONTESTS: tuple[dict, ...] = (
         "prize": "300 звёзд Telegram",
         # every player with a work in the gallery at the end (not taken down) gets the coins once
         "participation_coins": 1000,
-        "start": "2026-11-11T09:00:00+00:00",  # 11.11 12:00 MSK
-        "end": "2026-11-13T09:00:00+00:00",  # 13.11 12:00 MSK: two days
+        "start": "2026-11-11T07:00:00+00:00",  # 11.11 10:00 MSK (started at once)
+        "end": "2026-11-13T07:00:00+00:00",  # 13.11 10:00 MSK: two days
         "result": "13.11",
         "template": "make/ny27_template.png",
     },
