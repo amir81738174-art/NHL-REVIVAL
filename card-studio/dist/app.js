@@ -78,6 +78,7 @@ function themeKit(){
   if(/^(totm|tw)\d/.test(c))return {motif:drawTmMotif,header:drawTmHeader,front:drawTmFront,plate:drawTmPlate,frame:drawTmFrame};
   if(/^nc\d/.test(c))return {motif:drawNcMotif,header:drawNcHeader,front:drawNcFront,plate:drawNcPlate,frame:drawNcFrame};
   if(/^ny\d/.test(c))return {motif:drawNyMotif,header:drawNyHeader,front:drawNyFront,plate:drawNyPlate,frame:drawNyFrame};
+  if(/^gs\d/.test(c))return {motif:drawGsMotif,header:drawGsHeader,front:drawGsFront,plate:drawGsPlate,frame:drawGsFrame};
   if(/^pink\d/.test(c))return {motif:drawPinkMotif,header:drawPinkHeader,front:drawPinkFront,plate:drawPinkPlate,frame:drawPinkFrame};
   if(/^king\d/.test(c))return {motif:drawKingMotif,header:drawKingHeader,front:drawKingFront,plate:drawKingPlate,frame:drawKingFrame};
   if(/^staff\d/.test(c))return {motif:drawStaffMotif,header:drawStaffHeader,front:drawStaffFront,plate:drawStaffPlate,frame:drawStaffFrame};
@@ -191,10 +192,11 @@ function render(){
   $('cardCanvas').setAttribute('aria-label',`${state.firstName} ${state.lastName}, ${theme.name}, ${state.league}, ${state.position}, ${state.baseOvr+state.level} OVR, уровень ${state.level}`);
   $('collectionEyebrow').textContent=theme.eyebrow;$('collectionTitle').textContent=theme.title;$('collectionHint').textContent=theme.hint;$('stageWord').textContent=theme.label;
   const roster=collectionRosters[state.collection]||[];$('collectionRosterGroup').hidden=!roster.length;
-  const hasEditionLabel=(['caphit','newsmaker'].includes(state.collection)||state.collection.startsWith('col')||state.collection.startsWith('live')||state.collection.startsWith('staff')||state.collection.startsWith('pink')||state.collection.startsWith('trf')||state.collection.startsWith('promo')||state.collection.startsWith('cr'));$('editionLabelGroup').hidden=!hasEditionLabel;
+  const hasEditionLabel=(['caphit','newsmaker'].includes(state.collection)||state.collection.startsWith('col')||state.collection.startsWith('live')||state.collection.startsWith('staff')||state.collection.startsWith('pink')||state.collection.startsWith('gs')||state.collection.startsWith('trf')||state.collection.startsWith('promo')||state.collection.startsWith('cr'));$('editionLabelGroup').hidden=!hasEditionLabel;
   if(state.collection.startsWith('promo')){$('editionLabelTitle').textContent='Блогер';$('editionLabel').placeholder='@hockeyblog';$('editionLabelHint').textContent='Ник блогера: на купоне поверх фото.';}
   else if(state.collection.startsWith('cr')){$('editionLabelTitle').textContent='Креатор';$('editionLabel').placeholder='@hockeychannel';$('editionLabelHint').textContent='Ник официального креатора: на белой плашке поверх фото.';}
   else if(state.collection.startsWith('staff')){$('editionLabelTitle').textContent='Должность';$('editionLabel').placeholder='HEAD ADMIN';$('editionLabelHint').textContent='Роль в команде FACEOFF: на бейдже поверх фото.';}
+  else if(state.collection.startsWith('gs')){$('editionLabelTitle').textContent='Лента';$('editionLabel').placeholder='HELSINKI • FINLAND';$('editionLabelHint').textContent='Город и страна на ледяной ленте над именем. Пусто — HELSINKI • FINLAND.';}
   else if(state.collection.startsWith('pink')){$('editionLabelTitle').textContent='Участник';$('editionLabel').placeholder='@nickname';$('editionLabelHint').textContent='Ник участника элиты комьюнити: на розовой плашке поверх фото. Пусто — COMMUNITY ELITE.';}
   else if(state.collection.startsWith('trf')){$('editionLabelTitle').textContent='Прежний клуб';$('editionLabel').placeholder='AK BARS';$('editionLabelHint').textContent='Откуда перешёл игрок: слева на табло. Новый клуб берётся из поля «Клуб».';}
   else if(hasEditionLabel){const isNews=state.collection==='newsmaker';$('editionLabelTitle').textContent=isNews?'Заголовок новости':'Стоимость сезона';$('editionLabel').placeholder=isNews?'Рекорд, обмен или решающий момент':'$20.40M';$('editionLabelHint').textContent=isNews?'Короткая причина выпуска карты. Лучше 3–7 слов.':'Подпись появится на карточке. Можно изменить после выбора игрока.';}
