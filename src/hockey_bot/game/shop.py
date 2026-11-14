@@ -261,10 +261,13 @@ def offers(now: datetime) -> list[Offer]:
 
 
 async def _offers_for(session: AsyncSession, user_id: int, now: datetime) -> list[Offer]:
-    """The offers of everyone, and «Стартовый набор» first while the player is a first buyer."""
-    from hockey_bot.game import starter
+    """The offers of everyone, «Пак Global Series» while the player lacks one of its cards and
+    «Стартовый набор» first while the player is a first buyer."""
+    from hockey_bot.game import gseries, starter
 
     out = offers(now)
+    if await gseries.available(session, user_id, now):  # while a card of the three is missing
+        out.insert(0, Offer("gs_pack", economy.GS_PACK_TITLE, economy.GS_PACK_PRICE_RUB, None))
     if await starter.available(session, user_id, now):
         out.insert(0, Offer("starter", economy.STARTER_TITLE, economy.STARTER_PRICE_RUB, None))
     return out

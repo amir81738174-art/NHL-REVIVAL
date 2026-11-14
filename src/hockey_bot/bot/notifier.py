@@ -43,7 +43,7 @@ class TelegramNotifier:
         await self.show_rivals(match_id)
         await self.match_updated(match_id)
 
-    async def _staff_card(self, chat: int, p: dict) -> None:
+    async def _staff_card(self, chat: int, p: dict, text: str | None = None) -> None:
         from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
 
         from hockey_bot.bot import creator_texts as ct
@@ -52,13 +52,11 @@ class TelegramNotifier:
         from hockey_bot.bot.presentation import send_screen
         from hockey_bot.bot.rendering import card_picture
 
-        text = ct.staff_card_text(p)
-        markup = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [_btn("Открыть коллекцию", CardsCb(page=0), "cards", "primary")],
-                [_btn("Оформление", MenuCb(action="themes"), "predict")],
-            ]
-        )
+        rows = [[_btn("Открыть коллекцию", CardsCb(page=0), "cards", "primary")]]
+        if text is None:  # the team welcome: the staff theme was switched on too
+            text = ct.staff_card_text(p)
+            rows.append([_btn("Оформление", MenuCb(action="themes"), "predict")])
+        markup = InlineKeyboardMarkup(inline_keyboard=rows)
         picture = card_picture(str(p.get("template", "")), int(p.get("level", 0)))
         if picture is not None:
             cap, mode = rich_caption(text)
@@ -377,6 +375,11 @@ class TelegramNotifier:
             return
         if kind == "staff_card":  # the card itself with the welcome under it
             await self._staff_card(chat, p)
+            return
+        if kind == "gs_pack":  # the card of the pack with the caption under it
+            from hockey_bot.bot.creator_texts import gs_pack_text
+
+            await self._staff_card(chat, p, gs_pack_text(p))
             return
         if kind == "elite_goal":
             from hockey_bot.bot.handlers.elite import goal_notice

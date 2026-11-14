@@ -18391,6 +18391,87 @@
         "archive": "season_cards",
         "files": []
       }
+    },
+    {
+      "id": "global_series:NHL_CAROLINA_20_AHO",
+      "collection": "global_series",
+      "league": "NHL",
+      "club": "CAROLINA",
+      "club_ru": "Каролина Харрикейнз",
+      "first_name": "SEBASTIAN",
+      "last_name": "AHO",
+      "number": 20,
+      "position": "C",
+      "base_ovr": 83,
+      "stats": {
+        "SKT": 84,
+        "SHT": 84,
+        "PAS": 87,
+        "HND": 86,
+        "DEF": 80,
+        "PHY": 81
+      },
+      "has_photo": true,
+      "photo_key": "GS_AHO",
+      "accent": "#CE1126",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "global_series:NHL_CAROLINA_37_SVECHNIKOV",
+      "collection": "global_series",
+      "league": "NHL",
+      "club": "CAROLINA",
+      "club_ru": "Каролина Харрикейнз",
+      "first_name": "ANDREI",
+      "last_name": "SVECHNIKOV",
+      "number": 37,
+      "position": "RW",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 85,
+        "SHT": 85,
+        "PAS": 83,
+        "HND": 84,
+        "DEF": 76,
+        "PHY": 79
+      },
+      "has_photo": true,
+      "photo_key": "GS_SVECHNIKOV",
+      "accent": "#CE1126",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
+    },
+    {
+      "id": "global_series:NHL_CAROLINA_52_KOCHETKOV",
+      "collection": "global_series",
+      "league": "NHL",
+      "club": "CAROLINA",
+      "club_ru": "Каролина Харрикейнз",
+      "first_name": "PYOTR",
+      "last_name": "KOCHETKOV",
+      "number": 52,
+      "position": "G",
+      "base_ovr": 82,
+      "stats": {
+        "SKT": 84,
+        "SHT": 83,
+        "PAS": 82,
+        "HND": 83,
+        "DEF": 81,
+        "PHY": 84
+      },
+      "has_photo": true,
+      "photo_key": "GS_KOCHETKOV",
+      "accent": "#CE1126",
+      "images": {
+        "archive": "season_cards",
+        "files": []
+      }
     }
   ]
 }

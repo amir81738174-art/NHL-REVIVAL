@@ -43,11 +43,14 @@ def test_october_has_twelve_cards_with_images():
 
 def test_team_of_the_month_has_the_strongest_card_of_the_game():
     """The best TOTM card is above every card of any other collection (the FACEOFF team cards
-    follow the top by design and are left out); a stronger new collection fails here."""
+    follow the top by design and are left out; the paid Global Series exclusives may equal it,
+    never pass it); a stronger new collection fails here."""
     cards = json.loads((project_root() / "data/catalog.json").read_text(encoding="utf-8"))["cards"]
     best = max(c["base_ovr"] for c in cards if c["collection"] == "totm")
-    others = max(c["base_ovr"] for c in cards if c["collection"] not in ("totm", "staff"))
+    skip = ("totm", "staff", "global_series")
+    others = max(c["base_ovr"] for c in cards if c["collection"] not in skip)
     assert best > others
+    assert max(c["base_ovr"] for c in cards if c["collection"] == "global_series") <= best
 
 
 def test_monthly_sbc_resets_on_the_first():

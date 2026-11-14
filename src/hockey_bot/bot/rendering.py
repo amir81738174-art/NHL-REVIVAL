@@ -2100,6 +2100,7 @@ OFFER_STYLE = {
     "pass_plus": ("#0a1230", "#1d2f6b", "#7fb2ff", "#cfe0ff", "FACEOFF Pass+", None),
     "pass_boost": ("#0c0718", "#26164a", "#f2c14e", "#d9c8ff", "Pass+ · Рывок", "valhalla"),
     "starter": ("#12052a", "#3b0f63", "#ff5cc8", "#e9c9ff", "Стартовый набор", None),
+    "gs_pack": ("#04142b", "#0b3d6e", "#2fd8ff", "#bff4ff", "Global Series", None),
 }
 
 
@@ -2196,6 +2197,13 @@ def _offer_items(code: str) -> list[tuple[str, str, str]]:
             ("1", economy.COIN_PACKS[economy.STARTER_PACK]["title"].lower(), "cards"),
             (str(economy.STARTER_COINS), "монет", "coin"),
         ]
+    if code == "gs_pack":
+        return [
+            ("83", "Ахо · эксклюзив", "fire"),
+            ("82", "Свечников · эксклюзив", "fire"),
+            ("82", "Кочетков · эксклюзив", "fire"),
+            ("1", "карта в паке, без повторов", "cards"),
+        ]
     if code == "pass_boost":
         return [
             (f"+{economy.PASS_BOOST_LEVELS}", "уровней пасса сразу", "fire"),
@@ -2271,6 +2279,7 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
         "pass_plus": economy.current_pass_cards()[-1],
         "pass_boost": economy.current_pass_cards()[-1],
         "starter": economy.STARTER_EXCLUSIVE,
+        "gs_pack": economy.GS_CARDS[0],
     }.get(code)
     if code == "bs_bundle":  # two exclusives side by side, nothing hidden
         for template_id, dx, angle in zip(
@@ -2287,9 +2296,13 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
         "pass_plus",
         "pass_boost",
         "starter",
+        "gs_pack",
     ):
         back = _card_back(220, soft)
         left_c, right_c = back, back
+        if code == "gs_pack":  # the other two cards of the pack instead of hidden ones
+            left_c = _card_image(economy.GS_CARDS[1], 220) or back
+            right_c = _card_image(economy.GS_CARDS[2], 220) or back
         if code in (
             "plus",
             "pass_plus",
@@ -2349,6 +2362,7 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
         "pass_plus": economy.PASS_PLUS_PRICE_RUB,
         "pass_boost": economy.PASS_BOOST_PRICE_RUB,
         "starter": economy.STARTER_PRICE_RUB,
+        "gs_pack": economy.GS_PACK_PRICE_RUB,
         "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
     }.get(code, economy.PLUS_PRICE_RUB)
     draw.rounded_rectangle((w - PAD - 330, y, w - PAD, y + 96), 48, fill=accent)
@@ -2385,6 +2399,8 @@ def offer_art(code: str, size: tuple[int, int] = (1080, 1240)) -> Image.Image:
         label(draw, (PAD, y + 30), "на весь сезон, без автопродления", 28, soft, weight="semibold")
     elif code == "starter":
         label(draw, (PAD, y + 30), "только первая покупка", 28, soft, weight="semibold")
+    elif code == "gs_pack":
+        label(draw, (PAD, y + 30), "1 из 3 карт, без повторов", 28, soft, weight="semibold")
     else:
         label(draw, (PAD, y + 30), "30 дней, без автопродления", 28, soft, weight="semibold")
     return img.crop((0, 0, w, min(h, y + 140)))
@@ -2404,6 +2420,7 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
         "pass_plus": economy.current_pass_cards()[-1],
         "pass_boost": economy.current_pass_cards()[-1],
         "starter": economy.STARTER_EXCLUSIVE,
+        "gs_pack": economy.GS_CARDS[0],
     }.get(code)
     card = _card_image(exclusive, 170)
     if code == "bs_bundle":  # both exclusives, fanned
@@ -2432,6 +2449,7 @@ def offer_banner(code: str, w: int, h: int = 300) -> Image.Image:
         "pass_plus": economy.PASS_PLUS_PRICE_RUB,
         "pass_boost": economy.PASS_BOOST_PRICE_RUB,
         "starter": economy.STARTER_PRICE_RUB,
+        "gs_pack": economy.GS_PACK_PRICE_RUB,
         "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
     }.get(code, economy.PLUS_PRICE_RUB)
     draw.rounded_rectangle((w - 230, h - 92, w - 26, h - 26), 33, fill=accent)

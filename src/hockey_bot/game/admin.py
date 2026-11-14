@@ -278,6 +278,15 @@ async def give_starter(session: AsyncSession, admin_tg_id: int, ref: str) -> tup
     return user, await starter.grant(session, user)
 
 
+async def give_gs_pack(session: AsyncSession, admin_tg_id: int, ref: str) -> tuple[User, str]:
+    """«Пак Global Series» by hand: one card of the three the player does not have yet."""
+    from hockey_bot.game import gseries
+
+    user = await lock_user(session, (await find_user(session, ref)).id)
+    await audit(session, admin_tg_id, "give_gs_pack", user.id, {})
+    return user, await gseries.grant(session, user)
+
+
 async def elite_ok(session: AsyncSession, admin_tg_id: int, ref: str, now) -> tuple[User, object]:
     """«Элита FACEOFF»: confirm a pink avatar the bot cannot see (hidden by privacy)."""
     from hockey_bot.game import elite

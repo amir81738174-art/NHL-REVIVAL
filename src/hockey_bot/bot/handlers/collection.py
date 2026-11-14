@@ -455,6 +455,14 @@ async def on_offer(query: CallbackQuery, callback_data: MenuCb, sf, user: User) 
                 show_alert=True,
             )
             return
+    if code == "gs_pack":  # nothing to sell to a player with all three cards
+        from hockey_bot.game import gseries
+
+        async with sf() as session:
+            ok = await gseries.available(session, user.id, datetime.now(UTC))
+        if not ok:
+            await query.answer("Все карты Global Series уже у вас.", show_alert=True)
+            return
     await query.answer()
     await show(query, texts.offer_text(code), keyboards.offer(code), visual="offer")
 

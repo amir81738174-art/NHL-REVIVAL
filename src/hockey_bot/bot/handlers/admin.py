@@ -57,6 +57,7 @@ ADMIN_HELP = (
     "/elite_stats — сколько людей в «Элите FACEOFF», сердечки, цели, топ-5\n"
     "/give_pass &lt;tg_id|#id&gt; — выдать FACEOFF Pass+ на текущий сезон\n"
     "/starter &lt;tg_id|#id&gt; — выдать «Стартовый набор» (только первая покупка)\n"
+    "/gs_pack &lt;tg_id|#id&gt; — выдать «Пак Global Series» (карта, которой у игрока нет)\n"
     "/give_sp &lt;tg_id|#id&gt; &lt;шестерёнки&gt; &lt;чертежи&gt; — для теста\n"
     "/give_pack &lt;tg_id|#id&gt; &lt;single|standard|pick72|pick75|pick:коллекция&gt; — выдать карты на выбор\n"
     "/stats [дни] — статистика бота за сегодня или за N дней\n"
@@ -71,9 +72,9 @@ ADMIN_HELP = (
 
 
 def build_giver_router() -> Router:
-    """/bs_bundle, /hw_bundle, /sp_bundle, /give_pass and /starter <tg_id|#id>: what the seller
-    sells by hand («Земля Салавата», the Halloween bundle, Steampunk early access, FACEOFF Pass+,
-    «Стартовый набор»), for one account only.
+    """/bs_bundle, /hw_bundle, /sp_bundle, /give_pass, /starter and /gs_pack <tg_id|#id>: what the
+    seller sells by hand («Земля Салавата», the Halloween bundle, Steampunk early access,
+    FACEOFF Pass+, «Стартовый набор», «Пак Global Series»), for one account only.
 
     The seller takes the payment himself until the provider is on, so only his Telegram id
     may give it (economy.BS_BUNDLE_GIVER_TG_ID), whether he is in ADMIN_IDS or not.
@@ -164,6 +165,20 @@ def build_giver_router() -> Router:
             return
         await message.answer(starter_given_text(user.id, got))
 
+    @router.message(Command("gs_pack"))
+    async def cmd_gs_pack(message: Message, command: CommandObject, sf) -> None:
+        parts = (command.args or "").split()
+        if not parts:
+            await message.answer("Формат: /gs_pack &lt;tg_id|#id&gt;")
+            return
+        try:
+            async with sf() as s, s.begin():
+                user, got = await admin.give_gs_pack(s, message.from_user.id, parts[0])
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+        await message.answer(gs_pack_given_text(user.id, got))
+
     return router
 
 
@@ -175,6 +190,10 @@ STARTER_ASK = (
 
 def starter_given_text(user_id: int, got: list[str]) -> str:
     return f"«{economy.STARTER_TITLE}» игроку #{user_id}: " + escape("; ".join(got) or "уже выдан")
+
+
+def gs_pack_given_text(user_id: int, got: str) -> str:
+    return f"«{economy.GS_PACK_TITLE}» игроку #{user_id}: " + escape(got)
 
 
 def pass_boost_text(user_id: int, levels: int) -> str:
@@ -511,6 +530,16 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             async with sf() as s, s.begin():
                 user, got = await admin.give_starter(s, message.from_user.id, parts[0])
             return starter_given_text(user.id, got)
+
+        await run(message, do)
+
+    @router.message(Command("gs_pack"))
+    async def cmd_gs_pack(message: Message, command: CommandObject, sf) -> None:
+        async def do():
+            parts = args(command, 1)
+            async with sf() as s, s.begin():
+                user, got = await admin.give_gs_pack(s, message.from_user.id, parts[0])
+            return gs_pack_given_text(user.id, got)
 
         await run(message, do)
 

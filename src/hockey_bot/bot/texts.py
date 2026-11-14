@@ -883,6 +883,22 @@ def starter_offer_text() -> str:
     )
 
 
+def gs_pack_offer_text() -> str:
+    return (
+        icon("event", "🌍")
+        + f"<b>{economy.GS_PACK_TITLE} · {economy.GS_PACK_PRICE_RUB} ₽</b>\n\n"
+        + "Global Series · Finland 2026 — матчи НХЛ в Хельсинки. Три огненных эксклюзива "
+        + "«Каролины», их нет ни в одном другом паке:\n"
+        + "• <b>Себастьян Ахо</b>, C, OVR 83\n"
+        + "• <b>Андрей Свечников</b>, RW, OVR 82\n"
+        + "• <b>Пётр Кочетков</b>, G, OVR 82\n\n"
+        + "В паке — одна из трёх карт, которой у вас ещё нет: шансы равные, повторов не "
+        + "бывает. Три пака — вся коллекция. Карты нельзя обменять.\n\n"
+        + "Покупка через продавца: кнопка «Купить» откроет с ним чат, пак выдают на ваш "
+        + "аккаунт вручную."
+    )
+
+
 def pass_plus_offer_text() -> str:
     from hockey_bot.game import nhlpass
 
@@ -1572,6 +1588,8 @@ def offer_text(code: str) -> str:
         return "Акция: pass_boost\n" + pass_boost_offer_text()
     if code == "starter":
         return "Акция: starter\n" + starter_offer_text()
+    if code == "gs_pack":
+        return "Акция: gs_pack\n" + gs_pack_offer_text()
     if code == "cap_hit":
         return (
             "Акция: cap_hit\n" + icon("plus", "💎") + "<b>Карта Cap Hit на выбор</b>\n\n"
@@ -1745,6 +1763,7 @@ def admin_stats_text(report, days: int) -> str:
 
 SALE_TITLES = {
     "give_starter": "Стартовый набор",
+    "give_gs_pack": "Пак Global Series",
     "give_bs_bundle": "Земля Салавата",
     "give_hw_bundle": "Набор Хэллоуина",
     "give_sp_bundle": "Стимпанк",

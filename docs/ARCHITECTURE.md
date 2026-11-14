@@ -234,6 +234,14 @@ before the admin router): `/bs_bundle`, `/hw_bundle`, `/give_pass`, `/starter`. 
 the grant `passplus:<season>`; `nhlpass.paid_track` opens the paid track for it or for FACEOFF+,
 and `pending`, `claim` and `view` use it. The paid track gives no coins.
 
+«Пак Global Series» (`game/gseries.py`) sells the three exclusive cards of the `global_series`
+collection (`economy.GS_CARDS`, built by `scripts/build_global_series_cards.py`) by hand: the seller's
+/gs_pack (and the admin's) calls `admin.give_gs_pack`, which locks the user and gives one random card
+the player lacks under the key `gspack:<card>` (in `PAID_GRANT_PREFIXES`), so no card is given twice;
+with all three it raises GameError. `shop._offers_for` shows the offer and the offer screen re-checks
+it while a card is missing. The notice `gs_pack` is the card picture with a caption
+(`TelegramNotifier._staff_card` with its own text).
+
 «Стартовый набор» (`game/starter.py`) is for the first purchase only: `bought_before` looks for a
 grant under `economy.PAID_GRANT_PREFIXES` (bundles, Pass+, the set itself) or a paid purchase.
 `shop.view` puts the offer first while the player is a first buyer; the offer screen re-checks it

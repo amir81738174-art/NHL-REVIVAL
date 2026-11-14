@@ -710,6 +710,8 @@ def notice(
         )
     if kind == "staff_card":
         return staff_card_text(p)
+    if kind == "gs_pack":
+        return gs_pack_text(p)
     if kind == "gw_won":
         return (
             icon("gift", "🎁") + f"<b>Вы выиграли в розыгрыше {handle(creator)}!</b>\n\n"
@@ -728,6 +730,15 @@ def notice(
             f"Вы были среди самых активных фанатов. Награда: {got}"
         )
     return ""
+
+
+def gs_pack_text(p: dict) -> str:
+    """The caption under the card of a «Пак Global Series»."""
+    return (
+        icon("gift", "🎁") + f"<b>{economy.GS_PACK_TITLE} открыт!</b>\n\n"
+        f"Карта уже в коллекции: <b>{escape(str(p.get('card', '')))}</b> — огненный эксклюзив "
+        "Global Series · Finland 2026. Её нельзя обменять, и ни в одном другом паке её нет."
+    )
 
 
 def staff_card_text(p: dict) -> str:

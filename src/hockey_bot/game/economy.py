@@ -376,6 +376,7 @@ TRADE_MIN_MATCHES = 30
 TRADE_MAX_CARDS = 5  # per side: e.g. five mid cards for one top card
 TRADE_OFFER_HOURS = 24
 TRADE_LOCKED_COLLECTIONS = (
+    "global_series",
     "nhl_make",
     "steampunk_craft",
     "pass_plus",
@@ -884,6 +885,7 @@ SELLER_TEXTS = {
     "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
     "pass_boost": "Привет. Хочу купить FACEOFF Pass+ «Рывок»!",
     "starter": "Привет. Хочу купить «Стартовый набор»!",
+    "gs_pack": "Привет. Хочу купить «Пак Global Series»!",
     "sp_bundle": "Привет. Хочу купить «Стимпанк · Ранний доступ»!",
 }
 # «Стартовый набор»: the first purchase only (an account that has bought nothing yet), once.
@@ -898,7 +900,25 @@ STARTER_TOTW = ("card", "totw")  # a Team of the Week card to choose
 STARTER_PACK = "elite"  # a pack with chances of COIN_PACKS
 STARTER_COINS = 2000
 # grant keys of what was bought for money: such an account is no longer a first buyer
-PAID_GRANT_PREFIXES = ("bs:bundle:", "hw:bundle:", "sp:bundle:", "passplus:", "starter:")
+PAID_GRANT_PREFIXES = (
+    "bs:bundle:",
+    "hw:bundle:",
+    "sp:bundle:",
+    "passplus:",
+    "starter:",
+    "gspack:",
+)
+# «Пак Global Series» (game/gseries.py): one random card of the three the player lacks, sold by
+# hand, given with /gs_pack. The cards are exclusive: only in this pack, untradable.
+GS_COLLECTION = "global_series"
+GS_PACK_TITLE = "Пак Global Series"
+GS_PACK_PRICE_RUB = 150
+GS_PACK_SALE_START = "2026-11-14T00:00:00+00:00"  # no end
+GS_CARDS = (
+    "global_series:NHL_CAROLINA_20_AHO",  # 83
+    "global_series:NHL_CAROLINA_37_SVECHNIKOV",  # 82
+    "global_series:NHL_CAROLINA_52_KOCHETKOV",  # 82
+)
 
 
 # --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------

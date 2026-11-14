@@ -50,6 +50,7 @@ COLLECTION_TITLES = {
     "collab": "Collab",
     "live": "LIVE",
     "staff": "Staff",
+    "global_series": "Global Series",
     "halloween_king": "Король Хэллоуина",
     "valhalla": "Вальхалла",
     "valhalla_pass": "Вальхалла · Pass+",
