@@ -180,6 +180,11 @@ async def test_challenge_free_pack_and_admin(session_factory, monkeypatch):
 
     # keep trophies to coins in this scenario: the only card choice is the free one
     monkeypatch.setattr(loot, "trophy", lambda n: ("rare", "Редкий", "coins", 70))
+    # the shop takes the gift of the day by itself; a pack gift (some weekdays) would be a second
+    # choice on the screen this test reads
+    from hockey_bot.game import shop
+
+    monkeypatch.setattr(shop, "gift_of", lambda day: ("coins", 100))
     tg, bot, dp, runner, settings = await make_world(
         session_factory, admin_ids=frozenset({ADMIN_TG})
     )
