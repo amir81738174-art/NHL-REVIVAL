@@ -680,6 +680,23 @@ def _starter_picture() -> bytes:
     return rendering.render_summary(texts.offer_text("starter"), "offer")
 
 
+def gs_pack_text() -> str:
+    from hockey_bot.bot.texts import icon
+
+    return (
+        icon("event", "🌍")
+        + f"<b>{economy.GS_PACK_TITLE} — {economy.GS_PACK_PRICE_RUB} ₽</b>\n\n"
+        + "Global Series · Finland 2026: НХЛ едет в Хельсинки, а в FACEOFF — новая коллекция. "
+        + "Три огненных эксклюзива «Каролины», которых нет ни в одном другом паке:\n"
+        + "• <b>Себастьян Ахо</b>, C, OVR 83\n"
+        + "• <b>Андрей Свечников</b>, RW, OVR 82\n"
+        + "• <b>Пётр Кочетков</b>, G, OVR 82\n\n"
+        + "В паке — одна карта, которой у вас ещё нет: шансы равные, повторов не бывает. "
+        + "Три пака — вся коллекция.\n"
+        + f"Купить: напишите @{economy.BS_BUNDLE_SELLER} — кнопка ниже откроет чат."
+    )
+
+
 def _seller_for(code: str) -> str:
     from hockey_bot.bot.keyboards import seller_url_for
 
@@ -1325,6 +1342,19 @@ POSTS: tuple[Post, ...] = (
         lambda bot: [_button("Участвовать", url=f"https://t.me/{bot}?start=make")],
         at="2026-11-11T07:00:00+00:00",  # 11.11 10:00 MSK, the start
         until="2026-11-13T07:00:00+00:00",
+    ),
+    # «Пак Global Series» on sale (15.11 11:30 MSK): players, the chat and the channel
+    Post(
+        "gs_pack",
+        "announce/gs_pack.jpg",
+        gs_pack_text,
+        lambda bot: [
+            _button("Купить", url=_seller_for("gs_pack")),
+            _button("Что в паке", action="offer_gs_pack"),
+        ],
+        lambda bot: [_button("Купить", url=_seller_for("gs_pack"))],
+        at=economy.GS_PACK_POST_AT,
+        until="2026-11-17T21:00:00+00:00",  # a deploy later than 18.11 skips it
     ),
     # «Стимпанк» starts (16.11 12:00 MSK): the guide video to players, the chat and the channel
     Post(

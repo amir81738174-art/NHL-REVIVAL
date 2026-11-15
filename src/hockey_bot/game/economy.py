@@ -914,6 +914,7 @@ GS_COLLECTION = "global_series"
 GS_PACK_TITLE = "Пак Global Series"
 GS_PACK_PRICE_RUB = 150
 GS_PACK_SALE_START = "2026-11-14T00:00:00+00:00"  # no end
+GS_PACK_POST_AT = "2026-11-15T08:30:00+00:00"  # the launch post, 15.11 11:30 MSK
 GS_CARDS = (
     "global_series:NHL_CAROLINA_20_AHO",  # 83
     "global_series:NHL_CAROLINA_37_SVECHNIKOV",  # 82
