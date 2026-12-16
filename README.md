@@ -1,109 +1,78 @@
-# NHL REVIVAL — hockey card PvP bot for Telegram
+# FACEOFF · Telegram
 
-A text-only Telegram bot: collect real NHL and KHL cards, build a line of six, and play live
-two-minute PvP matches where both coaches secretly pick a tactic before each segment.
+Хоккейный бот для собственной коллекции. В репозитории есть симулятор матчей, составы и тактики, подбор соперников, экономика и журнал операций, обмены, паки, кланы, турниры, достижения и панель администратора.
 
-[Русская версия](README.ru.md)
+[Гайд в PDF](FACEOFF-Guide.pdf) · [Промпт для ChatGPT](FACEOFF-Prompt.txt) · [Настройки](.env.example)
 
-## Status
+## Запуск на Railway
 
-MVP deployed on Railway (@nhlplay_bot). Works and is covered by tests:
+1. Создай свою копию проекта через Fork и зарегистрируй **нового** бота через [@BotFather](https://t.me/BotFather) командой `/newbot`.
+2. Проверь тариф Railway. Создай проект с новой PostgreSQL и сервисом из своей копии GitHub. Не подключай рабочую базу другого бота. Среди миграций есть сбросы игровых данных.
+3. В Variables сервиса бота добавь переменные. Оставь одну реплику, команды из railway.json и Dockerfile. Для обычной игры домен не нужен.
+4. Нажми Deploy. При первом запуске бот применит миграции. Не публикуй токен, ссылку на базу, файлы .env, журналы и данные игроков.
 
-- `/start`, profile, choosing a side (NHL or KHL), free starter line of 6 cards and 300 coins
-- lineup and slot replacement via inline buttons, collection, card upgrades (+1…+5), quick sell
-- random opponent queue and friend challenge by deep link
-- PvP match of about a minute: 4 segments × ~15 s; hidden simultaneous tactics
-  (pressure / balance / defense); timeout keeps the previous tactic (balance in segment 1)
-- simulation: card stats, positions, line strength and chemistry, fatigue, tactics,
-  seeded randomness, penalties, power play / penalty kill, empty net, 3-on-3 OT, shootout
-- one board message per player, edited in place
-- coins, Elo rating, event points, launch event "First Line: NHL vs KHL" with personal tasks
-  and a shared side score, free standard pack after the first 3 finished matches
-- profile, leaderboard, last matches
-- admin: give card / coins, set balance, user info, stop matchmaking, cancel a stuck match,
-  broadcast, replay a match from its seed, error journal
-- restart recovery (all timers in PostgreSQL), double-press protection, idempotent rewards
+| Переменная | Значение |
+|---|---|
+| BOT_TOKEN | Токен от BotFather |
+| DATABASE_URL | `${{Postgres.DATABASE_URL}}`, если сервис базы называется Postgres |
+| ADMIN_IDS | Твой числовой Telegram ID. Для нескольких администраторов используй запятые |
+| ALLOWED_TG_IDS | На время теста укажи свой ID и ID друзей. Удали переменную целиком для открытого доступа. Пустая строка оставляет только администраторов |
+| APP_ENV | production |
+| CLUB_NAME | Подпись и заголовок приветствия в предсезонье. По умолчанию FACEOFF |
 
-Not included on purpose: Mini App, payments (tables and flags are prepared).
+## Предсезонье и игра
 
-## Requirements
+По умолчанию в [data/catalog.json](data/catalog.json) нет карт. Бот показывает профиль и статус в личном чате. Проверь `/start`, `/profile`, `/status`. Ожидаемая строка в логах — `FACEOFF lobby ready`.
 
-- Python 3.12+
-- PostgreSQL 14+ (16 recommended)
+Для включения игры заполни массив `cards` своими картами. Нужна хотя бы одна карта коллекции `default` с базовым OVR от 40 до 67 включительно для **каждой** позиции LW, C, RW, LD, RD, G. Для всех игроков действует один пул. Лигу выбирать не нужно. Для совместимости с исходной схемой поле стороны заполняется внутри игры. В некоторых старых экранах и событиях сохранились названия лиг.
 
-## Setup
+Форма записи для одного игрока (замени строки своими данными, для каждой позиции нужен уникальный постоянный id)
 
-```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
+```json
+{
+  "cards": [
+    {
+      "id": "your-id",
+      "first_name": "Имя",
+      "last_name": "Фамилия",
+      "club": "Клуб",
+      "position": "LW",
+      "base_ovr": 65
+    }
+  ]
+}
+```
+
+Можно задать `stats` с ключами SKT, SHT, PAS, HND, DEF, PHY и целыми значениями 1–99. Без этого поля все шесть характеристик равны базовому рейтингу. Картинки необязательны. Для своих JPEG используй путь `data/season_cards/<sha256>.jpg`, где имя — шестнадцатеричный SHA-256 от строки `id:уровень` в UTF-8. Пример команды для уровня 0
+
+```bash
+python -c "import hashlib; print(hashlib.sha256(b'your-id:0').hexdigest()+'.jpg')"
+```
+
+После изменения каталога повторно разверни сервис. Синхронизация обновляет и добавляет шаблоны, но не удаляет прежние из PostgreSQL. Не переиспользуй ID для другого человека. Запуск с полным набором позиций открывает игру. Отправь `/start` заново. Проверь `/lineup`, `/cards`, `/clan`, `/admin` и сыграй матч с другом. Убедись, что друг не может пользоваться админкой.
+
+## Публичная админка
+
+Команды доступны только администраторам из ADMIN_IDS в личном чате. Указывай внутренний номер игрока с символом #. Команда /admin показывает справку. Поддерживаются /give_coins, /set_balance, /give_card, /give_pack, /clan_rename, /matchmaking и /opponents. Пример — `/give_coins #7 100`. Не повторяй команду, пока не проверишь результат.
+
+В публичной версии нет массовой рассылки, выгрузки профилей из админки, интеграции прежнего продавца, прежних партнёрских кампаний и привилегий сотрудников исходного проекта.
+
+## Что нужно настроить владельцу
+
+- Шесть карт нужны для старта. Для разнообразия паков и наград понадобятся дополнительные карты и подходящие диапазоны рейтингов.
+- Для старых событий оставлены механики и даты. Вместо исходных ID карт в правилах используются обозначения CUSTOM_001 и т. п. В достижениях бонусы за отсутствующие призовые карты заменены на 100 монет. Их ресурсы не поставляются. Настрой свои правила в [economy.py](src/hockey_bot/game/economy.py) и [achievements.json](data/achievements.json) перед открытием этих режимов. Без соответствующих карт отдельные награды и покупки могут не сработать.
+- Старые привязки продавца, сотрудников и канала убраны. Рассылки прошлых кампаний не запускаются. Реальные платежи не настроены. Проверь тексты магазина и юридических страниц перед публикацией своего бота.
+- Приватный каталог, фото, сторонние сезонные декорации и шрифт Termina не входят в сборку. Используется Inter с [лицензией OFL](src/hockey_bot/bot/assets/Inter-LICENSE.txt).
+- Устанавливай собственные лимиты, делай резервные копии базы и проверяй доступ до приглашения игроков.
+
+## Локальная проверка
+
+В окружении Python 3.12+ из корня проекта
+
+```bash
 python -m pip install -e ".[dev]"
-Copy-Item .env.example .env   # fill BOT_TOKEN, DATABASE_URL, ADMIN_IDS
+python -m pytest -m "not slow"
+python -m alembic heads
 ```
 
-## Run
-
-```powershell
-alembic upgrade head                 # database schema
-python -m hockey_bot.tools.sync      # card catalog + reference data (idempotent)
-python -m hockey_bot                 # the bot (long polling)
-```
-
-Simulator without Telegram and without a database:
-
-```powershell
-python -m hockey_bot.sim match --seed 42 --tactics PB,BD,DP,PP
-python -m hockey_bot.sim stats -n 10000
-python -m hockey_bot.sim replay match_15.json   # file from the /replay admin command
-```
-
-## Hockey Card Studio
-
-The standalone browser editor lives in [`card-studio/`](card-studio/). Open
-`card-studio/dist/index.html` in Chrome or Edge; it works locally without a backend or API keys.
-It includes 12 NHL/KHL card collections, player presets, PNG export and ZIP export.
-
-## Quality checks
-
-```powershell
-ruff check .
-ruff format --check .
-$env:TEST_DATABASE_URL="postgresql://user:pass@localhost/hockey_test"   # disposable DB!
-pytest                       # 62 tests incl. 10 000-match balance test and full bot scenario
-python scripts/e2e_local.py  # real-time 2-minute match through the real handlers
-```
-
-Database tests are skipped when `TEST_DATABASE_URL` is not set. They wipe that database.
-
-## Configuration
-
-All settings are environment variables; see `.env.example`.
-
-| Variable | Required | Meaning |
-|---|---|---|
-| `BOT_TOKEN` | yes | token from @BotFather |
-| `DATABASE_URL` | yes | PostgreSQL URL (`postgresql://…` is converted to asyncpg automatically) |
-| `ADMIN_IDS` | yes | comma-separated Telegram user ids allowed to use admin commands |
-| `APP_ENV`, `LOG_LEVEL` | no | `production`, `INFO` |
-| `MATCH_SEGMENT_SECONDS` | no | segment slot length, default 15 |
-| `MATCH_DECISION_SECONDS` | no | time to choose a tactic, default 8 |
-| `MATCH_PLAYBACK_TICK_SECONDS` | no | pause between live events on the board, default 0.75 |
-| `MATCHMAKING_TIMEOUT_SECONDS` | no | queue wait, default 90 |
-| `DAILY_REWARDED_MATCHES`, `SAME_OPPONENT_DAILY_REWARDED` | no | anti-farming limits, 0 (no cap) / 3 |
-| `FEATURE_*` | no | prepared features, all `false` at launch |
-
-## Architecture
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Layers: `sim/` (pure simulator),
-`game/` (services and match runner), `db/` (models) + `migrations/`, `bot/` (Telegram).
-
-## Deployment
-
-Railway, one worker service + PostgreSQL. Step by step: [docs/DEPLOY_RAILWAY.md](docs/DEPLOY_RAILWAY.md).
-
-## Known limitations
-
-- Single bot process is assumed for the in-memory anti-spam throttle (the match logic itself
-  is safe for several processes thanks to row locks).
-- Card images require prepared local assets; see docs/ARCHITECTURE.md.
-- Event dates are set on first deploy (14 days); change them in the `game_events` table.
-- Ratings in the card data are demo values from the source spreadsheet.
+Для тестов с БД задай TEST_DATABASE_URL только для отдельной одноразовой базы. Тесты очищают таблицы. Для запуска задай переменные окружения, затем выполни `python -m hockey_bot`. Файл .env.example содержит образец и сам не загружается.

@@ -93,7 +93,7 @@ PICK_ID_SUFFIX = {
 }
 # Cards taken out of choices and rewards (kept in the catalog for players who already have them):
 # McDavid was TOTW in Week 01, Week 03 has Reinhart instead.
-RETIRED_TEMPLATES = frozenset({"totw:NHL_EDMONTON_MCDAVID_W03"})
+RETIRED_TEMPLATES: frozenset[str] = frozenset()
 # Coin promo in the shop: one card of a TOTW week to choose, at most `limit` per player.
 TOTW_PROMO = {
     "kind": "totw6",
@@ -207,9 +207,9 @@ PASS_XP_PREDICTION = 5  # per correct prediction
 
 # FACEOFF Pass+ (comes with FACEOFF+): exclusive cards of the season, only on this track
 PASS_PLUS_CARDS = {
-    10: "pass_plus:NHL_VANCOUVER_6_BOESER",  # 77
-    20: "pass_plus:NHL_DALLAS_24_HINTZ",  # 78
-    30: "pass_plus:NHL_TORONTO_91_TAVARES",  # 80, the card of the season
+    10: "pass_plus:CUSTOM_001",  # 77
+    20: "pass_plus:CUSTOM_002",  # 78
+    30: "pass_plus:CUSTOM_003",  # 80, the card of the season
 }
 
 
@@ -232,9 +232,9 @@ PASS_RULES: dict[str, dict] = {
     },
 }
 VALHALLA_PASS_CARDS = {  # Pass+ exclusives of season 2 (collection valhalla_pass)
-    1: "valhalla_pass:NHL_VANCOUVER_40_PETTERSSON",  # 77, right after buying
-    12: "valhalla_pass:NHL_BUFFALO_26_DAHLIN",  # 78
-    30: "valhalla_pass:NHL_DALLAS_96_RANTANEN",  # 80, the card of the season
+    1: "valhalla_pass:CUSTOM_004",  # 77, right after buying
+    12: "valhalla_pass:CUSTOM_005",  # 78
+    30: "valhalla_pass:CUSTOM_006",  # 80, the card of the season
 }
 VALHALLA_PLUS_TOTW = (2, 8, 16, 22)
 VALHALLA_PLUS_PICKS = (4, 6, 10, 14, 18, 20, 24, 26, 28)  # a card up to 75
@@ -248,7 +248,7 @@ VALHALLA_FREE = {  # free track, the rest of the levels: 150 coins
     30: ("card", "valhalla"),  # a Valhalla card the player chooses
 }
 VALHALLA_THEME = "valhalla"  # the interface theme, Pass+ level 1 (only there)
-VALHALLA_LEGEND = "valhalla_legend:NHL_FLORIDA_16_BARKOV"  # 82, the legend of the Forge
+VALHALLA_LEGEND = "valhalla_legend:CUSTOM_007"  # 82, the legend of the Forge
 
 # «Кузня» (game/forge.py): the shop of season 2. Runes come with pass levels (free 10, Pass+ 20,
 # a bonus level 30 a track) and burn at the end of the season; some goods also sell for coins,
@@ -328,7 +328,7 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
 PLUS_PRICE_RUB = 1000
 
 # Public launch: before it everyone except admins sees a countdown (5 October 00:00 MSK).
-LAUNCH_AT = "2026-10-04T21:00:00+00:00"
+LAUNCH_AT = "off"
 
 # --- Trophies (like Brawl Stars): earned by every card of the line separately -----------------
 # Only rewarded ranked matches change trophies. The higher a card is, the less a win gives and
@@ -427,20 +427,19 @@ NO_DUPLICATE_COLLECTIONS = ("haunted_ice", "valhalla", "elite_pick")
 REFERRAL_QUALIFY_MATCHES = 5
 REFERRAL_FRIEND_REWARD: tuple[str, object] = ("pack", "standard")
 REFERRAL_JOIN_WINDOW_HOURS = 24  # only a fresh account can be attached to an inviter
-MCKENNA = "nhl_make:NHL_TORONTO_92_MCKENNA"
-MAGGIO = "nhl_make:NHL_NY_ISLANDERS_71_MAGGIO"
-AHO = "nhl_make:NHL_CAROLINA_20_AHO"
+MCKENNA = "nhl_make:CUSTOM_008"
+MAGGIO = "nhl_make:CUSTOM_009"
+AHO = "nhl_make:CUSTOM_010"
 # Cards for helping develop the bot: Telegram id of the giver -> the card he hands out
 # (level 0, once per recipient). Nobody else can obtain these cards.
-CONTRIBUTOR_CARD_GIVERS: dict[int, str] = {8621326081: AHO}
-# FACEOFF Make cards by EPSTEIN for joining our Telegram channel / chat (once per player).
-GEEKIE = "nhl_make:NHL_BOSTON_39_GEEKIE"
-MOROZOV = "nhl_make:KHL_SPARTAK_0_MOROZOV"
+CONTRIBUTOR_CARD_GIVERS: dict[int, str] = {}
+GEEKIE = "nhl_make:CUSTOM_011"
+MOROZOV = "nhl_make:CUSTOM_012"
 # kind -> (title, @username or -100id, card). Empty chat = this reward is hidden.
 # The bot must be an admin of the channel and a member of the chat to check membership.
 SOCIAL_CARDS: dict[str, tuple[str, str, str]] = {
-    "channel": ("Канал FACEOFF", "@nexcoreteam", GEEKIE),
-    "chat": ("Чат FACEOFF", "@nhl_card", MOROZOV),
+    "channel": ("Канал FACEOFF", "", GEEKIE),
+    "chat": ("Чат FACEOFF", "", MOROZOV),
 }
 SOCIAL_PING_DAYS = 5
 # --- Community events: the whole chat collects messages, every player of the bot gets each
@@ -475,7 +474,7 @@ COMMUNITY_EVENTS: tuple[dict, ...] = (
         "grace": 7,
         # Kaprizov 81, untradable (scripts/build_chat_card.py); only to players with at least one
         # counted chat message during the event (game/community.py _give_card)
-        "card": "chat_boost:NHL_MINNESOTA_97_KAPRIZOV",
+        "card": "chat_boost:CUSTOM_013",
         "card_label": "Капризов 81 (тем, кто писал в чате)",
         "steps": (
             (1_000, (("coins", 300),)),
@@ -504,7 +503,7 @@ RACE_TITLES = {1: "Железный человек", 2: "Марафонец", 3:
 # The old message-based mechanics stay in the code behind these flags: the daily top by chat
 # messages and the community events (Bye Bye Packs style) are off.
 CHAT_MESSAGE_TOP = False
-CHAT_MESSAGE_EVENTS = True
+CHAT_MESSAGE_EVENTS = False
 # Daily top-3 of our chat by messages (Moscow day, only with CHAT_MESSAGE_TOP). A message counts
 # if it has 3+ characters (or media) and comes CHAT_TOP_GAP_SECONDS after the previous one.
 CHAT_TOP_MIN_MESSAGES = 10
@@ -684,14 +683,14 @@ HW_CHEST: tuple[tuple[str, object], ...] = (
 HW_FINAL_TOP_LEGEND = 10  # Hellebuyck 79
 HW_FINAL_TOP_CARD = 100  # places 11–100: a Haunted Ice card
 HW_FINAL_WIN_COINS = 300  # everyone who beat the Fog King at least once
-HW_LEGEND_TEMPLATE = "haunted_ice_legend:NHL_WINNIPEG_37_HELLEBUYCK"
+HW_LEGEND_TEMPLATE = "haunted_ice_legend:CUSTOM_014"
 # Halloween early access, on sale a week before the start: 2 Haunted Ice cards the player chooses,
 # an exclusive card (only in this bundle), the Halloween theme and candles. Nothing random.
 HW_BUNDLE_PRICE_RUB = 480  # was 800; the same cut as «Земля Салавата» (500 → 300)
 HW_BUNDLE_SALE = ("2026-10-10T21:00:00+00:00", HALLOWEEN_EVENT_END)  # 11.10 00:00 MSK – 02.11
 HW_BUNDLE_PICKS = 2
 HW_BUNDLE_EXCLUSIVE: str | None = (
-    "haunted_ice_exclusive:NHL_FLORIDA_63_MARCHAND"  # only in this bundle
+    "haunted_ice_exclusive:CUSTOM_015"  # only in this bundle
 )
 HW_BUNDLE_CANDLES = 500
 
@@ -718,29 +717,29 @@ CAREER_STEPS: tuple[tuple[int, str, object], ...] = (
     (2_000, "singles", 1),
     (3_000, "coins", 200),
     (4_000, "pack", 1),
-    (5_000, "exclusive", "career:KHL_METALLURG_22_ISKHAKOV"),
+    (5_000, "exclusive", "career:CUSTOM_016"),
     (6_000, "coins", 250),
     (7_500, "singles", 2),
     (9_000, "coins", 300),
     (10_000, "pack", 1),
     (12_500, "totw", 1),
-    (15_000, "exclusive", "career:NHL_TAMPA_BAY_38_HAGEL"),
+    (15_000, "exclusive", "career:CUSTOM_017"),
     (17_500, "coins", 400),
     (20_000, "singles", 3),
     (22_500, "coins", 500),
     (25_000, "pack", 1),
-    (30_000, "exclusive", "career:KHL_CSKA_89_NESTEROV"),
+    (30_000, "exclusive", "career:CUSTOM_018"),
     (35_000, "coins", 600),
     (40_000, "totw", 1),
     (45_000, "pack", 1),
-    (50_000, "exclusive", "career:NHL_COLUMBUS_43_NICHUSHKIN"),
+    (50_000, "exclusive", "career:CUSTOM_019"),
     (57_500, "coins", 800),
     (65_000, "singles", 5),
     (72_500, "pack", 2),
-    (80_000, "exclusive", "career:KHL_SKA_1_IVANOV"),
+    (80_000, "exclusive", "career:CUSTOM_020"),
     (87_500, "coins", 1000),
     (95_000, "totw", 1),
-    (100_000, "exclusive", "career:NHL_WASHINGTON_8_OVECHKIN"),
+    (100_000, "exclusive", "career:CUSTOM_021"),
 )
 
 
@@ -767,9 +766,9 @@ SP_GEAR: dict[str, tuple[str, str, tuple[float, float, float]]] = {
     "lucky_gear": ("Шестерня удачи", "шестерёнки за матч +{}%", (10, 15, 25)),
 }
 SP_CRAFT: tuple[tuple[str, int, int, str], ...] = (  # template, blueprints, gears, name
-    ("steampunk_craft:NHL_BOSTON_73_MCAVOY", 5, 100, "Чарли Макэвой · 77"),
-    ("steampunk_craft:KHL_CSKA_34_GURYANOV", 7, 160, "Денис Гурьянов · 78"),
-    ("steampunk_craft:NHL_FLORIDA_19_TKACHUK", 10, 250, "Мэттью Ткачук · 80"),
+    ("steampunk_craft:CUSTOM_022", 5, 100, "Чарли Макэвой · 77"),
+    ("steampunk_craft:CUSTOM_023", 7, 160, "Денис Гурьянов · 78"),
+    ("steampunk_craft:CUSTOM_024", 10, 250, "Мэттью Ткачук · 80"),
 )
 # «Ранний доступ»: 2 Steampunk cards the player chooses, an exclusive card (only in this bundle),
 # the Steampunk theme, gears and blueprints. Nothing random.
@@ -778,7 +777,7 @@ SP_BUNDLE_SALE = ("2026-11-08T21:00:00+00:00", SP_END)  # 09.11 00:00 MSK (a wee
 SP_BUNDLE_POST_AT = "2026-11-09T09:00:00+00:00"  # 09.11 12:00 MSK: the early access post + video
 SP_START_POST_AT = "2026-11-16T09:00:00+00:00"  # 16.11 12:00 MSK: the event post + guide video
 SP_BUNDLE_PICKS = 2
-SP_BUNDLE_EXCLUSIVE: str | None = "steampunk_exclusive:KHL_CSKA_98_MAMIN"  # only in this bundle
+SP_BUNDLE_EXCLUSIVE: str | None = "steampunk_exclusive:CUSTOM_025"  # only in this bundle
 SP_BUNDLE_GEARS = 100
 SP_BUNDLE_BLUEPRINTS = 3
 
@@ -788,8 +787,8 @@ BS_BUNDLE_TITLE = "Земля Салавата"
 BS_BUNDLE_PRICE_RUB = 300  # was 500
 BS_BUNDLE_SALE = ("2026-10-11T21:00:00+00:00", "2026-11-30T21:00:00+00:00")  # 12.10 – 30.11 MSK
 BS_BUNDLE_EXCLUSIVES: tuple[str, ...] = (
-    "bashkortostan_exclusive:NHL_TAMPA_BAY_88_VASILEVSKIY",
-    "bashkortostan_exclusive:KHL_SALAVAT_YULAEV_97_ZHAROVSKY",
+    "bashkortostan_exclusive:CUSTOM_026",
+    "bashkortostan_exclusive:CUSTOM_027",
 )
 BS_BUNDLE_COINS = 5000
 # Event «Земля Салавата»: Marat Khusnutdinov 77 for 25 rewarded wins (any mode that pays a match
@@ -798,30 +797,16 @@ BS_EVENT_TITLE = "Земля Салавата"
 BS_EVENT_START = "2026-10-10T21:00:00+00:00"  # 11.10 00:00 MSK
 BS_EVENT_END = BS_BUNDLE_SALE[1]  # 01.12 00:00 MSK
 BS_EVENT_WINS = 25
-BS_EVENT_CARD = "bashkortostan:NHL_BOSTON_92_KHUSNUTDINOV"
+BS_EVENT_CARD = "bashkortostan:CUSTOM_028"
 # the only Telegram account that may give the bundle by hand (/bs_bundle), admin or not
-BS_BUNDLE_GIVER_TG_ID = 719227130
+BS_BUNDLE_GIVER_TG_ID = 0
 
 # --- Transfers (collection «transfers»): a card for every real transfer of the 26/27 window -----
 # «Трансферная сборка»: hand in TRANSFER_SBC_COUNT usual cards of the player's old club and get
 # his Transfers card, once. (template id, name in Russian, old club as in the default cards,
 # old club in Russian)
 TRANSFER_SBC_COUNT = 3
-TRANSFER_SBC: tuple[tuple[str, str, str, str], ...] = (
-    ("transfers:NHL_TORONTO_MARCHENKO", "Кирилл Марченко", "COLUMBUS", "Коламбус"),
-    ("transfers:NHL_TORONTO_MERZLIKINS", "Элвис Мерзликинс", "COLUMBUS", "Коламбус"),
-    ("transfers:NHL_TORONTO_WOOD", "Майлс Вуд", "COLUMBUS", "Коламбус"),
-    ("transfers:NHL_PHILADELPHIA_GOYETTE", "Дэвид Гойетт", "SEATTLE", "Сиэтл"),
-    ("transfers:NHL_PITTSBURGH_STASTNEY", "Спенсер Стастни", "EDMONTON", "Эдмонтон"),
-    ("transfers:NHL_NASHVILLE_STRUBLE", "Джейден Страбл", "MONTREAL", "Монреаль"),
-    ("transfers:KHL_AK_BARS_SOKOLOV", "Егор Соколов", "TORPEDO", "Торпедо"),
-    ("transfers:KHL_AK_BARS_ZERNOV", "Денис Зернов", "CSKA", "ЦСКА"),
-    ("transfers:KHL_TORPEDO_DYBLENKO", "Ярослав Дыбленко", "SEVERSTAL", "Северсталь"),
-    ("transfers:KHL_SEVERSTAL_POPUGAEV", "Никита Попугаев", "SHANGHAI", "Шанхайские Драконы"),
-    ("transfers:KHL_CSKA_SAWCHUK", "Райли Савчук", "LADA", "Лада"),
-    ("transfers:KHL_SIBIR_YAREMCHUK", "Александр Яремчук", "TORPEDO", "Торпедо"),
-    ("transfers:KHL_TORPEDO_YUSUPOV", "Владислав Юсупов", "TRAKTOR", "Трактор"),
-)
+TRANSFER_SBC: tuple[tuple[str, str, str, str], ...] = ()
 # One Transfers card in the shop for every player, once. The card is fixed for each player and
 # shown before taking it (nothing is drawn at the moment of taking). 12.10 18:00 – 26.10 MSK.
 TRANSFER_GIFT = ("2026-10-12T15:00:00+00:00", "2026-10-26T21:00:00+00:00")
@@ -833,28 +818,7 @@ TRANSFER_GIFT = ("2026-10-12T15:00:00+00:00", "2026-10-26T21:00:00+00:00")
 # Link t.me/<bot>?start=p_<CODE> or /promo <CODE>. Every code: one blogger card (level 0), once
 # per account, at most `limit` activations in total, optional end (UTC ISO). Codes are upper case
 # latin letters and digits. code -> {"card": template id, "blogger": "@handle", "limit": n, "until"}
-PROMO_CODES: dict[str, dict] = {
-    "ZHARRIKK": {
-        "card": "promo:KHL_SALAVAT_YULAEV_ZHAROVSKY",
-        "blogger": "@zharrikk",
-        "limit": 100,
-        "until": None,
-    },
-    # the post in @zharrikk's channel (own counter, to see what the post brought)
-    "ZHAR97": {
-        "card": "promo:KHL_SALAVAT_YULAEV_ZHAROVSKY",
-        "blogger": "@zharrikk · пост",
-        "limit": 100,
-        "until": None,
-    },
-    # the paid post in @memeroster (2.4k): Nikolai Goldobin, SKA, Promo 74
-    "MEM87": {
-        "card": "promo:KHL_SKA_87_GOLDOBIN",
-        "blogger": "@memeroster · пост",
-        "limit": 300,
-        "until": None,
-    },
-}
+PROMO_CODES: dict[str, dict] = {}
 
 GIFT_WEEK_START = "2026-10-13T09:00:00+00:00"
 GIFT_WEEK_FIRST_DAY = "2026-10-13"  # Moscow date of day 1
@@ -868,7 +832,7 @@ GIFT_WEEK: tuple[tuple[str, object], ...] = (
     ("card", "totw"),
 )
 # until payments are on, «Купить» opens a chat with the seller with this text typed in
-BS_BUNDLE_SELLER = "IMAGOD3"
+BS_BUNDLE_SELLER = ""
 BS_BUNDLE_SELLER_TEXT = "Привет. Хочу купить башкирский бандл!"
 # FACEOFF Pass+ alone (without FACEOFF+), for the current pass season; sold by hand like the
 # bundles until the provider is on, given with /give_pass. Nothing random and no coins in it.
@@ -895,7 +859,7 @@ STARTER_TITLE = "Стартовый набор"
 STARTER_PRICE_RUB = 199
 STARTER_SALE_START = "2026-10-19T21:00:00+00:00"  # 20.10 00:00 MSK, no end
 STARTER_POST_AT = "2026-10-20T09:00:00+00:00"  # the launch post, 20.10 12:00 MSK
-STARTER_EXCLUSIVE = "tots_exclusive:NHL_MINNESOTA_97_KAPRIZOV"  # TOTS Rebirth 79, only here
+STARTER_EXCLUSIVE = "tots_exclusive:CUSTOM_013"  # TOTS Rebirth 79, only here
 STARTER_TOTW = ("card", "totw")  # a Team of the Week card to choose
 STARTER_PACK = "elite"  # a pack with chances of COIN_PACKS
 STARTER_COINS = 2000
@@ -916,9 +880,9 @@ GS_PACK_PRICE_RUB = 150
 GS_PACK_SALE_START = "2026-11-14T00:00:00+00:00"  # no end
 GS_PACK_POST_AT = "2026-11-15T08:30:00+00:00"  # the launch post, 15.11 11:30 MSK
 GS_CARDS = (
-    "global_series:NHL_CAROLINA_20_AHO",  # 83
-    "global_series:NHL_CAROLINA_37_SVECHNIKOV",  # 82
-    "global_series:NHL_CAROLINA_52_KOCHETKOV",  # 82
+    "global_series:CUSTOM_010",  # 83
+    "global_series:CUSTOM_029",  # 82
+    "global_series:CUSTOM_030",  # 82
 )
 
 
@@ -973,36 +937,36 @@ CREDIT_PRICES = {72: 500, 73: 600, 74: 750, 75: 900, 76: 1200, 77: 1600, 78: 200
 # the road: 30 cards from cheap to dear (each card once). TOTS Rebirth is only here: the
 # 24 others are a taste of the collection, not a way to collect all of it
 CREDIT_ROAD = (
-    "default:NHL_MONTREAL_13_CAUFIELD",
-    "default:NHL_LOS_ANGELES_10_PANARIN",
-    "default:NHL_DETROIT_53_SEIDER",
-    "default:NHL_MONTREAL_14_SUZUKI",
-    "default:NHL_PITTSBURGH_87_CROSBY",
-    "default:NHL_NY_RANGERS_23_FOX",
-    "default:NHL_TAMPA_BAY_21_POINT",
-    "default:NHL_OTTAWA_18_STUTZLE",
-    "default:NHL_FLORIDA_8_TKACHUK",
-    "default:NHL_FLORIDA_16_BARKOV",
-    "default:NHL_SAN_JOSE_71_CELEBRINI",
-    "default:NHL_TORONTO_34_MATTHEWS",
-    "default:NHL_BOSTON_88_PASTRNAK",
-    "default:NHL_DALLAS_96_RANTANEN",
-    "totw:NHL_VANCOUVER_HRONEK",
-    "totw:KHL_CSKA_KHAIRULLIN",
-    "totw:NHL_COLUMBUS_KNIES",
-    "default:NHL_COLORADO_29_MACKINNON",
-    "totw:NHL_EDMONTON_PODKOLZIN",
-    "prediction_pass:NHL_NY_RANGERS_SHESTERKIN",
-    "totw:KHL_METALLURG_MAGNITOGORSK_SMOLIN",
-    "tots:NHL_VEGAS_93_MARNER",
-    "totw:NHL_EDMONTON_BOUCHARD",
-    "tots:NHL_MINNESOTA_43_HUGHES",
-    "tots:NHL_TAMPA_BAY_88_VASILEVSKIY",
-    "prediction_pass:KHL_NEFTEKHIMIK_BELOZEROV",
-    "prediction_pass:NHL_EDMONTON_DRAISAITL",
-    "tots:NHL_TAMPA_BAY_86_KUCHEROV",
-    "tots:NHL_COLORADO_8_MAKAR",
-    "tots:NHL_EDMONTON_97_MCDAVID",
+    "default:CUSTOM_031",
+    "default:CUSTOM_032",
+    "default:CUSTOM_033",
+    "default:CUSTOM_034",
+    "default:CUSTOM_035",
+    "default:CUSTOM_036",
+    "default:CUSTOM_037",
+    "default:CUSTOM_038",
+    "default:CUSTOM_039",
+    "default:CUSTOM_007",
+    "default:CUSTOM_040",
+    "default:CUSTOM_041",
+    "default:CUSTOM_042",
+    "default:CUSTOM_006",
+    "totw:CUSTOM_043",
+    "totw:CUSTOM_044",
+    "totw:CUSTOM_045",
+    "default:CUSTOM_046",
+    "totw:CUSTOM_047",
+    "prediction_pass:CUSTOM_048",
+    "totw:CUSTOM_049",
+    "tots:CUSTOM_050",
+    "totw:CUSTOM_051",
+    "tots:CUSTOM_052",
+    "tots:CUSTOM_026",
+    "prediction_pass:CUSTOM_053",
+    "prediction_pass:CUSTOM_054",
+    "tots:CUSTOM_055",
+    "tots:CUSTOM_056",
+    "tots:CUSTOM_057",
 )
 
 
@@ -1303,9 +1267,9 @@ ELITE_HEARTS_PVP_WIN = 2
 ELITE_HEARTS_PVP_LOSS = 1
 ELITE_HEARTS_BOT = 1
 ELITE_HEARTS_DAILY = 5  # «Отметиться»: once a Moscow day, with the avatar still pink
-ELITE_START_CARD = "elite:NHL_ANAHEIM_61_GAUTHIER"  # 74, at the entry
-ELITE_GOAL_CARD = "elite_gold:NHL_BOSTON_88_PASTRNAK"  # 80, the goal of 40 avatars
-ELITE_TOP_CARD = "elite_crown:NHL_EDMONTON_97_MCDAVID"  # 82, the one card of the top-1
+ELITE_START_CARD = "elite:CUSTOM_058"  # 74, at the entry
+ELITE_GOAL_CARD = "elite_gold:CUSTOM_042"  # 80, the goal of 40 avatars
+ELITE_TOP_CARD = "elite_crown:CUSTOM_057"  # 82, the one card of the top-1
 ELITE_THEME = "elite"
 # code: (title, price in 🩷, limit, reward kind, value)
 ELITE_SHOP: dict[str, tuple[str, int, int, str, object]] = {
@@ -1342,7 +1306,7 @@ HYPER_MAX_LEVEL = 10  # growth by matches: 70 -> 80
 HYPER_LEVEL_MATCHES = (25, 50, 75, 100, 125, 225, 325, 425, 525, 625)
 HYPER_LEVEL = 12  # HYPER: +2 OVR over the top level
 HYPER_CARDS: dict[str, dict] = {
-    "hyper:KHL_SALAVAT_YULAEV_11_PANIN": {
+    "hyper:CUSTOM_059": {
         "title": "Панин · 1000 матчей в КХЛ",
         # a player at +10 earned about 35 000 coins on those 1000 matches; a TOTW card upgraded to
         # +5 costs about 9 000; HYPER gives +2 OVR and the ability (about +4 OVR more)
@@ -1369,62 +1333,33 @@ LIVE_START = "2026-10-26T09:00:00+00:00"  # 26.10 12:00 MSK: shop, packs, SBC an
 LIVE_FORM_GAMES = 5
 LIVE_MAX_FORM = 5
 LIVE_SYNC_MINUTES = 60
-LIVE_FREE = "live:NHL_SAN_JOSE_2_SMITH"  # never in packs, the shop or SBC rewards' pools
+LIVE_FREE = "live:CUSTOM_060"  # never in packs, the shop or SBC rewards' pools
 # «LIVE карта дня» in the shop: one LIVE card a day, the same for everyone, once per player
 LIVE_SHOP_PRICE = {72: 2500, 73: 3500, 74: 4500, 75: 6000}
 # before LIVE_START the LIVE share of a pack goes back to the tier it was taken from
 LIVE_PACK_FROM = {"common": "common", "rare": "common", "elite": "rare"}
 # template -> (source, player id at the source, KHL team id at the source or 0): NHL ids from
 # api-web.nhle.com, KHL ids and team ids from the KHL mobile API (khl.api.webcaster.pro)
-LIVE_CARDS: dict[str, tuple[str, int, int]] = {
-    "live:NHL_PHILADELPHIA_39_MICHKOV": ("nhl", 8484387, 0),
-    "live:NHL_CHICAGO_98_BEDARD": ("nhl", 8484144, 0),
-    "live:NHL_SAN_JOSE_71_CELEBRINI": ("nhl", 8484801, 0),
-    "live:NHL_MONTREAL_93_DEMIDOV": ("nhl", 8484984, 0),
-    "live:NHL_MONTREAL_48_HUTSON": ("nhl", 8483457, 0),
-    "live:NHL_SAN_JOSE_30_ASKAROV": ("nhl", 8482137, 0),
-    "live:NHL_ANAHEIM_91_CARLSSON": ("nhl", 8484153, 0),
-    "live:NHL_ANAHEIM_61_GAUTHIER": ("nhl", 8483445, 0),
-    "live:NHL_UTAH_92_COOLEY": ("nhl", 8483431, 0),
-    "live:NHL_COLUMBUS_19_FANTILLI": ("nhl", 8484166, 0),
-    "live:NHL_NY_ISLANDERS_48_SCHAEFER": ("nhl", 8485366, 0),
-    "live:NHL_SAN_JOSE_2_SMITH": ("nhl", 8484227, 0),
-    "live:KHL_SKA_87_GOLDOBIN": ("khl", 29837, 44),
-    "live:KHL_SALAVAT_YULAEV_97_ZHAROVSKY": ("khl", 45227, 32),
-    "live:KHL_SALAVAT_YULAEV_56_REMPAL": ("khl", 42379, 32),
-    "live:KHL_BARYS_8_BAILEY": ("khl", 49364, 46),
-    "live:KHL_SPARTAK_28_FEDOTOV": ("khl", 4785, 18),
-    "live:KHL_DINAMO_MINSK_71_TIERNEY": ("khl", 44263, 38),
-    "live:KHL_SKA_16_PLOTNIKOV": ("khl", 1298, 44),
-    "live:KHL_SIBIR_44_DIETZ": ("khl", 18997, 24),
-    "live:KHL_AK_BARS_14_DENISENKO": ("khl", 16823, 40),
-    "live:KHL_METALLURG_28_TOLCHINSKY": ("khl", 23001, 30),
-    "live:KHL_METALLURG_19_TKACHEV": ("khl", 3285, 30),
-    "live:KHL_DINAMO_MINSK_24_SMITH": ("khl", 47295, 38),
-}
+LIVE_CARDS: dict[str, tuple[str, int, int]] = {}
 
 
-# --- Partner contest «FPHL × FACEOFF»: subscribe to three channels, play, win a collab card -----
+# --- Partner contest «FACEOFF»: subscribe to three channels, play, win a collab card -----
 # A player joins once (subscriptions checked by the bot when he presses «Участвую», at least
 # CONTEST min_matches played, new accounts welcome). Tickets: 1 + 1 for every matches_per_ticket
 # matches played after joining, at most max_tickets. At the end the bot draws `winners` players
 # by tickets (no one twice) and gives each the prize card once.
 CONTEST: dict = {
-    "code": "fphl",
-    "title": "Розыгрыш FPHL × FACEOFF",
-    "chats": (
-        ("FPHL · лига Puck", "@FPHL_PUCK"),
-        ("Канал FACEOFF", "@nexcoreteam"),
-        ("Чат FACEOFF", "@nhl_card"),
-    ),
+    "code": "community",
+    "title": "Розыгрыш FACEOFF",
+    "chats": (),
     # the bot must be an admin of every channel above before the start (getChatMember)
     "start": "2026-10-20T17:00:00+00:00",  # 20.10 20:00 MSK, with the post in our channel
     "end": "2026-10-25T09:00:00+00:00",  # 25.10 12:00 MSK
     "winners": 2,
-    "prize": "collab:KHL_SPARTAK_10_COMTOIS",
-    "prize_title": "Максим Комтуа · Collab FPHL × FACEOFF · 76 и обмотка в игре Puck",
-    "card_title": "Максим Комтуа · Collab FPHL × FACEOFF · 76",
-    "partner_admin": "@mbmbmb82",  # gives the stick tape in Puck to the winners
+    "prize": "collab:CUSTOM_061",
+    "prize_title": "Награда турнира",
+    "card_title": "Карта турнира",
+    "partner_admin": "",  # gives the stick tape in Puck to the winners
     "min_matches": 3,
     "matches_per_ticket": 5,
     "max_tickets": 10,
@@ -1458,14 +1393,7 @@ STAFF_ROLES: dict[str, dict] = {
     "tester": {"title": "TESTER", "below": 5, "level": 0, "shape": (-2, 2, -1, 5, -3, -3)},
 }
 # template id -> (role, Telegram id of the member; None until known: nobody gets it yet)
-STAFF_CARDS: dict[str, tuple[str, int | None]] = {
-    "staff:NHL_COLORADO_88_NECAS": ("owner", 719227130),
-    "staff:KHL_AVANGARD_22_POTURALSKI": ("head_admin", 6292333381),  # Wiplid
-    "staff:KHL_SALAVAT_YULAEV_57_BROSSEAU": ("admin", 8331659591),  # DevBrosso
-    "staff:NHL_TAMPA_BAY_88_VASILEVSKIY": ("tester", 6240614043),  # naice
-    "staff:KHL_TRAKTOR_DRIEDGER": ("admin", 8140598410),  # Legare#29 (his number is not known yet)
-    "staff:KHL_SALAVAT_YULAEV_HOSANG": ("tester", 8781220400),  # Yukito (number not known yet)
-}
+STAFF_CARDS: dict[str, tuple[str, int | None]] = {}
 STAFF_GRANT_EVERY_MINUTES = 10
 
 # --- «Trick or Treating» (31.10 MSK, one day, inside Halloween) ----------------------------------
@@ -1506,7 +1434,7 @@ TRICK_WITCHING_MINUTES = 20
 TRICK_WITCHING_MULT = 2
 TRICK_SURPRISE_PACK = "single"
 TRICK_STREET_PACK = "standard"  # everyone who walks the first street to the end
-TRICK_KING = "halloween_king:NHL_LOS_ANGELES_11_KOPITAR"  # «Король Хэллоуина», one on the server
+TRICK_KING = "halloween_king:CUSTOM_062"  # «Король Хэллоуина», one on the server
 TRICK_PRIZES: tuple[tuple[int, int, str, object], ...] = (  # places from, to, reward
     (1, 1, "template", (TRICK_KING, 0)),
     (2, 5, "card", "haunted_ice"),
@@ -1603,11 +1531,11 @@ ALBUM_COLLECTION_COINS = (500, 3000)
 # (code, condition, title, card). Conditions: ("pages", n) pages done, ("league", "NHL"|"KHL") every
 # club of the league, ("all", None) every page. Each card once (source key album:ms:<code>).
 ALBUM_MILESTONES: tuple[tuple[str, tuple[str, object], str, str], ...] = (
-    ("p10", ("pages", 10), "10 страниц", "album:NHL_COLORADO_88_NECAS"),
-    ("p25", ("pages", 25), "25 страниц", "album:NHL_CHICAGO_98_BEDARD"),
-    ("khl", ("league", "KHL"), "все клубы КХЛ", "album:KHL_AVTOMOBILIST_0_BARABANOV"),
-    ("nhl", ("league", "NHL"), "все клубы НХЛ", "album:NHL_COLORADO_29_MACKINNON"),
-    ("all", ("all", None), "весь альбом", "album:NHL_WASHINGTON_8_OVECHKIN"),
+    ("p10", ("pages", 10), "10 страниц", "album:CUSTOM_063"),
+    ("p25", ("pages", 25), "25 страниц", "album:CUSTOM_064"),
+    ("khl", ("league", "KHL"), "все клубы КХЛ", "album:CUSTOM_065"),
+    ("nhl", ("league", "NHL"), "все клубы НХЛ", "album:CUSTOM_046"),
+    ("all", ("all", None), "весь альбом", "album:CUSTOM_021"),
 )
 
 # --- Clans (game/clans.py) ---------------------------------------------------------------------
@@ -1675,8 +1603,8 @@ NEON_CONTRACTS: dict[str, str] = {
     "any_win": "Любая победа",
 }
 NEON_MAP_CONTRACTS = 25  # contracts done in the event for the Mission Map card (~37 possible)
-NEON_MAP_CARD = "neon_map:NHL_CAROLINA_20_AHO"
-NEON_TOP_CARD = "neon_crown:NHL_VEGAS_9_EICHEL"
+NEON_MAP_CARD = "neon_map:CUSTOM_010"
+NEON_TOP_CARD = "neon_crown:CUSTOM_066"
 NEON_MIN_LAUNDERED = 30  # a participant of the shared goals (about two wins)
 # code: (title, price in clean cash, limit, reward kind, value)
 NEON_SHOP: dict[str, tuple[str, int, int, str, object]] = {

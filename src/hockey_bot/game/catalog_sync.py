@@ -44,6 +44,8 @@ async def sync_catalog(session: AsyncSession, catalog: dict[str, Any]) -> int:
         }
         for c in catalog["cards"]
     ]
+    if not rows:
+        return 0
     stmt = insert(CardTemplate).values(rows)
     stmt = stmt.on_conflict_do_update(
         index_elements=[CardTemplate.id],

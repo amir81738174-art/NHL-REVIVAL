@@ -60,6 +60,16 @@ class UserMiddleware(BaseMiddleware):
             if isinstance(event, CallbackQuery):
                 await event.answer("Доступ ограничен.", show_alert=True)
             return None
+        if user.side is None and isinstance(event, CallbackQuery):
+            await event.answer("Отправьте /start", show_alert=True)
+            return None
+        if (
+            user.side is None
+            and isinstance(event, Message)
+            and not (event.text or "").startswith("/start")
+        ):
+            await event.answer("Для начала отправьте /start")
+            return None
         data["user"] = user
         from hockey_bot.bot.rendering import CURRENT_THEME
 

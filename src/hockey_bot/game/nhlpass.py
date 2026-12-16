@@ -306,12 +306,12 @@ async def claim(
 
 
 TEMPLATE_NAMES = {
-    "pass_plus:NHL_VANCOUVER_6_BOESER": "Бёзер 77 · эксклюзив",
-    "pass_plus:NHL_DALLAS_24_HINTZ": "Хинц 78 · эксклюзив",
-    "pass_plus:NHL_TORONTO_91_TAVARES": "Таварес 80 · карта сезона",
-    "valhalla_pass:NHL_VANCOUVER_40_PETTERSSON": "Петтерссон 77 · эксклюзив",
-    "valhalla_pass:NHL_BUFFALO_26_DAHLIN": "Далин 78 · эксклюзив",
-    "valhalla_pass:NHL_DALLAS_96_RANTANEN": "Рантанен 80 · карта сезона",
+    "pass_plus:CUSTOM_001": "Бёзер 77 · эксклюзив",
+    "pass_plus:CUSTOM_002": "Хинц 78 · эксклюзив",
+    "pass_plus:CUSTOM_003": "Таварес 80 · карта сезона",
+    "valhalla_pass:CUSTOM_004": "Петтерссон 77 · эксклюзив",
+    "valhalla_pass:CUSTOM_005": "Далин 78 · эксклюзив",
+    "valhalla_pass:CUSTOM_006": "Рантанен 80 · карта сезона",
 }
 
 

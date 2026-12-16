@@ -49,7 +49,7 @@ def top_text(day, top, final: bool) -> str:
         )
     lines += [
         "",
-        "Награды получают только игроки @nhlplay_bot"
+        "Награды получают только игроки боте"
         + (" — уже в коллекции." if final else ". Итоги в 00:00 МСК."),
     ]
     return "\n".join(lines)
@@ -98,7 +98,7 @@ def board_text(day, rows, prize) -> str:
         lines.append(f"{i}. {escape(name)} — {n}{mark}")
     lines += [
         "",
-        f"Призы в 00:00 МСК трём самым активным игрокам @nhlplay_bot "
+        f"Призы в 00:00 МСК трём самым активным игрокам боте "
         f"(от {economy.CHAT_TOP_MIN_MESSAGES} сообщений): 3 карты на выбор + 300, карточка + 200, "
         "карточка + 100. Засчитывается не чаще одного сообщения в 15 с.",
     ]
@@ -155,9 +155,7 @@ class ChatCounter(_CommunityMixin, BaseMiddleware):
             self.last_board = now_m
             async with self.sf() as session:
                 total = await community.total(session)
-            from hockey_bot.bot.community_sync import pin_text
-
-            await event.reply(pin_text(total, community.reached(total), True))
+            await event.reply(f"Сообщений в чате: {total}")
             return None
         if cmd in ("/chattop", "топ", "/top"):
             now_m = time.monotonic()

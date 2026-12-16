@@ -1069,7 +1069,11 @@ def community(site: str = "") -> InlineKeyboardMarkup:
 
 def community_post(site: str = "") -> InlineKeyboardMarkup | None:
     """Under the post in the chat and the channel: links only (callbacks work in private)."""
-    row = [InlineKeyboardButton(text="Играть в @nhlplay_bot", url="https://t.me/nhlplay_bot")]
+    row = [
+        InlineKeyboardButton(
+            text="Играть в боте", url=f"https://t.me/{getattr(economy, 'PUBLIC_BOT', '')}"
+        )
+    ]
     if site:
         row.append(InlineKeyboardButton(text="Сайт FACEOFF", url=site))
     return InlineKeyboardMarkup(inline_keyboard=[row])
@@ -1295,10 +1299,7 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         )
     from datetime import UTC, datetime
 
-    from hockey_bot.game import contest
 
-    if contest.is_open(datetime.now(UTC)):
-        kb.row(_btn(contest.C["title"], MenuCb(action="contest"), "gift", "primary"))
     for i, title in view.hyper:
         kb.row(_btn(f"{title}: забрать", MenuCb(action=f"shop_hy{i}"), "challenge", "success"))
     if view.live_free:
@@ -1365,7 +1366,6 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         _btn("Кредиты", MenuCb(action="credits"), "credits"),
         _btn("Оформление", MenuCb(action="themes"), "predict"),
     )
-    kb.row(_btn("Промокоды", MenuCb(action="promo"), "gift"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
@@ -1421,56 +1421,9 @@ def _bashkortostan_btn(now) -> list:
     return [_btn("Земля Салавата", MenuCb(action="bs"), "event", "success")]
 
 
-def seller_url() -> str:
-    """A chat with the seller of «Земля Салавата», the message already typed in."""
-    return seller_url_for("bs_bundle")
-
-
-def seller_url_for(code: str) -> str:
-    """A chat with the seller, the message for this offer already typed in."""
-    text = economy.SELLER_TEXTS.get(code, economy.BS_BUNDLE_SELLER_TEXT)
-    return f"https://t.me/{economy.BS_BUNDLE_SELLER}?text={quote(text)}"
-
-
 def offer(code: str) -> InlineKeyboardMarkup:
-    if code == "plus":
-        return nhl_plus(False)
-    price = {
-        "hw_bundle": economy.HW_BUNDLE_PRICE_RUB,
-        "sp_bundle": economy.SP_BUNDLE_PRICE_RUB,
-        "bs_bundle": economy.BS_BUNDLE_PRICE_RUB,
-        "pass_plus": economy.PASS_PLUS_PRICE_RUB,
-        "pass_boost": economy.PASS_BOOST_PRICE_RUB,
-        "starter": economy.STARTER_PRICE_RUB,
-        "gs_pack": economy.GS_PACK_PRICE_RUB,
-        "cap_hit": economy.CAP_HIT_PACK_PRICE_RUB,
-    }.get(code, 0)
-    # sold by hand (a chat with the seller): Pass+ and the starter set always, the bundles
-    # until the provider is on
-    if code in ("pass_plus", "pass_boost", "starter", "gs_pack") or (
-        code in economy.SELLER_TEXTS and not economy.PAYMENTS_ON
-    ):
-        buy = InlineKeyboardButton(
-            text=f"Купить за {price} ₽",
-            url=seller_url_for(code),
-            icon_custom_emoji_id=ui_emoji("plus"),
-            style="success",
-        )
-        return InlineKeyboardMarkup(
-            inline_keyboard=[[buy], [_btn("Магазин", MenuCb(action="packs"), "packs")]]
-        )
     return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                _btn(
-                    f"Купить за {price} ₽ · доступно позже",
-                    MenuCb(action=f"pay_{code}"),
-                    "plus",
-                    "success",
-                )
-            ],
-            [_btn("Магазин", MenuCb(action="packs"), "packs")],
-        ]
+        inline_keyboard=[[_btn("Магазин", MenuCb(action="packs"), "packs")]]
     )
 
 

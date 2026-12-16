@@ -27,7 +27,6 @@ from hockey_bot.bot.handlers import (
     neon,
     play,
     predict,
-    promo,
     sbc,
     shop,
     steampunk,
@@ -142,7 +141,7 @@ def build_dispatcher(
         from hockey_bot.bot.handlers import testmode as test_handlers
 
         dp.include_router(test_handlers.router.build())
-    dp.include_router(admin.build_giver_router())
+    # Manual seller privileges are disabled in public builds.
     dp.include_router(admin.build_router(settings.admin_ids))
     dp.include_router(legal.router.build())
     dp.include_router(halloween.router.build())
@@ -161,7 +160,6 @@ def build_dispatcher(
     dp.include_router(collection.router.build())
     dp.include_router(play.router.build())
     dp.include_router(predict.router.build())
-    dp.include_router(promo.router.build())
     dp.include_router(tutorial.router.build())
     dp.include_router(sbc.router.build())
     dp.include_router(shop.router.build())
@@ -172,9 +170,7 @@ def build_dispatcher(
     from hockey_bot.bot.handlers import elite as elite_handlers
 
     dp.include_router(elite_handlers.router.build())
-    from hockey_bot.bot.handlers import contest as contest_handlers
 
-    dp.include_router(contest_handlers.router.build())
 
     dp.include_router(coinpack_handlers.router.build())
     dp.include_router(trades.router.build())

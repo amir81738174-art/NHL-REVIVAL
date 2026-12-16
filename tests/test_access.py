@@ -36,10 +36,13 @@ async def test_rejected_before_database_access(callback, monkeypatch):
 
 
 def test_access_configuration(monkeypatch):
-    # with a public launch time the closed-test list is not used: everyone waits for the launch
+    monkeypatch.delenv("ADMIN_IDS", raising=False)
     monkeypatch.setenv("ALLOWED_TG_IDS", "1,2")
     monkeypatch.delenv("LAUNCH_AT", raising=False)
-    assert load_settings().allowed_tg_ids is None and load_settings().launch_at is not None
+    assert load_settings().allowed_tg_ids == frozenset({1, 2})
+    assert load_settings().launch_at is None
+    monkeypatch.setenv("LAUNCH_AT", "2030-01-01T00:00:00+00:00")
+    assert load_settings().allowed_tg_ids == frozenset({1, 2})
     monkeypatch.setenv("LAUNCH_AT", "off")
     assert load_settings().launch_at is None
     monkeypatch.delenv("ALLOWED_TG_IDS", raising=False)

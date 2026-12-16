@@ -133,7 +133,7 @@ async def on_new(query: CallbackQuery, sf, user: User) -> None:
         query,
         texts.icon(*ICON)
         + "<b>Новый обмен</b>\n\nПришлите сообщением <b>Telegram ID</b> игрока, с которым "
-        "хотите поменяться — он есть у него в профиле. Например: <code>123456789</code>\n\n"
+        "хотите поменяться — он есть у него в профиле. Например: <code>12345</code>\n\n"
         "Проще: вернитесь в «Обмены» и нажмите «Ссылка для обмена» — другу не нужно искать ID.",
         keyboards.trade_back(),
         visual=None,
@@ -236,7 +236,7 @@ async def refresh_partner(bot, sf, other: User, trade_id: int, note: str) -> Non
 async def _invite(message: Message, sf, user: User, raw: str) -> None:
     raw = raw.strip()
     if not raw.isdigit():
-        await message.answer("Пришлите Telegram ID числом, например: /trade 123456789")
+        await message.answer("Пришлите Telegram ID числом, например: /trade 12345")
         return
     try:
         async with sf() as session, session.begin():

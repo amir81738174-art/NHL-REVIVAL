@@ -368,11 +368,6 @@ class TelegramNotifier:
                 self.bot, chat, part_notice(p["title"], p["coins"]), None, visual="list"
             )
             return
-        if kind == "contest_win":
-            from hockey_bot.bot.handlers.contest import win_text
-
-            await send_screen(self.bot, chat, win_text(p["place"]), None, visual="list")
-            return
         if kind == "staff_card":  # the card itself with the welcome under it
             await self._staff_card(chat, p)
             return

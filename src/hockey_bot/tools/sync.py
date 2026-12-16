@@ -17,7 +17,9 @@ async def run() -> None:
     engine = create_engine(settings.database_url)
     sf = create_session_factory(engine)
     async with sf() as session, session.begin():
-        count = await sync_catalog(session, load_catalog_file())
+        from hockey_bot.game.public_catalog import validate
+
+        count = await sync_catalog(session, validate(load_catalog_file()))
         await seed_reference_data(session)
     await engine.dispose()
     print(f"catalog synced: {count} cards")

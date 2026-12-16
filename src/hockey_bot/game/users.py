@@ -17,7 +17,7 @@ from hockey_bot.game.ledger import change_coins, grant_once, lock_user
 from hockey_bot.sim.types import SLOTS
 
 SIDES = ("NHL", "KHL")
-SIDE_NAMES = {"NHL": "НХЛ", "KHL": "КХЛ"}
+SIDE_NAMES = {"NHL": "Игрок", "KHL": "Игрок"}
 
 
 def clean_display_name(raw: str | None) -> str:
@@ -94,7 +94,6 @@ async def grant_starter_line(
         await session.scalars(
             select(CardTemplate).where(
                 CardTemplate.collection == "default",
-                CardTemplate.league == league,
                 CardTemplate.enabled.is_(True),
                 CardTemplate.base_ovr <= economy.STARTER_MAX_OVR,
             )

@@ -22,7 +22,7 @@ async def give(session: AsyncSession, giver_tg_id: int, target: str) -> tuple[Us
         raise Forbidden("Эта команда вам недоступна.")
     target = target.strip()
     if not target.isdigit():
-        raise GameError("Укажите Telegram ID игрока числом: /give_aho 123456789")
+        raise GameError("Укажите Telegram ID игрока числом: /give_aho 12345")
     user = await session.scalar(select(User).where(User.tg_id == int(target)).with_for_update())
     if user is None:
         raise NotFound("Этот игрок ещё не запускал бота — пусть нажмёт /start.")

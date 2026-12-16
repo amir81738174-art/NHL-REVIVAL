@@ -46,6 +46,8 @@ def random_lineup(
     ]
     if max_ovr is not None:
         cards = [c for c in cards if c["base_ovr"] <= max_ovr]
+    if not load_catalog()["cards"]:
+        return flat_lineup(rng.randint(65, 75), str(rng.getrandbits(30)))
     players = []
     for slot in SLOTS:
         pool = [

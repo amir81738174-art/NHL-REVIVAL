@@ -30,6 +30,8 @@ async def run() -> None:
 
         start = testmode.apply(settings.test_season_start)
         log.warning("TEST MODE: FACEOFF Pass season 2 from %s", start.isoformat())
+    if not settings.admin_ids or min(settings.admin_ids) <= 0:
+        raise SystemExit("Set positive ADMIN_IDS")
     if not settings.bot_token:
         raise SystemExit("BOT_TOKEN is not set")
     if not settings.database_url:
@@ -45,18 +47,24 @@ async def run() -> None:
     async with sf() as session, session.begin():
         # Upsert on every start: new season collections arrive with a deploy.
         before = await catalog_size(session)
-        count = await sync_catalog(session, load_catalog_file())
+        from hockey_bot.game.public_catalog import ready, validate
+
+        catalog = validate(load_catalog_file())
+        count = await sync_catalog(session, catalog)
         log.info("card catalog synced", extra={"count": count, "before": before})
         await seed_reference_data(session)
 
+    if not ready(catalog):
+        from hockey_bot.lobby import serve
+
+        try:
+            await serve(sf, settings)
+        finally:
+            await engine.dispose()
+        return
     bot = create_bot(settings.bot_token)
     site = None
     runner = None
-    social_sync = None
-    chat_top = None
-    race = None
-    community_sync = None
-    announce_task = None
     realsync = None
     from hockey_bot.loop_watchdog import LoopWatchdog
 
@@ -64,6 +72,10 @@ async def run() -> None:
     watchdog.start()
     try:
         me = await bot.get_me()
+        from hockey_bot.bot import legal
+        from hockey_bot.game import economy
+
+        legal.BOT_USERNAME = economy.PUBLIC_BOT = me.username or ""
         dp, runner, _ = build_dispatcher(bot, settings, sf, me.username or "")
         from hockey_bot.bot import presentation
 
@@ -76,38 +88,10 @@ async def run() -> None:
             from hockey_bot.bot import web
 
             site = await web.start(settings.web_port, sf, settings, bot)
-        realsync = RealSync(sf, settings, bot)
-        realsync.start()
-        from hockey_bot.bot.social_sync import SocialSync
-
-        social_sync = SocialSync(sf, bot)
-        social_sync.start()
-        from hockey_bot.bot.chattop import ChatTopSync
-
-        chat_top = ChatTopSync(sf, bot, settings.admin_ids)
-        chat_top.start()
-        from hockey_bot.bot.dayrace import RaceSync
-
-        race = RaceSync(sf, bot, settings, me.username or "nhlplay_bot")
-        race.start()
-        from hockey_bot.bot.tricksync import TrickSync
-
-        trick_sync = TrickSync(sf, bot, settings, me.username or "nhlplay_bot")
-        trick_sync.start()
-        from hockey_bot.bot.community_sync import CommunitySync
-
-        community_sync = CommunitySync(sf, bot, settings.public_url)
-        community_sync.start()
-        from hockey_bot.bot import announce
-        from hockey_bot.bot.elite_emoji import ensure_heart
-
-        try:  # the premium 🩷 of «Элита FACEOFF» before any post or screen uses it
-            await asyncio.wait_for(
-                ensure_heart(bot, me.username or "nhlplay_bot", settings.admin_ids), 20
-            )
-        except Exception:
-            log.warning("elite emoji skipped", exc_info=True)
-        announce_task = asyncio.create_task(announce.run(bot, sf), name="announce")
+        # Background jobs for private campaigns and partner channels are opt-in.
+        if settings.stats_api_token:
+            realsync = RealSync(sf, settings, bot)
+            realsync.start()
         stop = asyncio.Event()
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
@@ -131,17 +115,6 @@ async def run() -> None:
     finally:
         if site is not None:
             await site.cleanup()
-        if social_sync is not None:
-            await social_sync.stop()
-        if chat_top is not None:
-            await chat_top.stop()
-        if race is not None:
-            await race.stop()
-            await trick_sync.stop()
-        if community_sync is not None:
-            await community_sync.stop()
-        if announce_task is not None:
-            announce_task.cancel()
         if realsync is not None:
             await realsync.stop()
         if runner is not None:

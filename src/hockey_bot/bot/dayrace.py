@@ -123,7 +123,7 @@ def awards_text(day, top: list[dayrace.Row]) -> str:
         )
     lines += [
         "",
-        "Новый день — новая гонка: играйте матчи в @nhlplay_bot. "
+        "Новый день — новая гонка: играйте матчи в боте. "
         "Текущий топ: напишите «топ». Итоги в 00:00 МСК.",
     ]
     return "\n".join(lines)
@@ -184,7 +184,7 @@ async def send(bot, chat_id, text: str, markup=None) -> bool:
 
 
 class RaceSync:
-    def __init__(self, sf, bot, settings, bot_username: str = "nhlplay_bot") -> None:
+    def __init__(self, sf, bot, settings, bot_username: str = "") -> None:
         self.sf, self.bot, self.settings = sf, bot, settings
         self.bot_username = bot_username
         self.clock = lambda: datetime.now(UTC)

@@ -462,7 +462,7 @@ def render_announce() -> bytes:
         ("Фанатам", "матчи приносят очки вашему креатору"),
         ("Каналу", "станьте креатором: меню → «Креаторы»"),
     ]
-    return _post("Креаторы FACEOFF", "Новое в боте", facts, "FACEOFF · @nhlplay_bot")
+    return _post("Креаторы FACEOFF", "Новое в боте", facts, "FACEOFF · боте")
 
 
 SCREENS.update(

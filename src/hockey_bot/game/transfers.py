@@ -23,12 +23,16 @@ NAMES = {tid: name for tid, name, _, _ in economy.TRANSFER_SBC}
 
 
 def gift_on(now: datetime | None = None) -> bool:
+    if not economy.TRANSFER_SBC:
+        return False
     a, b = (datetime.fromisoformat(x) for x in economy.TRANSFER_GIFT)
     return a <= (now or datetime.now(UTC)) < b
 
 
 def gift_card(user_id: int) -> str:
     """The Transfers card of this player: always the same one."""
+    if not economy.TRANSFER_SBC:
+        raise GameError("Карты трансферов пока недоступны.")
     digest = hashlib.sha256(f"{GIFT_KEY}:{user_id}".encode()).digest()
     return economy.TRANSFER_SBC[int.from_bytes(digest[:8], "big") % len(economy.TRANSFER_SBC)][0]
 

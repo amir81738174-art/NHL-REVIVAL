@@ -13,7 +13,7 @@ from sqlalchemy import text
 
 from hockey_bot.config import Settings, normalize_database_url
 from hockey_bot.db.session import create_engine, create_session_factory
-from hockey_bot.game.catalog_sync import load_catalog_file, seed_reference_data, sync_catalog
+from hockey_bot.game.catalog_sync import seed_reference_data, sync_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST_DB = os.getenv("TEST_DATABASE_URL", "")
@@ -112,7 +112,21 @@ async def engine(migrated_db):
     eng = create_engine(normalize_database_url(migrated_db))
     session_factory = create_session_factory(eng)
     async with session_factory() as session, session.begin():
-        await sync_catalog(session, load_catalog_file())
+        from hockey_bot.game.public_catalog import validate
+        from hockey_bot.sim.types import SLOTS
+
+        rows = [
+            dict(
+                id=f"test_{slot}",
+                position=slot,
+                club="TEST",
+                first_name="Test",
+                last_name=slot,
+                base_ovr=65,
+            )
+            for slot in SLOTS
+        ]
+        await sync_catalog(session, validate({"cards": rows}))
         await seed_reference_data(session)
     yield eng
     await eng.dispose()

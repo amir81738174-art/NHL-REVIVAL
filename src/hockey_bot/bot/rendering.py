@@ -42,7 +42,7 @@ FACES = {
     "medium": "Inter-Medium.ttf",
     "semibold": "Inter-SemiBold.ttf",
     "bold": "InterDisplay-Bold.ttf",
-    "num": "Termina-Black.otf",  # digits and punctuation only
+    "num": "InterDisplay-Bold.ttf",  # digits and punctuation only
 }
 _slots = asyncio.Semaphore(2)
 _SYMBOLS = re.compile("[\u2600-\u27bf\U0001f000-\U0001faff\ufe0f\u200d]")
@@ -147,7 +147,20 @@ def plural(n: int, forms: tuple[str, str, str]) -> str:
 
 @lru_cache(maxsize=64)
 def currency_icon(code: str, size: int) -> Image.Image:
-    with Image.open(FONTS / "currency" / f"{code}.png") as im:
+    path = FONTS / "currency" / f"{code}.png"
+    if not path.is_file():
+        icon = Image.new("RGBA", (size, size))
+        draw = ImageDraw.Draw(icon)
+        draw.ellipse((1, 1, size - 2, size - 2), outline=INK, width=max(1, size // 14))
+        draw.text(
+            (size // 2, size // 2),
+            code[:1].upper(),
+            font=font(max(8, size // 2), bold=True),
+            fill=INK,
+            anchor="mm",
+        )
+        return icon
+    with Image.open(path) as im:
         return im.convert("RGBA").resize((size, size), Image.LANCZOS)
 
 
@@ -245,6 +258,9 @@ def _deco(name: str, code: str = "halloween") -> Image.Image:
 
 def dress(image: Image.Image, code: str = "halloween") -> Image.Image:
     """Corner art (behind the content) in the top-right corner, a themed strip below."""
+    folder, prefix, *_ = THEME_ASSETS[code]
+    if not (FONTS / folder / f"{prefix}_ground.png").is_file():
+        return image
     ground, web, bats = _deco("ground", code), _deco("web", code), _deco("bats", code)
     strip = 150
     out = Image.new("RGBA", (image.width, image.height + strip), BG)
@@ -382,7 +398,7 @@ def render_menu(text: str) -> bytes:
     rows = wrap(name, 68, WIDTH - 2 * PAD - 120, weight="bold")[:2]
     for i, row in enumerate(rows):
         label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
-    label(draw, (PAD, 112 + len(rows) * 80 + 6), f"Сторона · {side}", 30, SECONDARY)
+    label(draw, (PAD, 112 + len(rows) * 80 + 6), f"Команда · {side}", 30, SECONDARY)
     hairline(draw, 440)
     half = (WIDTH - 2 * PAD) // 2
     for i, (title, value) in enumerate((("Очки карт", rating), ("Монеты", coins))):
@@ -777,7 +793,7 @@ def render_community(total: int, headline: str, until: str) -> bytes:
     eyebrow(draw, (PAD, 64), f"Ивент чата · {community.title()} · по {until}")
     label(draw, (PAD, 104), headline, 60, weight="bold")
     number(draw, (PAD, 210), f"{min(total, goal):,}".replace(",", " "), 120)
-    label(draw, (PAD, 350), f"из {goal:,} сообщений в @nhl_card".replace(",", " "), 30, SECONDARY)
+    label(draw, (PAD, 350), f"из {goal:,} сообщений в чате".replace(",", " "), 30, SECONDARY)
     hairline(draw, 420)
     eyebrow(draw, (PAD, 456), "Шкала")
     x0, x1 = PAD, WIDTH - PAD

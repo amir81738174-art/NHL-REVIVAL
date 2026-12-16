@@ -11,20 +11,18 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards, texts
-from hockey_bot.bot.callbacks import MenuCb, SideCb
+from hockey_bot.bot.callbacks import MenuCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import Creator, User
 from hockey_bot.game import (
     cards,
-    contest,
     contrib,
     creators,
     giveaways,
     nextstep,
     packs,
     plus,
-    promo,
     referrals,
     stats,
     tournaments,
@@ -85,7 +83,6 @@ async def cmd_start(
             ):
                 inviter = await session.get(User, inviter_id)
                 invited_by = inviter.display_name if inviter else None
-    code = promo.parse(payload)
     creator_id = creators.parse(payload)
     creator_handle = None
     if creator_id is not None:
@@ -95,35 +92,22 @@ async def cmd_start(
                 creator = await session.get(Creator, creator_id)
                 creator_handle = creator.handle if creator else None
     if user.side is None:
-        welcome = texts.WELCOME
+        # Preserve the existing schema, but give everyone the same starter pool.
+        async with sf() as session, session.begin():
+            fresh = await session.get(User, user.id, with_for_update=True)
+            if fresh.side is None:
+                await users.choose_side(session, user.id, "NHL")
+            user = fresh
+        welcome = "Стартовое звено готово. Нажмите «Состав», чтобы посмотреть карты."
         if invited_by:
             welcome += texts.invited_line(invited_by)
         if creator_handle:
-            welcome += (
-                f"\n\nВы пришли от креатора {escape(creator_handle)} — вы в его команде фанатов: "
-                "ваши матчи приносят ему очки месяца."
-            )
-        if tournaments.parse(payload) or giveaways.parse(payload) or payload == contest.LINK:
-            welcome += (
-                "\n\nЧтобы открыть турнир или розыгрыш, выберите сторону и откройте ссылку ещё раз."
-            )
-        if code:
-            async with sf() as session, session.begin():
-                await promo.remember(session, user.id, code)
-            welcome += "\n\nПромокод сохранён: карта придёт сразу после выбора стороны."
-        if payload.startswith("tr_"):
-            welcome += "\n\nЧтобы открыть обмен, выберите сторону и откройте ссылку друга ещё раз."
-        if payload.startswith("cl_"):
-            welcome += "\n\nЧтобы вступить в клан, выберите сторону и откройте ссылку ещё раз."
-        await show(message, welcome, keyboards.choose_side(token), visual="welcome")
-        return
+            welcome += f"\nВы в команде {escape(creator_handle)}."
+        from aiogram.types import ReplyKeyboardRemove
+
+        await message.answer(welcome, reply_markup=ReplyKeyboardRemove())
     if token:
         await challenge_prompt(message, sf, token)
-        return
-    if code:
-        from hockey_bot.bot.handlers.promo import redeem_and_show
-
-        await redeem_and_show(message, sf, user, code)
         return
     if payload.startswith("tr_"):
         from hockey_bot.bot.handlers.trades import open_by_link
@@ -168,11 +152,6 @@ async def cmd_start(
 
         await cmd_trick(message, sf, user)
         return
-    if payload == contest.LINK:
-        from hockey_bot.bot.handlers.contest import open_screen
-
-        await open_screen(message, sf, user, message.bot)
-        return
     if giveaways.parse(payload) is not None:
         await creator_screens.show_giveaway(
             message, sf, user, giveaways.parse(payload), bot_username
@@ -193,46 +172,6 @@ async def _menu_text(sf, user: User) -> str:
         cups = await trophies.total(session, user.id)
         hint = await nextstep.hint(session, fresh or user, datetime.now(UTC))
     return main_menu_text(fresh or user, cups, hint)
-
-
-@router.callback_query(SideCb.filter())
-async def on_side(query: CallbackQuery, callback_data: SideCb, user: User, sf) -> None:
-    try:
-        async with sf() as session, session.begin():
-            result = await users.choose_side(session, user.id, callback_data.side)
-    except GameError as exc:
-        await query.answer(exc.message, show_alert=True)
-        return
-    await query.answer("Сторона выбрана")
-    side = users.SIDE_NAMES[result.side]
-    text = (
-        f"Вы играете за <b>{side}</b>.\n\n<b>Стартовое звено</b>:\n"
-        + "\n".join(f"• {line}" for line in result.card_names)
-        + f"\n\n+{result.coins} монет на старт. Откройте «Состав», чтобы выбрать игроков."
-    )
-    menu = await _menu_kb(sf, user)
-    if any(b.callback_data == MenuCb(action="tut").pack() for r in menu.inline_keyboard for b in r):
-        text += (
-            "\n\n"
-            + texts.icon("help", "❓")
-            + "Новичок? Пройдите <b>обучение</b> — 5 коротких шагов с наградами "
-            + "(кнопка «Обучение» ниже, можно пропустить)."
-        )
-    async with sf() as session:
-        lineup = await cards.get_lineup(session, user.id)
-    await show(
-        query,
-        text,
-        menu,
-        visual="lineup",
-        cards=[(slot, lineup.get(slot)) for slot in texts.SLOT_NAMES],
-    )
-    if isinstance(query.message, Message):
-        from hockey_bot.bot.handlers.promo import redeem_waiting
-
-        await redeem_waiting(query.message, sf, user)
-    if callback_data.token and isinstance(query.message, Message):
-        await challenge_prompt(query.message, sf, callback_data.token)
 
 
 @router.message(Command("menu"))

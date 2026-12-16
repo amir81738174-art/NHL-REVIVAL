@@ -11,12 +11,12 @@ from html import escape
 from hockey_bot.game import economy
 
 PROJECT = "FACEOFF"
-BOT_USERNAME = "nhlplay_bot"
+BOT_USERNAME = ""
 EDITION = "5 октября 2026 года"
 OPERATOR = "администрация проекта FACEOFF"
-PAYMENT_PROVIDER = "Platega"
+PAYMENT_PROVIDER = "не подключён"
 PAYMENT_METHOD = "СБП — QR-код или ссылка на оплату в приложении банка"
-SUPPORT_HOW = "команда /support в боте @nhlplay_bot (обращение получает администратор)"
+SUPPORT_HOW = "команда /support в боте (обращение получает администратор)"
 
 
 def _rub(value: int) -> str:
@@ -38,7 +38,7 @@ def plus_perks() -> list[str]:
 
 AGREEMENT = (
     "Пользовательское соглашение",
-    "Условия использования Telegram-бота FACEOFF (@nhlplay_bot).",
+    "Условия использования Telegram-бота FACEOFF (боте).",
     [
         (
             "1. Сервис",
@@ -202,8 +202,7 @@ def prices() -> tuple[str, str, list[tuple[str, str]]]:
                 "Две эксклюзивные карты (только в этом наборе): Андрей Василевский, OVR 78, и "
                 "Александр Жаровский, OVR 77; оформление «Башкортостан» для всех экранов и "
                 f"{economy.BS_BUNDLE_COINS} монет. В продаже с 12.10 по 30.11. Пока оплата "
-                f"в боте подключается, набор покупают через личное сообщение "
-                f"@{economy.BS_BUNDLE_SELLER}, и он выдаётся вручную после оплаты.",
+                "в этой сборке отключена.",
             ),
             (
                 "Как платить",
@@ -223,7 +222,7 @@ SUPPORT = (
     [
         (
             "Как написать",
-            "Отправьте боту @nhlplay_bot команду /support (или /paysupport для вопросов оплаты) "
+            "Отправьте боту боте команду /support (или /paysupport для вопросов оплаты) "
             "и опишите вопрос одним сообщением. Каждое обращение получает номер.",
         ),
         (

@@ -401,7 +401,7 @@ async def show_tournament(
                 )
                 line = f"Ваш матч · {tournaments.round_name(game.round, total)} против {escape(rival.display_name if rival else 'соперника')}: {state}."
     is_owner = creator is not None and creator.user_id == user.id
-    link = tournaments.link(bot_username or "nhlplay_bot", t.id)
+    link = tournaments.link(bot_username or "", t.id)
     await show(
         target,
         ct.tournament(t, creator, entry, link, is_owner, line),
@@ -627,7 +627,7 @@ async def show_giveaway(target, sf, user: User, giveaway_id: int, bot_username: 
         creator = await session.get(Creator, g.creator_id)
         joined = await giveaways.entry_of(session, g.id, user.id) is not None
     is_owner = creator is not None and creator.user_id == user.id
-    link = giveaways.link(bot_username or "nhlplay_bot", g.id)
+    link = giveaways.link(bot_username or "", g.id)
     await show(
         target,
         ct.giveaway(g, creator, joined, link, is_owner),

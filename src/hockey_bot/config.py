@@ -62,7 +62,7 @@ class Settings:
     callback_throttle_seconds: float = 0.4
 
     matchmaking_timeout_seconds: float = 90.0
-    public_url: str = ""  # site with documents, e.g. https://faceoff.up.railway.app
+    public_url: str = ""  # site with documents, e.g. https://example.org
     web_port: int = 0  # 0 = no web server
     # read-only statistics over HTTPS (/api/admin/*), Bearer token; empty = the API is off
     stats_api_token: str = field(default="", repr=False)
@@ -81,7 +81,7 @@ class Settings:
     real_sync_minutes: float = 5.0  # NHL/KHL schedule and results for predictions
 
     # «Топ дня по матчам»: notices about a new leader (bot/dayrace.py)
-    race_chat: str = "@nhl_card"  # where the «Новый лидер дня» post goes
+    race_chat: str = ""  # where the «Новый лидер дня» post goes
     race_chat_posts: bool = True
     race_dms: bool = True
     race_chat_cooldown_minutes: float = 30.0  # at most one chat post per this time
@@ -114,13 +114,13 @@ def load_settings() -> Settings:
     launch_at = (
         None if launch_raw.lower() in {"", "off", "none"} else datetime.fromisoformat(launch_raw)
     )
-    app_env = getenv("APP_ENV", "development")
+    app_env = getenv("APP_ENV", "production")
     test_start = getenv("TEST_SEASON_START", "").strip()
     return Settings(
         test_mode=_bool("TEST_MODE") and app_env != "production",
         test_season_start=datetime.fromisoformat(test_start) if test_start else None,
         launch_at=launch_at,
-        allowed_tg_ids=None if launch_at is not None else allowed_ids,
+        allowed_tg_ids=None if allowed_ids is None else allowed_ids | admin_ids,
         app_env=app_env,
         log_level=getenv("LOG_LEVEL", "INFO"),
         bot_token=getenv("BOT_TOKEN", ""),
@@ -145,9 +145,9 @@ def load_settings() -> Settings:
         feature_totw=_bool("FEATURE_TOTW", True),
         feature_prediction_pass=_bool("FEATURE_PREDICTION_PASS", True),
         real_sync_minutes=_float("REAL_SYNC_MINUTES", 5.0),
-        race_chat=getenv("RACE_CHAT", "@nhl_card").strip(),
-        race_chat_posts=_bool("RACE_CHAT_POSTS", True),
-        race_dms=_bool("RACE_DMS", True),
+        race_chat=getenv("RACE_CHAT", "").strip(),
+        race_chat_posts=_bool("RACE_CHAT_POSTS", False),
+        race_dms=_bool("RACE_DMS", False),
         race_chat_cooldown_minutes=_float("RACE_CHAT_COOLDOWN_MINUTES", 30.0),
         race_dm_cooldown_minutes=_float("RACE_DM_COOLDOWN_MINUTES", 60.0),
         race_dm_top=_int("RACE_DM_TOP", 5),
