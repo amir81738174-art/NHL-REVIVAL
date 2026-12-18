@@ -1,1 +1,59 @@
-{"cards": []}
+{
+  "cards": [
+    {
+      "id": "start-lw-01",
+      "first_name": "Артемий",
+      "last_name": "Панарин",
+      "club": "New York Rangers",
+      "position": "LW",
+      "base_ovr": 66,
+      "stats": {"SKT": 68, "SHT": 66, "PAS": 69, "HND": 68, "DEF": 60, "PHY": 61}
+    },
+    {
+      "id": "start-c-01",
+      "first_name": "Коннор",
+      "last_name": "Макдэвид",
+      "club": "Edmonton Oilers",
+      "position": "C",
+      "base_ovr": 67,
+      "stats": {"SKT": 70, "SHT": 67, "PAS": 70, "HND": 69, "DEF": 62, "PHY": 64}
+    },
+    {
+      "id": "start-rw-01",
+      "first_name": "Никита",
+      "last_name": "Кучеров",
+      "club": "Tampa Bay Lightning",
+      "position": "RW",
+      "base_ovr": 67,
+      "stats": {"SKT": 67, "SHT": 68, "PAS": 70, "HND": 69, "DEF": 61, "PHY": 63}
+    },
+    {
+      "id": "start-ld-01",
+      "first_name": "Куинн",
+      "last_name": "Хьюз",
+      "club": "Vancouver Canucks",
+      "position": "LD",
+      "base_ovr": 65,
+      "stats": {"SKT": 68, "SHT": 63, "PAS": 68, "HND": 67, "DEF": 64, "PHY": 60}
+    },
+    {
+      "id": "start-rd-01",
+      "first_name": "Кейл",
+      "last_name": "Макар",
+      "club": "Colorado Avalanche",
+      "position": "RD",
+      "base_ovr": 66,
+      "stats": {"SKT": 69, "SHT": 66, "PAS": 67, "HND": 67, "DEF": 65, "PHY": 62}
+    },
+    {
+      "id": "start-g-01",
+      "first_name": "Игорь",
+      "last_name": "Шестёркин",
+      "club": "New York Rangers",
+      "position": "G",
+      "base_ovr": 66,
+      "stats": {"SKT": 65, "SHT": 65, "PAS": 66, "HND": 67, "DEF": 68, "PHY": 65}
+    }
+  ]
+}
+
