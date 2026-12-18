@@ -1,59 +1,166 @@
 {
   "cards": [
     {
-      "id": "start-lw-01",
-      "first_name": "Артемий",
-      "last_name": "Панарин",
-      "club": "New York Rangers",
+      "id": "rookie-lw-01",
+      "first_name": "Даниил",
+      "last_name": "Алалыкин",
+      "club": "Салават Юлаев",
       "position": "LW",
-      "base_ovr": 66,
-      "stats": {"SKT": 68, "SHT": 66, "PAS": 69, "HND": 68, "DEF": 60, "PHY": 61}
+      "base_ovr": 52,
+      "stats": {"SKT": 55, "SHT": 51, "PAS": 53, "HND": 54, "DEF": 48, "PHY": 50}
     },
     {
-      "id": "start-c-01",
-      "first_name": "Коннор",
-      "last_name": "Макдэвид",
-      "club": "Edmonton Oilers",
+      "id": "rookie-lw-02",
+      "first_name": "Егор",
+      "last_name": "Сучков",
+      "club": "Салават Юлаев",
+      "position": "LW",
+      "base_ovr": 50,
+      "stats": {"SKT": 54, "SHT": 49, "PAS": 51, "HND": 52, "DEF": 46, "PHY": 48}
+    },
+    {
+      "id": "rookie-lw-03",
+      "first_name": "Максим",
+      "last_name": "Грошев",
+      "club": "Syracuse Crunch",
+      "position": "LW",
+      "base_ovr": 55,
+      "stats": {"SKT": 58, "SHT": 53, "PAS": 54, "HND": 55, "DEF": 52, "PHY": 57}
+    },
+    {
+      "id": "rookie-c-01",
+      "first_name": "Артём",
+      "last_name": "Пименов",
+      "club": "Салават Юлаев",
       "position": "C",
-      "base_ovr": 67,
-      "stats": {"SKT": 70, "SHT": 67, "PAS": 70, "HND": 69, "DEF": 62, "PHY": 64}
+      "base_ovr": 54,
+      "stats": {"SKT": 56, "SHT": 52, "PAS": 56, "HND": 55, "DEF": 53, "PHY": 52}
     },
     {
-      "id": "start-rw-01",
-      "first_name": "Никита",
-      "last_name": "Кучеров",
-      "club": "Tampa Bay Lightning",
+      "id": "rookie-c-02",
+      "first_name": "Глеб",
+      "last_name": "Кузьмин",
+      "club": "Салават Юлаев",
+      "position": "C",
+      "base_ovr": 51,
+      "stats": {"SKT": 54, "SHT": 50, "PAS": 52, "HND": 51, "DEF": 49, "PHY": 50}
+    },
+    {
+      "id": "rookie-c-03",
+      "first_name": "Илья",
+      "last_name": "Федотов",
+      "club": "Сочи",
+      "position": "C",
+      "base_ovr": 48,
+      "stats": {"SKT": 51, "SHT": 48, "PAS": 49, "HND": 50, "DEF": 45, "PHY": 46}
+    },
+    {
+      "id": "rookie-rw-01",
+      "first_name": "Алексей",
+      "last_name": "Пустозёров",
+      "club": "Ак Барс",
       "position": "RW",
-      "base_ovr": 67,
-      "stats": {"SKT": 67, "SHT": 68, "PAS": 70, "HND": 69, "DEF": 61, "PHY": 63}
+      "base_ovr": 53,
+      "stats": {"SKT": 56, "SHT": 54, "PAS": 52, "HND": 53, "DEF": 49, "PHY": 53}
     },
     {
-      "id": "start-ld-01",
-      "first_name": "Куинн",
-      "last_name": "Хьюз",
-      "club": "Vancouver Canucks",
+      "id": "rookie-rw-02",
+      "first_name": "Матвей",
+      "last_name": "Бабенко",
+      "club": "Толпар",
+      "position": "RW",
+      "base_ovr": 47,
+      "stats": {"SKT": 50, "SHT": 47, "PAS": 46, "HND": 48, "DEF": 44, "PHY": 47}
+    },
+    {
+      "id": "rookie-rw-03",
+      "first_name": "Никита",
+      "last_name": "Чибриков",
+      "club": "Manitoba Moose",
+      "position": "RW",
+      "base_ovr": 56,
+      "stats": {"SKT": 59, "SHT": 56, "PAS": 57, "HND": 58, "DEF": 50, "PHY": 52}
+    },
+    {
+      "id": "rookie-ld-01",
+      "first_name": "Ярослав",
+      "last_name": "Цулыгин",
+      "club": "Салават Юлаев",
       "position": "LD",
-      "base_ovr": 65,
-      "stats": {"SKT": 68, "SHT": 63, "PAS": 68, "HND": 67, "DEF": 64, "PHY": 60}
+      "base_ovr": 53,
+      "stats": {"SKT": 54, "SHT": 50, "PAS": 53, "HND": 52, "DEF": 55, "PHY": 54}
     },
     {
-      "id": "start-rd-01",
-      "first_name": "Кейл",
-      "last_name": "Макар",
-      "club": "Colorado Avalanche",
+      "id": "rookie-ld-02",
+      "first_name": "Никита",
+      "last_name": "Зоркин",
+      "club": "Салават Юлаев",
+      "position": "LD",
+      "base_ovr": 55,
+      "stats": {"SKT": 55, "SHT": 52, "PAS": 54, "HND": 53, "DEF": 57, "PHY": 58}
+    },
+    {
+      "id": "rookie-ld-03",
+      "first_name": "Сергей",
+      "last_name": "Варлов",
+      "club": "Торос",
+      "position": "LD",
+      "base_ovr": 49,
+      "stats": {"SKT": 50, "SHT": 46, "PAS": 49, "HND": 48, "DEF": 51, "PHY": 52}
+    },
+    {
+      "id": "rookie-rd-01",
+      "first_name": "Павел",
+      "last_name": "Коледов",
+      "club": "Авангард",
       "position": "RD",
-      "base_ovr": 66,
-      "stats": {"SKT": 69, "SHT": 66, "PAS": 67, "HND": 67, "DEF": 65, "PHY": 62}
+      "base_ovr": 57,
+      "stats": {"SKT": 56, "SHT": 53, "PAS": 55, "HND": 54, "DEF": 60, "PHY": 61}
     },
     {
-      "id": "start-g-01",
-      "first_name": "Игорь",
-      "last_name": "Шестёркин",
-      "club": "New York Rangers",
+      "id": "rookie-rd-02",
+      "first_name": "Ильдан",
+      "last_name": "Газимов",
+      "club": "Салават Юлаев",
+      "position": "RD",
+      "base_ovr": 50,
+      "stats": {"SKT": 52, "SHT": 47, "PAS": 50, "HND": 49, "DEF": 52, "PHY": 51}
+    },
+    {
+      "id": "rookie-rd-03",
+      "first_name": "Артемий",
+      "last_name": "Князев",
+      "club": "Ак Барс",
+      "position": "RD",
+      "base_ovr": 54,
+      "stats": {"SKT": 57, "SHT": 52, "PAS": 56, "HND": 55, "DEF": 53, "PHY": 51}
+    },
+    {
+      "id": "rookie-g-01",
+      "first_name": "Семён",
+      "last_name": "Вязовой",
+      "club": "Салават Юлаев",
       "position": "G",
-      "base_ovr": 66,
-      "stats": {"SKT": 65, "SHT": 65, "PAS": 66, "HND": 67, "DEF": 68, "PHY": 65}
+      "base_ovr": 55,
+      "stats": {"SKT": 54, "SHT": 54, "PAS": 55, "HND": 56, "DEF": 57, "PHY": 54}
+    },
+    {
+      "id": "rookie-g-02",
+      "first_name": "Дмитрий",
+      "last_name": "Брагинский",
+      "club": "Торос",
+      "position": "G",
+      "base_ovr": 48,
+      "stats": {"SKT": 47, "SHT": 47, "PAS": 48, "HND": 49, "DEF": 50, "PHY": 48}
+    },
+    {
+      "id": "rookie-g-03",
+      "first_name": "Ярослав",
+      "last_name": "Аскаров",
+      "club": "San Jose Barracuda",
+      "position": "G",
+      "base_ovr": 58,
+      "stats": {"SKT": 58, "SHT": 57, "PAS": 58, "HND": 59, "DEF": 60, "PHY": 57}
     }
   ]
 }
-
