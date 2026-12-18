@@ -1,0 +1,45 @@
+from __future__ import annotations
+
+import os
+
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, Message
+
+from hockey_bot.bot.presentation import show
+from hockey_bot.bot.routes import RouteTable
+
+EVENT_CARD_ID = "event-777-datsyuk-01"
+CB_STATUS = "ev777:status"
+CB_CLAIM = "ev777:claim"
+
+router = RouteTable("event777")
+
+
+def _target_matches() -> int:
+    raw = os.getenv("EVENT_777_TARGET", "777")
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 777
+
+
+@router.message(Command("event777"))
+async def cmd_event777(message: Message) -> None:
+    target = _target_matches()
+    text = (
+        "<b>Ивент 777 — Павел Дацюк (IceDynasty)</b>\n\n"
+        f"Карточка: <code>{EVENT_CARD_ID}</code>\n"
+        f"Цель: <b>{target}</b> матчей\n\n"
+        "Статус ивента активен. Используй кнопки ниже для проверки прогресса."
+    )
+    await show(message, text)
+
+
+@router.callback_query(lambda c: c.data == CB_STATUS)
+async def cb_status(query: CallbackQuery) -> None:
+    await query.answer(f"Цель ивента: {_target_matches()} матчей", show_alert=False)
+
+
+@router.callback_query(lambda c: c.data == CB_CLAIM)
+async def cb_claim(query: CallbackQuery) -> None:
+    await query.answer("Награда пока недоступна — проверь условия ивента.", show_alert=True)
