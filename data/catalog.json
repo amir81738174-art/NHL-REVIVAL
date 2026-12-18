@@ -160,22 +160,7 @@
       "club": "San Jose Barracuda",
       "position": "G",
       "base_ovr": 58,
-      "stats": {"SKT": 58, "SHT": 57, "PAS": 58, "HND": 59, "DEF": 60, "PHY": 57}
-        },
-    {
-      "id": "event-777-datsyuk-01",
-      "first_name": "Павел",
-      "last_name": "Дацюк",
-      "club": "IceDynasty",
-      "position": "C",
-      "base_ovr": 94,
-      "stats": {
-        "SKT": 92,
-        "SHT": 91,
-        "PAS": 97
-      }
+      "stats": {"SKT": 58, "SHT": 57, "PAS": 58, "HND": 59, "DEF": 60, "
     }
   ]
 }
-  
-
