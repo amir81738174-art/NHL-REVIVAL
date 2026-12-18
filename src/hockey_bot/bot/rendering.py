@@ -27,12 +27,13 @@ log = logging.getLogger(__name__)
 WIDTH = 1080
 PAD = 72
 # One neutral scale, no accent colour. Contrast on BG: INK 18.6:1, SECONDARY 7.6:1.
-BG = "#0b0b0c"
-SURFACE = "#161618"
-LINE = "#2c2c2e"
-STRONG_LINE = "#48484a"
-INK = "#f5f5f7"
-SECONDARY = "#a1a1a6"
+BG = "#060d18"
+SURFACE = "#0e1b2e"
+LINE = "#1c3354"
+STRONG_LINE = "#38bdf8"
+INK = "#f0f9ff"
+SECONDARY = "#7dd3fc"
+
 # Compatibility aliases for older imports.
 PANEL, MUTED, ACCENT = SURFACE, SECONDARY, INK
 
