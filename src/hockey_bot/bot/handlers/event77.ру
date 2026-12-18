@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import os
+
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+
+from hockey_bot.bot.presentation import show
+from hockey_bot.bot.routes import RouteTable
+from hockey_bot.db.models import User
+
+EVENT_CARD_ID = "event-777-datsyuk-01"
+CB_STATUS = "ev777:status"
+CB_CLAIM = "ev777:claim"
+
+router = RouteTable("event777")
+
+
+def _target_matches() -> int:
+    raw = os.getenv("EVENT_777_TARGET", "777")
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 777
+
+
+def _keyboard(claimed: bool, matches: int, target: int) -> InlineKeyboardMarkup:
+    rows = []
+    if not claimed and matches >= target:
+        rows.append([InlineKeyboardButton(text="Забрать Дацюка", callback_data=CB_CLAIM)])
+    rows.append([InlineKeyboardButton(text="Обновить", callback_data=CB_STATUS)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+async def _send_status(target_obj: Message | CallbackQuery, sf, user: User) -> None:
+    target = _target_matches()
+    async with sf() as session:
+        fresh = await session.get(User, user.id)
+        matches = int(getattr(fresh, "matches_played", 0) or 0)
+
+    claimed = False
+    text = (
+        f"<b>Ивент 777 (IceDynasty)</b>\n"
+        f"Награда: Павел Дацюк (<code>{EVENT_CARD_ID}</code>)\n"
+        f"Матчей: {matches} / {target}"
+    )
+    if isinstance(target_obj, CallbackQuery):
+        await target_obj.answer()
+    await show(target_obj, text, _keyboard(claimed, matches, target))
+
+
+@router.message(Command("event777"))
+async def cmd_event777(message: Message, sf, user: User) -> None:
+    await _send_status(message, sf, user)
+
+
+@router.callback_query(lambda q: q.data == CB_STATUS)
+async def on_status(query: CallbackQuery, sf, user: User) -> None:
+    await _send_status(query, sf, user)
+
+
+@router.callback_query(lambda q: q.data == CB_CLAIM)
+async def on_claim(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer("Выдача карты подключится после проверки поля матчей и каталога.", show_alert=True)
+    await _send_status(query, sf, user)
