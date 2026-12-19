@@ -135,7 +135,7 @@
       "base_ovr": 54,
       "stats": {"SKT": 57, "SHT": 52, "PAS": 56, "HND": 55, "DEF": 53, "PHY": 51}
     },
-    {
+    }
       "id": "rookie-g-01",
       "first_name": "Семён",
       "last_name": "Вязовой",
@@ -152,15 +152,7 @@
       "position": "G",
       "base_ovr": 48,
       "stats": {"SKT": 47, "SHT": 47, "PAS": 48, "HND": 49, "DEF": 50, "PHY": 48}
-    },
-    {
-      "id": "rookie-g-03",
-      "first_name": "Ярослав",
-      "last_name": "Аскаров",
-      "club": "San Jose Barracuda",
-      "position": "G",
-      "base_ovr": 58,
-      "stats": {"SKT": 58, "SHT": 57, "PAS": 58, "HND": 59, "DEF": 60, "
     }
+   
   ]
 }
