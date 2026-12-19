@@ -34,8 +34,7 @@ from hockey_bot.bot.handlers import (
     trades,
     trick,
     tutorial,
-     event77,
-)
+  )
 from hockey_bot.bot.middlewares import (
     LaunchGate,
     LoggingMiddleware,
@@ -175,7 +174,6 @@ def build_dispatcher(
 
     dp.include_router(coinpack_handlers.router.build())
     dp.include_router(trades.router.build())
-    dp.include_router(event77.router.build())
     dp.include_router(fallback_router())
 
     @dp.errors()
