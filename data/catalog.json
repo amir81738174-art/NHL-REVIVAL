@@ -1,40 +1,67 @@
 {
   "cards": [
     {
-      "id": "star-c-01",
+      "id": "nhl-c-01",
       "first_name": "Коннор",
       "last_name": "Макдэвид",
       "club": "Edmonton Oilers",
       "position": "C",
       "base_ovr": 97,
-      "stats": {"SKT": 99, "SHT": 95, "PAS": 98}
+      "stats": {"SKT": 99, "SHT": 95, "PAS": 98, "HND": 99, "DEF": 85, "PHY": 85}
     },
     {
-      "id": "star-c-02",
+      "id": "nhl-c-02",
       "first_name": "Натан",
       "last_name": "Маккиннон",
       "club": "Colorado Avalanche",
       "position": "C",
-      "base_ovr": 95,
-      "stats": {"SKT": 97, "SHT": 95, "PAS": 93}
+      "base_ovr": 96,
+      "stats": {"SKT": 98, "SHT": 95, "PAS": 94, "HND": 95, "DEF": 85, "PHY": 89}
     },
     {
-      "id": "star-c-03",
+      "id": "nhl-c-03",
+      "first_name": "Леон",
+      "last_name": "Драйзайтль",
+      "club": "Edmonton Oilers",
+      "position": "C",
+      "base_ovr": 96,
+      "stats": {"SKT": 89, "SHT": 98, "PAS": 95, "HND": 94, "DEF": 87, "PHY": 94}
+    },
+    {
+      "id": "nhl-c-04",
       "first_name": "Остон",
       "last_name": "Мэттьюс",
       "club": "Toronto Maple Leafs",
       "position": "C",
       "base_ovr": 94,
-      "stats": {"SKT": 90, "SHT": 98, "PAS": 89}
+      "stats": {"SKT": 90, "SHT": 98, "PAS": 88, "HND": 93, "DEF": 90, "PHY": 91}
     },
     {
-      "id": "star-c-04",
-      "first_name": "Леон",
-      "last_name": "Драйзайтль",
-      "club": "Edmonton Oilers",
+      "id": "nhl-c-05",
+      "first_name": "Сидни",
+      "last_name": "Кросби",
+      "club": "Pittsburgh Penguins",
       "position": "C",
-      "base_ovr": 94,
-      "stats": {"SKT": 88, "SHT": 97, "PAS": 94}
+      "base_ovr": 93,
+      "stats": {"SKT": 89, "SHT": 92, "PAS": 96, "HND": 96, "DEF": 90, "PHY": 88}
+    },
+    {
+      "id": "nhl-c-06",
+      "first_name": "Джек",
+      "last_name": "Айкел",
+      "club": "Vegas Golden Knights",
+      "position": "C",
+      "base_ovr": 93,
+      "stats": {"SKT": 94, "SHT": 91, "PAS": 94, "HND": 95, "DEF": 89, "PHY": 88}
+    },
+    {
+      "id": "nhl-c-07",
+      "first_name": "Евгений",
+      "last_name": "Малкин",
+      "club": "Pittsburgh Penguins",
+      "position": "C",
+      "base_ovr": 88,
+      "stats": {"SKT": 84, "SHT": 90, "PAS": 91, "HND": 92, "DEF": 81, "PHY": 89}
     },
     {
       "id": "khl-c-01",
@@ -42,152 +69,197 @@
       "last_name": "Шипачёв",
       "club": "Динамо Минск",
       "position": "C",
-      "base_ovr": 90,
-      "stats": {"SKT": 87, "SHT": 89, "PAS": 95}
+      "base_ovr": 82,
+      "stats": {"SKT": 78, "SHT": 80, "PAS": 89, "HND": 87, "DEF": 78, "PHY": 76}
     },
     {
       "id": "khl-c-02",
-      "first_name": "Александр",
-      "last_name": "Радулов",
-      "club": "Локомотив",
+      "first_name": "Михаил",
+      "last_name": "Григоренко",
+      "club": "Трактор",
       "position": "C",
-      "base_ovr": 91,
-      "stats": {"SKT": 89, "SHT": 92, "PAS": 92}
+      "base_ovr": 82,
+      "stats": {"SKT": 80, "SHT": 84, "PAS": 83, "HND": 83, "DEF": 79, "PHY": 84}
     },
     {
       "id": "khl-c-03",
-      "first_name": "Анатолий",
-      "last_name": "Голышев",
-      "club": "Автомобилист",
+      "first_name": "Кирилл",
+      "last_name": "Семёнов",
+      "club": "Ак Барс",
       "position": "C",
-      "base_ovr": 90,
-      "stats": {"SKT": 91, "SHT": 91, "PAS": 89}
+      "base_ovr": 81,
+      "stats": {"SKT": 80, "SHT": 79, "PAS": 82, "HND": 81, "DEF": 83, "PHY": 81}
     },
     {
-      "id": "star-lw-01",
-      "first_name": "Александр",
-      "last_name": "Овечкин",
-      "club": "Washington Capitals",
-      "position": "LW",
-      "base_ovr": 93,
-      "stats": {"SKT": 88, "SHT": 98, "PAS": 88}
-    },
-    {
-      "id": "star-lw-02",
+      "id": "nhl-lw-01",
       "first_name": "Кирилл",
       "last_name": "Капризов",
       "club": "Minnesota Wild",
       "position": "LW",
       "base_ovr": 94,
-      "stats": {"SKT": 95, "SHT": 94, "PAS": 93}
+      "stats": {"SKT": 95, "SHT": 94, "PAS": 93, "HND": 96, "DEF": 86, "PHY": 87}
     },
     {
-      "id": "star-lw-03",
-      "first_name": "Артемий",
-      "last_name": "Панарин",
-      "club": "New York Rangers",
+      "id": "nhl-lw-02",
+      "first_name": "Мэттью",
+      "last_name": "Ткачук",
+      "club": "Florida Panthers",
       "position": "LW",
       "base_ovr": 93,
-      "stats": {"SKT": 94, "SHT": 91, "PAS": 96}
+      "stats": {"SKT": 89, "SHT": 93, "PAS": 92, "HND": 93, "DEF": 88, "PHY": 96}
+    },
+    {
+      "id": "nhl-lw-03",
+      "first_name": "Артемий",
+      "last_name": "Панарин",
+      "club": "Los Angeles Kings",
+      "position": "LW",
+      "base_ovr": 92,
+      "stats": {"SKT": 93, "SHT": 90, "PAS": 96, "HND": 96, "DEF": 81, "PHY": 80}
+    },
+    {
+      "id": "nhl-lw-04",
+      "first_name": "Александр",
+      "last_name": "Овечкин",
+      "club": "Washington Capitals",
+      "position": "LW",
+      "base_ovr": 90,
+      "stats": {"SKT": 83, "SHT": 97, "PAS": 85, "HND": 88, "DEF": 82, "PHY": 95}
+    },
+    {
+      "id": "nhl-lw-05",
+      "first_name": "Матвей",
+      "last_name": "Мичков",
+      "club": "Philadelphia Flyers",
+      "position": "LW",
+      "base_ovr": 87,
+      "stats": {"SKT": 86, "SHT": 90, "PAS": 88, "HND": 91, "DEF": 78, "PHY": 79}
     },
     {
       "id": "khl-lw-01",
-      "first_name": "Никита",
-      "last_name": "Гусев",
-      "club": "Динамо Москва",
+      "first_name": "Владимир",
+      "last_name": "Ткачёв",
+      "club": "Металлург",
       "position": "LW",
-      "base_ovr": 90,
-      "stats": {"SKT": 88, "SHT": 90, "PAS": 95}
+      "base_ovr": 84,
+      "stats": {"SKT": 83, "SHT": 81, "PAS": 89, "HND": 88, "DEF": 78, "PHY": 77}
     },
     {
       "id": "khl-lw-02",
+      "first_name": "Никита",
+      "last_name": "Гусев",
+      "club": "ХК Сочи",
+      "position": "LW",
+      "base_ovr": 82,
+      "stats": {"SKT": 79, "SHT": 82, "PAS": 88, "HND": 87, "DEF": 75, "PHY": 74}
+    },
+    {
+      "id": "khl-lw-03",
       "first_name": "Даниил",
       "last_name": "Алалыкин",
       "club": "Салават Юлаев",
       "position": "LW",
-      "base_ovr": 90,
-      "stats": {"SKT": 92, "SHT": 89, "PAS": 89}
+      "base_ovr": 77,
+      "stats": {"SKT": 80, "SHT": 76, "PAS": 77, "HND": 78, "DEF": 75, "PHY": 76}
     },
     {
-      "id": "khl-lw-03",
-      "first_name": "Сергей",
-      "last_name": "Толчинский",
-      "club": "Металлург",
-      "position": "LW",
-      "base_ovr": 90,
-      "stats": {"SKT": 93, "SHT": 88, "PAS": 91}
-    },
-    {
-      "id": "star-rw-01",
+      "id": "nhl-rw-01",
       "first_name": "Никита",
       "last_name": "Кучеров",
       "club": "Tampa Bay Lightning",
       "position": "RW",
       "base_ovr": 96,
-      "stats": {"SKT": 93, "SHT": 95, "PAS": 99}
+      "stats": {"SKT": 93, "SHT": 95, "PAS": 99, "HND": 98, "DEF": 85, "PHY": 84}
     },
     {
-      "id": "star-rw-02",
+      "id": "nhl-rw-02",
       "first_name": "Давид",
       "last_name": "Пастрняк",
       "club": "Boston Bruins",
       "position": "RW",
-      "base_ovr": 93,
-      "stats": {"SKT": 92, "SHT": 96, "PAS": 90}
+      "base_ovr": 94,
+      "stats": {"SKT": 93, "SHT": 97, "PAS": 91, "HND": 95, "DEF": 83, "PHY": 86}
     },
     {
-      "id": "star-rw-03",
+      "id": "nhl-rw-03",
       "first_name": "Микко",
       "last_name": "Рантанен",
-      "club": "Colorado Avalanche",
+      "club": "Dallas Stars",
       "position": "RW",
       "base_ovr": 93,
-      "stats": {"SKT": 91, "SHT": 94, "PAS": 93}
+      "stats": {"SKT": 91, "SHT": 94, "PAS": 93, "HND": 92, "DEF": 87, "PHY": 93}
+    },
+    {
+      "id": "nhl-rw-04",
+      "first_name": "Кирилл",
+      "last_name": "Марченко",
+      "club": "Columbus Blue Jackets",
+      "position": "RW",
+      "base_ovr": 89,
+      "stats": {"SKT": 89, "SHT": 91, "PAS": 88, "HND": 90, "DEF": 82, "PHY": 86}
     },
     {
       "id": "khl-rw-01",
-      "first_name": "Дмитрий",
-      "last_name": "Яшкин",
-      "club": "Ак Барс",
+      "first_name": "Сэм",
+      "last_name": "Энас",
+      "club": "Динамо Минск",
       "position": "RW",
-      "base_ovr": 90,
-      "stats": {"SKT": 87, "SHT": 93, "PAS": 88}
+      "base_ovr": 85,
+      "stats": {"SKT": 87, "SHT": 86, "PAS": 88, "HND": 88, "DEF": 78, "PHY": 78}
     },
     {
       "id": "khl-rw-02",
-      "first_name": "Максим",
-      "last_name": "Шабанов",
-      "club": "Трактор",
+      "first_name": "Роман",
+      "last_name": "Канцеров",
+      "club": "Металлург",
       "position": "RW",
-      "base_ovr": 91,
-      "stats": {"SKT": 93, "SHT": 90, "PAS": 91}
+      "base_ovr": 84,
+      "stats": {"SKT": 85, "SHT": 87, "PAS": 83, "HND": 85, "DEF": 79, "PHY": 81}
     },
     {
       "id": "khl-rw-03",
-      "first_name": "Рид",
-      "last_name": "Буше",
-      "club": "Авангард",
+      "first_name": "Александр",
+      "last_name": "Радулов",
+      "club": "Локомотив",
       "position": "RW",
-      "base_ovr": 91,
-      "stats": {"SKT": 89, "SHT": 95, "PAS": 88}
+      "base_ovr": 83,
+      "stats": {"SKT": 80, "SHT": 84, "PAS": 85, "HND": 84, "DEF": 80, "PHY": 90}
     },
     {
-      "id": "star-rd-01",
+      "id": "khl-rw-04",
+      "first_name": "Николай",
+      "last_name": "Голдобин",
+      "club": "СКА",
+      "position": "RW",
+      "base_ovr": 82,
+      "stats": {"SKT": 82, "SHT": 81, "PAS": 86, "HND": 86, "DEF": 75, "PHY": 75}
+    },
+    {
+      "id": "nhl-rd-01",
       "first_name": "Кейл",
       "last_name": "Макар",
       "club": "Colorado Avalanche",
       "position": "RD",
-      "base_ovr": 96,
-      "stats": {"SKT": 98, "SHT": 92, "PAS": 96}
+      "base_ovr": 95,
+      "stats": {"SKT": 98, "SHT": 91, "PAS": 95, "HND": 96, "DEF": 93, "PHY": 87}
     },
     {
-      "id": "star-rd-02",
+      "id": "nhl-rd-02",
       "first_name": "Адам",
       "last_name": "Фокс",
       "club": "New York Rangers",
       "position": "RD",
-      "base_ovr": 92,
-      "stats": {"SKT": 90, "SHT": 88, "PAS": 95}
+      "base_ovr": 90,
+      "stats": {"SKT": 88, "SHT": 85, "PAS": 93, "HND": 92, "DEF": 92, "PHY": 84}
+    },
+    {
+      "id": "nhl-rd-03",
+      "first_name": "Мориц",
+      "last_name": "Зайдер",
+      "club": "Detroit Red Wings",
+      "position": "RD",
+      "base_ovr": 88,
+      "stats": {"SKT": 87, "SHT": 83, "PAS": 87, "HND": 86, "DEF": 90, "PHY": 94}
     },
     {
       "id": "khl-rd-01",
@@ -195,35 +267,44 @@
       "last_name": "Никишин",
       "club": "СКА",
       "position": "RD",
-      "base_ovr": 92,
-      "stats": {"SKT": 92, "SHT": 93, "PAS": 91}
+      "base_ovr": 85,
+      "stats": {"SKT": 85, "SHT": 86, "PAS": 85, "HND": 84, "DEF": 86, "PHY": 90}
     },
     {
       "id": "khl-rd-02",
-      "first_name": "Вячеслав",
-      "last_name": "Войнов",
-      "club": "Торпедо",
+      "first_name": "Даниил",
+      "last_name": "Пыленков",
+      "club": "Динамо Москва",
       "position": "RD",
-      "base_ovr": 90,
-      "stats": {"SKT": 89, "SHT": 91, "PAS": 90}
+      "base_ovr": 82,
+      "stats": {"SKT": 82, "SHT": 78, "PAS": 85, "HND": 83, "DEF": 81, "PHY": 81}
     },
     {
-      "id": "star-ld-01",
+      "id": "nhl-ld-01",
       "first_name": "Куинн",
       "last_name": "Хьюз",
-      "club": "Vancouver Canucks",
+      "club": "Minnesota Wild",
       "position": "LD",
-      "base_ovr": 94,
-      "stats": {"SKT": 97, "SHT": 88, "PAS": 96}
+      "base_ovr": 95,
+      "stats": {"SKT": 98, "SHT": 88, "PAS": 97, "HND": 97, "DEF": 92, "PHY": 84}
     },
     {
-      "id": "star-ld-02",
+      "id": "nhl-ld-02",
+      "first_name": "Виктор",
+      "last_name": "Хедман",
+      "club": "Tampa Bay Lightning",
+      "position": "LD",
+      "base_ovr": 92,
+      "stats": {"SKT": 88, "SHT": 89, "PAS": 92, "HND": 90, "DEF": 94, "PHY": 95}
+    },
+    {
+      "id": "nhl-ld-03",
       "first_name": "Миро",
       "last_name": "Хейсканен",
       "club": "Dallas Stars",
       "position": "LD",
-      "base_ovr": 92,
-      "stats": {"SKT": 94, "SHT": 87, "PAS": 93}
+      "base_ovr": 91,
+      "stats": {"SKT": 93, "SHT": 84, "PAS": 91, "HND": 90, "DEF": 93, "PHY": 87}
     },
     {
       "id": "khl-ld-01",
@@ -231,71 +312,89 @@
       "last_name": "Шарипзянов",
       "club": "Авангард",
       "position": "LD",
-      "base_ovr": 91,
-      "stats": {"SKT": 90, "SHT": 91, "PAS": 90}
+      "base_ovr": 85,
+      "stats": {"SKT": 84, "SHT": 86, "PAS": 85, "HND": 83, "DEF": 86, "PHY": 88}
     },
     {
       "id": "khl-ld-02",
-      "first_name": "Богдан",
-      "last_name": "Киселевич",
-      "club": "Локомотив",
+      "first_name": "Никита",
+      "last_name": "Нестеров",
+      "club": "ЦСКА",
       "position": "LD",
-      "base_ovr": 90,
-      "stats": {"SKT": 88, "SHT": 87, "PAS": 91}
+      "base_ovr": 82,
+      "stats": {"SKT": 80, "SHT": 79, "PAS": 84, "HND": 82, "DEF": 84, "PHY": 82}
     },
     {
-      "id": "star-g-01",
-      "first_name": "Игорь",
-      "last_name": "Шестёркин",
-      "club": "New York Rangers",
-      "position": "G",
-      "base_ovr": 95,
-      "stats": {"SKT": 94, "SHT": 95, "PAS": 93}
-    },
-    {
-      "id": "star-g-02",
+      "id": "nhl-g-01",
       "first_name": "Коннор",
       "last_name": "Хеллебайк",
-      "club": "Winnipeg Jets",
+      "club": "New Jersey Devils",
       "position": "G",
-      "base_ovr": 95,
-      "stats": {"SKT": 94, "SHT": 95, "PAS": 93}
+      "base_ovr": 94,
+      "stats": {"SKT": 93, "SHT": 94, "PAS": 92, "HND": 93, "DEF": 96, "PHY": 91}
     },
     {
-      "id": "star-g-03",
+      "id": "nhl-g-02",
       "first_name": "Андрей",
       "last_name": "Василевский",
       "club": "Tampa Bay Lightning",
       "position": "G",
-      "base_ovr": 94,
-      "stats": {"SKT": 93, "SHT": 94, "PAS": 92}
+      "base_ovr": 93,
+      "stats": {"SKT": 92, "SHT": 93, "PAS": 91, "HND": 92, "DEF": 95, "PHY": 92}
+    },
+    {
+      "id": "nhl-g-03",
+      "first_name": "Игорь",
+      "last_name": "Шестёркин",
+      "club": "New York Rangers",
+      "position": "G",
+      "base_ovr": 92,
+      "stats": {"SKT": 91, "SHT": 92, "PAS": 90, "HND": 91, "DEF": 94, "PHY": 89}
+    },
+    {
+      "id": "nhl-g-04",
+      "first_name": "Илья",
+      "last_name": "Сорокин",
+      "club": "New York Islanders",
+      "position": "G",
+      "base_ovr": 90,
+      "stats": {"SKT": 89, "SHT": 90, "PAS": 88, "HND": 89, "DEF": 92, "PHY": 88}
     },
     {
       "id": "khl-g-01",
-      "first_name": "Владислав",
-      "last_name": "Подъяпольский",
-      "club": "Динамо Москва",
-      "position": "G",
-      "base_ovr": 90,
-      "stats": {"SKT": 89, "SHT": 91, "PAS": 88}
-    },
-    {
-      "id": "khl-g-02",
-      "first_name": "Семён",
-      "last_name": "Вязовой",
-      "club": "Салават Юлаев",
-      "position": "G",
-      "base_ovr": 90,
-      "stats": {"SKT": 89, "SHT": 90, "PAS": 88}
-    },
-    {
-      "id": "khl-g-03",
       "first_name": "Даниил",
       "last_name": "Исаев",
       "club": "Локомотив",
       "position": "G",
-      "base_ovr": 91,
-      "stats": {"SKT": 90, "SHT": 92, "PAS": 89}
+      "base_ovr": 84,
+      "stats": {"SKT": 83, "SHT": 84, "PAS": 82, "HND": 83, "DEF": 86, "PHY": 83}
+    },
+    {
+      "id": "khl-g-02",
+      "first_name": "Владислав",
+      "last_name": "Подъяпольский",
+      "club": "Динамо Москва",
+      "position": "G",
+      "base_ovr": 83,
+      "stats": {"SKT": 82, "SHT": 83, "PAS": 81, "HND": 82, "DEF": 85, "PHY": 82}
+    },
+    {
+      "id": "khl-g-03",
+      "first_name": "Александр",
+      "last_name": "Самонов",
+      "club": "ЦСКА",
+      "position": "G",
+      "base_ovr": 83,
+      "stats": {"SKT": 82, "SHT": 83, "PAS": 81, "HND": 82, "DEF": 85, "PHY": 81}
+    },
+    {
+      "id": "khl-g-04",
+      "first_name": "Семён",
+      "last_name": "Вязовой",
+      "club": "Салават Юлаев",
+      "position": "G",
+      "base_ovr": 81,
+      "stats": {"SKT": 80, "SHT": 81, "PAS": 79, "HND": 80, "DEF": 83, "PHY": 80}
     }
   ]
 }
